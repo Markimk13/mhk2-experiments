@@ -1,4 +1,4 @@
-"""The rows of a list on the challenge pages (Level, Gespeicherte): CHL_ROWS at a time, always a whole group (1-8, 9-16, ...), in columns: the
+"""The rows of a list on the challenge pages (Level, Täglich, Gespeicherte): CHL_ROWS at a time, always a whole group (1-8, 9-16, ...), in columns: the
 name (the button), the track, the preset, the time. A page fills km_rows, a record of CHL_ROW_SIZE bytes per row (row_disp), and calls
 ch_rows (items 0..CHL_ROWS - 1) and, behind all items with a number, ch_row_cells. Also the pager and the medals in the head of the list and what builds a text (add_text).
 """
@@ -12,8 +12,9 @@ from .ops import at, ins
 
 #   the frame of a page's builder: a std::string, then numbers and pointers, a name, the text
 STR, NUM, PRESET, TRACK, NAME, TEXT, FRAME = 0, 0x20, 0x24, 0x28, 0x60, 0x80, 0x200
-#   a record: the number (0: no such row), the track, the colour tag of the row (0: none), the texts of the preset and of the time
-R_NUM, R_TRACK, R_TAG, R_PRESET, R_TIME = 0, 4, 8, 0x10, 0x40
+#   a record: the number or the address of its name (0: no such row), the track, the colour tag of the row (0: none), not 0: a label, the texts of the preset and
+#   of the time, room for a name
+R_NUM, R_TRACK, R_TAG, R_LABEL, R_PRESET, R_TIME, R_NAME = 0, 4, 8, 0x0C, 0x10, 0x40, 0xC0
 OPEN, CLOSE, Y, REC = 44, 48, 52, 56                     # ... of ch_rows and ch_row_cells: the colour tags, the row's y, its record
 
 
@@ -49,13 +50,13 @@ def emit_rows_of_list(a):
         near(a, f"call ch_row_at; mov [esp+{REC}],edx; imul eax,edi,{CH_Y_ROW_STEP}; add eax,{CH_Y_ROW0}; mov [esp+{Y}],eax; cmp [edx],0; je {skip}")
         ins(a, f"mov eax,[edx+{R_TAG}]; lea ecx,[ebp+{m('ch_tag_close')}]; test eax,eax; jne {skip}_tag; lea eax,[ebp+{m('ch_tag_none')}]; mov ecx,eax", f"{skip}_tag:; mov [esp+{OPEN}],eax; mov [esp+{CLOSE}],ecx")
 
-    # The names as the first CHL_ROWS items: buttons with the text eax (tag, number, tag), an empty label where the list has no row. esi =
+    # The names as the first CHL_ROWS items: buttons (with R_LABEL labels) with the text eax (tag, number, tag), an empty label where the list has no row. esi =
     # menu, ebp = tune_T. Clobbers eax, ecx, edx.
     ins(a, f"ch_rows:; push edi; push ebx; mov ebx,eax; sub esp,{FRAME}; xor edi,edi", "ch_rows_one:")
     row("ch_rows_empty")
     ins(a, f"mov eax,[edx]; mov [esp+{NUM}],eax")
     add_text(a, "ebx", [(OPEN,), (NUM,), (CLOSE,)], f"[esp+{Y}]", 1, CHL_X_NAME)
-    near(a, f"jmp ch_rows_next", f"ch_rows_empty:; mov eax,{TXT_OPT_EMPTY}; mov edx,[esp+{Y}]; call tune_label", f"ch_rows_next:; inc edi; cmp edi,{CHL_ROWS}; jb ch_rows_one; add esp,{FRAME}; pop ebx; pop edi; ret")
+    near(a, f"mov edx,[esp+{REC}]; cmp [edx+{R_LABEL}],0; je ch_rows_next; mov eax,[esi+0x138]; mov [eax-{MENU_ITEM_SIZE}],0; jmp ch_rows_next", f"ch_rows_empty:; mov eax,{TXT_OPT_EMPTY}; mov edx,[esp+{Y}]; call tune_label", f"ch_rows_next:; inc edi; cmp edi,{CHL_ROWS}; jb ch_rows_one; add esp,{FRAME}; pop ebx; pop edi; ret")
     # The other columns: labels. The same registers.
     ins(a, f"ch_row_cells:; push edi; mov eax,[esi+0x138]; sub eax,[esi+0x134]; cdq; mov ecx,{MENU_ITEM_SIZE}; idiv ecx; mov [ebp+{m('km_rowcell')}],eax; sub esp,{FRAME}; xor edi,edi", "ch_row_cells_one:")
     row("ch_row_cells_next")
@@ -74,7 +75,7 @@ def emit_rows_of_list(a):
     # would darken any other. The numbers are written over in the texts. Keeps every register.
     rgb = lambda text: [struct.unpack_from("<I", text.encode(), 4 * k)[0] for k in range(3)]
     at_tag = len("<halign left><scale 0.6>")
-    near(a, f"ch_rows_look:; pushad; mov esi,ecx; call tune_base; mov eax,[esi+0x140]; cmp eax,{PAGE_LV}; je ch_rows_look_list; cmp eax,{PAGE_CHL}; jne ch_rows_look_out", "ch_rows_look_list:; xor edi,edi",
+    near(a, f"ch_rows_look:; pushad; mov esi,ecx; call tune_base; mov eax,[esi+0x140]; cmp eax,{PAGE_LV}; je ch_rows_look_list; cmp eax,{PAGE_WK}; je ch_rows_look_list; cmp eax,{PAGE_CHL}; jne ch_rows_look_out", "ch_rows_look_list:; xor edi,edi",
          f"ch_rows_look_one:; call ch_row_at; cmp [edx],0; je ch_rows_look_next; lea eax,[ebp+{m('lv_tag_on')}]; cmp eax,[edx+{R_TAG}]; jne ch_rows_look_next; mov ebx,edx; mov eax,edi; lea edx,[ebp+{m('row_white')}]; call ch_rows_colour",
          *(f"lea eax,[edi+edi*2+{k}]; add eax,[ebp+{m('km_rowcell')}]; lea edx,[ebp+{m('row_orange')}]; call ch_rows_colour" for k in range(2)),
          f"cmp byte [ebx+{R_TIME}],0x3C; je ch_rows_look_next; lea eax,[edi+edi*2+2]; add eax,[ebp+{m('km_rowcell')}]; lea edx,[ebp+{m('row_orange')}]; call ch_rows_colour",

@@ -314,7 +314,7 @@ def others(g, out):
     for tab, name in ((P.CH_TAB_DAILY, "daily"), (P.CH_TAB_RANDOM, "random")):
         F.put_pick(g, 14, 2)
         TB.to_tab(g, tab)
-        L.start(g, P.CH_ITEM_NEXT)
+        L.start(g, F.on_page(g, P.CH_ITEM_NEXT))
         L.drive(g, name, 0.0)
         expect(g, out, name, None)
         way_back(g)
@@ -425,7 +425,7 @@ def pause_saved(g, out):
     time.sleep(1.5)
     for tab, name in ((P.CH_TAB_DAILY, "daily"), (P.CH_TAB_RANDOM, "random")):
         TB.to_tab(g, tab)
-        L.start(g, P.CH_ITEM_NEXT)
+        L.start(g, F.on_page(g, P.CH_ITEM_NEXT))
         by_pause(g, out, name, True)
         check("%s: no next one on the pause page" % name, i32(g, C.km_field("km_chnextk")) == 0)
 
@@ -747,7 +747,7 @@ def finish_saved(g, out):
     way_back(g)
     for tab, name in ((P.CH_TAB_DAILY, "Täglich"), (P.CH_TAB_RANDOM, "Zufall")):
         TB.to_tab(g, tab)
-        L.start(g, P.CH_ITEM_NEXT)
+        L.start(g, F.on_page(g, P.CH_ITEM_NEXT))
         over(g, name, 0.0)
         check("%s: one button" % name, pair(g) == (0, 0))
         TB.real_press(g, RIGHT)

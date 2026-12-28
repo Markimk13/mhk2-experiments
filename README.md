@@ -182,7 +182,7 @@ have up to five *variants* (*Varianten*), each with its own share, strengths and
 **Challenges.** *Race Mode → Challenge* (*Rennmodus → Herausforderung*) draws a short race
 over a stretch of a track. You choose a driver and a preset of the tuning class, from all presets or from three offers. *Levels* (*Level*) has
 48 fixed challenges, and a bronze medal opens the next one. It also has 24 levels that are new each month. *Daily* (*Täglich*) gives the same challenge to
-all players on one day, and your best run of the day becomes the phantom. *Save* (*Speichern*)
+all players on one day, and lists the seven days of the week. Your best run becomes the phantom. *Save* (*Speichern*)
 keeps a challenge to play it
 again later. On the tab *2 players* (*2 Spieler*) of *Race Mode*, two players drive the same stretch one after the other for points. → [Challenges](docs/challenges.md)
 
@@ -236,7 +236,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Advanced](docs/advanced.md) | The page *Advanced*: all settings of a championship on four tabs, the wait before a kart is back on the road, *Random*, *Defaults* |
 | [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, pace, kart size and strength per driver with ten presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
 | [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 15 presets and 8 of your own, up to five variants of each item, how long placed items stay |
-| [Challenges](docs/challenges.md) | The page *Challenge*: the 48 levels, the levels of the month, random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds, two players on one PC |
+| [Challenges](docs/challenges.md) | The page *Challenge*: the 48 levels, the levels of the month, random and daily challenges, the week, the race over a stretch, the phantom of the day, saved challenges and seeds, two players on one PC |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
 | [Stats and achievements](docs/stats.md) | The page *Stats*: race time, distance, wins, medals; the 39 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
 | [60 FPS physics switch](docs/60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |

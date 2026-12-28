@@ -13,7 +13,7 @@ from mhk2patch import model
 from mhk2patch.consts import (CH_CHANCE_CAP, CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_FLAT_MARGIN, CH_FLAT_START, CH_LENGTHS, CH_PAIR_OUT,
                               CH_PATHS, CH_SEED_COUNT,
                               CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, CH_N_PRESETS, CH_PACE_OWN, CH_PACE_PRESET, CH_PRESET_OUT,
-                              CH_PRESETS, CH_PRESET_MIX, CH_PRESET_OUT, CH_SETS_V1, LV_MONTH_BIT, TUNE_PRESETS)
+                              CH_PRESETS, CH_PRESET_MIX, CH_PRESET_OUT, CH_SETS_V1, LV_MONTH_BIT, TUNE_PRESETS, WK_BYTES)
 
 DAY0 = 155492                       # 2026-09-21
 
@@ -300,6 +300,52 @@ class Dates(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Week(unittest.TestCase):
+    """The tab "Täglich": the week of a day, which days can be driven, the sum, the file, "Eine Woche"."""
+
+    def test_week(self):
+        import datetime
+        day0 = datetime.date(1601, 1, 1)
+        for date in (datetime.date(2026, 12, 28), datetime.date(2026, 12, 31), datetime.date(2027, 1, 3), datetime.date(2028, 2, 29)):
+            monday = day0 + datetime.timedelta(model.challenge_week((date - day0).days))
+            self.assertEqual((monday.weekday(), (date - monday).days), (0, date.weekday()))
+
+    def test_open(self):
+        monday = model.challenge_week(DAY0)
+        for today in range(monday, monday + 7):
+            self.assertEqual([d for d in range(monday - 9, monday + 16) if model.challenge_week_open(d, today)], list(range(monday, today + 1)))
+        self.assertFalse(model.challenge_week_open(monday + 6, monday + 7))            # the week is over
+        self.assertFalse(model.challenge_week_open(monday + 1, monday))                # the clock was set back
+
+    def test_total(self):
+        self.assertEqual(model.challenge_week_total([]), (0, 0))
+        self.assertEqual(model.challenge_week_total([18.75, 61.5, 9.25]), (3, 1875 + 6150 + 925))
+
+    def test_file(self):
+        times = {DAY0 + k: 10.5 + k for k in range(14)}
+        data = model.challenge_week_file(times, DAY0)
+        self.assertEqual((len(data), model.challenge_week_times(data)), (WK_BYTES, times))
+        for bad in (b"", data[:-1], data[:40], bytes(WK_BYTES), *(data[:k] + bytes([data[k] ^ 1]) + data[k + 1:] for k in range(WK_BYTES))):
+            self.assertEqual(model.challenge_week_times(bad), {})
+
+    def test_achievement(self):
+        """Drives on some days of three weeks, each on its day: 7 only at the end of a week that has all of them."""
+        monday = model.challenge_week(DAY0)
+        for gaps, want in ((set(), {6, 13, 20}), ({0}, {13, 20}), ({3}, {13, 20}), ({7}, {6, 20}), ({6, 13}, {20}), ({2, 9, 16}, set())):
+            streak, last, done = 0, 0, set()
+            for k in range(21):
+                if k not in gaps:
+                    streak, last = streak + 1 if last == monday + k - 1 else 1, monday + k
+                    whole = not any(g in gaps for g in range(k - k % 7, k))
+                    self.assertEqual(model.challenge_week_days(streak, last, last), k % 7 + 1 if whole else 0, (gaps, k))
+                    if model.challenge_week_days(streak, last, last) == 7:
+                        done.add(k)
+            self.assertEqual(done, want, gaps)
+        # shown on a later day: yesterday's still counts, a new week and a gap begin at 0; a clock set back shows nothing
+        self.assertEqual([model.challenge_week_days(3, monday + 2, monday + k) for k in (1, 2, 3, 4, 7)], [0, 3, 3, 0, 0])
+        self.assertEqual(model.challenge_week_days(7, monday + 6, monday + 7), 0)
 
 
 LEVELS_CRC = 0xC2656D19                    # zlib.crc32(repr(CH_LEVELS).encode()): change it together with the table

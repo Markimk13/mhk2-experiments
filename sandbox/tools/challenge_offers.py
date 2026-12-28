@@ -64,7 +64,7 @@ def mode(g):
 def shown(g):
     """(the names on the three buttons, which one is green), None without them."""
     its = C.items(g, raw=True)[OFFER0:OFFER0 + 3]
-    if [t for t, _, _ in its] != [1, 1, 1]:
+    if g.menu_state() != P.PAGE_CH or [t for t, _, _ in its] != [1, 1, 1]:
         return None
     return [re.sub("<[^>]*>", "", s).strip() for _, _, s in its], [k for k, (_, _, s) in enumerate(its) if GREEN in s]
 
@@ -295,12 +295,12 @@ def keys(g, out, build):
         check("... another seed", g.u32(P.CH_SEED0) != was)
     TB.put(g, OFFER0 + 2)
     TB.tap(g, 1 << 8)
-    check("Q from an offer: Täglich, today's challenge, labels", TB.where(g)[:3] == (P.PAGE_CH, P.CH_ITEM_DAILY, P.CH_TAB_DAILY) and shown(g) is None
-          and [C.items(g, raw=True)[k][0] for k in (PRESET, DRIVER)] == [0, 0], repr(TB.where(g)))
+    check("Q from an offer: Täglich, today's challenge, labels", TB.where(g)[:3] == (P.PAGE_WK, P.CHL_ITEM_TAB0 + P.CH_TAB_DAILY, P.CH_TAB_DAILY) and shown(g) is None
+          and [typ for typ, y, _ in C.items(g, raw=True) if round(y) in (P.CH_Y_PRESET, P.CH_Y_DRIVER)] == [0, 0], repr(TB.where(g)))
     want = P.challenge_draw(P.challenge_daily_seed(g.u32(P.CH_DAY)), g.u32(P.CH_DAY))
     check("Täglich: as in Python", CP.drawn(g)[1:] == want[3:])
     TB.key(g, "down")
-    check("Täglich, down from the tab: Weiter", C.sel(g) == P.CH_ITEM_NEXT)
+    check("Täglich, down from the tab: the choice of the week", C.sel(g) == P.LV_ITEM_LIST)
     TB.key(g, "up")
     TB.tap(g, 1 << 9)
     is_offer(g, "E: Zufall", 0)

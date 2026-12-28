@@ -103,11 +103,11 @@ def run(g, out, build):
     time.sleep(0.5)
     press(g, P.MODE_ITEM_CH)
     F.draw(g, P.CH_ITEM_DAILY)
-    check("the challenge page", g.menu_state() == P.PAGE_CH, "page %02X" % g.menu_state())
+    check("the page of the week", g.menu_state() == P.PAGE_WK, "page %02X" % g.menu_state())
     its = items(g)
     check("Täglich, today's challenge drawn, 'Speichern' offered",
-          (C.sel(g), i32(g, P.CH_ACTIVE), g.u32(P.CH_DAY) > 0, its[P.CH_ITEM_SAVE][:3:2]) == (P.CH_ITEM_DAILY, 1, True, (1, w("Speichern"))),
-          repr(its[:7]))
+          (C.sel(g), i32(g, P.CH_ACTIVE), g.u32(P.CH_DAY) > 0, its[P.CHL_ITEM_DELETE][:3:2]) == (F.on_page(g, P.CH_ITEM_DAILY), 1, True, (1, w("Speichern"))),
+          repr(its[7:17]))
     seeds = []
     for k in range(8):
         F.draw(g, P.CH_ITEM_RANDOM, wait=0.4)
@@ -129,7 +129,7 @@ def run(g, out, build):
         time.sleep(0.05)
     F.draw(g, P.CH_ITEM_DAILY, wait=0.6)
     day = g.u32(P.CH_DAY)
-    press(g, P.CH_ITEM_SAVE, wait=0.6)
+    press(g, F.on_page(g, P.CH_ITEM_SAVE), wait=0.6)
     g.shot(os.path.join(out, "2_saved.png"))
     ent = entries()
     check("nine entries in the list file, in the order saved", [(d, s) for d, s, *_ in ent]
@@ -149,7 +149,7 @@ def run(g, out, build):
     shutil.copyfile(os.path.join(T.PH, os.listdir(T.PH)[0]), fake)
 
     # 3. the list page
-    press(g, P.CH_ITEM_LIST, wait=1.0)
+    press(g, F.on_page(g, P.CH_ITEM_LIST), wait=1.0)
     F.show(g, "list page")
     g.shot(os.path.join(out, "3_list.png"))
     check("'Gespeicherte' opens the list page", g.menu_state() == P.PAGE_CHL, "page %02X" % g.menu_state())
@@ -303,7 +303,7 @@ def run(g, out, build):
           and "<color %s>" % P.CH_TAB_GREY not in C.items(g)[P.CH_ITEM_RANDOM][2]
           and "<color %s>" % P.CH_TAB_GREY in C.items(g)[P.CH_ITEM_DAILY][2], repr(C.items(g)[:3]))
     # 7. back from the list page
-    press(g, P.CH_ITEM_LIST, wait=1.0)
+    press(g, F.on_page(g, P.CH_ITEM_LIST), wait=1.0)
     press(g, P.CHL_ITEM_BACK, wait=1.0)
     check("'Zurück': page 4, 'Herausforderung' selected, the challenge off",
           (g.menu_state(), C.sel(g), i32(g, P.CH_ACTIVE)) == (P.PAGE_MODE, P.MODE_ITEM_CH, 0),

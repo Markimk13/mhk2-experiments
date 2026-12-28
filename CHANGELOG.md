@@ -265,8 +265,13 @@ versions stay.
   them. A locked level says which level needs bronze first. The driver is your choice.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
 - **Challenges:** the tab *Level* also has 24 *levels of the month*: the same for all players, new ones every month, all open.
-  Each has a fixed preset, as the other levels do. The levels of the month before stay open too, in their own list.
+  Each has a fixed preset, as the other levels do. The levels of the month before stay open too, in their own list (*Vormonat 11/2026*).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels-of-the-month)
+- **Challenges:** *Täglich* (daily) lists the challenges of this week, Monday to Sunday, with your times and their sum. You can drive a missed day until the
+  week ends, and look at *Letzte Woche* (last week). The daily streak, *Goldene Tage* and *Eine Woche* only count a race on the day itself.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-week)
+- **Achievements:** *Eine Woche* (one week) needs every daily challenge of one week, Monday to Sunday, each on its own day. If you have it, you keep it.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Stats](docs/stats.md#the-achievements)
 - **Race mode:** *Rennmodus* (race mode) has two tabs at the top: *1 Spieler* and *2 Spieler* (1 or 2 players). The page shows only the
   buttons of the open tab. ← and →, *Q* and *E* or a click switch the tab.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#where-to-find-it)

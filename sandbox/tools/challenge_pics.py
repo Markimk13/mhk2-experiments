@@ -28,7 +28,7 @@ import variants_page as V
 
 P, check, press, i32 = F.P, F.check, F.press, F.i32
 DRIVERS = ("moorhuhn", "lesshuhn", "moorfrosch", "pumpkin", "snowman", "turtle", "hank")
-PAGES = (P.PAGE_CH, P.PAGE_CHL, P.PAGE_LV, P.PAGE_CONF)
+PAGES = (P.PAGE_CH, *F.LIST_PAGES, P.PAGE_CONF)
 
 
 
@@ -162,7 +162,7 @@ def ways(g, out):
         TB.tap(g, 1 << bit)
         time.sleep(0.2)
         right(g, what)
-    press(g, P.CH_ITEM_BACK)
+    press(g, TB.first(g) + TB.BACK)
     none(g, "'Zurück'")
     g.page(P.PAGE_TUNING)
     time.sleep(0.4)
@@ -208,7 +208,7 @@ def race(g, out):
         g.select(0)
         time.sleep(1.0)
         page, same = F.leave(g)
-        check("back on the same challenge", same and page == (P.PAGE_CHL if tab == P.CH_TAB_LIST else P.PAGE_CH), "%02X" % page)
+        check("back on the same challenge", same and page == {P.CH_TAB_LIST: P.PAGE_CHL, P.CH_TAB_DAILY: P.PAGE_WK}.get(tab, P.PAGE_CH), "%02X" % page)
         right(g, "the page after the race", seed)
         F.to_main(g)
         none(g, "the main menu")

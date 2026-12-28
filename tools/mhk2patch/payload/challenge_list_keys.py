@@ -1,4 +1,4 @@
-"""The input that the two challenge pages with a list have in common (list_input): the tab Level (lv_update) and Gespeicherte (chl_update).
+"""The input that the challenge pages with a list have in common (list_input): the tabs Level (lv_update), Täglich (wk_update) and Gespeicherte (chl_update).
 
 One frame: Q / E and the tabs, "menu back", up and down through the page and round it, left and right on a row (the next group of CHL_ROWS, the same
 row of it), the row that the mouse went to, the driver, the pager, then "menu select" on a row and on the tabs. The page from top to bottom: the tabs, the
@@ -60,7 +60,7 @@ def list_input(a, p, page, tab):
          # what the item selected takes itself
          f"{p}_update_input:; mov eax,{SEL}; cmp eax,{CHL_ITEM_DRIVER}; jb {p}_update_select; jne {p}_update_nodriver; mov eax,1; call ch_row_input; je {p}_update_select; jmp {p}_update_again",
          f"{p}_update_nodriver:", *([f"cmp eax,{CHL_ITEM_PRESET}; jne {p}_update_nopreset; xor eax,eax; call ch_row_input; je {p}_update_select; jmp {p}_update_again", f"{p}_update_nopreset:"] if saved else []), f"jmp {p}_update_arrow", f"{p}_update_again:; mov eax,{SEL}; jmp {p}_update_show",
-         f"{p}_update_arrow:; call ch_arrow; test edx,edx; je {p}_update_out", *([f"cmp {SEL},{LV_ITEM_LIST}; je lv_update_list"] if page == PAGE_LV else []),
+         f"{p}_update_arrow:; call ch_arrow; test edx,edx; je {p}_update_out", *([f"cmp {SEL},{LV_ITEM_LIST}; je {p}_update_list"] if not saved else []),
          f"call {p}_group; je {p}_update_out; push eax; call play_toggle; pop eax",
          f"{p}_update_page:; call {p}_goto; mov eax,{SEL}; cmp eax,{CHL_ROWS}; jae {p}_update_show; call {p}_row; jmp {p}_update_show",
          f"{p}_update_goto:; call {p}_goto; call {p}_row", f"{p}_update_show:; push eax")

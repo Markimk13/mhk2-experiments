@@ -456,6 +456,7 @@ def emit_ach_page(a):
     a.label("ach_build_open")
     a.raw("83 F9 %02X" % ACH["presets"], "cmp         ecx,%s" % _imm(ACH["presets"]))
     a.jcc_near("je", "ach_build_presets")
+    ins(a, "push ecx; call ch_today; call st_week; pop ecx")      # (a new week begins at 0)
     a.raw("C1 E1 04", "shl         ecx,4")
     t_lea(a, "edx", "ach_prog")
     a.raw("03 CA", "add         ecx,edx")

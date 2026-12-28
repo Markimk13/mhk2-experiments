@@ -310,7 +310,7 @@ def run_spec(g, a, out, spec, idx):
         print("  draw: track %d, class %d, start %.3f, length %.3f" % (i32(g, g.gp + 0x20), i32(g, g.gp + 0x10),
               f32(g, P.CH_START), f32(g, P.CH_LEN)), flush=True)
         n0 = g.init_count()
-        F.press(g, P.CH_ITEM_NEXT, wait=0.2)
+        F.press(g, F.on_page(g, P.CH_ITEM_NEXT), wait=0.2)
         t0 = time.time()
         while g.init_count() == n0:
             if time.time() - t0 > 90 or not H.alive():

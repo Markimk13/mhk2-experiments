@@ -61,7 +61,7 @@ def shot(g, name, **more):
 
 def pages(g):
     TB.to_tab(g, P.CH_TAB_DAILY)
-    shot(g, "1_taeglich")
+    shot(g, "1_taeglich", best=False)
     TB.to_tab(g, P.CH_TAB_RANDOM)
     O.set_mode(g, 0)
     shot(g, "2_zufall_alle_vorlagen")

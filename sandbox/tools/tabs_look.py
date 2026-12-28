@@ -71,8 +71,8 @@ def gaps(g):
     move, off, _, _ = TB.mouse_tools(g)
     C.set_i32(g, 0x10, 5)
     for page, first, count, step, *_ in P.TAB_LOOK:
-        if page in (P.PAGE_CH, P.PAGE_LV, P.PAGE_CHL):
-            TB.to_tab(g, {P.PAGE_CH: P.CH_TAB_DAILY, P.PAGE_LV: P.CH_TAB_LEVEL, P.PAGE_CHL: P.CH_TAB_LIST}[page])
+        if page in (P.PAGE_CH, P.PAGE_LV, P.PAGE_CHL, P.PAGE_WK):
+            TB.to_tab(g, {P.PAGE_CH: P.CH_TAB_RANDOM, P.PAGE_WK: P.CH_TAB_DAILY, P.PAGE_LV: P.CH_TAB_LEVEL, P.PAGE_CHL: P.CH_TAB_LIST}[page])
         else:
             g.page(page)
         time.sleep(0.6)

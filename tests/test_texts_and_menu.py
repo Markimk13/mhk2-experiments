@@ -52,7 +52,7 @@ SCALED_SPECIAL = {K.TXT_RES_PAGE}
 class TabLook(unittest.TestCase):
     def test_rows(self):
         # every page with tabs once; only Rennmodus has the lines below, both as wide as the tabs
-        self.assertEqual(sorted(row[0] for row in K.TAB_LOOK), sorted([K.PAGE_MODE, *K.TAB_ITEM0, K.PAGE_CH, K.PAGE_LV, K.PAGE_CHL]))
+        self.assertEqual(sorted(row[0] for row in K.TAB_LOOK), sorted([K.PAGE_MODE, *K.TAB_ITEM0, K.PAGE_CH, K.PAGE_LV, K.PAGE_WK, K.PAGE_CHL]))
         for page, _, count, _, line, top, bottom, gap, line2 in K.TAB_LOOK:
             self.assertEqual((line, line2), (K.MODE_Y_LINE_TABS, K.MODE_Y_LINE_BACK) if page == K.PAGE_MODE else (0, 0))
             self.assertEqual(count, 2 if page == K.PAGE_MODE else 4)

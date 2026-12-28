@@ -208,7 +208,8 @@ def emit_finish(a):
     # A challenge run is finished (from ch_promote: the run's time in the run header; CH_BEST is
     # still the challenge's best before it, 0 for none). The challenges and medals count each
     # challenge once, with the medal of its best run (user, 2026-11-30): its first run counts it, a
-    # faster run moves it to its new medal. Then the daily streak and the days with gold.
+    # faster run moves it to its new medal, a daily one of an earlier day too. Then, only for the daily challenge of the day on which the run began
+    # (km_runday; user, 2026-12-28), the daily streak, "Eine Woche" and the days with gold.
     # ebp = tune_T. Keeps all registers.
     a.label("st_challenge")
     a.raw("60", "pushad")
@@ -249,15 +250,12 @@ def emit_finish(a):
     t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "st_challenge_done")
-    a.raw("51", "push        ecx")
-    a.call("ch_today")
-    a.raw("59", "pop         ecx")
-    t_mem(a, "3B", 0, CH_DAY, "cmp         eax,dword ptr %s")
+    t_mem(a, "3B", 0, "km_runday", "cmp         eax,dword ptr %s")
     a.jcc_short("jne", "st_challenge_done")               # an earlier day's challenge
     for name in ("streak", "a_streak"):                   # the stats' streak and the achievements' own
         a.raw("8D BB " + _le(ST[name]), "lea         edi,[ebx+%08Xh]" % ST[name])
         a.call("st_streak")
-    a.label("st_challenge_gold")
+    a.call("st_week")
     a.raw("85 C9", "test        ecx,ecx")
     a.jcc_short("jne", "st_challenge_done")
     a.raw("3B 83 " + _le(ST["dgold_day"]), "cmp         eax,dword ptr [ebx+%08Xh]" % ST["dgold_day"])

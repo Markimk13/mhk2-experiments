@@ -23,7 +23,8 @@ ST_FIELDS = ("mark", "time f", "dist f", "top f", "avg f", "avg_track", "races",
              # the achievements' own counters (1.13): the thresholds read these, so the stats and the
              # achievements can be reset apart. They grow with the stats, the same numbers.
              "a_mark", "a_top f", "a_dist f", "a_time f", "a_used", "a_beats", "a_ch", "a_streak", "a_lastday",
-             "a_beststreak",
+             # (a_week, up to 1.14-pre300 the longest streak: the days of this week without a gap, each driven on its day; st_week)
+             "a_week",
              # 1.13 (user, 2026-12-02): a_top counts only until a Turbodose in the race ("500 km/h
              # without the can"), a_beats the records that beat an own one ("Phantomjäger"). Up to
              # 2026-12-06 the bits of rec_bits (class * 8 + track - 1) marked the tracks with a
@@ -37,7 +38,7 @@ ST = {name.split()[0]: STATS + 4 * k for k, name in enumerate(ST_FIELDS)}
 assert ST["ach2"] == ST["ach"] + 4                  # bt / bts take the achievements as one bit string
 assert ST["rec_bits2"] == ST["rec_bits"] + 4 and ST[ST_FIELDS[-1].split()[0]] + 4 <= STATS + 0xB4
 assert [ST[k] - ST["streak"] for k in ("lastday", "beststreak")] == [4, 8]      # st_streak takes the three
-assert [ST[k] - ST["a_streak"] for k in ("a_lastday", "a_beststreak")] == [4, 8]
+assert [ST[k] - ST["a_streak"] for k in ("a_lastday", "a_week")] == [4, 8]
 # A save of 1.12 has no a_* fields yet (the dwords hold the highscore entry's defaults): st_init
 # copies them from the stats once. A save of 1.12 or of the 1.13 work before the new list (marker
 # ACH_MAGIC_V2) gets the new list's bits (ach_remap), and a_top, a_beats, rec_bits start at zero;
@@ -50,7 +51,7 @@ ACH_MAGIC_V3 = 0x33484341           # "ACH3"
 ACH_MAGIC_V4 = 0x34484341           # "ACH4"
 ACH_MAGIC = 0x35484341              # "ACH5"
 ST_A_COPY = (("dist", "a_dist"), ("time", "a_time"), ("used", "a_used"),
-             ("ch", "a_ch"), ("streak", "a_streak"), ("lastday", "a_lastday"), ("beststreak", "a_beststreak"))
+             ("ch", "a_ch"), ("streak", "a_streak"), ("lastday", "a_lastday"), ("beststreak", "a_week"))
 ST_A_NEW = ("a_top", "a_beats", "rec_bits", "rec_bits2")   # zero after the conversion
 # Phantomjäger per highscore list (1.13, user 2026-12-06: the first record of Maximale
 # Energie on Moorhuhn X counted, because an earlier record of another preset had set the tuning
@@ -79,7 +80,7 @@ ST_RESET_STATS = ("time", "dist", "top", "avg", "races", "opp_races", "wins", "p
                   "silver", "bronze", "nomedal", "streak", "lastday", "beststreak", "used", "records", "hits",
                   "crashes", "hits_given")
 ST_RESET_ACH = ("ach", "ach2", "dgold", "dgold_day", "champ_bits", "preset_bits", "presets_n", "a_top", "a_dist",
-                "a_time", "a_used", "a_beats", "a_ch", "a_streak", "a_lastday", "a_beststreak", "rec_bits", "rec_bits2",
+                "a_time", "a_used", "a_beats", "a_ch", "a_streak", "a_lastday", "a_week", "rec_bits", "rec_bits2",
                 "a_hits")
 assert not set(ST_RESET_STATS) & set(ST_RESET_ACH)
 assert set(ST_RESET_STATS) | set(ST_RESET_ACH) | {"mark", "a_mark", "avg_track"} == {f.split()[0] for f in ST_FIELDS}
@@ -733,7 +734,9 @@ ICON_SIZES, ICON_LEFT = (0.7, 1.0, 1.5), 0.235
 TEX_MANAGER_GET, TEX_LOAD = 0x004082B0, 0x00480AA0
 TEX_LIST, TEX_NAME = 0x18, 0x18
 MENU_ITEMS_CALL, MENU_ITEMS_DRAW = 0x0041553F, 0x00412620        # Menu::Draw: the call that draws the items and all texts
-MENU_SCALE_X, MENU_SCALE_Y = 0x158, 0x15C                        # menu: the screen's width / 800, its height / 600
+MENU_SCALE_X, MENU_SCALE_Y = 0x158, 0x15C                        # menu: the screen's width / 800, its height / 600, written in each frame
+SCREEN_GET, SCREEN_CAMERA = 0x401320, 0x47CF60                   # () -> eax, (ecx = that) -> eax: its virtual functions +24h, +28h give the width and the height (st0)
+SCREEN_PER_X, SCREEN_PER_Y = 0x5965E4, 0x5965E0                  # 1 / 800, 1 / 600
 MENU_DRIVER_PICS, MENU_TRACK_PICS = 0xF4, 0x114                  # menu: the pictures of the 7 drivers (textures); the address of the 8 tracks'
 PIC_HUD, PIC_NAME = "<PP>\\Misc\\Hud\\<TP>\\%s.png", 40       # the HUD's pictures; the bytes per path in pic_items
 PIC_SIZE, PIC_DOWN = 36.0, 11.0                                  # the icon of a variant of normal size; its middle below the cell's y
@@ -800,7 +803,7 @@ ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or 
     ("grand", None),
     ("kmh500", ("a_top", 500 / 3.6)),
     ("km100", ("a_dist", 100000.0)), ("km1000", ("a_dist", 1000000.0)),
-    ("gold", None), ("dgold10", ("dgold", 10)), ("week", ("a_beststreak", 7)), ("records10", ("a_beats", 10)),
+    ("gold", None), ("dgold10", ("dgold", 10)), ("week", ("a_week", WK_DAYS)), ("records10", ("a_beats", 10)),
     ("rival200", None), ("used100", ("a_used", 100)), ("noitems", None),
     ("f1", None), ("presets", ("presets_n", 15)), ("ch50", ("a_ch", 50)),
     ("perfect", None),

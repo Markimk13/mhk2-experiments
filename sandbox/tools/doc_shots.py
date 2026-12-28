@@ -5,7 +5,7 @@ usage: doc_shots.py <build dir> <out dir> [--ach-sel KEY] [--only-ach | --only-c
 
 --only-ach: only the page of achievements with KEY selected, as ach-KEY.png (to check the
 layout with a long explanation, e.g. escape or presets).
---only-ch: only 18-challenge-page.png.
+--only-ch: only the pages of the challenges (18, 36, 38, 37).
 --only-race: the race of that draw for 19-challenge-race.png (pictures race-cd*.png in the
 countdown, race-go*.png after the start).
 
@@ -173,6 +173,19 @@ def challenge_page(g, out, driver=3, preset=5):
     g.write(C.NAV_INJ + 4, struct.pack("<f", 1.0))
     time.sleep(0.8)
     g.shot(os.path.join(out, "36-challenge-levels.png"))
+    # 38-challenge-week.png: the tab Täglich on a Friday, four days driven
+    import challenge_levels as CL
+    friday = TODAY + 4
+    os.makedirs(os.path.dirname(os.path.join(T.GAME, P.STR_WK_FILE)), exist_ok=True)
+    with open(os.path.join(T.GAME, P.STR_WK_FILE), "wb") as f:
+        f.write(P.challenge_week_file({TODAY + k: day_time(TODAY + k, n) for k, n in ((0, 0), (1, 2), (3, 1), (4, 0))}, TODAY))
+    CL.LAB = F.labels(sys.argv[1])
+    CL.set_day(g, friday)
+    g.write(g.gp + P.DAILY_ENTRY, bytes(4))
+    F.draw(g, P.CH_ITEM_DAILY, wait=1.0)
+    g.write(g.menu + 0x148, struct.pack("<i", 4))
+    time.sleep(0.8)
+    g.shot(os.path.join(out, "38-challenge-week.png"))
     # 37-two-players.png: the page of two players at the start of a round on level 22, 3 : 2, three offers, "Fallen" on, Weiter selected
     g.write(g.gp + P.TP_SAVE, struct.pack("<4I", P.TP_MAGIC, 3, 2, 0))
     F.put_set(g, traps=True)
@@ -186,6 +199,11 @@ def challenge_page(g, out, driver=3, preset=5):
     g.write(g.menu + 0x148, struct.pack("<i", P.CHL_ITEM_NEXT))
     time.sleep(0.5)
     g.shot(os.path.join(out, "37-two-players.png"))
+
+
+def day_time(day, medal):
+    """A best time of a day's challenge that wins medal 0 (gold) to 2."""
+    return P.challenge_medals(P.challenge_daily_seed(day), day)[medal] - 0.37
 
 
 def put_levels(n=11):

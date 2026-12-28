@@ -137,20 +137,23 @@ def look(g, out, build):
     lab, day = F.labels(build), g.u32(P.CH_DAY)
     other = next(d for d in range(day + 1, day + 9)
                  if (P.challenge_day_tuning(d, P.challenge_daily_seed(d) // 100000 - 1)[1] >= P.CH_SET_COUNT) != (today >= 0))
-    # what ch_update_draw does, for another day
+    # what wk_load does, for another day
     b = lambda v: struct.pack("<I", v & 0xFFFFFFFF)
     code = b"\x60\xBD" + b(lab["tune_T"]) + b"\x8B\x1D" + b(P.GP_POINTER) + b"\xB8" + b(P.challenge_daily_seed(other)) + b"\xB9" + b(lab["ch_draw"]) + b"\xFF\xD1\xB9" + b(lab["chl_find"]) + b"\xFF\xD1\x61\xC3"
     import challenge_seeds as S
     mem = S.Batch(g, lab).code                                   # the zeros behind the patch's own code: no new memory in the game
     g.write(mem, code)
     g.write(P.CH_DAY, b(other))
+    g.write(C.km_field("km_wktoday", C.MOUSE_EXE), b(other))         # (the page draws the day selected)
+    g.write(C.km_field("km_wkday", C.MOUSE_EXE), b(other))
     g.r.call(mem)
-    g.page(P.PAGE_CH)
+    g.page(P.PAGE_WK)
     shot("daily_set" if today >= 0 else "daily_preset")
     print("  another day:", lines(g))
     want = P.challenge_draw(P.challenge_daily_seed(other), other)
     check("another day: drawn as in Python", (g.u32(g.gp + 0x20), g.u32(g.gp + 0x58), drawn(g)[2]) == (want[0], want[3], want[4]))
-    check("a daily challenge: labels, no arrows", [C.items(g, raw=True)[k][0] for k in (PRESET, DRIVER)] == [0, 0], repr(C.items(g, raw=True)[PRESET:DRIVER + 1]))
+    its = C.items(g, raw=True)
+    check("a daily challenge: labels, no arrows", [typ for typ, y, _ in its if round(y) in (P.CH_Y_PRESET, P.CH_Y_DRIVER)] == [0, 0], repr(its))
     TB.to_tab(g, P.CH_TAB_RANDOM)
     check("Zufall: two rows with arrows", [C.items(g, raw=True)[k][0] for k in (PRESET, DRIVER)] == [3, 3])
     shot("random_tab")
@@ -629,8 +632,7 @@ def old(g, out, build, lst, raw):
     start(g)
     check("... no phantom", not ghost(g)[0], repr(ghost(g)))
     run(g)
-    mark, day, best = struct.unpack("<IIf", g.read(g.gp + P.DAILY_ENTRY, 12))
-    check("a run writes the new marker", (mark, day) == (P.DAILY_MAGIC, TB.today()) and best > 0, "%08X" % mark)
+    check("a run goes into the file of the weeks, the old entry stays", F.week_time(TB.today()) > 0 and g.u32(g.gp + P.DAILY_ENTRY) == 0x33594144, "%.2f" % F.week_time(TB.today()))
     check("the old list file is unchanged", open(lst, "rb").read() == raw)
 
 

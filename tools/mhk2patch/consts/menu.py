@@ -535,6 +535,8 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_rowcell", 4),            # the item of the first column behind the names of a list (ch_row_cells)
             # the tab "Level" (challenge_levels.py): the list shown (0 the levels, 1 this month, 2 the month before), per list its first row and the selected one
             ("km_lvlist", 4), ("km_lvtop", 4 * LV_LISTS), ("km_lvsel", 4 * LV_LISTS),
+            # the tab "Täglich" (challenge_week.py): 1 the last week, the day its page opened on, the day selected; its file; the day on which the run began (ch_grid)
+            ("km_wklast", 4), ("km_wktoday", 4), ("km_wkday", 4), ("km_wk", WK_BYTES), ("km_runday", 4),
             ("km_lvmonth", 4), ("km_lvnow", 4),      # the month of the list shown (challenge_month); the tag of the month now
             ("km_lvlock", 4), ("km_lvhad", 4),                         # 1: the one drawn is locked; the medal it had before its race
             ("km_lvwant", 4), ("km_lvsrc", 4), ("km_lvslot", 4),       # lv_want; where the phantom of the best time is (lv_find)
@@ -736,4 +738,4 @@ TAB_X_KEYS = 60.0                              # the middle of "Q / E" in front 
 TAB_LOOK = ((PAGE_MODE, MODE_ITEM_PLAYERS, 2, MODE_ITEM_TAB2 - MODE_ITEM_PLAYERS, MODE_Y_LINE_TABS, 168.0, 197.0, TAB_GAP_MODE, MODE_Y_LINE_BACK),
             *((page, item0, TABS_N, 1, 0.0, TAB_Y + 6.0, TAB_Y + 29.0, TAB_GAP, 0.0) for page, item0 in TAB_ITEM0.items()),
             *((page, item0, CH_TABS, 1, 0.0, CH_Y_TABS + 6.0, CH_Y_TABS + 29.0, TAB_GAP, 0.0)
-              for page, item0 in ((PAGE_CH, CH_ITEM_LEVEL), (PAGE_LV, CHL_ITEM_TAB0), (PAGE_CHL, CHL_ITEM_TAB0))))
+              for page, item0 in ((PAGE_CH, CH_ITEM_LEVEL), (PAGE_LV, CHL_ITEM_TAB0), (PAGE_WK, CHL_ITEM_TAB0), (PAGE_CHL, CHL_ITEM_TAB0))))

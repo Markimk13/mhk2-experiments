@@ -58,6 +58,7 @@ def emit_race(a):
     t_active(a)
     a.jcc_short("je", "ch_grid_stock")
     a.call("tp_grid")
+    ins(a, f"pushad; call ch_today; mov [ebp+{at(a, 'km_runday')}],eax; popad")      # the day on which this run begins
     a.call("ch_intro")
     t_mem(a, "8B", 0, CH_START, "mov         eax,dword ptr %s")
     t_mem(a, "89", 0, CH_LAST, "mov         dword ptr %s,eax")

@@ -828,8 +828,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   (`CH_BEST`, 0 = none) and a phantom file: `daily-<day>.mhk2` for *Täglich*, `chal-<seed>-<preset>.mhk2`
   for a saved random challenge, `chal-current.mhk2` for the random challenge drawn last. Both
   phantom loads (race start, restart) get that name once there is a best time, else an empty
-  name. A faster run is copied to the file. A daily run of today also goes to the save's
-  daily entry, a saved challenge's time also to its entry in the list file. The race start takes the phantom's character from the
+  name. A faster run is copied to the file. A run of a day also goes to the file of
+  the weeks (`wk_put`), a saved challenge's time also to its entry in the list file. The race start takes the phantom's character from the
   header of the track's phantom file (0x4099B1). In a challenge, it takes `CH_BESTCHAR`
   (0x8851F8) instead: the driver of the best time (`ch_ghostchar`). *Rennen wiederholen* builds the cars' models again without a load
   (0x437048). There the phantom takes `CH_BESTCHAR` too, because the last run can have another driver (`ch_ghostcar`).
@@ -890,22 +890,29 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   (`ch_pager`, shared with the levels), 19 the preset (a label). The number of a row is its place in the file + 1. A
   row that gets the selection draws its challenge, and the page is built again with that
   challenge's lines.
-- **Tabs** (1.14). The pages 30h, 22h and 23h look like one page with four tabs (`ch_tabs`, texts 1287
+- **The week** (1.14). Page 32h is the tab *Täglich*, built like 23h (`payload/challenge_week.py`). Seven rows are the days, the eighth row is the sum. A day to come and the sum are
+  labels (`R_LABEL`). A day to come is never drawn. A week is the days 7n to 7n + 6, because day 0 (1601-01-01) was a Monday.
+- **The file of the weeks** (1.14). `data\Phantom\week1.dat` has 128 bytes: a marker, the draw version, the last Monday on which the tab showed the week before,
+  14 slots (day and best time as a float) and a checksum. A day has the slot day % 14, so a wrong clock deletes nothing before a race. A damaged file counts as empty. `wk_read` also takes the time
+  from the entry `DAY4` in `settings.dat`, which builds before the file wrote.
+- **What a daily run counts for** (1.14). `ch_grid` keeps the day on which the run began (`km_runday`), at each start and restart. The best time counts when the challenge's day is
+  in the same week and not later (`wk_open`). The streak, the days with gold and *Eine Woche* count only when both are the same day. `st_week` counts the days for *Eine Woche*: from Monday to the last day driven, 0 when the streak does not reach back to that Monday.
+  `challenge_week_open()` and `challenge_week_days()` in the patcher do the same in Python.
+- **Tabs** (1.14). The pages 30h, 32h, 22h and 23h look like one page with four tabs (`ch_tabs`, texts 1287
   to 1294: grey, and the font of the headings for the active tab, at y 116; `tab_place` sets the x). Page 22h has these
   items: the tabs *Level*, *Täglich*, *Zufall*, *Gespeicherte*, then *Seed eingeben*, *Speichern* (a label once saved),
-  *Weiter*, *Zurück*, the rows of the preset and the driver (labels on *Täglich*), and on *Zufall* the row of the choice and the three offers. The four buttons have the same places on all pages (`CH_X_BOTTOM`, `CH_Y_BOTTOM`, `CH_Y_BACK`). Its active tab is *Täglich* while a daily challenge is
-  drawn, else *Zufall*. On 23h and 30h the tabs follow *Zurück*, so the rows keep their item numbers.
+  *Weiter*, *Zurück*, the rows of the preset and the driver, the row of the choice and the three offers. The four buttons have the same places on all pages (`CH_X_BOTTOM`, `CH_Y_BOTTOM`, `CH_Y_BACK`). On 23h, 30h and 32h the tabs follow *Zurück*, so the rows keep their item numbers.
   Left or right on a tab, and Q or E everywhere, choose the next tab, round the row (`tab_side`). A click
   chooses the tab under the selection (`ch_tab_go`), also the active one. Enter does the same on another tab. On the active tab,
   Enter does what *menu down* does. It does the same on the row of the driver. *menu select* is Enter, Space, the left mouse button or a gamepad button.
   `ch_click` tells a click by the mouse's own press in this frame (mouse +30h and not +2Ch). After `Menu::Navigate`, down from a
-  tab goes to the preset or the offer chosen, *Weiter* (*Täglich*) or the driver, up goes to *Zurück*, and a key move from below onto the tab
+  tab goes to the preset or the offer chosen, the choice of the week (*Täglich*) or the driver, up goes to *Zurück*, and a key move from below onto the tab
   row lands on the active tab. Q and E keep a selected button: `tab_side` notes it in `km_chbtn`, and `ch_keep` selects it on the
   new page. *Weiter* replaces *Speichern* and *Löschen* there. On an empty list, *Seed eingeben* replaces *Weiter*. *Zurück* on 23h leaves to page 4, like *Zurück* on 22h.
 - **Pictures** (1.14). `ch_lines` writes the lines of the challenge. It also keeps the rasters of the track's and the driver's
   picture in `km_chpics`. Both are textures that the menu has loaded for its own pages: the drivers at menu +F4h, the
   tracks at [menu +114h]. So the patch loads nothing. It always takes the unlocked picture, because a challenge can
-  use every track. `ch_pics` draws them at `CH_PICS` on the pages 22h, 23h, 26h, 30h and 31h, always at the same place. `page_build` clears `km_chpics` for
+  use every track. `ch_pics` draws them at `CH_PICS` on the pages 22h, 23h, 26h, 30h, 31h and 32h, always at the same place. `page_build` clears `km_chpics` for
   every new page, so a page without the lines shows no pictures. The values have their own texts (195 and 763), in
   three lines that fit between the pictures.
 - **Seed entry.** *Seed eingeben* opens the game's name page (13h) with `OWN_FLAG` = 2 and an
@@ -1132,7 +1139,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   character). The game also names `C??_win` events, but their sample is empty (or `CMH_WIN`,
   which no track's `misc.txt` lists), so they are silent.
 - **Challenges.** `ch_promote` calls `st_challenge` at each challenge finish: the medal of the
-  run's time, the daily streak and the days with gold (only the daily challenge of today).
+  run's time, the daily streak and the days with gold (only a run that began on the day of its challenge).
 - **Championships.** The trophy page (1Bh) counts a win when kart 0 is first in GameParameters +
   1FCh, once per race. The class gives the achievement 0..5, class × 4 + (championship & 3) a
   bit of `champ_bits`. Twelve bits give *Großmeister*.
@@ -1239,7 +1246,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   jump by eight entries instead (see *Keys of both lists* under [Challenges](#challenges)). All of them act as if all entries were visible: ↑ on the first entry
   goes to the page's last item (*Zurück*; on 23h and 30h, since 1.14, to the row above first), ↑ on a
   button below the list goes to the last entry, and ↓ on *Zurück* starts the list at its
-  top. On 23h and 30h, the list keeps the chosen entry.
+  top. On 23h, 30h and 32h, the list keeps the chosen entry.
 - **Held keys.** The keyboard object (fn 0x401A20, which the keyboard device's Read 0x45DB70
   also takes) keeps a map of held keys (fn 0x45FEF0). In each menu frame the patch adds the frame time to a timer per arrow key
   while it is held and the game's window is active. At 0.4 s the key fires, then every 0.1 s.
@@ -1418,7 +1425,7 @@ patch keeps its records.
   offset 0x2F0C, with the marker `NAME` at 0x2F2C.
 - **Best time of the day.** A highscore entry that the game never reaches: 50 cc, track 60,
   offset 0x2BAC. It holds the marker `DAY4` (up to 1.13 `DAYC`, for the old draw), the day (days since 1601, UTC) and the best time
-  of that day (float, seconds). At + 10h (file offset 0x2BBC) is the choice for random challenges (1.14): the preset, the driver (255 = the
+  of that day (float, seconds). The patch only reads this entry since `week1.dat`. At + 10h (file offset 0x2BBC) is the choice for random challenges (1.14): the preset, the driver (255 = the
   player's own one) and `PC` in the upper 16 bits. At + 14h (file offset 0x2BC0) is `OFR3` while *Zufall* shows three offers. Any other value means
   all presets. From + 18h (file offset 0x2BC4) are the values of the challenge of two players: the marker `2PL1`, the points of both players, the player who starts (0 or 1) and
   each player's preset and driver, in the form of the choice for random challenges. Behind them are the chance of a Mix on *Zufall* (`CH_MIX_SAVE`)

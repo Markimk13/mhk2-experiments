@@ -105,7 +105,7 @@ def level(g):
 def random(g):
     F.put_pick(g, 14, 4)
     TB.to_tab(g, P.CH_TAB_DAILY)
-    check("Täglich: the driver is a label", C.items(g, raw=True)[P.CH_ITEM_ROW0 + 1][0] == 0)
+    check("Täglich: the driver is a label", C.items(g, raw=True)[P.CHL_ITEM_DRIVER][0] == 0)
     TB.to_tab(g, P.CH_TAB_RANDOM)
     O.set_mode(g, 0)
     row(g, "random", P.CH_ITEM_MODE)

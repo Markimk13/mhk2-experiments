@@ -22,7 +22,7 @@ The page has four tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Ra
 (*Gespeicherte*). The open tab is yellow, the others are grey. The page opens on *Levels*.
 
 1. Choose a tab with ← and →, with *Q* and *E*, or click it. *Levels* shows the [levels](#levels) and the
-   [levels of the month](#levels-of-the-month), *Daily* shows the challenge of the day, *Random* draws
+   [levels of the month](#levels-of-the-month), *Daily* shows the [challenges of the week](#the-week), *Random* draws
    a new challenge.
 2. On *Random*, press ↓ or Enter to go to the rows *Preset* (*Vorlage*), *Driver* (*Fahrer*) and *Choice* (*Auswahl*). Choose
    with ← and →, see [Preset and driver](#preset-and-driver). On every tab, Enter on the row *Driver* goes on like ↓.
@@ -40,7 +40,7 @@ class, track, driver and tuning values are back when you leave.
 
 | Tab or button | What it does |
 | --- | --- |
-| *Daily* | Shows the challenge of the day. All players get the same one on the same day, with the same driver and the same tuning values. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). The page shows its date. |
+| *Daily* | Shows the [seven daily challenges of the week](#the-week), with the one of today selected. |
 | *Random* | Draws a new random challenge each time you choose the tab. For another one, go to the next tab and back, or click *Random* again. The page shows its seed. |
 | *Saved list* | Shows the list of your saved challenges. See [Saved challenges](#saved-challenges). |
 | *Enter seed* (*Seed eingeben*) | Opens a page for the seed of a random challenge, see [Challenges with friends](#challenges-with-friends). |
@@ -127,6 +127,26 @@ tuning values, its medal times and your best time.
 
 A locked level does not show its name here.
 
+## The week
+
+The tab *Daily* lists the challenges of this week, Monday to Sunday. All players get the same one for a day, with the same
+driver and the same tuning values. A new day begins at midnight UTC (1:00 in Germany in winter, 2:00 in summer).
+
+![daily challenges](../screenshots/38-challenge-week.png)
+
+1. Press ↓ or Enter to go from the tab to the choice of the week. Press ↓ again to go to the days. Today is selected.
+2. Choose a day with ↑ and ↓.
+3. Press Enter to go to *Next*. Press Enter again to start the race.
+
+- **The days.** Each row has the date, the track, the preset and your best time in the colour of its medal. A day to come is grey, with *???* for its track and preset.
+- **The sum.** The last row counts the days with a time, for example *5 of 7*, and adds these times. Above the list are your medals of the week.
+- **Missed days.** You can drive the earlier days of this week until the week ends. Such a race has its medal, its best time and its phantom.
+  It counts as a challenge in the [stats](stats.md), but not for the daily streak and not for the achievements *Golden days* (*Goldene Tage*) and *One week* (*Eine Woche*).
+- **Last week.** On the choice of the week (*This week*, *Diese Woche*), press ← or → for *Last week* (*Letzte Woche*). It shows your times, but you cannot
+  drive its days any more. After a new week begins, the tab opens once with the last week when you drove in it.
+- **Keep a day.** Press *Save* to keep a day for longer. You can always drive it on *Saved list*.
+- **A race at midnight.** The race belongs to the day of its challenge. What counts is the moment when you start or restart it.
+
 ## Levels
 
 The tab *Levels* has 48 fixed challenges. Each level has a fixed stretch and a fixed preset. The driver is your
@@ -150,7 +170,7 @@ choice. Levels 1 to 8 have each of the 8 tracks once, and so do the next eight, 
 ### Levels of the month
 
 On the choice of the list (*Levels*), press → for the 24 levels of the month (*Month 12/2026*). Press → again for the levels of the
-month before (*Month 11/2026*). They are the same for all players, and all of them are open. Each track comes three times in a month.
+month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for all players, and all of them are open. Each track comes three times in a month.
 
 - **The preset.** Each level of a month has one fixed preset, as the 48 levels do. The driver is your choice. A row shows the track, the preset and your best time in the colour of its medal.
 - **The next level.** On the result page and the pause page, the button *Next level* (*Nächstes Level*) starts the next level of the same month at once.
@@ -250,7 +270,7 @@ on Mine (*Bergwerk*).
 Every challenge has a best time and a phantom: your best run of that challenge. The next race
 of the same challenge shows the phantom, with the driver who drove it. When your driver has a slower best time of their own, that run is a second phantom.
 
-- **Daily.** The page shows your best time of the day. The phantom file is
+- **Daily.** The page shows your best times of this week and of the last one. They are in the file `data\Phantom\week1.dat`. The phantom file of a day is
   `data\Phantom\daily-<day>.mhk2`. A new day starts without a time and without a phantom.
 - **Random.** The game keeps your best time and phantom until you finish a race of another challenge or close the game. Press
   *Save* to keep them. Each preset has its own best time and phantom. The phantom file is `data\Phantom\chal-current.mhk2`, and

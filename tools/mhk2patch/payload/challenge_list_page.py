@@ -5,7 +5,7 @@ from ..asm import _imm, _le
 from ..consts import *
 from .challenge_levels import near
 from .challenge_list_keys import list_input
-from .challenge_rows import FRAME, REC, R_NUM, R_PRESET, R_TAG, R_TIME, R_TRACK, TEXT, add_text
+from .challenge_rows import FRAME, REC, R_LABEL, R_NUM, R_PRESET, R_TAG, R_TIME, R_TRACK, TEXT, add_text
 from .common import *
 from .items_list import f32
 from .ops import at, ins
@@ -67,7 +67,7 @@ def emit_list_page(a):
     near(a, f"sub esp,{FRAME + CHL_ENTRY}; call sv_read; mov eax,[ebp+{m('km_svp')}]; mov [esp+{COUNT}],eax; mov [ebp+{m(CHL_COUNT)}],eax",
          f"mov eax,[ebp+{m(CH_SEED0)}]; mov [esp+{SEED}],eax; mov eax,{day}; mov [esp+{DAY}],eax; mov eax,{preset}; mov [esp+{PRE}],eax; xor edi,edi",
          f"chl_build_row:; call ch_row_at; mov [esp+{REC}],edx; mov [edx+{R_NUM}],0; mov ecx,[ebp+{m(CHL_TOP)}]; add ecx,edi; mov [esp+{PLACE}],ecx; cmp ecx,[esp+{COUNT}]; jae chl_build_next",
-         f"lea eax,[ecx+1]; mov [edx+{R_NUM}],eax; mov byte [edx+{R_TIME}],0; xor eax,eax; cmp ecx,[ebp+{m(CHL_SEL)}]; jne chl_build_tag; lea eax,[ebp+{m('lv_tag_on')}]", f"chl_build_tag:; mov [edx+{R_TAG}],eax",
+         f"lea eax,[ecx+1]; mov [edx+{R_NUM}],eax; mov byte [edx+{R_TIME}],0; mov [edx+{R_LABEL}],0; xor eax,eax; cmp ecx,[ebp+{m(CHL_SEL)}]; jne chl_build_tag; lea eax,[ebp+{m('lv_tag_on')}]", f"chl_build_tag:; mov [edx+{R_TAG}],eax",
          f"mov eax,ecx; call sv_head; mov ecx,[eax]; mov [esp+{e('day')}],ecx; mov ecx,[eax+4]; mov [esp+{e('seed')}],ecx; mov edx,[esp+{REC}]; mov ecx,[eax+{CHL_E_TRACK}]; mov [edx+{R_TRACK}],ecx; mov eax,[esp+{PLACE}]; call sv_preset; mov [esp+{e('preset')}],eax",
          # one with a preset that no challenge has (an older or damaged file) is drawn with 250 cc: its row says so, without its time
          f"call ch_known; jb chl_build_known; test eax,eax; jns chl_build_other; cmp [esp+{e('day')}],0; jne chl_build_known",

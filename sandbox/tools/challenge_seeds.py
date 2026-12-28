@@ -267,7 +267,7 @@ def old(g, out, build, lst, raw):
     TB.to_tab(g, P.CH_TAB_LIST)
     check("the list is empty", g.u32(P.CHL_COUNT) == 0, "%d" % g.u32(P.CHL_COUNT))
     TB.to_tab(g, P.CH_TAB_DAILY)
-    no_ghost(g, "today's challenge with an old best time and phantom", P.CH_ITEM_NEXT)
+    no_ghost(g, "today's challenge with an old best time and phantom", P.CHL_ITEM_NEXT)
     g.page(0)
     G_restart(g)
     TB.to_tab(g, P.CH_TAB_RANDOM)

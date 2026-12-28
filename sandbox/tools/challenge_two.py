@@ -333,7 +333,7 @@ def files():
 
 def own(g):
     """What the save knows of the player's challenges and best times."""
-    return {"daily": g.read(g.gp + P.DAILY_ENTRY, 12), "pick": g.read(g.gp + P.CH_PICK, 8), "highscores": hashlib.md5(g.read(g.gp + 0x234, P.STATS - 0x234) + g.read(g.gp + P.STATS + 0xB4, 0x2BB0 - P.STATS - 0xB4)).hexdigest(),
+    return {"daily": F.week_time(TB.today()), "pick": g.read(g.gp + P.CH_PICK, 8), "highscores": hashlib.md5(g.read(g.gp + 0x234, P.STATS - 0x234) + g.read(g.gp + P.STATS + 0xB4, 0x2BB0 - P.STATS - 0xB4)).hexdigest(),
             "phantoms": hashlib.md5(g.read(g.gp + G.PH_TABLE, G.PH_SIZE * 128)).hexdigest(), "stats": {k: g.u32(g.gp + v) for k, v in P.ST.items()}}
 
 

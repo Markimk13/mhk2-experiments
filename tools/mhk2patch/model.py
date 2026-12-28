@@ -383,6 +383,53 @@ def two_player_reopen(file, points, start):
     return "second" if file["phase"] == TP_FIRST else "result"
 
 
+def challenge_week(day):
+    """The Monday of the week of a day (mirrors wk_monday): day 0 was one."""
+    return day - day % WK_DAYS
+
+
+def challenge_week_open(day, today):
+    """May the daily challenge of `day` be driven for the week on the day `today` (mirrors wk_open)? This week's, up to today."""
+    return challenge_week(today) <= day <= today
+
+
+def challenge_week_sum(block):
+    """The checksum of the week file's block (bytes), its last dword aside (mirrors wk_sum)."""
+    h = TRAP_SUM_START
+    for w in struct.unpack("<%dI" % (WK_BYTES // 4 - 1), block[:WK_BYTES - 4]):
+        h = (h ^ w) * TRAP_SUM_MUL & 0xFFFFFFFF
+    return h
+
+
+def challenge_week_file(times, shown=0):
+    """The bytes of the week file (STR_WK_FILE) for {day: time}."""
+    slots = [(0, 0.0)] * WK_SLOTS
+    for day, time in times.items():
+        slots[day % WK_SLOTS] = (day, time)
+    block = struct.pack("<III", WK_MAGIC, CH_DRAW_VERSION, shown) + b"".join(struct.pack("<If", *s) for s in slots) + bytes(4)
+    return block[:-4] + struct.pack("<I", challenge_week_sum(block))
+
+
+def challenge_week_times(data):
+    """{day: time} of the week file (mirrors wk_read); a damaged one is empty."""
+    if len(data) < WK_BYTES or struct.unpack_from("<II", data) != (WK_MAGIC, CH_DRAW_VERSION) or challenge_week_sum(data) != struct.unpack_from("<I", data, WK_BYTES - 4)[0]:
+        return {}
+    return {day: time for day, time in struct.iter_unpack("<If", data[WK_HEAD:WK_HEAD + 8 * WK_SLOTS]) if time}
+
+
+def challenge_week_total(times):
+    """(how many days have a time, the sum of the times in hundredths as they are shown) (mirrors wk_build)."""
+    return len(times), sum(map(two_player_cents, times))
+
+
+def challenge_week_days(streak, lastday, today):
+    """How far "Eine Woche" is on the day `today` (mirrors st_week): the days of this week from Monday on, each driven on its day, 0 with a gap."""
+    monday = challenge_week(today)
+    if not monday <= lastday <= today or lastday + 1 < today or streak < lastday - monday + 1:
+        return 0
+    return lastday - monday + 1
+
+
 def trap_sum(block):
     """The checksum of a block of traps (bytes), with 0 in the place of the sum (mirrors trap_sum)."""
     words = list(struct.unpack("<%dI" % (TRAP_BLOCK // 4), block))

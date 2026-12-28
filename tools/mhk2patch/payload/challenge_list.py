@@ -76,7 +76,7 @@ def emit_file(a):
     ins(a, f"chl_key:; mov eax,[ebp+{at(a, CH_PRESET)}]; inc eax; shl eax,{CHL_PRESET_SHIFT}; mov ecx,[ebp+{at(a, CH_VER)}]; shl ecx,{CHL_VER_SHIFT}; or eax,ecx; ret")
 
     # The challenge drawn (CH_DAY, CH_SEED0, CH_VER, CH_PRESET): CH_SAVED = its place in the list or -1 (of a random one: of its seed), km_svrec = its
-    # record or -1, CH_BEST = its best time (the record's; a daily one of today: DAILY_ENTRY's) or 0, CH_BESTCHAR = who drove it. ebx = GameParameters,
+    # record or -1, CH_BEST = its best time (the record's; of a daily one also the week's, wk_time) or 0, CH_BESTCHAR = who drove it. ebx = GameParameters,
     # ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("chl_find")
     ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_find; push esi; push edi; push ebx")                  # two players: the times of the round
@@ -92,13 +92,7 @@ def emit_file(a):
     t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "chl_find_done")
-    a.raw("81 BB %s %s" % (_le(DAILY_ENTRY), _le(DAILY_MAGIC)),
-          "cmp         dword ptr [ebx+%08Xh],%s" % (DAILY_ENTRY, _imm(DAILY_MAGIC)))
-    a.jcc_short("jne", "chl_find_done")
-    a.raw("3B 83 " + _le(DAILY_ENTRY + 4), "cmp         eax,dword ptr [ebx+%08Xh]" % (DAILY_ENTRY + 4))
-    a.jcc_short("jne", "chl_find_done")
-    a.raw("8B 83 " + _le(DAILY_ENTRY + 8), "mov         eax,dword ptr [ebx+%08Xh]" % (DAILY_ENTRY + 8))
-    t_mem(a, "89", 0, CH_BEST, "mov         dword ptr %s,eax")
+    ins(a, f"call wk_read; call wk_time; test eax,eax; je chl_find_done; mov ecx,[ebp+{at(a, CH_BEST)}]; dec ecx; cmp eax,ecx; ja chl_find_done; mov [ebp+{at(a, CH_BEST)}],eax")      # (the faster one; 0 - 1 is above every time)
     a.label("chl_find_done")
     a.call("lv_find")                                     # a level or a level of the month: its time, if that is faster
     a.call("dr_load")                                     # ... and the time of each driver

@@ -28,7 +28,7 @@ check = S.check
 OPEN = lambda: {"Tuning": P.PAGE_TUNING, "Kart": P.PAGE_KART, "Tab Tuning": P.PAGE_ERW, "Tab Gegner": P.PAGE_OPP, "Tab Items": P.PAGE_ITEMS,
                 "Tab Reset": P.PAGE_RESET, "Liste Fahrer": P.PAGE_FIGL, "Fahrer": P.PAGE_CHARS, "Liste Items": P.PAGE_ITML,
                 "Items": P.PAGE_ITEMD, "Varianten": P.PAGE_VARS, "Einstellungen": 1, "Herausforderung": P.PAGE_CH,
-                "Gespeicherte": P.PAGE_CHL, "Level": P.PAGE_LV, "Meisterschaft": C.PAGE_CHAMP, "Statistik": P.PAGE_STATS, "Erfolge": P.PAGE_ACH, "Klassen": P.PAGE_CLASS}
+                "Gespeicherte": P.PAGE_CHL, "Level": P.PAGE_LV, "Woche": P.PAGE_WK, "Meisterschaft": C.PAGE_CHAMP, "Statistik": P.PAGE_STATS, "Erfolge": P.PAGE_ACH, "Klassen": P.PAGE_CLASS}
 
 
 def ready(g):
@@ -179,7 +179,7 @@ def keys(g, out, pages):
     g.page(P.PAGE_CH)
     time.sleep(0.6)
     where = lambda: (g.menu_state(), C.sel(g))
-    ways = [(P.PAGE_LV, P.CHL_ITEM_TAB0 + P.CH_TAB_LEVEL), (P.PAGE_CH, P.CH_TAB_DAILY), (P.PAGE_CH, P.CH_TAB_RANDOM), (P.PAGE_CHL, P.CHL_ITEM_TAB0 + P.CH_TAB_LIST)]
+    ways = [(P.PAGE_LV, P.CHL_ITEM_TAB0 + P.CH_TAB_LEVEL), (P.PAGE_WK, P.CHL_ITEM_TAB0 + P.CH_TAB_DAILY), (P.PAGE_CH, P.CH_TAB_RANDOM), (P.PAGE_CHL, P.CHL_ITEM_TAB0 + P.CH_TAB_LIST)]
     n = [k for k, x in enumerate(ways) if x == where()] or [0]
     n = n[0]
     for key, way in ((e, 1),) * 5 + ((q, -1),) * 6:
@@ -275,7 +275,7 @@ def ways(g, out, pages, own=False):
                 items = places(g)                                 # ("Speichern" of the challenges comes with a draw)
                 shown = [k for k, (kind, _, _) in enumerate(items) if kind in (1, 3)]
                 line = [k for k in shown if abs(items[k][2] - y) < 10]
-                aside = way in ("left", "right") and y >= P.GRID_Y_BUTTONS and page in EDITS + TAB_PAGES + (P.PAGE_CH, P.PAGE_CHL)
+                aside = way in ("left", "right") and y >= P.GRID_Y_BUTTONS and page in EDITS + TAB_PAGES + (P.PAGE_CH, P.PAGE_CHL, P.PAGE_WK)
                 if not aside and not any(that(items[k]) for k in shown):
                     continue
                 g.write(g.menu + 0x148, struct.pack("<i", n))
@@ -292,9 +292,9 @@ def ways(g, out, pages, own=False):
                     time.sleep(0.4)
                     continue
                 now = C.sel(g)
-                if now == n and (page, way) in ((P.PAGE_CHL, "down"), (P.PAGE_LV, "down"), (P.PAGE_ACH, "down")):
+                if now == n and (page, way) in ((P.PAGE_CHL, "down"), (P.PAGE_LV, "down"), (P.PAGE_WK, "down"), (P.PAGE_ACH, "down")):
                     continue                                          # the last row of a list that scrolls
-                if page in (P.PAGE_CHL, P.PAGE_LV) and (n, way, now) in ((0, "up", P.CHL_ROWS - 1), (P.CHL_ROWS - 1, "down", 0)):
+                if page in (P.PAGE_CHL, P.PAGE_LV, P.PAGE_WK) and (n, way, now) in ((0, "up", P.CHL_ROWS - 1), (P.CHL_ROWS - 1, "down", 0)):
                     continue                                          # the group before or behind
                 if aside:                                             # in the line, round its ends
                     order = sorted(line, key=lambda k: items[k][1])

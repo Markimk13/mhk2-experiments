@@ -110,8 +110,8 @@ assert len(CH_ROW_ORANGE) == 12
 TXT_CHL_TIME = 119
 CHL_ITEM_SEED, CHL_ITEM_DELETE, CHL_ITEM_NEXT, CHL_ITEM_BACK = range(CHL_ROWS, CHL_ROWS + 4)      # CH_BTN_*
 # The tab row (1.14, user 2026-12-14: "they should be 3 tabs, täglich first and pre-selected"):
-# Level (since #45, the first one) | Täglich | Zufall | Gespeicherte on top of the challenge pages. Page 22h shows Täglich and
-# Zufall (its items 0..3 are the tabs), the list page 23h the last and page 30h the first (there the tabs follow Zurück, so the rows keep
+# Level (since #45, the first one) | Täglich | Zufall | Gespeicherte on top of the challenge pages. Page 22h shows
+# Zufall (its items 0..3 are the tabs), the list page 23h the last, page 30h the first and page 32h the second (there the tabs follow Zurück, so the rows keep
 # their item numbers). The active tab is a yellow heading, the others grey; the selection shows » «.
 CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST = range(4)
 CH_TABS = 4
@@ -190,7 +190,7 @@ TXT_MODE_PLAYERS_OFF = 1346                      # 1346, 1347: the other one, gr
 TXT_DUEL = 285
 CH_ITEM_LEVEL, CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_SEED, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(8)   # 0..3 the tabs, then CH_BTN_*
 # The rows of the preset and of the driver (1.14, #45): on Zufall arrow items behind the buttons (left / right, a click on
-# an arrow, R, Entf), on Täglich labels, since the day fixes both. Gespeicherte has only the row of the driver
+# an arrow, R, Entf). Gespeicherte has only the row of the driver
 # (CHL_ITEM_DRIVER). ch_row_add, ch_row_input; the row's number: 0 the preset, 1 the driver.
 CH_ITEM_ROW0 = CH_ITEM_BACK + 1
 CH_ROWS = 2
@@ -465,7 +465,7 @@ CH_PACE_SHAPE = (
 )
 # The best time of the day: in a highscore entry the game never reaches (50 cc, track 60).
 DAILY_ENTRY = 0x234 + 59 * 0xB4     # 2BB0h: marker, day, best time (float)
-DAILY_MAGIC = 0x34594144            # "DAY4" ("DAYC", "DAY2", "DAY3" before 1.14: best times of other draws)
+DAILY_MAGIC = 0x34594144            # "DAY4", only read since the week has its file (STR_WK_FILE) ("DAYC", "DAY2", "DAY3" before 1.14: best times of other draws)
 # The preset and the driver chosen for random challenges, kept in settings.dat behind the best time of the day: bits 0..7
 # the preset, 8..15 the driver (7 and more: the player's own one, until another is chosen), 16..31 the marker.
 CH_PICK = DAILY_ENTRY + 0x10
@@ -614,6 +614,18 @@ LV_ITEM_LIST = CHL_ITEM_DRIVER + 1                      # behind the items of th
 LV_ITEM_PAGER = LV_ITEM_LIST + 1
 CHL_ITEM_PRESET = LV_ITEM_LIST                          # Gespeicherte has the row of the preset there
 LV_X_LIST, LV_X_COUNTS, LV_X_COUNTS_WIDE, LV_X_PAGER = -215.0, 26.0, -6.0, 262.0       # the head of a list: its choice, the medals (with 100 or more, only on Gespeicherte), the pager
+# The tab "Täglich" (1.14, #45; payload/challenge_week.py), page 32h: the days of this week or of the last one, Monday to Sunday, and the sum of their
+# times, with the item numbers of the tab "Level" (no pager). Day 0 (1601-01-01) was a Monday, so day % 7 is the weekday. The best times in a file of
+# their own: the magic, the version of the draw, the Monday of the week in which the last week was shown first (challenge_week_open), then per
+# day % WK_SLOTS the day and its time (float), a checksum over all of it (challenge_week_sum).
+PAGE_WK = 0x32
+WK_DAYS, WK_SLOTS = 7, 14
+STR_WK_FILE = "data\\Phantom\\week1.dat"
+WK_MAGIC = 0x314B4557                                   # "WEK1"
+WK_HEAD, WK_BYTES = 12, 12 + 8 * WK_SLOTS + 4
+(TXT_LV_LIST_BEFORE, TXT_WK_THIS, TXT_WK_LAST, TXT_WK_ROW) = range(1383, 1387)      # the month before in its picker; the picker of the weeks; a row
+TXT_WK_DAY0 = 1387                                      # 1387..1393: Monday to Sunday with the date
+TXT_WK_SUM, TXT_WK_DAYS, TXT_WK_TIME, TXT_WK_HIDDEN, TXT_WK_OVER = range(1394, 1399)      # the last row: its name, "5 von 7", the time; "???"; "Weiter" of the last week
 LV_FILE_MAX = LV_LEVELS + 2 * LV_MONTHLY * LV_MONTH_FILES   # the entries that STR_LV_FILE can have
 TXT_CHL_NAME, TXT_CHL_NAME_ALSO, TXT_CH_DAILY_NAME, TXT_CHL_NAME_DAILY = range(1355, 1359)      # a saved one: its name, the same behind a level's name; the day's, the same saved
 (TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, _, TXT_LV_ROW, TXT_LV_PAGER_ONE, TXT_CHL_CELL,
