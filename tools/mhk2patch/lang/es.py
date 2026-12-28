@@ -152,7 +152,7 @@ TEXTS = {
     "tp_new": "Otro tramo", "tp_giveup": "Rendirse", "tp_reset": "Poner a cero",
     "tp_conf": ("¿Poner los puntos a cero?", "El marcador vuelve a 0 : 0.<br>El jugador 1 empieza la próxima ronda."), "tp_end": "Listo",
     "tp_hud": ("%d:%02d", "Se acabó"), "trap_hud": "Trampas", "race_again": "Repetir carrera",
-    "tp_r": ("Tiempo restante %d:%02d", "Se acabó el tiempo", "Faltan %d.%02d s"),
+    "tp_r": ("Tiempo restante %d:%02d", "Se acabó el tiempo", "Faltan %d.%02d s"), "tp_r_tie": ("Empate, ¡corre más!", "Empate"),
     "tp_sum": ("Todas las plantillas, %s", "Tres ofertas, mezcla %%d %%%%, %s"), "tp_sum_traps": ("trampas no", "trampas sí"), "traps_set": ("%d trampa puesta", "%d trampas puestas"),
     "tr_title": "Reglas", "tr_fixed": "Se puede cambiar antes de la próxima ronda",
     "trap_row": "Trampas:", "tp_p_head": "Jugador %d, tiempo restante %d:%02d",

@@ -164,7 +164,8 @@ def emit_two_race(a):
     near(a, f"tp_page_left:; cmp [ebp+{m('km_tplab')}],0; je tp_page_out; mov esi,[edi+{RACE_MENU}]; mov eax,[esi+0x140]; cmp eax,{PAGE_OVERLAY}; je tp_page_there; cmp eax,{PAGE_RLIST}; jne tp_page_out",
          f"tp_page_there:; call tp_left_ms; imul ecx,eax,60; add ecx,edx; cmp ecx,[ebp+{m('km_tpsec')}]; je tp_page_out; mov [ebp+{m('km_tpsec')}],ecx",
          f"sub esp,0x100; test ecx,ecx; je tp_page_up; push edx; push eax; push {TXT_TP_R_LEFT}; lea eax,[esp+12]; push eax; call tune_printf; add esp,16; jmp tp_page_set",
-         f"tp_page_up:; push {TXT_TP_R_OVER}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8; cmp [esi+0x140],{PAGE_RLIST}; jne tp_page_set; call tp_no_try",
+         f"tp_page_up:; push {TXT_TP_R_OVER}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8; cmp [esi+0x140],{PAGE_RLIST}; jne tp_page_tie; call tp_no_try",
+         f"tp_page_tie:; cmp [ebp+{m('km_tptie')}],0; je tp_page_set; sub esp,0x100; push {TXT_TP_R_TIE + 1}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8; mov eax,[ebp+{m('km_tptie')}]; mov edx,esp; call item_setstr; add esp,0x100",
          f"tp_page_set:; mov eax,[ebp+{m('km_tplab')}]; mov edx,esp; call item_setstr; add esp,0x100", "tp_page_out:; ret")
     # "Rennen wiederholen" of the result list turns grey; while it is selected it stays so, as sel_fix holds it. esi = menu. Clobbers eax, ecx, edx.
     near(a, f"tp_no_try:; xor eax,eax; call grey_item; cmp [esi+0x148],0; jne tp_no_try_out; mov eax,[esi+0x134]; mov [eax],1; mov [ebp+{m('km_gheld')}],1; call sel_keep", "tp_no_try_out:; ret")
@@ -212,18 +213,19 @@ def emit_two_race(a):
     # The lines of both result pages (from ch_result_lines, inside its pushad; ebx = GameParameters, esi = menu): whose turn it is, the time left,
     # the times (tp_result_row), what the try was good for. The time of this try comes first, then from fast to slow (menu rule 18) the best one of the
     # turn and in the second turn the other player's.   frame: +0 a std::string, +40h a text, +140h another one; edi = the y of the next line
-    def label(x=None):
+    def label(x=None, item=None):                 # item: the field that takes its number
         ins(a, f"push edi; lea eax,[esp+0x44]; push eax; mov ecx,esi")
         a.call(ADD_LABEL)
         if x is not None:
             ins(a, f"mov eax,{f32(x)}; call st_last_x")
+        if item:
+            ins(a, f"sub eax,[esi+0x134]; cdq; mov ecx,{MENU_ITEM_SIZE}; idiv ecx; mov [ebp+{m(item)}],eax")
 
-    near(a, f"tp_result_lines:; sub esp,0x240; mov edi,{TP_R_Y_HEAD}; call tp_now; inc eax; push eax; push {TXT_TP_NEXT}; lea eax,[esp+0x48]; push eax; call tune_printf; add esp,12")
+    near(a, f"tp_result_lines:; mov [ebp+{m('km_tptie')}],0; sub esp,0x240; mov edi,{TP_R_Y_HEAD}; call tp_now; inc eax; push eax; push {TXT_TP_NEXT}; lea eax,[esp+0x48]; push eax; call tune_printf; add esp,12")
     label()
     near(a, f"mov edi,{TP_R_Y_LEFT}; call tp_left_ms; imul ecx,eax,60; add ecx,edx; mov [ebp+{m('km_tpsec')}],ecx; je tp_result_up; push edx; push eax; push {TXT_TP_R_LEFT}; lea eax,[esp+0x4C]; push eax; call tune_printf; add esp,16; jmp tp_result_left",
          f"tp_result_up:; push {TXT_TP_R_OVER}; lea eax,[esp+0x44]; push eax; call tune_printf; add esp,8", "tp_result_left:")
-    label()
-    ins(a, f"sub eax,[esi+0x134]; cdq; mov ecx,{MENU_ITEM_SIZE}; idiv ecx; mov [ebp+{m('km_tplab')}],eax")                     # (its item and its second for tp_page_left)
+    label(item="km_tplab")                         # (its item and its second for tp_page_left)
     near(a, f"mov edi,{TP_R_Y_ROWS}; mov eax,[ebx+{PHANTOM_RUN + 0x58}]; mov edx,{TXT_TP_R_NAME}; mov ecx,{TXT_TP_R_TIME}; call tp_result_row; cmp [ebp+{m('km_tpphase')}],{TP_SECOND}; je tp_result_two",
          # the first player: a new best time, with the traps it leaves
          f"call tp_result_own; cmp [ebp+{m(CH_NEWBEST)}],0; je tp_result_out; lea edx,[esp+0x140]; call traps_set; je tp_result_notraps",
@@ -231,10 +233,14 @@ def emit_two_race(a):
          f"tp_result_notraps:; push {TXT_TP_R_NEW}; lea eax,[esp+0x44]; push eax; call tune_printf; add esp,8; jmp tp_result_line",
          # the second one: how much is missing (a faster time ends the round without these pages)
          "tp_result_two:; call tp_row_won; jb tp_result_won; call tp_result_beat; call tp_result_own; jmp tp_result_lack", "tp_result_won:; call tp_result_own; call tp_result_beat; jmp tp_result_out",
-         f"tp_result_lack:; call tp_beat; test eax,eax; je tp_result_out; call tp_cents; push eax; call tp_own; call tp_cents; pop ecx; sub eax,ecx; xor edx,edx; mov ecx,100; div ecx; push edx; push eax; push {TXT_TP_R_LACK}; lea eax,[esp+0x4C]; push eax; call tune_printf; add esp,16",
+         f"tp_result_lack:; call tp_beat; test eax,eax; je tp_result_out; call tp_cents; push eax; call tp_own; call tp_cents; pop ecx; sub eax,ecx; je tp_result_tie; xor edx,edx; mov ecx,100; div ecx; push edx; push eax; push {TXT_TP_R_LACK}; lea eax,[esp+0x4C]; push eax; call tune_printf; add esp,16",
          f"tp_result_line:; add edi,{TP_R_GAP}")
     label()
-    ins(a, "tp_result_out:; add esp,0x240; popad; ret")
+    near(a, "tp_result_out:; add esp,0x240; popad; ret",
+         # the same time: a point for both, and with time left a call to beat it (tp_page_left takes that away when the time ends)
+         f"tp_result_tie:; mov eax,{TXT_TP_R_TIE}; cmp [ebp+{m('km_tpsec')}],0; jne tp_result_tie_text; inc eax", f"tp_result_tie_text:; push eax; lea eax,[esp+0x44]; push eax; call tune_printf; add esp,8; add edi,{TP_R_GAP}")
+    label(item="km_tptie")
+    ins(a, "jmp. tp_result_out")
     # Its rows: the best time of the turn, green when it is new; the other player's time.
     near(a, f"tp_result_own:; call tp_own; mov edx,{TXT_TP_R_NAME + 3}; mov ecx,{TXT_TP_R_TIME}; cmp [ebp+{m(CH_NEWBEST)}],0; je tp_result_row; mov ecx,{TXT_TP_R_TIME_NEW}; jmp tp_result_row",
          f"tp_result_beat:; call tp_beat; lea edx,[edx+{TXT_TP_R_NAME + 1}]; mov ecx,{TXT_TP_R_TIME}",

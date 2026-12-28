@@ -597,7 +597,7 @@ def result_page(g, what, run, line=None):
     """The result page of a turn: whose it is, the time left, the times from fast to slow, one line (or none)."""
     who, second, new = turn(g), km(g, "km_tpphase") == P.TP_SECOND, i32(g, P.CH_NEWBEST) == 1
     own = kf(g, "km_tptime", who)
-    rows = [(says(P.TXT_TP_R_NAME + 3), own)] + [(says(P.TXT_TP_R_NAME + 2 - who), kf(g, "km_tptime", 1 - who))] * second
+    rows = [(says(P.TXT_TP_R_NAME + 2 - who), kf(g, "km_tptime", 1 - who))] * second + [(says(P.TXT_TP_R_NAME + 3), own)]         # (a tie: the other one first)
     rows = [(says(P.TXT_TP_R_NAME), run)] + sorted(rows, key=lambda r: r[1] or 1e9)
     for _ in range(3):                                # (the text changes once a second)
         a = left(g)
@@ -610,7 +610,7 @@ def result_page(g, what, run, line=None):
         want += [name, shown_time(model.two_player_cents(t)) if t else "--:--:--"]
     want += [line] if line else []
     at = said_.index(want[0]) if want[0] in said_ else 0
-    lines = {says(P.TXT_TP_R_NEW)} | {t for t in said_ if t.startswith(says(P.TXT_TP_R_NEW)) or re.fullmatch(says(P.TXT_TP_R_LACK).replace("%d.%02d", r"[0-9.]+"), t)}
+    lines = {says(n) for n in (P.TXT_TP_R_NEW, P.TXT_TP_R_TIE, P.TXT_TP_R_TIE + 1)} | {t for t in said_ if t.startswith(says(P.TXT_TP_R_NEW)) or re.fullmatch(says(P.TXT_TP_R_LACK).replace("%d.%02d", r"[0-9.]+"), t)}
     check("the result page, %s: %s" % (what, " | ".join(want)), said_[at:at + len(want)] == want and (line or not lines & set(said_)), repr(said_))
     green = text(P.TXT_TP_R_TIME_NEW, shown_time(model.two_player_cents(own)))
     check("... the best time is %s" % ("green" if new else "white"), (green in its) == new, repr(its))
@@ -644,6 +644,30 @@ def between(g):
     begin(g, lambda: g.select(0))
     run = drive(g, 1.0, to_list=False)
     both("second_slower", run, lack())
+    # the same time as the first player: a call to beat it, until the time ends on the open page
+    begin(g, lambda: g.select(0))
+    run = cross(g)
+    set_time(g, 0, min(run, kf(g, "km_tptime", 1)))
+    ok, _ = F.finish_state(g)
+    check("the result pages of a tie", ok)
+    both("tie", run, says(P.TXT_TP_R_TIE))
+    g.write(fld("km_tptaken"), struct.pack("<f", P.TP_LIMIT))
+    time.sleep(0.4)
+    result_page(g, "tie, the time ends on the page", run, says(P.TXT_TP_R_TIE + 1))
+    shot(g, "between_tie_ends")
+    out_of_race(g)
+    fresh(g)                                          # the last try ends with a tie
+    start(g)
+    drive(g, 0.0)
+    out_of_race(g)
+    start(g)
+    set_time(g, 0, 1.0)
+    run = cross(g)
+    set_time(g, 0, run)
+    g.write(fld("km_tptaken"), struct.pack("<f", P.TP_LIMIT))
+    ok, _ = F.finish_state(g)
+    check("the result pages of a tie, the time is up", ok)
+    both("tie_up", run, says(P.TXT_TP_R_TIE + 1))
     out_of_race(g)
 
 
@@ -1624,7 +1648,7 @@ def intro(g):
     type_seed(g, P.CH_LEVELS[21][0])
     for name in ("two_1", "two_2"):
         got = begin_race(name)
-        check("... the level's name", got[0] == "Level 22", repr(got))
+        check("... the level's name", got[0] == says(P.TXT_LV_NAME, 22), repr(got))
         pause_leave(g, pause(g)[0])
 
 

@@ -713,6 +713,7 @@ TXT_TR_BUTTON, TXT_TR_TITLE, TXT_TR_RESET_OFF, TXT_TR_FIXED, TXT_TR_MODE, TXT_TR
 TXT_TRAPS_SET = 1428
 TXT_TP_R_TIME_NEW, TXT_TP_R_NEW, TXT_TP_R_NEW_TRAPS = range(1430, 1433)         # a new best time: the time, the line, the line with the traps it leaves
 TXT_TP_R_NAME = 1433                                    # the names of the times: this try, player 1, player 2, the best one
+TXT_TP_R_TIE = 1437                                     # the same time as the first player, while there is another try; 1438: when the time is up
 TRAPS_SET_Y = CH_START_Y0 = 84.0                        # behind the finish line, below the time left (units of 800 x 600, times the HUD's y scale)
 # At the start of a challenge its name and its preset (race_hud), once: not after a restart (km_chintro). Through the whole countdown
 # (4 s; RACE_PHASE 1), between the line at the top and its numbers (y 150..290), gone with the GO. The game shows no such texts before the countdown.

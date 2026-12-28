@@ -385,6 +385,7 @@ The grey line below the button *Rules* (*Regeln*) sums up the [rules](#the-rules
 - **Between the tries.** The result page says whose turn it is and how much time is left. Below that are the time of the try (*Time*, *Zeit*) and the best one
   (*Best time*, *Bestzeit*), for the second player the time of the first one too. A new best time is green, with *New best time* (*Neue Bestzeit*) below it.
   The second player sees how much is missing there, for example *0.97 s behind* (*Es fehlen 0.97 s*).
+  With the same time, it says *Tied, drive faster!* (*Gleichstand, fahr schneller!*), and only *Tied* (*Gleichstand*) when the time is up.
 - **The times to beat.** The top right of the race shows your best time. The second player sees the time of the other player above it,
   for example *Player 1* (*Spieler 1*), so the faster time is always on top. A time that does not exist yet is *--:--:--*.
 - **The last try.** When the time is up in the race, it shows *Time up* (*Zeit um*). You can finish the try that you are driving, and it

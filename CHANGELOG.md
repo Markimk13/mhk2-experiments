@@ -304,7 +304,7 @@ versions stay.
   A missing time shows as *--:--:--*. *Auswahl* (choice) and *Mix-Chance* (Mix chance) of two players are settings of their own, apart from those of *Zufall* (random).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** in a challenge for two players, the result page between the tries says whose turn it is and how much time is left. The times stand below each other, a new best time is green,
-  and the second player sees how much is missing (*Es fehlen 0.97 s*, 0.97 s behind).
+  and the second player sees how much is missing (*Es fehlen 0.97 s*, 0.97 s behind). With the same time, it says *Gleichstand, fahr schneller!* (tied, drive faster!).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** the countdown shows the name of the challenge and its preset, for example *Level 22* and *Glatteis*, until the *GO*. After *Neustart* (restart), it does not come again.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)

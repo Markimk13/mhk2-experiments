@@ -145,7 +145,7 @@ def buffer_faults(texts):
     fits(0x30, len(t[TXT_CHL_DAY] % (name20, 31, 12, 99)))
     fits(0x40, len(t[TXT_LV_NAME_MONTH] % (12, 2099, 24) + t[TXT_CHL_NAME_ALSO] % 99999))
     fits(0xF0, *(len(t[n].replace("%s", time)) for n in range(TXT_TP_POINTS, TXT_TP_P_HEAD) if n in t))
-    fits(0x100, *(len(t[n]) for n in (TXT_TP_R_NEW, *range(TXT_TP_R_NAME, TXT_TP_R_NAME + 4))), len(t[TXT_TP_R_TIME_NEW] % time), *(len(t[TXT_TP_R_NEW_TRAPS] % t[TXT_TRAPS_SET + k]) for k in (0, 1)))
+    fits(0x100, *(len(t[n]) for n in (TXT_TP_R_NEW, TXT_TP_R_TIE, TXT_TP_R_TIE + 1, *range(TXT_TP_R_NAME, TXT_TP_R_NAME + 4))), len(t[TXT_TP_R_TIME_NEW] % time), *(len(t[TXT_TP_R_NEW_TRAPS] % t[TXT_TRAPS_SET + k]) for k in (0, 1)))
     fits(CH_START_SIZE, *(len(t[n]) + 64 for n in TXT_CH_START))
     fits(0x40, len(t[TXT_CH_RANDOM_NAME]))
     fits(0x200, *(len(t[n] % ((-2147483648,) * k)) for n, k in ((TXT_RS_TT, 3), (TXT_RS_RACE, 6))))
