@@ -26,7 +26,7 @@ files moved into this one, without its history (first drafted on 2026-11-22, don
   `data/mhk2-00.dat`, `data/source/mhk2-01.dat`), copied there on 2026-11-26 from the private
   repository's game folders, so that the private repository can be deleted after 1.10.
 - **Fixtures:** `fixtures/Phantom` holds the game's 24 original phantoms (from
-  `data\Phantom\source`, where mhk2_manager keeps them; no player name, the developers' ids).
+  `data\Phantom\source` of the user's game folder; no player name, the developers' ids).
   `fixtures/settings.dat` is the user's save of 2026-11-18 with a second player name replaced by
   "Marki13" (79 name fields of 16 bytes; the file has no checksum), and the tail of the old
   name in seven empty fields (first byte 0, at 0xA050..0xA11C) zeroed. The PC's machine id (registry
@@ -52,8 +52,8 @@ files moved into this one, without its history (first drafted on 2026-11-22, don
   to build without a `## <release>` section in CHANGELOG.md, so that check fails on purpose
   until the first commit after a release adds the next section (the changelog grows with each
   commit since 2026-11-26).
-- **Related projects** in the README (SKevo's idlemod with its Cheat Engine tables, mhk-os, the
-  user's mhk2_manager): checked on 2026-11-22, the patch took no code or knowledge from them, so
+- **Related projects** in the README (SKevo's idlemod with its Cheat Engine tables, mhk-os):
+  checked on 2026-11-22, the patch took no code or knowledge from them, so
   the section is a courtesy, not a credit.
 - **English:** `--lang en` / `TEXTS["en"]` translates only the patch's ~60 texts; the stock
   texts (menu titles, the stock pages' buttons) stay German. Since 2026-12-01 the patch's pages

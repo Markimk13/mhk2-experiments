@@ -304,7 +304,7 @@ IMP_WSPRINTF = 0x00595374
 #   +00 char[20h] version ("V1.0")       +4C track (1..8)    +58 total time
 #   +28 char[20h] id of the PC it is from   +50 class (0..4)    +5C three lap times
 #                                           +54 character
-# mhk2_manager keeps the player's name in bytes 8..19 and its checksum in 20..31.
+# The player's name is in bytes 8..19; other programs can keep a checksum in 20..31.
 PHANTOM_SIZE = 0x6C
 PHANTOM_NAME = 8
 PHANTOM_NAME_LEN = 12
@@ -345,7 +345,7 @@ PHANTOM_FINDER_ZERO = 0x0043B950        # test ah,44h (the stock end: clock 0 or
 PHANTOM_REFLECT_VA = 0x0043D300         # add ebp,0Ch; push 0 (the four points of mode 5 are read)
 PHANTOM_REFLECT_ORIG = "83 C5 0C 6A 00"
 V11_FILE = b"data\\mk2\\level01\\objects\\collision_border.dff\0"
-V11_FILE_SIZE = 29772          # 42004 in V1.0 (the manager's TODO.txt names the same file)
+V11_FILE_SIZE = 29772          # 42004 in V1.0
 
 # --- "60 FPS physics" switch ---------------------------------------------------
 # Stored in the three padding bytes behind the bool at GameParameters+4Ch, which

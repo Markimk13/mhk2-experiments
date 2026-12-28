@@ -178,7 +178,7 @@ def name12(text):
 
 def stamp(path, name, total):
     """Write a player name (bytes 8..19) and a total time (0x58) into a phantom file's header,
-    as mhk2_manager does; the recording itself stays."""
+    as other programs do; the recording itself stays."""
     d = bytearray(data(path))
     d[8:20] = name12(name)
     struct.pack_into("<f", d, 0x58, total)
@@ -251,7 +251,7 @@ def scenario_main():
         note("   list page items: %r" % (g.overlay_items(),))
         g.shot(os.path.join(SHOTS, "ghost_2_list_own.png"))
 
-        note("-- run 3 via 'Rennen wiederholen': own ghost, faster again (6.9 * 3); table entry made to look manager-stamped")
+        note("-- run 3 via 'Rennen wiederholen': own ghost, faster again (6.9 * 3); table entry made to look stamped by another program")
         g.select(0)
         check("race restarted", wait_racing(g))
         check("OWN ghost loaded through the restart path", ghost_flag(g), 1)

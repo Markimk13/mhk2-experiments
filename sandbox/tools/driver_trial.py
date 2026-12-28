@@ -4,8 +4,8 @@ usage: driver_trial.py <build dir> <out dir> [rules] [imported] [names] [timing]
 
 rules     the own file after each finish: a first run, a slower and a faster one, another driver who beats the best and one who does not; the own time and
           the cars of the next try and of the next race; the build before's own phantom goes to its driver
-imported  a phantom of somebody else is raced and beaten: no time of its driver; one with the player's name (mhk2_manager gives it another id) counts
-names     nothing of ours begins like the files that mhk2_manager lists; every class has a file of its own
+imported  a phantom of somebody else is raced and beaten: no time of its driver; one with the player's name (with another id) counts
+names     nothing of ours begins with "phantom-", as the tracks' phantoms do; every class has a file of its own
 timing    both phantoms on their own recording in time, also after restarts (the check of phantom_two.py)
 many      15 races in one game, each with a second try: memory, handles, both phantoms
 preset    the tuning class: the file of a preset

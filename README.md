@@ -241,7 +241,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Stats and achievements](docs/stats.md) | The page *Stats*: race time, distance, wins, medals; the 39 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
 | [60 FPS physics switch](docs/60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
 | [Race recorder](docs/recording.md) | The window that records your races as video with sound, and the data of every kart; how to report a problem with a recording |
-| [Good to know](docs/good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, mhk2_manager, where to report problems |
+| [Good to know](docs/good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, where to report problems |
 | [Changelog](CHANGELOG.md) | What changed in each version |
 
 **For developers**
@@ -269,12 +269,7 @@ odd.
 
 ## Related projects
 
-- [mhk2_manager](https://github.com/Markimk13/mhk2_manager) – by Marki13, the author of this
-  patch: a Java program that keeps your highscores of time trials, championships and duels and
-  lets you pick the phantoms you race against, including imported ones from friends. From V1.1
-  on it knows 200 ccm, 250 ccm and Tuning (see [Good to know](docs/good-to-know.md)).
-
-Other Moorhuhn Kart projects by **SKevo**. This patch uses no code or data from them; they are
+Moorhuhn Kart projects by **SKevo**. This patch uses no code or data from them; they are
 worth a look if you like this one:
 
 - [idlemod](https://github.com/SKevo18/idlemod) – a command-line tool that unpacks, patches and

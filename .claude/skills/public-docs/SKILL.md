@@ -66,7 +66,7 @@ Keep the file names. Release pages and issues link to them.
 | `docs/phantom-karts.md` | Player | Own phantoms, the best run as phantom, the name |
 | `docs/challenges.md` | Player | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |
 | `docs/stats.md` | Player | The page *Stats*: race time, distance, wins, medals, the achievements and the popup in the race |
-| `docs/good-to-know.md` | Player | Short answers: limits, known problems, things not tested, mhk2_manager, where to report |
+| `docs/good-to-know.md` | Player | Short answers: limits, known problems, things not tested, where to report |
 | `docs/building.md` | Developer (first section: player) | First *Other versions of the exe* (player text: check your exe, try the zip, report it). Then building the exe, the patcher's options, the release zips |
 | `docs/how-it-works.md` | Developer | Everything from the list "Developer text", one section for each feature, in the same order as the player pages |
 
@@ -124,7 +124,7 @@ The sections in this order:
 ### docs/good-to-know.md
 
 Short bullets with a bold lead (`- **Speed while racing.** …`), at most 4 lines each. Group them
-under `## Limits`, `## Not tested`, `## Other programs`, `## Problems and reports`. The last
+under `## Limits`, `## Not tested`, `## Problems and reports`. The last
 bullet links to the GitHub issues.
 
 ### Developer pages

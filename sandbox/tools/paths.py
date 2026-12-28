@@ -15,8 +15,8 @@ v11_data      the V1.1 data file; optional, only ghosttest.py's "version" scenar
 
 Relative paths count from the repository. The files are only read, never changed.
 
-msvc_tool() and javac() find the build tools some scripts need (ml.exe / dumpbin.exe of Visual
-Studio's C++ tools, a JDK 9 or newer) wherever they are installed, without a fixed version.
+msvc_tool() finds the build tools some scripts need (ml.exe / dumpbin.exe of Visual Studio's C++
+tools) wherever they are installed, without a fixed version.
 """
 import glob
 import json
@@ -80,19 +80,4 @@ def msvc_tool(name):
         roots.update(glob.glob(os.path.join(pf, "Microsoft Visual Studio", "*", "*")))
     hits = [h for root in roots
             for h in glob.glob(os.path.join(root, "VC", "Tools", "MSVC", "*", "bin", "Hostx64", "x86", name))]
-    return max(hits, key=_version_key) if hits else None
-
-
-def javac():
-    """Full path of javac.exe (JDK 9 or newer, for --release 8), or None. Order: JAVA_HOME, PATH,
-    the usual JDK folders (Oracle, Adoptium, Microsoft, Zulu), the newest first."""
-    home = os.environ.get("JAVA_HOME")
-    if home and os.path.exists(os.path.join(home, "bin", "javac.exe")):
-        return os.path.join(home, "bin", "javac.exe")
-    found = shutil.which("javac")
-    if found:
-        return found
-    pf = os.environ.get("ProgramFiles", r"C:\Program Files")
-    hits = [h for vendor in ("Java", "Eclipse Adoptium", "Microsoft", "Zulu")
-            for h in glob.glob(os.path.join(pf, vendor, "*", "bin", "javac.exe"))]
     return max(hits, key=_version_key) if hits else None

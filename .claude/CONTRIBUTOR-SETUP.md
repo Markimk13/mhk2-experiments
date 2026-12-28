@@ -37,7 +37,6 @@ Some tools need more programs. You do not need them for the other tools:
 
 | Program | Used by |
 | --- | --- |
-| A JDK 9 or newer | `ManagerCheck.java`, `build_manager_jar.py` (this one also needs a checkout of [mhk2_manager](https://github.com/Markimk13/mhk2_manager) next to this repository) |
 | [ffmpeg](https://ffmpeg.org/) | `race_recorder.py --video` / `--audio`, `cut_video.py`, `video_scenes.py` |
 
 ## English game data (optional)

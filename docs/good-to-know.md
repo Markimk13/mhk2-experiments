@@ -55,11 +55,6 @@ Short answers about the patch. The pages of the features have more.
 - Full races with the V1.1 data. A test drove 8 seconds on each track in 250 cc.
 - Improved computer karts in 100 cc and 200 cc (see [Opponents](opponents.md)).
 
-## Other programs
-
-- **mhk2_manager** knows 200 ccm, 250 ccm and Tuning from its version V1.1. V1.0 stops at the
-  first run in a new class. V1.1 was used next to the patched game.
-
 ## Problems and reports
 
 - **How the patch was tested.** The patch was played by hand in fullscreen, in the new classes

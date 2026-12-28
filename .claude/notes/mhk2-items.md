@@ -742,17 +742,15 @@ the other 2 too. and the "Zufall" button should be at the same place for all too
 
 ## Built: *Zufall* (1.14, point 5)
 
-(Since 2026-12-19 *Zufall* is a button at the left end of the row in all three lists, FIGL_ITEM_RANDOM and
-ITML_ITEM_RANDOM, text 751; the entry under *Eigene*, FIGL_RANDOM and ITML_RANDOM are gone.)
+(Until 2026-12-19 it was an entry under *Eigene* in the lists of *Fahrer* and *Items*, FIGL_RANDOM and ITML_RANDOM; now the
+button FIGL_ITEM_RANDOM / ITML_ITEM_RANDOM, text 751.)
 
 The user (2026-12-14): "allow to pick a random preset (should be added to all 3 places: tuning,
 Gegner, Items)", "like the Zufall Meisterschaft, so it just selects a random one", "not when the
 race starts. right after selecting Zufall it jumps to the randomly chosen one".
 
-- **Where:** the lists of *Fahrer* and *Items* get an entry *Zufall* under *Eigene* (as the
-  stock championship list has *Zufall* after *Benutzerdefiniert*). The tuning page gets a fourth
-  button, left of *Bearbeiten*: its own column holds up to nine entries (eight slots and
-  *Geändert*), a tenth would sit at y 358 on the values line at 372. The row is *Zufall*,
+- **Where:** a button at the left end of the row on all three pages, not an entry: the own column holds up to nine
+  entries (eight slots and *Geändert*), a tenth would sit at y 358 on the values line at 372. The row of the tuning page is *Zufall*,
   *Bearbeiten*, *Weiter*, *Zurück* at x −270, −90, 90, 270 (at ±300 a selected end button's » «
   came within 8 px of the screen's edge). Texts: 751 the button (`t["random"]`, *Zufall* /
   *Random*); the lists' names and descriptions at NAME0 / INFO0 + the *Zufall* entry.
