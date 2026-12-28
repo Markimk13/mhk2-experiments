@@ -38,7 +38,7 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
 18. Times below each other go from fast to slow; the running *Zeit* stands above them. So top right in a challenge: the next
     medal, the best time, the driver's own time; for the second player the first player's time, then the own best time.
     At most four times, a number such as *Fallen* may come on top. Decided 2026-12-27 ("dass die zeiten von klein nach gross
-    sortiert sind"). The second player's rows are still the other way round until package 7.
+    sortiert sind").
 19. The chosen row of a list is orange as a whole while the cursor is on it, green while the cursor is elsewhere; times keep the colour of their medal. Decided 2026-12-27.
 20. The head of a list: the arrows of the choice of the list and of the groups are always there, orange only while left / right changes that one. Decided 2026-12-28.
 
