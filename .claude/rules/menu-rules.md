@@ -34,7 +34,7 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
     preset, the driver, the choice of the list, its groups. The highscore pages follow it since package 4b: the track and the
     class (`HSB_ENDS`, `HSB_CLICKS`, `HSB_SIDES`); the championship's row and *Rangliste* / *Pro Fahrer* have two entries and turn over.
 17. Three greys. 128 128 128 (`BUTTON_GREY`, the game's): only a button that is off and cannot be selected (*Speichern*, *Gesperrt*,
-    *Gespeichert*, *Nächstes Level*, *Vorbei*, a locked class or track). 160 160 160 (`CH_TAB_GREY`): everything else that is grey
+    *Gespeichert*, *Nächstes Level*, *Vorbei*, *Neue Variante* with five, *Löschen* and *Weiter* without an entry, *Rennen wiederholen* / *Neustart* with the time of two players up, a locked class or track). 160 160 160 (`CH_TAB_GREY`): everything else that is grey
     (tabs, locked rows of a list, fixed rows, key hints, old entries of the highscores). 200 200 200 (`DESC_GREY`): explanations.
     Decided 2026-12-28 with a test picture: "würde 160 für fast alles nehmen. nur ausgegraute buttons, die man auch nicht
     selektieren kann, sollten 128 sein". The focus rule (`grey_text`) knows a grey button by 128: do not use it for anything else.
@@ -45,8 +45,9 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
 19. The chosen row of a list is orange as a whole while the cursor is on it, green while the cursor is elsewhere; times keep the colour of their medal. Decided 2026-12-27.
 20. The head of a list: the arrows of the choice of the list and of the groups are always there, orange only while left / right changes that one. Decided 2026-12-28.
 
-21. Not decided yet (package 10): rows of a list that cannot be chosen (the days to come, the sum on *Täglich*) are labels. They take no focus and no click; days to come have the grey of the tabs (`CH_TAB_GREY`), the sum is white.
-22. Order of the row *Sprache*: German, English, then the others by the alphabet of their own names, also files a player adds. Decided 2026-12-28 ("deutsch, englisch + danach alphabetisch sortiert").
+21. Not decided yet (package 10): rows of a list that cannot be chosen (the days to come, the last row of *Täglich* with the number of days and their time) are labels. They take no focus and no click; days to come have the grey of the tabs (`CH_TAB_GREY`), the last row is white and has no name (without *Summe* since 2026-12-28).
+22. Order of the row *Sprache*: German, English, then the others by the alphabet of their own names, last the languages with another script (Japanese), also files a player adds. Decided 2026-12-28 ("deutsch, englisch
+    + danach alphabetisch sortiert", "generell sollen die sprachen mit komplett anderem alphabet als letztes kommen").
 23. Lists with groups of eight: up on the first row shown and down on the last row shown leave the list, in every group; only left / right change
     the group. Decided 2026-12-28 (CH, "The best preset on Gespeicherte").
 24. A changed preset is named "<preset> (geändert)" wherever its name stands: tab, line under *Erweitert*, pause page, result pages. Only
@@ -58,7 +59,8 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
     für 2 spieler ist ne gute idee").
 27. A button that cannot be used now stays in its place, grey (rule 17) and without focus. It is missing only where the mode or the preset
     can never have it (*Umbenennen* with a built-in preset, *Nächstes Level* on *Zufall*, what the walkthrough has not opened). Decided
-    2026-12-28 ("nur dort button sichtbar und grau, wenn es in dem modus/vorlage sie überhaupt geben kann").
+    2026-12-28 ("nur dort button sichtbar und grau, wenn es in dem modus/vorlage sie überhaupt geben kann"). In the code: `tune_button`, then `grey_last`
+    (or `grey_item` with the item); no second text is needed. Behind the finish line, which has no items: `TXT_RACE_OFF`.
 
 ## Built in more than one way
 

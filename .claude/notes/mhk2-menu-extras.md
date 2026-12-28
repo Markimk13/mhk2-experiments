@@ -1211,6 +1211,10 @@ User: "ausgegraute buttons sollten generell keinen focus bekommen", "ausnahme si
   select the item itself after `ch_page` (*Speichern* on Level, Täglich, Zufall). In a test, select a frame before Enter: both in one frame is no button that was selected before.
   The saves call `sel_keep` (a mouse that reaches the button and clicks in one frame).
   A normal text again: a button that works at once. No key turns *Rennen starten* or *Starte Meisterschaft* grey while selected; written into the memory, they stay selected too.
+- **Grey in its place** (user, 2026-12-28: "sollte der "Neue Variante" button nicht verschwinden, sondern grau sein"; menu rule 27, 71fefda): `grey_item` (eax = the item) and `grey_last` (the last one added)
+  make a button a label with its own text in grey (`TXT_GREY` around it), also for the game's texts such as *Neustart*. Used by *Neue Variante* with five, *Löschen* / *Weiter* of an empty *Gespeicherte*,
+  *Seed eingeben* in the second player's turn, *Rennen wiederholen* / *Neustart* with the time up. Looked through all pages for others: *Speichern* on *Zufall* is empty only without a challenge drawn, which the page
+  never shows; *Umbenennen* / *Löschen* of built-in presets, *Tuning* before the walkthrough opens it and the row that *Fahrer* / *Items* replace follow the rule. Test for all pages: `grey_focus.py`.
 - **Size**: grey buttons have the full size (*Gespeichert*, *Nächstes Level* locked, *Gesperrt* in place of *Weiter*). Smaller ones left: rows, cells, tabs, hints.
 - **Two traps found**: a field name used twice in `KART_MEM` gives both features one address (a unit test checks it now, `test_no_field_twice`). With nothing selected (-1, the mouse
   beside the items), a click on *Level* or the two players' page took "offer -1" and drew another preset (`ch_offer_input` checks it now). `real_press` looks up an address in

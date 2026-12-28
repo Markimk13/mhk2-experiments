@@ -1040,7 +1040,8 @@ Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save
 - **Race state** (update 0x4067B0; edi = state): phase +118h: 0 the camera before the countdown (Enter starts), 1 countdown, 2 race, 3 way out, 4 behind the finish (+138h = 4.0 s, then a fade of about 2 s), 5 result pages.
   +144h the menu, +148h paused. 0x406ADA runs in every frame that is not paused: `RACE_TICK_HOOK`. The frame time [esp+D4h] is limited to 0.3 s. 0x406A5D (`RACE_LEAVE`, esi = 1.0f) is the way out.
 - **The clock** (`race_tick`): `km_tptaken` grows from the first phase 1 of a turn on (since the third round: from the first phase 2). The time up in phase 0 or 1 ends the turn like *Fertig* (the times so far count). In phase 2 the try may be finished. In
-  phase 4 Enter starts the next try, or sets the wait to 0.001 s when there is none (*Fertig*). In phase 5 `tp_page_left` writes the time left into the label `km_tplab` once a second (`km_tpsec`) and takes *Rennen wiederholen* away at 0.
+  phase 4 Enter starts the next try, or sets the wait to 0.001 s when there is none (*Fertig*). In phase 5 `tp_page_left` writes the time left into the label `km_tplab` once a second (`km_tpsec`) and makes *Rennen wiederholen* grey at 0 (`tp_no_try`; since 2026-12-28, before it went away). Selected at that moment, it stays selected (menu rule 12), so an Enter meant for
+  another try does not end the turn; a page that opens with the time up has *Fertig* selected.
 - **The display**: `race_hud` (from `st_hud`, in `payload/race_state.py`) draws *1:09* or *Zeit um* centred at y 16 of 600, above the countdown; text renderer +34h = 2 is centred with x = 0. Row 2 top right is the own best time, row 3 the other
   player's, named *Spieler 1* (`ch_hudbeat`, 0x4195D2). A row without a time is left out. The achievement popup is at the bottom left.
 - **Decisions (Claude, the user may change them).** The picker is the game's item 0. The countdown and all animations count, only the pause page and the loading do not; the short camera before the
@@ -1053,8 +1054,9 @@ Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save
 User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeichert (wobei so wie jetzt ist auch schon ziemlich gut)". Commit cc8bf3b.
 
 - **The button** (`TXT_CH_NEXT` 1314: *Nächstes Level* for all three lists since 1.14-pre262, user: "sollte immer nächstes Level heissen"; before, three texts) on the result list (page 0Fh). `ch_after` says which place comes next:
-  the one below in the list of the page, 0 after the last one, on Täglich, Zufall and with two players. A level only when it is open: `km_lvmed` of the next one, or a medal
-  time in CH_BEST (this race has just opened it). Without bronze no button: the medal line already says which time is missing.
+  the one below in the list of the page, 0 on Täglich, Zufall and with two players. A level only when it is open: `km_lvmed` of the next one, or a medal
+  time in CH_BEST (this race has just opened it). `ch_after`: eax = the place, edx = the text; the grey text (`TXT_CH_NEXT_LOCKED`) for a locked level and, since 2026-12-28, behind the last one of a list (eax is not 0 then, so the page has its four buttons);
+  eax = 0 only where there is never a next one: Täglich, Zufall, two players.
 - **Items of the page**: 0 *Rennen wiederholen*, 1 *Speichern*, 2 the next one (else the way out), **3 the game's red line (at y 540, no button)**, 4 the way out, added with
   `tune_button`. `RESULT_ITEM_NEXT`, `RESULT_ITEM_OUT`, `RESULT_Y_NEXT`. The lines of the result move up by `RESULT_LINES_UP` (30) for the fourth button. Selected stays *Rennen wiederholen*.
 - **The way**: `chres_update` copies `km_chnextk` to `km_chnext` and returns 1 (leave to the main menu); `main_build` -> `ch_return` -> `ch_after_take` selects and draws the place;
@@ -1097,7 +1099,7 @@ User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeicher
 - **Applause or boo** (`tp_finish`, from `ch_finish`; `model.two_player_finish`): in hundredths against the own best time of the turn, in the second turn against the other player's. No time to beat: applause.
   Car state 3 + `RACE_finish`, or state 4 + `RACE_failure`; state 4 has no animation of its own in the game.
 - **The end**: applause in the second turn sets `km_tpwon`; when the wait behind the finish is over, `race_tick` jumps to `RACE_LEAVE` (phase 3) in place of the result pages (phase 5). `tp_grid` clears it.
-- **The button behind the finish line** (texts 1317, 1329, y 536; was *Überspringen*, since package 2 *Rennen wiederholen* or *Fertig*): drawn by `race_hud` in phase 4 while the wait is > 0.01 s; `km_tprace` = the race state.
+- **The button behind the finish line** (texts 1317, 1329, y 536; was *Überspringen*, since package 2 *Rennen wiederholen*, with the time of two players up *Rennen wiederholen* in grey and *Fertig* beside it): drawn by `race_hud` in phase 4 while the wait is > 0.01 s; `km_tprace` = the race state.
   The race has no cursor. "menu select" holds the left mouse button, so a click anywhere presses it.
 - **Trap: a text of the CSV ends at ";"**, so `&gt;` in a text cuts it ("gt" on the screen). The » « come as `%s` from the game's strings `STR_MARK_LEFT`, `STR_MARK_RIGHT`. A unit test looks for ";" now.
 - **Trap in tests: 0x884FC0..CF is the test build's "menu up" / "menu down"** (`prep_class5.py` NAV_INJ). A log there pressed "up" on the next page.
@@ -1166,7 +1168,7 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
 - **The button in phase 4** jumps to 0x406A39, the pause page's restart (vtable call), so nothing else is needed: the frame of the finish has booked all (best time, file, phantom, medal, stats, achievements), phase 5 only copies
   times for the result page. No press in the first 0.5 s (`RACE_PRESS_GUARD`): Space is "menu select" and fires items for one player. The wait is 4 s, then a fade of 2 s in phase 4 with no button.
 - ***Nächstes Level* beside it** (1.14-pre270, user: "bei 1 spieler sollte bei der end animation auch "Nächstes Level" möglich sein als 2. Option"). One player, a list with an open next one (`ch_after`: Level, both
-  months, Gespeicherte); locked, the last one, Täglich, Zufall: one button as before. `race_pick` asks `ch_after` in every frame of the guard (all is booked then, so a level that this race opens counts) and
+  months, Gespeicherte); locked or the last one: the second button is grey (`TXT_RACE_OFF`, `km_racenext` = -1; since 2026-12-28); Täglich, Zufall: one button. `race_pick` asks `ch_after` in every frame of the guard (all is booked then, so a level that this race opens counts) and
   selects *Rennen wiederholen* (`km_racenext`, `km_racesel`). After the guard "menu left" / "menu right" select, without a wrap. No own look for a held key is needed: the game gives both only in the frame of the
   press (keyboard map +1Ch; the stick: +254h / +255h, over 500 now and not in the frame before). The press: `km_chnextk`, `ch_after_press`, then `RACE_LEAVE` as with two players; the rest is the result page's way.
 - **The two are drawn** by `race_hud_btn` (texts `TXT_RACE_PAIR`, each one selected and not) at `RACE_PAIR_X`, `RACE_PAIR_Y` (560, below the map; one button stays at 536). The x of the text renderer with +34h = 2 is the
@@ -1389,6 +1391,7 @@ User (2026-12-27): "später online sollen die multiplayers settings am anfang ei
 - **Eine Woche:** `st_week` writes `a_week` (the field of `a_beststreak`): the days from Monday to the last one when the streak reaches back to that Monday, else 0. Whoever has the achievement keeps it.
 - **Last week first:** once per week, only when it has a time. After a race over the week's end the way back shows the last week with the day selected, and counts as shown.
 - **Not there:** *Nächstes Level* on *Täglich* (decision of the session).
+- **The 8th row** has no name since 2026-12-28 (user: "im täglich tab braucht es das wort "Summe" glaub nicht"), only "1 von 7" and the time.
 - **Level:** the picker says "Vormonat 11/2026" for the month before; the pause page and *Zufall* still say "Monat 11/2026, Level 7".
 - **Tests:** `challenge_week.py`; Python: `challenge_week_*` in `model.py`, class `Week` in `tests/test_challenges.py`. A test sets the day by writing `ch_today` (`L.set_day`), never the PC's clock.
   The game writes `settings.dat` only when a race starts: a test of an older build must start a second race before it kills the game.
