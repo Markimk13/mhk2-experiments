@@ -418,6 +418,8 @@ versions stay.
 
 ### Fixed
 
+- **Races:** the game no longer crashes now and then when the music changes, for example at the start of a race. The original game
+  took the old music away while it was still loading the next piece of it.
 - **Menu:** with the mouse, the names of the settings are there as soon as a page opens. Before, they
   could stay empty until the pointer touched a row.
 - **Menu:** the name of the track *Winter* has no space behind it any more, for example in *Winter, 250 cc*.

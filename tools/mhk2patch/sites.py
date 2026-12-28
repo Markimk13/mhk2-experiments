@@ -183,6 +183,8 @@ def site_patches(labels):
     # the game's bug: "Rennen wiederholen" after a new highscore kept the highscore music
     retarget(0x00421A3A, MUSIC_HIGHSCORE, "hs_music_on", "result pages: the highscore music, noted")
     jump(0x00421A0D, "C7 44 24 0C 03 00 00 00", "hs_retry", "result pages: a restart brings the track's music back")
+    # the game's bug: a crash when the music changed while its timer was refilling it
+    jump(MUSIC_FREE_SITE, "8B 46 40 83 C4 04", "music_free", "music: the timer stops before its buffer goes")
 
     # hidden side faces of the level (issue #32): a pass before the edge flags are built
     retarget(0x00408DBF, 0x004D1BE0, "hide_faces", "race setup: remove the hidden side faces of level.bsp")

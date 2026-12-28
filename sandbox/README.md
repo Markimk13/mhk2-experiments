@@ -380,6 +380,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `hs_version_test.py` (1.13: the version in each highscore, stored in the character's dword; `all` with a build of `--hs-version-all` shows it in every list, `none` with a normal build shows none)
 - `hs_presets_test.py` (1.13, issue #7: the highscore lists of the presets, the browser's class row with the tuning class locked and open, the hidden tuning achievements, the highscore music after *Rennen wiederholen*, the trophy page's labels above an unlock message; `look` takes only the pictures, `MHK2_LANG=en`)
 - `twop_probe.py` (a duel and a championship of two: the stats and achievements that change, pictures of the popup and the result, 1.13)
+- `music_change_test.py` (race starts while the music is refilled: the crash of the original game at 0x489218, 1.14; the refill is slowed down in memory, so a build without the fix crashes at the first start)
 - `crash_reset_test.py` (a set-back by the game's "reset car" counts as a crash, 1.12)
 - `debug_hud_test.py` (the debug display of `--debug-hud`: pictures with the switch off and on, and the race clock of a counted crash, 1.13)
 - `race_start_probe.py` (phase, animation and the crash count of player 1 from the load of a race on; a race started by the harness, like a restart, begins with the animation 20, which counted a crash before the 1.13 fix)

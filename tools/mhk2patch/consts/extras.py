@@ -142,6 +142,12 @@ MUSIC_CUR = 0x005E857C          # the music object playing now
 MUSIC_HIGHSCORE = 0x00420780    # stops it and plays MHK2Highscore.ogg
 MUSIC_STOP = 0x00487260         # SoundManager::(stop and drop)(Sound*), thiscall
 MUSIC_LOAD = 0x00487E30         # SoundManager::(load music)(const char* path), thiscall; returns the Sound*
+# The game's crash at a change of the music (1.14, user 2026-12-28 at a race start): a timer (100 ms, a thread of its own, 0x4890E0) refills the
+# music's buffer; the release of the music (fn 0x488FD0) gave the buffer back first and stopped the timer behind that.
+MUSIC_FREE_SITE = 0x00488FDD    # there, in front of the release of the buffer; esi = the music
+MUSIC_BUFFER, MUSIC_LOCK, MUSIC_TIMER, MUSIC_HAS_TIMER = 0x40, 0x58, 0x5C, 0x60      # its fields; the lock: 1 while the timer refills
+MUSIC_WAIT = 2000               # ms at most for a refill to end
+IMP_TIMEKILLEVENT, IMP_TIMEENDPERIOD, IMP_EXCHANGE, IMP_SLEEP = 0x005955B8, 0x005955C4, 0x005951A4, 0x005952C8
 STR_TRACK_MUSIC = 0x005962A8    # "<LP>\Music\music.ogg", the race setup's track music (0x408D8E)
 # The lines of the debug display: fields (text with one %s for the number, base, offset, type,
 # decimals, factor). Bases: the car of player 1, an address of the runtime memory, GameParameters,

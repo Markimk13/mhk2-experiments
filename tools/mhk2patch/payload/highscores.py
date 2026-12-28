@@ -4,6 +4,7 @@ each entry, the highscore browser's class row, the highscore music, the champion
 from ..asm import _imm, _le
 from ..consts import *
 from ..version import patch_version
+from .challenge_levels import near
 from .common import *
 from .ops import ins
 
@@ -688,6 +689,18 @@ def emit_music(a):
     a.label("hs_retry_done")
     a.raw("61", "popad")
     a.jmp(0x00421A15)                                       # the game's "jmp 004223D2"
+
+    # In fn 0x488FD0 (esi = the music), in place of "mov eax,[esi+40h]; add esp,4" in front of the release of its buffer: the timer off, then
+    # wait until its thread has left the music. The lock stays taken, so a refill that just begins leaves at once.
+    near(a, f"music_free:; push ebp; push edi; call tune_base; cmp byte [esi+{MUSIC_HAS_TIMER}],0; je music_free_go; push [esi+{MUSIC_TIMER}]")
+    t_call_import(a, IMP_TIMEKILLEVENT)
+    near(a, "push 0x64")
+    t_call_import(a, IMP_TIMEENDPERIOD)
+    near(a, f"mov byte [esi+{MUSIC_HAS_TIMER}],0; mov edi,{MUSIC_WAIT}", f"music_free_wait:; push 1; lea eax,[esi+{MUSIC_LOCK}]; push eax")
+    t_call_import(a, IMP_EXCHANGE)
+    near(a, "test eax,eax; je music_free_go; push 1")
+    t_call_import(a, IMP_SLEEP)
+    near(a, "dec edi; jne music_free_wait", f"music_free_go:; pop edi; pop ebp; mov eax,[esi+{MUSIC_BUFFER}]; add esp,4; jmp {MUSIC_FREE_SITE + 6:#x}")
 
 
 def emit_champ_tables(a):
