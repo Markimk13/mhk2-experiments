@@ -129,7 +129,7 @@ P_PF    equ 44h                ; learned speed: share of the player's speed (0 =
 P_PT    equ 48h                ; learned speed: also looks this many seconds ahead
 P_PL    equ 4Ch                ; learned line: share of the way to the player's line per node (0 = the CL line)
 P_LC    equ 50h                ; learned line: kept within -LC .. 1 + LC (0..1 = edge to edge; outside -1..2
-                               ; the game sets the kart back on the track)
+                               ; the game stops updating the place a reset puts the kart to)
 P_LS    equ 54h                ; lift: steering asked for, as a share of the full lock (0 = not looked at)
 P_LE    equ 58h                ; lift: distance from the learned line in road widths (0 = not looked at)
 P_LV    equ 5Ch                ; lift: never below this speed
