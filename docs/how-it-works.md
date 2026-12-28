@@ -653,13 +653,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   The name has white in place of orange, for the menu tints the selected item itself. The arrows of the pager get their colour there too: orange while the cursor is on a row, because left and right change the group then.
 - **The medals above a list** (1.14). `ch_counts` draws three numbers. For the levels they come from `lv_scan` (`km_lvcnt`), for *Gespeicherte* from `chl_counts` (`km_svcnt`): each row with
   the preset it shows, over the whole list. It takes the times from the entries in memory. Only a seed that is in `levels1.dat` too goes through `chl_find`, for a faster time there. So 900 entries take about 6 ms.
-- **Three offers of two players** (1.14). `ch_offers_here` takes these for two players. `ch_offers` turns a seed into the address of its three presets. The table `CH_OFFERS` has 32 rows of three presets
-  for each track. The row is `ch_mix(seed | 20000000h) & 31`. The table is a part of the draw: a new measurement of the lap times
-  does not change it. `challenge_offers()` in the patcher does the same in Python. The mode is `CH_MODE` in the save (`ch_mode`). The save does not
-  hold the offer chosen: `ch_offer_cur` finds `CH_PRESET` in the offers of the seed. Another seed or a change of the
+- **The choice on *Zufall*** (1.14). The mode is `CH_MODE` in the save (`ch_mode`). The save does not hold the offer chosen: `ch_offer_cur` finds `CH_PRESET` in the offers. Another seed or a change of the
   mode sets `CH_PRESET` again (`ch_pick_preset`): to the first offer, or to the preset in `CH_PICK`. The row of the mode is item 10 of page 22h, the chance of a Mix item 11, the
-  offers are the buttons 12 to 14 (`ch_offer_row`, `ch_offer_input`). Item 8 is an empty label then. `ch_offer_row` takes any seed and keeps its
-  first item in `km_choff`, so the page of two players uses it too.
+  offers are the buttons 12 to 14 (`ch_offer_row`, `ch_offer_input`). Item 8 is an empty label then. `ch_offer_row` keeps its first item in `km_choff`, so the page of two players uses it too.
 - **Levels** (1.14). `CH_LEVELS` in `consts/levels.py` is the table: a seed and a preset per line, in the order of the levels. `lv_levels` in the
   exe holds both in one dword (the preset from bit 20). Level k (0 to 23) of a month is on track k mod 8 + 1, and the other five digits
   of its seed are those of the day month * 32 + k, with month = year * 12 + month − 1 (UTC, `lv_now`). No real day has such a number.
@@ -698,6 +694,11 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   while `km_tp` is set, `ch_promote` goes to `tp_promote`. That keeps the best time of the turn in `km_tptime` and copies the run to
   `data\Phantom\two-1.mhk2` or `two-2.mhk2`. It writes no list, no level, no daily entry and no medal. `km_tpphase` is 0 for the first turn, 1 for the second
   and 2 for the result.
+- **The level of a round** (1.14). `tp_new` takes a random one of the 96 numbers of `lv_all` and only the seed from `lv_of`, and the next one when that is the stretch of now. `tp_level` finds the level of a seed again (`km_tplevel`,
+  0: none), so a typed seed and an open round from the file have it too. `tp_name` gives the name for the page, the pause page and the start of the race.
+- **The preset of a round** (1.14). `tp_round` draws the offers and the Mix as *Zufall* does (`ch_pick_new`). `tp_keep` copies the preset, the offers and the Mix into the round's own fields after each change, and
+  `tp_draw` copies them back, because *Zufall* uses the same ones. The rows of the page are those of *Zufall* (`ch_row_input`).
+- **The row *Fallen*** (1.14). The setting is `TRAP_SAVE` in the save. A new round takes it into `km_trapon` (`trap_switch`), which belongs to the round and goes into its file.
 - **The clock of a turn** (1.14). `race_tick` hooks the update of the race state at 0x406ADA. The paused frames leave before it. It adds the frame time
   to `km_tptaken` from the first green light on (phase [state + 118h] = 2), then also in later countdowns. The game limits a frame to 0.3 s, so loading adds almost nothing.
   A game that is minimized, or not in front in full screen, runs no frames. Then the clock stands. `tp_left` is 90 s minus `km_tptaken`. When nothing is left before the green light, the hook jumps to the game's own way out of the race (0x406A5D). In phase 5, `tp_page_left` writes the time left into the result page once a second.
@@ -719,8 +720,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **No points twice** (1.14). The file holds the points and the starter from before the round. The game writes `settings.dat` only when it leaves the menu or closes.
   Each decided round changes the starter. So the round is still open only while both files have the same points and starter. `two_player_reopen()` in the
   patcher is the same rule in Python.
-- **The display of a race of two** (1.14). `race_hud` draws the time left with the game's own HUD font, in the middle at the top. The third row at the top
-  right (hook at 0x4195D2, `ch_hudbeat`) shows the other player's time. Without a time, the hook skips the row.
+- **The display of a race of two** (1.14). `race_hud` draws the time left with the game's own HUD font, in the middle at the top. The second and the third row at the top
+  right show the other player's time and the own best time (`tp_row_first`, `tp_row_second`, hook at 0x4195D2). A row without a time is not there.
+- **The name at the start** (1.14, every challenge). `ch_start` starts every race of a challenge from its page and sets `km_chintro` to 2. `ch_intro`, called with the grid of each start and restart, counts it down.
+  At 1 it writes the name (`ch_start_name`) and the preset into `km_chintxt`, and `race_hud` draws both until the countdown ([state + 13Ch], from 4.0 down) is at 1 s. The game draws no display while the camera waits before the countdown.
 - **The finish of a race of two** (1.14). `ch_finish` calls `tp_finish`. It compares the time with the best one of the turn, or in the second turn with the
   other player's. A faster time gives the game's car state 3 with the sound `RACE_finish`, any other one state 4 with `RACE_failure`. The game has no animation for state 4.
   In the second turn a faster time also sets `km_tpwon`. Then `race_tick` takes the way out of the race after the wait, in place of the result pages.
@@ -1415,4 +1418,4 @@ patch keeps its records.
   of that day (float, seconds). At + 10h (file offset 0x2BBC) is the choice for random challenges (1.14): the preset, the driver (255 = the
   player's own one) and `PC` in the upper 16 bits. At + 14h (file offset 0x2BC0) is `OFR3` while *Zufall* shows three offers. Any other value means
   all presets. From + 18h (file offset 0x2BC4) are the values of the challenge of two players: the marker `2PL1`, the points of both players, the player who starts (0 or 1) and
-  each player's driver, in the form of the choice for random challenges.
+  each player's preset and driver, in the form of the choice for random challenges. Behind them are the chance of a Mix (`CH_MIX_SAVE`) and *Fallen* (`TRAP_SAVE`: 0 or 1, `TR` in the upper 16 bits).

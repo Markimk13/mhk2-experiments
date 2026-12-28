@@ -76,8 +76,7 @@ def emit_level_input(a):
          f"mov [ebp+{m('km_lvlist')}],eax; mov [ebp+{m('km_lvhad')}],0; call lv_enter; mov eax,{LV_ITEM_LIST}; jmp lv_update_show",
          # Enter on a row: "Weiter"
          f"lv_update_enter:; call lv_next; jmp lv_update_to",
-         f"lv_update_go:; cmp [ebp+{m('km_lvlock')}],0; jne lv_update_out; mov [ebp+{m('km_chpage')}],{PAGE_LV}; call lv_cur; movzx eax,byte [ebp+eax+{m('km_lvmed')}]; and eax,3; mov [ebp+{m('km_lvhad')}],eax; mov ecx,esi")
-    a.call(START_RACE)
+         f"lv_update_go:; cmp [ebp+{m('km_lvlock')}],0; jne lv_update_out; call lv_cur; movzx eax,byte [ebp+eax+{m('km_lvmed')}]; and eax,3; mov [ebp+{m('km_lvhad')}],eax; mov eax,{PAGE_LV}; call ch_start")
     ins(a, "jmp. tune_out")
 
     # The tab "Level" chosen (from ch_tab_go, with the registers of a page's input pushed).

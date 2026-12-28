@@ -1,12 +1,11 @@
 """Writes or checks a snapshot of challenge draws and medals (draw version 1).
 
-usage: draw_snapshot.py write|check|fixture|offers [file]
+usage: draw_snapshot.py write|check|fixture [file]
 2000 random seeds from a fixed generator, each with a preset, and the daily challenges of eight years from 2023 on (key:
 seed/day/preset, day 0 = random; the preset of a daily one is -1 here: the day fixes it).
 check: a changed draw or medal is printed, to notice a change that nobody wanted; medals may change (pace tables).
 fixture: writes tests/fixtures/challenge_draws_v1.json (202 random seeds, 200 days), which the unit tests compare. Version 1
 was changed in place for the six-digit seeds and the free choice of preset and driver (1.14, 2026-12-24); write both again after a wanted change of the draw.
-offers: writes the three presets of 416 seeds: tests/fixtures/challenge_offers_v1.json for the months and two players (challenge_offers).
 """
 import json
 import os
@@ -50,15 +49,6 @@ def fixture():
     print("wrote %d draws to tests/fixtures/challenge_draws_v1.json" % len(draws))
 
 
-def offers():
-    rnd = random.Random(45)
-    seeds = sorted({t * 100000 + rnd.randrange(100000) for t in range(1, 9) for _ in range(50)} | {t * 100000 + r for t in range(1, 9) for r in (0, 99999)})
-    about = "The three presets (numbers in TUNE_PRESETS) that a seed offers as a round of two players, draw version 1. Written by draw_snapshot.py offers."
-    with open(os.path.join(HERE, "..", "..", "tests", "fixtures", "challenge_offers_v1.json"), "w") as f:
-        json.dump({"about": about, "offers": {s: list(p.challenge_offers(s)) for s in seeds}}, f, separators=(",", ":"))
-    print("wrote the offers of %d seeds to tests/fixtures/challenge_offers_v1.json" % len(seeds))
-
-
 def snap():
     res = {}
     for s, d, preset in seeds():
@@ -72,8 +62,6 @@ def main():
     path = sys.argv[2] if len(sys.argv) > 2 else DEFAULT
     if mode == "fixture":
         return fixture()
-    if mode == "offers":
-        return offers()
     now = snap()
     if mode == "write":
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)

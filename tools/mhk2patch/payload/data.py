@@ -240,8 +240,6 @@ def emit_challenge_data(a):
     a.data(struct.pack("<8I", *CH_PRESET_OUT), "the presets that a daily challenge and the offers skip, 32 bits per track (bit = preset)")
     a.label("ch_char_out")
     a.data(bytes(CH_CHAR_OUT), "the drivers that a daily challenge skips, 8 bits per track (bit = driver)")
-    a.label("ch_offer_tab")
-    a.data(bytes(k for rows in CH_OFFERS for row in rows for k in row), "the offers of the months and of two players: per track 32 rows of three presets")
     a.label("ch_offer_xs")
     a.data(struct.pack("<3f", *CH_X_OFFERS), "float: the x of the three offers")
     a.label("ch_chal_cur")

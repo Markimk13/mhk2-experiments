@@ -265,6 +265,11 @@ def two(g):
         if g.u32(phase) != n:
             faults.append("two players: phase %d instead of %d" % (g.u32(phase), n))
         look(g, "two players: " + name, P.PAGE_TP)
+        if n == P.TP_FIRST:                                               # its other choice, with "Fallen" on
+            for item in (P.TP_ITEM_TRAPS, P.TP_ITEM_MODE):
+                g.write(g.menu + 0x148, struct.pack("<i", item))
+                C.press(g, "right")
+            look(g, "two players: the first player, all presets", P.PAGE_TP)
     F.press(g, P.TP_ITEM_RESET, wait=0.6)
     look(g, "two players: the question of the reset", P.PAGE_CONF)
     F.press(g, P.CONF_ITEM_NO, wait=0.6)

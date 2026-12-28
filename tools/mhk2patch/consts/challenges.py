@@ -194,13 +194,14 @@ CH_ITEM_LEVEL, CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_SEED, CH_ITE
 # (CHL_ITEM_DRIVER). ch_row_add, ch_row_input; the row's number: 0 the preset, 1 the driver.
 CH_ITEM_ROW0 = CH_ITEM_BACK + 1
 CH_ROWS = 2
-# Zufall has a third row, "Auswahl", above them (1.14, #45): all presets, or the three offers of the seed (ch_offers) as three
+# Zufall has a third row, "Auswahl", above them (1.14, #45): all presets, or the three offers (offers_roll) as three
 # buttons in place of the row of the preset (its item is an empty label then). ch_row_add's number of the row: 2.
 CH_ROW_MODE = 2
 CH_ITEM_MODE = CH_ITEM_ROW0 + CH_ROW_MODE
 # ... and with the offers a fourth one below it, "Mix-Chance" (CH_MIX_SAVE); ch_row_add's number of the row: 3.
 CH_ROW_CHANCE = 3
 CH_ITEM_CHANCE = CH_ITEM_ROW0 + CH_ROW_CHANCE
+CH_ROW_TRAPS = 4                # "Fallen", only for ch_row_input and only on the page of two players (TP_ITEM_TRAPS)
 CH_ITEM_OFFER0 = CH_ITEM_CHANCE + 1
 CH_N_OFFERS = 3
 CH_ITEM_OFFER_END = CH_ITEM_OFFER0 + CH_N_OFFERS
@@ -282,10 +283,7 @@ assert CH_DAY_MUL % 2 and CH_DAY_MUL % 5
 # 2n + 1 one has a preset of CH_DAY_PRESETS (the next number % CH_DAY_SLOTS), the other one of the sets (% CH_SET_COUNT, again
 # while it is out on the track); which one, bit 0 of the mixed n | CH_PAIR_KEY says.
 CH_DAY_KEY, CH_PAIR_KEY = 0x80000000, 0x40000000
-# The three offers of a level of a month and of a round of two players: the row ch_mix(seed | CH_OFFER_KEY) % 32 of its track in
-# CH_OFFERS (presets.py). They are close in pace.
-CH_OFFER_KEY, CH_OFFER_ROWS = 0x20000000, 32
-# The three offers of Zufall and the Mix behind "Mix ?" do not follow from the seed (user, 2026-12-27): they are drawn anew with
+# The three offers of Zufall and of two players and the Mix behind "Mix ?" do not follow from the seed (user, 2026-12-27): they are drawn anew with
 # each stretch (offers_roll, mix_roll; ch_next from the mixed tick count) and stay until the next one. The player sets the chance of a
 # Mix, CH_CHANCE_STEP % x 0..4. Only CH_CHANCE_CAP of the three places can have one (user: "nur die anzahl plätze dafür auslosen, die es
 # max. sein können"), each of them with that chance; the others have presets of CH_PRESETS without those of CH_PRESET_OUT on the
@@ -302,7 +300,7 @@ CH_MIX_SHIFT = (16, 13, 16)
 # yet); the 32-bit seeds of 1.11..1.14-pre are gone. A saved challenge stores its version (CHL_VER_SHIFT). A typed text
 # that has not exactly six digits is no seed: longer ones stay free for later draw versions. Everything the draw reads
 # belongs to it: the constants above, the 7 characters, the sets CH_SETS_V1, the pairs CH_PAIR_OUT, CH_PRESET_OUT, CH_DAY_PRESETS, CH_DAY_SLOTS, the
-# offers CH_OFFERS and the values of the presets. The medal tables
+# values of the presets. The medal tables
 # (CH_PACE_*) are no part of it, they only move the medal times. Once others play it, a change of the draw is a new
 # version.
 CH_DRAW_VERSION = 1
@@ -612,8 +610,8 @@ PH2_DOT_HOOK, PH2_DOT_ORIG = 0x00433FD2, "8A 48 54 84 C9"           # the phanto
 PH2_CAR_HOOK, PH2_CAR_ORIG, PH2_CAR_BACK = 0x00409A8B, "33 F6 8D 49 00", 0x00409A90    # behind the phantom's car
 PHANTOM_CAR_MAKE = 0x00409910                           # ... where the game makes it
 DR_ROW = 80.0                                           # its height (with gold HUD_ROW_BEST)
-LV_ITEM_LIST = CHL_ITEM_DRIVER + 1                      # behind the items of the list page: the choice of the list, the pager; the offers of two players
-LV_ITEM_PAGER, LV_ITEM_OFFER0 = LV_ITEM_LIST + 1, LV_ITEM_LIST + 2
+LV_ITEM_LIST = CHL_ITEM_DRIVER + 1                      # behind the items of the list page: the choice of the list, the pager
+LV_ITEM_PAGER = LV_ITEM_LIST + 1
 CHL_ITEM_PRESET = LV_ITEM_LIST                          # Gespeicherte has the row of the preset there
 LV_X_LIST, LV_X_COUNTS, LV_X_COUNTS_WIDE, LV_X_PAGER = -215.0, 26.0, -6.0, 262.0       # the head of a list: its choice, the medals (with 100 or more, only on Gespeicherte), the pager
 LV_FILE_MAX = LV_LEVELS + 2 * LV_MONTHLY * LV_MONTH_FILES   # the entries that STR_LV_FILE can have
@@ -621,7 +619,7 @@ TXT_CHL_NAME, TXT_CHL_NAME_ALSO, TXT_CH_DAILY_NAME, TXT_CHL_NAME_DAILY = range(1
 (TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, _, TXT_LV_ROW, TXT_LV_PAGER_ONE, TXT_CHL_CELL,
  TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, _, TXT_LV_PAUSE, TXT_LV_WHY, TXT_LV_NAME, TXT_LV_NAME_MONTH) = range(1295, 1310)
 # The challenge of two players (1.14, #45; payload/challenge_two.py, challenge_two_page.py) on one PC, one after the other, page 31h. A
-# round: the same stretch and preset for both, TP_LIMIT seconds of driving for each. Its phases (km_tpphase): the starter picks the
+# round: the stretch of a random level (one of the LV_ALL, whatever is locked) or of a typed seed, the same preset for both, TP_LIMIT seconds of driving for each. Its phases (km_tpphase): the starter picks the
 # preset and drives, the other one drives, the result.
 PAGE_TP = 0x31
 TP_FIRST, TP_SECOND, TP_RESULT = range(3)
@@ -636,7 +634,10 @@ TP_POINTS, TP_START, TP_PICKS = TP_SAVE + 4, TP_SAVE + 12, TP_SAVE + 16
 # ... and behind them the chance of a Mix (0..4) with a marker in the high word, for Zufall and for two players.
 CH_MIX_SAVE = TP_PICKS + 8
 CH_MIX_MAGIC = 0x584D                                   # "MX"
-assert CH_MIX_SAVE + 4 <= DAILY_ENTRY + 0xB4
+# ... and behind it "Fallen" of the two players: 0 off (the default), 1 on, with a marker in the high word.
+TRAP_SAVE = CH_MIX_SAVE + 4
+TRAP_SAVE_MAGIC = 0x5254                                # "TR"
+assert TRAP_SAVE + 4 <= DAILY_ENTRY + 0xB4
 STR_TP_FMT = "data\\Phantom\\two-%d.mhk2"               # the best run of this round of player 1, 2
 # The open round in a file of its own, one dword per field: what runs, then the points and the starter from before it, then the round.
 STR_TPR_FILE = "data\\Phantom\\two-round.dat"
@@ -645,13 +646,18 @@ TPR_MAGIC = 0x31525054                                  # "TPR1"
 TPR_WAITS, TPR_TURN, TPR_NONE = range(3)                # the second player has not begun; a turn runs, or is over but not booked; no round
 OPEN_EXISTING, OPEN_ALWAYS = 3, 4
 FTOL = 0x0056055C                                       # st0 -> eax, cut (what TIME_TEXT cuts the hundredths with)
-# Its items: 0..3 the points, what comes next, two lines (the times of both, or the rule); CHL_ITEM_* as on the other pages; the button of the reset, an empty label (LV_ITEM_PAGER); then the offers, or the preset as a label.
+# Its items: 0..3 the points, what comes next, two lines (the times of both, or the rule); CHL_ITEM_* as on the other pages; the button of the reset; then the rows
+# above it: the three offers, or the preset and two empty labels; "Auswahl", "Mix-Chance", "Fallen".
 TP_ITEM_RESET = CHL_ITEM_DRIVER + 1
-assert TP_ITEM_RESET == LV_ITEM_LIST
+TP_ITEM_OFFER0 = TP_ITEM_RESET + 1
+TP_ITEM_MODE = TP_ITEM_OFFER0 + CH_N_OFFERS
+TP_ITEM_CHANCE, TP_ITEM_TRAPS = TP_ITEM_MODE + 1, TP_ITEM_MODE + 2
 # The middle button beside "Seed eingeben" ("Neue Strecke") and without it ("Aufgeben"), "Nächste Runde": a little beside CH_X_BOTTOM,
 # so that these longer texts stay clear of their neighbours and of the edge
 TP_X_NEW, TP_X_GIVEUP, TP_X_ROUND = 28.0, CH_X_BOTTOM[1], 225.0
-TP_Y_POINTS, TP_Y_STATUS, TP_Y_RESET, TP_Y_TIMES = 318, 362, 400, (436, 466)
+# The rows as on Zufall (CH_Y_CHOICE, CH_Y_CHANCE), in the other phases the times in their place; below them the points
+TP_Y_TIMES, TP_Y_TRAPS = (CH_Y_CHOICE, CH_Y_CHANCE), 346
+TP_Y_POINTS, TP_Y_STATUS, TP_Y_RESET, TP_Y_RULE = 378, 412, 442, 476
 # The clock: from the first green light of a turn on every frame counts (race_tick, in the race update behind its pause branch: no pause, no
 # loading), over the finish, the result pages and a restart. A countdown (or the camera before it) that still runs when the time is up
 # ends the turn as "Fertig" does (the race state's way out). A try of the second
@@ -681,6 +687,13 @@ TP_R_Y = (210, 255, 300, 345)                           # the result: the time, 
  TXT_TP_RULES, TXT_RACE_DONE, TXT_TP_NEW, TXT_TP_GIVEUP, TXT_TP_ROUND, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
  TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, TXT_TP_R_TIME, TXT_TP_R_BEST, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_BEAT, TXT_TP_P_HEAD,
  _) = range(1320, 1346)                                  # (1345: TXT_RACE_PAIR)
+TXT_TP_NAME, TXT_TP_LEVEL = 1374, 1375                  # what a round is called that is no level; the level's name on the page
+TXT_TRAP_ROW, TXT_TRAP_LABEL = 1376, 1378               # "Fallen": the row off, on; the label off, on
+# At the start of a challenge its name and its preset (race_hud), once: not after a restart (km_chintro). In the countdown until RACE_COUNT has
+# CH_START_UNTIL s left, so 3 s, between the line at the top and its numbers (y 150..290). The game shows no such texts before the countdown.
+TXT_CH_RANDOM_NAME, TXT_CH_START = 1380, (1381, 1382)
+CH_START_Y, CH_START_UNTIL, CH_START_SIZE = (84.0, 118.0), 1.0, 0x80
+RACE_COUNT = 0x13C                                      # of the race state (float): 10.0 before the countdown, which goes from 4.0 to 0
 TXT_TP_HUD_BEAT = 1312                                  # 1312, 1313: the time to beat of player 1, 2
 TXT_RACE_AGAIN = 1317                                   # "Rennen wiederholen" behind the finish line (TXT_RACE_DONE: "Fertig")
 TXT_RACE_PAIR = ((TXT_RACE_AGAIN, 1345), (1316, 1315))  # ... and "Nächstes Level": each one selected (orange, » «) and not (white)

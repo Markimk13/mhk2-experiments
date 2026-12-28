@@ -72,7 +72,7 @@ The small map below the picture of the track shows the whole track. It is the sa
 *Advanced → Tuning* (*Erweitert → Tuning*). *R* chooses a random value, *Del* (*Entf*) goes back to the default.
 The stretch and its seed stay the same.
 
-*Maximum Energy* (*Maximale Energie*) has no medals. It is not on *Daily*, not on *Levels* and not among the three offers.
+*Maximum Energy* (*Maximale Energie*) has no medals. It is not on *Daily*, not on *Levels* and not among the three offers. [Two players](#two-players) can choose it.
 
 *Daily* shows the preset and the driver in grey: you cannot change them. Of two days in a row, one has a preset. The other
 one has a [*Mix*](#mix). The daily challenge never uses the slow presets *50 cc*,
@@ -178,9 +178,11 @@ month before (*Month 11/2026*). They are the same for all players, and all of th
   A line with the name of your driver can follow ([The best time of each driver](#the-best-time-of-each-driver)).
 - **The minimap.** It shows the stretch in magenta and the finish in white. The rest of the
   track is grey.
+- **The name at the start.** The countdown shows the name of the challenge and below it the preset, for example *Level 22* and *Black Ice* (*Glatteis*). The names are those of the pause page.
+  They show for 3 seconds and only when you start from a challenge page or with *Next level*, not after a restart. With two players, each player sees them once per round.
 - **The pause page.** It shows the challenge: *Daily challenge* (*Tägliche Herausforderung*) with
   the date and your best time of the day, or *Random challenge* (*Zufällige Herausforderung*)
-  with its seed. A level shows its number (*Level 12*), a level of a month also its month (*Month 12/2026, level 3*). A saved challenge shows its number (*Saved 3*). A saved level has both names. Below are the changed tuning values, the top speed, the track, the stretch, your
+  with its seed. A level shows its number (*Level 12*), a level of a month also its month (*Month 12/2026, level 3*). A saved challenge shows its number (*Saved 3*). A saved level has both names. With two players, it shows the name of the level, the player and the time left. Below are the changed tuning values, the top speed, the track, the stretch, your
   driver, the preset and the medal times.
 - **The kart.** A challenge always uses the tuning class. The values of a *Mix* are hard but drivable.
   The tuning page would call them *Pushing the limits* (*Am Limit*) or *Right at the limit* (*Hart am Limit*)
@@ -333,7 +335,7 @@ Then press Enter on *Challenge* (*Herausforderung*).
 
 ![two players](../screenshots/37-two-players.png)
 
-1. The page says who starts. This player chooses one of three offers and a driver.
+1. The page says who starts. This player chooses a [preset and a driver](#preset-and-driver) as on *Random*.
 2. Press Enter on *Next* and drive. For another try, press Enter behind the finish line, or use *Restart* (*Neustart*) on the pause page.
 3. Choose *Done* (*Fertig*) on the result page after your last try.
 4. The other player chooses a driver and presses *Next*. The phantom in the race is the best run of the first player.
@@ -341,10 +343,14 @@ Then press Enter on *Challenge* (*Herausforderung*).
    *Next round* (*Nächste Runde*) draws a new stretch.
    The other player starts that round.
 
+- **The stretch.** Each round takes the stretch of a random level: one of the 48 [levels](#levels), of the [levels of the month](#levels-of-the-month) or of the month before.
+  Locked levels come too. The page and the pause page show its name. Only the stretch comes from the level, the preset is your choice.
+- **The preset.** The rows *Choice* and *Mix chance* are the same settings as on *Random*. With *All presets*, *Maximum Energy* and a [*Mix*](#mix) are there too.
+  The second player gets the same preset and cannot change it.
 - **The time.** The time starts with the green light of your first try and then runs without a stop. It also runs on the result pages and in the
   next countdowns. Only the pause page and the loading stop it. The race shows it in the middle at the top. The result pages show it as
   *Time left* (*Restzeit*).
-- **The times to beat.** The top right of the race shows your best time. The second player also sees the time of the other player,
+- **The times to beat.** The top right of the race shows your best time. The second player sees the time of the other player above it,
   for example *Player 1* (*Spieler 1*).
 - **The last try.** When the time is up in the race, it shows *Time up* (*Zeit um*). You can finish the try that you are driving, and it
   counts. There is no other try after it. When the time ends in a countdown, your turn ends at once.
@@ -354,14 +360,19 @@ Then press Enter on *Challenge* (*Herausforderung*).
   has no time, the first finish of the second player ends the round.
 - **Behind the finish line.** *Repeat Race* starts your next try at once. When you have no other try, the
   button is *Done* (*Fertig*) and leads on.
+- **Traps.** The player who starts can switch on the row *Traps* (*Fallen*). It is off by default, and you cannot change it after the first turn has begun. The first player then finds item
+  boxes on the track. They give only items that stay on the road: the black hole, the fake box and the X-field. The next item replaces the power can from the start.
+  The traps of the first player's best try lie at the same places for the second player, and in the later tries of the first player too. Each trap works once per round.
+  The second player has no item boxes, so every box on the road is a fake one. The phantom drives through the traps. The line *Traps* at the top right shows how many the second player
+  gets, and in the second player's turn how many are left. The traps stay when you close the game during a round.
 - **The points.** The better time gets 1 point. With the same time, both players get 1 point. A player without a finished try gets none.
-- **Another stretch.** *New stretch* (*Neue Strecke*) draws another one before the round starts. *Enter seed* takes one that you know.
+- **Another stretch.** *New stretch* (*Neue Strecke*) draws another one before the round starts. *Enter seed* takes one that you know. With the seed of a level, the page shows its name.
 - **Giving up.** A turn that has begun always counts. *Done* on the pause page ends it, also in the middle of a try. Your best time so far counts.
   Without a time, you have none in this round. The second player can also choose *Give up* (*Aufgeben*) before the start.
 - **Closing the game.** This ends the turn in the same way. After the next start of the game, open the page again: the other player is next, or the
   page shows the result and the points.
 - **Reset points** (*Punkte zurücksetzen*). The points go back to 0 : 0 and player 1 starts. The game asks before.
-- **What stays.** The points, the player who starts, the two drivers and a round that has begun stay when you close the game.
+- **What stays.** The points, the player who starts, the preset and the driver of each player, *Traps* and a round that has begun stay when you close the game.
 
 These times are not your own best times. They give no medals and do not change the levels, the saved challenges or the daily challenge.
 The [Stats](stats.md) count the driving, for example the distance, but no challenge.
@@ -468,11 +479,6 @@ much from race to race. On *Random* you can still choose these pairs in the row 
 because a player needed 44 tries for 3 finished runs there, and gold stayed out of reach.
 
 The three offers of *Random* are drawn anew with each stretch. Each preset that is possible on a track comes about equally often. A *Mix* that the daily challenge skips on the track does not come there either.
-
-The three offers of a round of two players come from a fixed table with 32 rows for each track. For four rows in five, the slowest of the three presets needs
-at most 10 % more time for a lap than the fastest one. In the other rows it needs up to 15 % more. Otherwise, presets with
-an unusual lap time would never be an offer. Each preset is in 9 to 28 % of the rows of its tracks. *150 cc* on Winter has no two partners
-within 15 %.
 
 A level of the month is on a stretch of a day that no calendar reaches. The tracks come in the same order as in the fixed levels, three times in a month.
 The presets are the 15 that the daily challenge has too, without those that do not work on the track. From January 2027 on, each one comes at most twice in a month, never twice in a row and never

@@ -519,12 +519,14 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_gritem", 4),             # the item selected at the end of the last frame of the menu
             ("km_gpage", 4), ("km_gmenu", 4),       # ... its page and menu
             ("km_greal", 4),              # ... 1: a button or an arrow item
+            ("km_chintro", 4),            # the name and the preset at the start of a challenge's race: 2 it starts from a page (ch_start), 1 they show (ch_intro), 0 after a restart
+            ("km_chintxt", CH_START_SIZE * len(CH_START_Y)),           # ... both texts
             ("km_chmap", 4),              # the track (number + 1) whose minimap km_chmapp holds, 0: none (ch_map_load)
             ("km_chmapp", 16 * (CH_MAP_N + 1)),   # ... per point of the road x, y of the left and of the right edge, 0..1 (floats)
             ("km_chmapt", 4 * 2),         # ... the rasters of the line and of the dots (each time a page is built)
             ("km_chpics", 4 * 2),         # the pictures beside the challenge's lines: its track, its driver (rasters; 0: none; ch_lines, ch_pics)
             ("km_choff", 4),              # the item of the first offer on the page (ch_offer_row, ch_offer_input)
-            ("km_offers", 4),             # the three offers of Zufall (offers_roll), one byte each
+            ("km_offers", 4),             # the three offers of Zufall or of two players (offers_roll), one byte each
             ("km_mix", 4), ("km_roll", 4),           # the Mix behind "Mix ?" (mix_roll); what the last draw of them began with (roll_new)
             ("km_kn", 4 * 2),             # the preset with which a list knows the seed, its time (seed_known)
             ("km_lvopen", 8),             # which levels are open, a bit each, from the last look at them (lv_scan)
@@ -547,7 +549,9 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # the challenge of two players (challenge_two.py): 1 while its page or race is on; what ch_pick_get adds to CH_PICK (0: the player's own)
             ("km_tp", 4), ("km_tpoff", 4),
             # the round: its phase, its seed (0: none yet) and preset, per player the best time (float, 0: none) and its driver, who won
-            ("km_tpphase", 4), ("km_tpseed", 4), ("km_tppreset", 4), ("km_tptime", 4 * 2), ("km_tpchar", 4 * 2), ("km_tpwin", 4),
+            ("km_tpphase", 4), ("km_tpseed", 4), ("km_tppreset", 4), ("km_tplevel", 4),        # (the level of its stretch: its id, 0 none)
+            ("km_tpoffers", 4), ("km_tpmix", 4),                       # ... its offers and its Mix, as km_offers, km_mix (tp_keep)
+            ("km_tptime", 4 * 2), ("km_tpchar", 4 * 2), ("km_tpwin", 4),
             # the clock (float): the seconds of the turn so far; the item of the result page with the time
             # left (0: none), the second it shows
             ("km_tptaken", 4), ("km_tplab", 4), ("km_tpsec", 4), ("km_tpwon", 4), ("km_tprace", 4),        # the last try has beaten the first player's time; the race state

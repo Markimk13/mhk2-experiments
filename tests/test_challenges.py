@@ -288,52 +288,6 @@ class RandomOffers(unittest.TestCase):
             self.assertEqual(set(count), {CH_PRESET_MIX + k for k in range(CH_SET_COUNT) if not CH_PAIR_OUT[track] >> k & 1}, track)
 
 
-class Offers(unittest.TestCase):
-    """The three presets of a level of a month and of a round of two players."""
-
-    def test_match_fixture(self):
-        """Written by draw_snapshot.py offers. A new measurement of the pace must not change them: they belong to the draw."""
-        with open(os.path.join(helpers.FIXTURES, "challenge_offers_v1.json"), encoding="utf-8") as f:
-            offers = json.load(f)["offers"]
-        self.assertGreaterEqual(len(offers), 400)
-        self.assertEqual({s: list(model.challenge_offers(int(s))) for s in offers}, offers)
-
-    def test_three_suitable_ones_close_in_pace(self):
-        for seed in range(CH_SEED_FIRST, CH_SEED_FIRST + CH_SEED_COUNT, 37):
-            track, offers = seed // 100000 - 1, model.challenge_offers(seed)
-            self.assertEqual(len(set(offers)), 3, seed)
-            laps = [CH_PACE_PRESET[track][k] for k in offers]
-            self.assertTrue(all(laps) and max(laps) <= 1.15 * min(laps), (seed, laps))
-            for k in offers:
-                self.assertIn(k, CH_DAY_PRESETS, seed)
-                self.assertFalse(CH_PRESET_OUT[track] >> k & 1, seed)
-                self.assertGreater(model.challenge_medals(seed, 0, k)[0], 0, seed)
-
-    def test_every_preset_comes_up(self):
-        """On each track every suitable preset but 150 cc on Winter (no partners within 15 %), often enough and at each of the three places."""
-        names = [name for name, _ in TUNE_PRESETS]
-        for track in range(8):
-            draws = [model.challenge_offers(s) for s in range((track + 1) * 100000, (track + 2) * 100000, 11)]
-            suitable = {k for k in CH_DAY_PRESETS if not CH_PRESET_OUT[track] >> k & 1 and CH_PACE_PRESET[track][k]}
-            suitable -= {names.index("150 cc")} if track == 1 else set()
-            self.assertEqual({k for row in draws for k in row}, suitable, track)
-            for k in suitable:
-                self.assertGreater(sum(k in row for row in draws) / len(draws), 0.07, (track, names[k]))
-            self.assertGreaterEqual(len({frozenset(row) for row in draws}), 12, track)
-            wide = sum(max(p) > 1.10 * min(p) for p in ([CH_PACE_PRESET[track][k] for k in row] for row in draws))
-            self.assertLess(wide / len(draws), 0.4, track)
-
-    def test_even_and_apart(self):
-        """All 32 rows of a track about equally often, and neighbouring seeds with offers of their own."""
-        from mhk2patch.consts import CH_OFFER_KEY, CH_OFFER_ROWS
-        count = [0] * CH_OFFER_ROWS
-        for s in range(300000, 400000):
-            count[model.challenge_mix(s | CH_OFFER_KEY) % CH_OFFER_ROWS] += 1
-        self.assertTrue(2800 < min(count) and max(count) < 3450, count)
-        same = sum(model.challenge_offers(s) == model.challenge_offers(s + 1) for s in range(300000, 310000))
-        self.assertLess(same, 800)
-
-
 class Dates(unittest.TestCase):
     def test_known_days(self):
         import datetime
@@ -413,11 +367,6 @@ class Levels(unittest.TestCase):
                 self.assertEqual(len(set(zip(tracks, presets))), 24, month)
                 self.assertFalse(any(CH_PRESET_OUT[t - 1] >> p & 1 for t, p in zip(tracks, presets)), month)
 
-    def test_months_of_2026(self):
-        """November and December 2026 have what the first of three offers was before 1.14-pre296, so their times stay."""
-        for month in (2026 * 12 + 10, 2026 * 12 + 11):
-            self.assertEqual(model.challenge_month_presets(month), tuple(model.challenge_offers(model.challenge_month_seed(month, k))[0] for k in range(24)))
-
     def test_month_of_a_day(self):
         import datetime
         first = datetime.date(1601, 1, 1)
@@ -491,7 +440,7 @@ class Levels(unittest.TestCase):
     def test_layout(self):
         from mhk2patch import consts as c
         self.assertEqual(c.CHL_ITEM_TAB0 + c.CH_TABS, c.CHL_ITEM_DRIVER)
-        self.assertEqual((c.LV_ITEM_LIST, c.LV_ITEM_PAGER, c.LV_ITEM_OFFER0), tuple(range(c.CHL_ITEM_DRIVER + 1, c.CHL_ITEM_DRIVER + 4)))
+        self.assertEqual((c.LV_ITEM_LIST, c.LV_ITEM_PAGER), (c.CHL_ITEM_DRIVER + 1, c.CHL_ITEM_DRIVER + 2))
         self.assertLess(max(p for _, p in c.CH_LEVEL_KEYS), 1 << 32 - c.LV_KEY_SHIFT)
         self.assertLess(c.CH_SEED_FIRST + c.CH_SEED_COUNT, 1 << c.LV_KEY_SHIFT)
 
@@ -575,11 +524,15 @@ class TwoPlayers(unittest.TestCase):
         from mhk2patch import consts as c
         # the save: behind CH_MODE, inside the highscore row of the daily best time
         self.assertGreaterEqual(c.TP_SAVE, c.CH_MODE + 4)
-        self.assertLessEqual(c.TP_PICKS + 8, c.DAILY_ENTRY + 0xB4)
-        self.assertEqual((c.TP_ITEM_RESET, c.LV_ITEM_PAGER, c.LV_ITEM_OFFER0), tuple(range(c.CHL_ITEM_DRIVER + 1, c.CHL_ITEM_DRIVER + 4)))
-        # its own lines where the lists of the others are, below the values
-        ys = (c.CH_Y_VALUES + 3 * 19, c.TP_Y_POINTS, c.TP_Y_STATUS, c.TP_Y_RESET, *c.TP_Y_TIMES, c.CH_Y_BOTTOM)
+        self.assertEqual((c.CH_MIX_SAVE, c.TRAP_SAVE), (c.TP_PICKS + 8, c.TP_PICKS + 12))
+        self.assertLessEqual(c.TRAP_SAVE + 4, c.DAILY_ENTRY + 0xB4)
+        self.assertEqual((c.TP_ITEM_RESET, c.TP_ITEM_OFFER0, c.TP_ITEM_MODE, c.TP_ITEM_CHANCE, c.TP_ITEM_TRAPS), tuple(c.CHL_ITEM_DRIVER + n for n in (1, 2, 5, 6, 7)))
+        self.assertEqual([c.TP_ITEM_MODE - c.CH_ROW_MODE + row for row in (c.CH_ROW_CHANCE, c.CH_ROW_TRAPS)], [c.TP_ITEM_CHANCE, c.TP_ITEM_TRAPS])    # (ch_row_input's numbers)
+        # the rows of Zufall in their places, "Fallen" below them, then what only two players have; the last line is small
+        self.assertEqual(c.TP_Y_TIMES, (c.CH_Y_CHOICE, c.CH_Y_CHANCE))
+        ys = (*c.TP_Y_TIMES, c.TP_Y_TRAPS, c.TP_Y_POINTS, c.TP_Y_STATUS, c.TP_Y_RESET, c.TP_Y_RULE, c.CH_Y_BOTTOM)
         self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)
+        self.assertGreaterEqual(c.CH_Y_CHOICE - c.CH_Y_HEAD, 22)
         # the points stand on one line with the names, larger than them
         from mhk2patch.texts import text_overrides
         for lang in ("de", "en"):
@@ -614,8 +567,14 @@ class TwoPlayers(unittest.TestCase):
                 self.assertIn(t["tp_player"] % (k + 1), texts[c.TXT_TP_HUD_BEAT + k])
             self.assertEqual(texts[c.TXT_TP_HUD_LEFT] % (1, 5), "1:05")
             # the mode goes by its button's name everywhere: the page is titled like it, the pause page says so
-            self.assertIn(t["ch_mode"] + ":", texts[c.TXT_TP_P_HEAD])
+            self.assertEqual(texts[c.TXT_TP_NAME], t["ch_mode"])
             self.assertNotIn("Zu zweit", "".join(texts.values()))
+            # the longest name of a level fits into the lines that have it (km_lvname, km_chintxt)
+            self.assertLess(max(len(name) for n, name in texts.items() if n in (c.TXT_CH_RANDOM_NAME, c.TXT_TP_NAME)), 64)
+            # "Fallen": off, on, as a row and grey as a label
+            for k, name in enumerate((t["off"], t["on"])):
+                self.assertIn(name, texts[c.TXT_TRAP_ROW + k])
+                self.assertIn("%s %s</color>" % (t["trap_row"], name), texts[c.TXT_TRAP_LABEL + k])
 
     def test_race_mode_page(self):
         from mhk2patch import consts as c
@@ -636,9 +595,9 @@ class TwoPlayersInput(unittest.TestCase):
         from mhk2patch.payload import challenge_two_page
         source = inspect.getsource(challenge_two_page.emit_two_input)
         ways = re.findall(r"([^;\"]+); jmp tp_update_(?:show|to)\b", source)
-        self.assertGreaterEqual(len(ways), 6)
+        self.assertGreaterEqual(len(ways), 5)
         for before in ways:
-            self.assertRegex(before.strip(), r"^(tp_\w+:$|mov eax,|call tp_(below|above)$)")
+            self.assertRegex(before.strip(), r"^(tp_\w+:$|mov eax,|cmp eax,|call tp_below$)")
 
 
 class Tabs(unittest.TestCase):
@@ -831,7 +790,7 @@ class Tabs(unittest.TestCase):
         for name in ("Level", "Gespeicherte"):
             self.assertIn("call ch_pager", pages[name])
             self.assertRegex(pages[name], "call ch_rows.*(?s:.*)call ch_row_cells")
-        self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_RESET", "TP_Y_TIMES"})
+        self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_RESET", "TP_Y_TIMES", "TP_Y_TRAPS", "TP_Y_RULE"})
         # glyphs: a 0.8 text about 22 units high, a 0.6 row 17, a line of the values 19 (three of them)
         ys = [c.CH_Y_TABS, c.CH_Y_PRESET, c.CH_Y_DRIVER, c.CH_Y_VALUES]
         self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)

@@ -173,9 +173,16 @@ def challenge_page(g, out, driver=3, preset=5):
     g.write(C.NAV_INJ + 4, struct.pack("<f", 1.0))
     time.sleep(0.8)
     g.shot(os.path.join(out, "36-challenge-levels.png"))
-    # 37-two-players.png: the page of two players at the start of a round, 3 : 2, Weiter selected
+    # 37-two-players.png: the page of two players at the start of a round on level 22, 3 : 2, three offers, "Fallen" on, Weiter selected
     g.write(g.gp + P.TP_SAVE, struct.pack("<4I", P.TP_MAGIC, 3, 2, 0))
+    g.write(g.gp + P.TRAP_SAVE, struct.pack("<I", P.TRAP_SAVE_MAGIC << 16 | 1))
     F.open_two(g, wait=1.0)
+    import challenge_two as CT
+    C.MOUSE_EXE = os.path.join(T.GAME, "doc_shots.exe")                   # (its fields)
+    CT.type_seed(g, P.CH_LEVELS[21][0])
+    g.write(CT.fld("km_tpoffers"), bytes((3, P.CH_PRESET_MIX + 36, 11)))
+    g.write(CT.fld("km_tppreset"), struct.pack("<I", 3))
+    F.open_two(g, wait=1.0)                                               # (opened again it draws the round as it is)
     g.write(g.menu + 0x148, struct.pack("<i", P.CHL_ITEM_NEXT))
     time.sleep(0.5)
     g.shot(os.path.join(out, "37-two-players.png"))

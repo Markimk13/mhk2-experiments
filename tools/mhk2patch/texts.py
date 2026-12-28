@@ -151,7 +151,7 @@ TEXTS = {
         "tp_new": "Neue Strecke", "tp_giveup": "Aufgeben", "tp_round": "Nächste Runde", "tp_reset": "Punkte zurücksetzen",
         "tp_conf": ("Punkte zurücksetzen?", "Der Punktestand geht auf 0 : 0.<br>Spieler 1 fängt die nächste Runde an."), "tp_end": "Fertig",
         "tp_hud": ("%d:%02d", "Zeit um"), "trap_hud": "Fallen", "race_again": "Rennen wiederholen", "tp_r": ("Deine Zeit: %s", "Deine beste Zeit: %s", "Restzeit: %d:%02d", "Deine Zeit ist um", "Zu schlagen: %s"),
-        "tp_p": "Herausforderung:", "tp_p_head": "Spieler %d, Restzeit %d:%02d",
+        "trap_row": "Fallen:", "tp_p_head": "Spieler %d, Restzeit %d:%02d",
         "ch_mode": "Herausforderung", "ch_return": "Herausforderungen", "values_none": "Standardwerte", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
         "ch_draw": "Strecke: %s, %d m ab %d %%",
         "ch_best": "Deine Bestzeit heute: %s", "ch_best_none": "Heute noch keine Zeit",
@@ -536,7 +536,7 @@ TEXTS = {
         "tp_new": "New stretch", "tp_giveup": "Give up", "tp_round": "Next round", "tp_reset": "Reset points",
         "tp_conf": ("Reset points?", "The score goes back to 0 : 0.<br>Player 1 starts the next round."), "tp_end": "Done",
         "tp_hud": ("%d:%02d", "Time up"), "trap_hud": "Traps", "race_again": "Repeat Race", "tp_r": ("Your time: %s", "Your best time: %s", "Time left: %d:%02d", "Your time is up", "To beat: %s"),
-        "tp_p": "Challenge:", "tp_p_head": "Player %d, time left %d:%02d",
+        "trap_row": "Traps:", "tp_p_head": "Player %d, time left %d:%02d",
         "ch_mode": "Challenge", "ch_return": "Challenges", "values_none": "Default values", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
         "ch_draw": "Track: %s, %d m from %d %%",
         "ch_best": "Your best time today: %s", "ch_best_none": "No time yet today",
@@ -1039,7 +1039,12 @@ def text_overrides(lang="de", version=None, lines_only=False):
         # the tabs of Rennmodus: the open one, the other one
         *((base + k, "<marker> %s <marker>" % (look % name)) for base, look in ((TXT_MODE_PLAYERS, TAB_ON), (TXT_MODE_PLAYERS_OFF, TAB_OFF)) for k, name in enumerate(t["mode_players"])),
         *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
-        (TXT_TP_P_HEAD, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % t["tp_p"], t["tp_p_head"])),
+        (TXT_TP_P_HEAD, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % "%s:", t["tp_p_head"])),
+        (TXT_TP_NAME, t["ch_mode"]), (TXT_TP_LEVEL, "<scale 0.6>%s</scale>" % (TXT_GROUP % "%s")),
+        *((base + k, look % (t["trap_row"], t[name])) for base, look in ((TXT_TRAP_ROW, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % "%s")), (TXT_TRAP_LABEL, "<scale 0.8><color %s>%%s %%s</color></scale>" % CH_TAB_GREY))
+          for k, name in enumerate(("off", "on"))),
+        # the start of a challenge's race: its name, its preset
+        (TXT_CH_RANDOM_NAME, t["ch_p_random"].rstrip(":")), (TXT_CH_START[0], "<color 255 210 60 255>%s</color>"), (TXT_CH_START[1], "<scale 0.8>%s</scale>"),
         # the tab Level: the list and the pager (arrow items), how far, the rows
         # ("[", "]": the arrows, always there; the ones of the selection as small as nothing. The pager's get their colour in ch_rows_look)
         *((n, "<scale 0.6>[ %s ]<scale 0.01><marker><marker></scale></scale>" % name) for n, name in ((TXT_LV_LIST, t["lv_tab"]), (TXT_LV_LIST_MONTH, t["lv_month"]))),
@@ -1309,7 +1314,9 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert len(longest[TXT_CHL_TIME] % (tags[0], "99:99:99", tags[1])) < row
     assert len(longest[TXT_CHL_DAY] % ("x" * 0x1F, 31, 12, 99)) < 0x30
     assert len(longest[TXT_LV_NAME_MONTH] % (12, 2099, 24) + longest[TXT_CHL_NAME_ALSO] % 99999) < 64
-    assert all(len(longest[n].replace("%s", "99:99:99")) < 0xF0 for n in range(TXT_TP_POINTS, TXT_TP_P_HEAD + 1))       # (100h: the pause page's line)
+    assert all(len(longest[n].replace("%s", "99:99:99")) < 0xF0 for n in range(TXT_TP_POINTS, TXT_TP_P_HEAD))
+    assert len(longest[TXT_TP_P_HEAD]) + 64 < 0x100                          # (the pause page's line; km_lvname)
+    assert all(len(longest[n]) + 64 < CH_START_SIZE for n in TXT_CH_START) and len(longest[TXT_CH_RANDOM_NAME]) < 64
     assert sorted(t["ach"]) == sorted(ACH)
     assert all(len(longest[n] % ((-2147483648,) * k)) < 0x200 for n, k in ((TXT_RS_TT, 3), (TXT_RS_RACE, 6)))
     big = 99999999

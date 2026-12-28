@@ -17,6 +17,19 @@ from .items_list import f32
 from .ops import at, ins
 
 
+TP_KEPT = (("km_tppreset", CH_PRESET), ("km_tpoffers", "km_offers"), ("km_tpmix", "km_mix"))      # what a round keeps of the choice of its preset
+
+
+def emit_two_names(a):
+    m = lambda name, off=0: at(a, name, off)
+    # km_tplevel = the id of the level with the stretch of the round (km_tpseed), 0: none. The preset does not count, nor whether it is locked.
+    # Clobbers eax, ecx, edx.
+    near(a, "tp_level:; push esi; xor esi,esi", f"tp_level_next:; mov eax,esi; call lv_all; push eax; call lv_of; mov ecx,eax; pop eax; cmp ecx,[ebp+{m('km_tpseed')}]; je tp_level_set; inc esi; cmp esi,{LV_ALL}; jb tp_level_next; xor eax,eax",
+         f"tp_level_set:; mov [ebp+{m('km_tplevel')}],eax; pop esi; ret")
+    # eax -> what the round is called: its level, or only "Herausforderung" (km_lvname). Clobbers ecx, edx.
+    near(a, f"tp_name:; mov eax,[ebp+{m('km_tplevel')}]; test eax,eax; jne lv_name; push {TXT_TP_NAME}; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,8; lea eax,[ebp+{m('km_lvname')}]; ret")
+
+
 def emit_two(a):
     m = lambda name, off=0: at(a, name, off)
     # The points' place in settings.dat, empty when it has never been written (also in an old file). ebx = GameParameters. Keeps every register.
@@ -37,6 +50,10 @@ def emit_two(a):
     near(a, f"call tp_now; mov eax,[ebp+eax*4+{m('km_tptime')}]; pop ebx; ret", "tp_beat:; push ebx")
     t_mov(a, "ebx", GP_POINTER)
     near(a, f"call tp_now; mov edx,eax; xor edx,1; pop ebx; xor eax,eax; cmp [ebp+{m('km_tpphase')}],{TP_SECOND}; jne tp_beat_out; mov eax,[ebp+edx*4+{m('km_tptime')}]", "tp_beat_out:; ret")
+    # The two rows of the race's display behind the running time, the faster one first (menu rule 18): eax = the time (0: no row), edx = the text in
+    # front of it. The time to beat, then the own best one; without the first the own one moves up. Clobbers nothing else.
+    near(a, f"tp_row_first:; call tp_beat; lea edx,[edx+{TXT_TP_HUD_BEAT}]; test eax,eax; jne tp_row_out", f"tp_row_own:; call tp_own; mov edx,{TXT_HUD_BEST}; ret",
+         "tp_row_second:; call tp_beat; test eax,eax; jne tp_row_own", "tp_row_out:; ret")
     # eax = a time, edx = room for a std::string (not built yet), esi = menu: eax -> its text. Clobbers ecx, edx.
     ins(a, "tp_time_text:; push eax; push edx; mov ecx,esi")
     a.call(TIME_TEXT)
@@ -45,13 +62,22 @@ def emit_two(a):
     ins(a, "ret")
 
     # The round's challenge is drawn, for the player whose turn it is. ebx = GameParameters, ebp = tune_T. Keeps every register.
-    near(a, f"tp_draw:; pushad; mov [ebp+{m('km_tp')}],1; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; call ch_arm",
-         f"call tp_now; shl eax,2; add eax,{TP_PICKS - CH_PICK}; mov [ebp+{m('km_tpoff')}],eax; mov eax,[ebp+{m('km_tppreset')}]; mov [ebp+{m(CH_PRESET)}],eax",
+    near(a, f"tp_draw:; pushad; mov [ebp+{m('km_tp')}],1; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; call ch_arm; call tp_off",
+         *(f"mov eax,[ebp+{m(own)}]; mov [ebp+{m(shown)}],eax" for own, shown in TP_KEPT),
          f"mov eax,[ebp+{m('km_tpseed')}]; call ch_draw; call tp_find; popad; ret")
-    # A new round on the seed eax (tp_new: a random one), with its first offer. Keeps every register.
-    near(a, "tp_new:; push eax; push ecx; push edx; call ch_random_seed; call tp_round; pop edx; pop ecx; pop eax; ret",
-         f"tp_round:; call trap_clear; pushad; mov [ebp+{m('km_tpseed')}],eax; call ch_offers; movzx eax,byte [eax]; mov [ebp+{m('km_tppreset')}],eax; xor eax,eax",
-         *(f"mov [ebp+{m(name, off)}],eax" for name, off in (("km_tpphase", 0), ("km_tptime", 0), ("km_tptime", 4), ("km_tpchar", 0), ("km_tpchar", 4))), "call tp_clock; call tp_draw; popad; ret")
+    # The preset drawn, the offers and the Mix are those of the round (Zufall draws its own in between). Clobbers eax.
+    ins(a, "tp_keep:", *(f"mov eax,[ebp+{m(shown)}]; mov [ebp+{m(own)}],eax" for own, shown in TP_KEPT), "ret")
+    # What ch_pick_get reads is the choice of the player whose turn it is. Clobbers eax.
+    ins(a, f"tp_off:; call tp_now; shl eax,2; add eax,{TP_PICKS - CH_PICK}; mov [ebp+{m('km_tpoff')}],eax; ret")
+    # A new round: tp_new on the stretch of a random level, another one than now; tp_round on the seed eax. The preset is the starter's
+    # choice or the first of new offers (ch_pick_new), "Fallen" as it was set last. Keeps every register.
+    near(a, "tp_new:; pushad")
+    t_call_import(a, IMP_TICKS)
+    near(a, f"call ch_mix; xor edx,edx; mov ecx,{LV_ALL}; div ecx; mov eax,edx", f"tp_new_next:; push eax; call lv_all; call lv_of; pop ecx; cmp eax,[ebp+{m('km_tpseed')}]; jne tp_new_have; lea eax,[ecx+1]; cmp eax,{LV_ALL}; jb tp_new_next; xor eax,eax; jmp tp_new_next",
+         "tp_new_have:; call tp_round; popad; ret",
+         f"tp_round:; call trap_clear; pushad; mov [ebp+{m('km_tpseed')}],eax; call tp_level; xor eax,eax",
+         *(f"mov [ebp+{m(name, off)}],eax" for name, off in (("km_tpphase", 0), ("km_tptime", 0), ("km_tptime", 4), ("km_tpchar", 0), ("km_tpchar", 4))),
+         f"call tp_off; mov eax,[ebp+{m('km_tpseed')}]; call ch_pick_new; call tp_keep; call trap_switch; mov [ebp+{m('km_trapon')}],eax; call tp_clock; call tp_draw; popad; ret")
     assert TP_FIRST == 0
     # The clock of a turn from the start. Keeps every register.
     ins(a, f"tp_clock:; mov [ebp+{m('km_tptaken')}],0; ret")
@@ -105,10 +131,10 @@ def emit_two_file(a):
          f"push 0; mov ecx,esp; push 0; push ecx; push {4 * len(TPR_FIELDS) + TRAP_BLOCK}; lea eax,[ebp+{m('km_tpfile')}]; push eax; push edi")
     t_call_import(a, IMP_READFILE)
     near(a, f"mov eax,edi; call chl_close; pop ecx; mov edi,ecx; cmp ecx,{4 * len(TPR_FIELDS)}; jb tp_load_none; cmp {field('magic')},{TPR_MAGIC}; jne tp_load_none; cmp {field('version')},{CH_DRAW_VERSION}; jne tp_load_none",
-         f"cmp {field('state')},{TPR_TURN}; ja tp_load_none; cmp {field('phase')},{TP_SECOND}; ja tp_load_none; cmp {field('seed')},0; je tp_load_none; cmp {field('preset')},{max(CH_PRESETS)}; ja tp_load_none; cmp {field('char1')},{CHARS - 1}; ja tp_load_none; cmp {field('char2')},{CHARS - 1}; ja tp_load_none",
+         f"cmp {field('state')},{TPR_TURN}; ja tp_load_none; cmp {field('phase')},{TP_SECOND}; ja tp_load_none; cmp {field('seed')},0; je tp_load_none; mov eax,{field('preset')}; call ch_known; jae tp_load_none; cmp {field('char1')},{CHARS - 1}; ja tp_load_none; cmp {field('char2')},{CHARS - 1}; ja tp_load_none",
          *(f"mov eax,{field(name)}; cmp eax,{where[name]}; jne tp_load_none" for name in ("points1", "points2", "start")),
          *(f"mov eax,{field(name)}; mov {where[name]},eax" for name in TPR_FIELDS[6:]),
-         f"call trap_load; mov eax,{field('state')}; pop edi; ret", "tp_load_none:; or eax,-1", "tp_load_out:; pop edi; ret")
+         f"call trap_load; call tp_level; mov eax,{field('state')}; pop edi; ret", "tp_load_none:; or eax,-1", "tp_load_out:; pop edi; ret")
 
 
 def emit_two_race(a):

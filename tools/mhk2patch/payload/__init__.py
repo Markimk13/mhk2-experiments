@@ -182,6 +182,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     second_phantom.emit_second(a)
     driver_trial.emit_trial(a)
     driver_list.emit_driver_list(a)
+    challenge_two.emit_two_names(a)
     challenge_two.emit_two(a)
     challenge_two.emit_two_file(a)
     challenge_two.emit_two_race(a)

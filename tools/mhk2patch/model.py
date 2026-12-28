@@ -77,11 +77,6 @@ def challenge_stretch(seed):
     return t - 1 & 7, k, j
 
 
-def challenge_offers(seed):
-    """The three presets of a round of two players, in the order of the page (mirrors ch_offers)."""
-    return CH_OFFERS[seed // CH_TRACK_SEEDS - 1 & 7][challenge_mix(seed | CH_OFFER_KEY) % CH_OFFER_ROWS]
-
-
 def _xorshift(state):
     """The numbers of ch_next from CH_SEED = state on."""
     while True:

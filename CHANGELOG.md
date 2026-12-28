@@ -274,6 +274,14 @@ versions stay.
   go for the same stretch, and the best time wins a point, which stays in the save. The round ends as soon as the second player beats the first one.
   A turn that has begun always counts, also when you leave the race or close the game.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
+- **Challenges:** each round for two players takes the stretch of a random level: one of the 48 levels or of the levels of this month and the month before, also a
+  locked one. The player who starts chooses the preset as on *Zufall*, from all of them or from three offers. The page and the pause page show the name of the level.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
+- **Challenges:** in a challenge for two players, the first player can set traps for the second one. Switch on the new row *Fallen* (traps). The first player then finds
+  item boxes that give only the black hole, the fake box and the X-field, and what lies on the road at the end of the best try is there for the second player.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
+- **Challenges:** the countdown shows the name of the challenge and its preset, for example *Level 22* and *Glatteis*. After *Neustart* (restart), it does not come again.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** behind the finish line, Enter or a click on *Rennen wiederholen* (repeat race) starts the race again at once. Your time, medal and
   phantom are already saved. When the next level is open, *Nächstes Level* (next level) is beside it: choose with left and right.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)

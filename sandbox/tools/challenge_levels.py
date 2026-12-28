@@ -629,7 +629,7 @@ def full(no):
     for k in range(24):
         for o in range(3):
             s, p = month_key(no, k)
-            p = P.challenge_offers(s)[o] if o else p
+            p = (p + o) % P.CH_N_PRESETS
             rows.append(entry(P.LV_MONTH_BIT | no, s, p, slot(no, k) + o, P.challenge_medals(s, 0, p)[0] - 1, o))
             if any_ph != month_file(no, k, o):
                 shutil.copyfile(os.path.join(T.PH, any_ph), os.path.join(T.PH, month_file(no, k, o)))
