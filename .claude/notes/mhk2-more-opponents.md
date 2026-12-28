@@ -447,7 +447,7 @@ slots, *Geändert*, *Standard* and the button *Zufall*; what that changed of the
   Enter on an entry: `chars_choose`, the click sound, the page anew with the cursor on *Bearbeiten*;
   on *Zufall*: a preset at random (`random_preset`), the cursor on it ([[mhk2-items]] "Built: *Zufall*").
   *Bearbeiten* -> PAGE_CHARS; *Zurück* / menu back -> *Gegner* on the button *Fahrer*. The title
-  stays "Gegner pro Fahrer" (TXT_CHARS_TITLE).
+  is "Vorlagen pro Fahrer" (TXT_CHARS_TITLE; "Gegner pro Fahrer" until 2026-12-28), that of the items "Vorlagen pro Item".
 - **The details page** is the old *Fahrer* page (An, Tempo, Verbessert, Größe, row *Du*); its
   title is "Fahrer: <the chosen entry>" (TXT_CHARS_TITLE_PRESET 913, item CHARS_ITEM_TITLE, set
   again in `tune_refresh` after each step). Back -> the list with the cursor on *Bearbeiten*.

@@ -47,6 +47,10 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
 
 21. Not decided yet (package 10): rows of a list that cannot be chosen (the days to come, the sum on *Täglich*) are labels. They take no focus and no click; days to come have the grey of the tabs (`CH_TAB_GREY`), the sum is white.
 22. Order of the row *Sprache*: German, English, then the others by the alphabet of their own names, also files a player adds. Decided 2026-12-28 ("deutsch, englisch + danach alphabetisch sortiert").
+23. Lists with groups of eight: up on the first row shown and down on the last row shown leave the list, in every group; only left / right change
+    the group. Decided 2026-12-28 (CH, "The best preset on Gespeicherte").
+24. A changed preset is named "<preset> (geändert)" wherever its name stands: tab, line under *Erweitert*, pause page, result pages. Only
+    values without a known base, or with the game's as the base, say *Geändert*. Decided 2026-12-28.
 
 ## Built in more than one way
 

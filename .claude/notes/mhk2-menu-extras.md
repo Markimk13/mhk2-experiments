@@ -1061,7 +1061,9 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - **Who takes part** first: "Nur Hank" (at most half), "Ohne Hank", "Nur Fallen", "Alle Fahrer" only when the base had
   fewer. Values of a character that is off or an item with share 0 are not listed.
 - **The base:** the game's values; for *Geändert* the built-in preset it started from, named "Riesen (geändert)"
-  (`figl_row_name` ...). The lines on the championship page still say *Geändert* (no room).
+  (`figl_row_name`, `itml_row_name`, `tune_row_name`), since 2026-12-28 also in the lines on the championship page, on the pause page
+  and the result pages. With *Standard* as the base it is only *Geändert*. The pause page has a smaller line for it
+  (`TXT_PAUSE_TUNING_CHANGED`, scale 0.48 in place of 0.6): "Maximale Energie (geändert)" would leave the screen. `text_check.py` checks the buffers with the longest names.
 - Items' shares are shown as the part of the draw in %, "gleich oft", "nach Platz" (all 0).
 - Tests: `tests/test_erw.py`, `erw_page.py fuzz` (SEED: 60 random settings with variants, game against model; three
   seeds ok).

@@ -1143,7 +1143,7 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
   right of the preset, the track's left of the list, the map below. The line of the best time (446) is only on Täglich, Zufall and the question before *Löschen*: a list has it in the row. *Auswahl* 290. Two players since package 7: the rows of Zufall in their places (290, 318), *Fallen* 346, points 378, status 412, reset 442, the rule 476; the times in the second turn and the result at 290 / 318.
 - **Rows** (`payload/challenge_rows.py`): a page fills `km_rows` (`CHL_ROW_SIZE` bytes per row: number, track, colour tag, preset, time), `ch_rows` makes the buttons (items 0..7), `ch_row_cells` the other columns as labels. The button's text ends with invisible
   letters (`CHL_ROW_FILL`), so the mouse has the whole row; tools that read a row must take them out. `ch_rows_look` (from `menu_pics`) makes the chosen row's name green when the cursor is elsewhere, orange under it.
-- **Groups** (`ch_group`; `challenge_group` in model.py): left / right go to the same row of the next group, in a shorter last one to its last row. Menu rule 16: two groups turn over, more stop at both ends. Up from the first row leads to the group before. *Vorlage*, *Fahrer* and the choice of the list stop at both ends too (`ch_row_input`, `lv_update_list`): no sound, no new page.
+- **Groups** (`ch_group`; `challenge_group` in model.py): left / right go to the same row of the next group, in a shorter last one to its last row. Menu rule 16: two groups turn over, more stop at both ends. Up on the first row shown and down on the last row shown leave the list in every group (menu rule 23, 2026-12-28; before, they led into the next group). *Vorlage*, *Fahrer* and the choice of the list stop at both ends too (`ch_row_input`, `lv_update_list`): no sound, no new page.
 - **Numbers**: *Gespeicherte* is in the order of the file, so 1 is the oldest, a new one is the last and the numbers close up after *Löschen*. Opening the tab selects the newest. `ch_names` makes the name for the pause page: "Level 9, Gespeichert 2", also when a saved
   one only has a level's seed and preset (`lv_which`); a saved day is "Gespeichert 3, Täglich: 30.11.2026".
 - **Fault found on the way**: Enter on the chosen offer moved to the driver, and the page read the same press again there. `ch_offer_input` now answers "taken".
@@ -1280,9 +1280,9 @@ User: "unter gespeichert sollte man mmN alles (vorlage+fahrer) auswählen könne
 
 - **The file did not change its form**: `challenges4.dat` keeps one record per seed + preset, so no conversion and no lost time. `sv_read` (`payload/challenge_saved.py`) reads it whole (`km_svbuf`, grows, `km_svn` records, `km_svp`
   places) and gives each record a place: random ones of one seed share that of the oldest, each daily one has its own. `CHL_SEL`, `CHL_COUNT`, `CH_SAVED` are places; `km_svrec` is the record of the preset drawn or -1.
-- **The preset shown** (`sv_preset`): the field `pick` (was km/h) of the oldest record, high word `SV_PICK_MAGIC` 4B50h; without it the newest record's with a known preset. Written by the picker, *Speichern* and each new best time (`sv_pick`).
-  `metres` and `start` are written as 0, nothing reads them.
-- **The picker** is item `CHL_ITEM_PRESET` (= `LV_ITEM_LIST`): 20 named, the Mixes with a record by number (`km_svmix`), a new one at the end (`sv_step`, `sv_mixes`, `sv_new`). R on a Mix: another one without a record. The choice does not touch
+- **The preset shown**: the one driven best, see "The best preset on Gespeicherte" below (until 2026-12-28 the one chosen last, kept in the field `pick` of the oldest record).
+  `metres`, `start` and `pick` are written as 0, nothing reads them (`CHL_UNUSED`).
+- **The picker** is item `CHL_ITEM_PRESET` (= `LV_ITEM_LIST`): the driven ones first, then the other named ones and the Mixes with a record, a new one at the end (`km_svlist`; `sv_step`, `sv_mixes`, `sv_new`). R on a Mix: another one without a record. The choice does not touch
   `CH_PICK` of Zufall. The driver is still the one of all tabs.
 - **Races**: a new best time of a saved seed with a preset without a record appends one (`chl_set_best`), from every tab. Zufall and the result say *Gespeichert* with every preset of a saved seed; Level and the months go by the
   exact record (`sv_saved`), so the time of a month can still be saved.
@@ -1298,10 +1298,21 @@ User: "unter gespeichert sollte man mmN alles (vorlage+fahrer) auswählen könne
   its text before each picture: orange with the cursor on a row, else white. The choice of the list needs nothing: the menu draws the item selected orange, arrows too. One group: no arrows, as before.
 - **Medals above every list** (a76342f; user: "kann glaub auch bei den monatlichen (statt "bis 31.12") und gespeichert angezeigt werden"): `ch_counts` (eax gold, ecx silver, edx bronze; esi = menu) draws them at `CH_Y_STATUS`, `LV_X_COUNTS`; from 100 on at `LV_X_COUNTS_WIDE`,
   32 to the left, only possible on Gespeicherte, where nothing stands there. Levels and months: `km_lvcnt` of `lv_scan`. Gespeicherte: `chl_counts` -> `km_svcnt`, every place with the preset that its row shows, by the same rules as the row (version,
-  preset, a faster time of a level): 3 to 7 ms for 900 entries, for only seeds that are in levels1.dat go through `chl_find`. Gone: "Bis 31.12." (`lv_build_until`, `km_lvlast`, text 1299) and "Noch keine Zeit" of Gespeicherte (the line on Zufall and Täglich stays).
+  preset, a faster time of a level): 3 to 7 ms for 900 entries (measured before 2026-12-28; since then `levels1.dat` is in memory too, `sv_levels`). Gone: "Bis 31.12." (`lv_build_until`, `km_lvlast`, text 1299) and "Noch keine Zeit" of Gespeicherte (the line on Zufall and Täglich stays).
 - **Room for package 10**: in units of 800, German: the choice "◀ Monat 12/2026 ▶" 91 to 281, the medals with three two-digit counts about 302 to 550 (one digit each: 319 to 535), the pager "◀ 17-24 von 24 ▶" from about 583. "Vormonat" is about 25 wider: too close to
   two-digit counts. Move `LV_X_COUNTS` by up to 16 to the right, or put two blanks in place of three between the medals (`TXT_LV_STATUS`), 10 units.
 - **Tests**: `challenge_places.py` (`head`: arrows by keys and page, the medals against the file, 900 entries).
+
+## The best preset on Gespeicherte, leaving a list (1.14, #45, 2026-12-28, b0bfa7e)
+
+- **User's rule:** another entry selected, or the tab opened: the preset jumps to the one driven best: gold, silver, bronze, a time without a medal, else the one it was saved with. The picker has the driven ones first, in this order.
+- **Code** (`payload/challenge_saved.py`): `sv_fill` gives each preset of a place its rank in `km_svrank` (0 not there, 1 saved without a time, 2 a time, 3 / 4 / 5 bronze / silver / gold), from `challenges4.dat` and, as `lv_find`, from `levels1.dat`
+  (`sv_levels`, in memory behind the places). `sv_best` = what a row shows, `sv_shown` = for the selected row the preset chosen there (`km_svsel`), `sv_mixes` writes the picker `km_svlist`. Python: `challenge_saved_order`.
+- **Equal medals:** the usual order of the picker decides, not the time (times of different presets do not compare; decision of the session).
+- **It stays** while the entry is selected, also after a race; `chl_load` (another entry, opening the tab) takes the best one. *Täglich* entries are fixed as before.
+- **The driver** does not jump: he is one choice for all tabs (`CH_PICK`). The best driver per preset would come from `drivers1.dat`.
+- **Leaving a list:** `list_input` (Level, months, *Täglich*, *Gespeicherte*) tests `place & 7`. No other page has groups: the achievements scroll by one row and act as one long list.
+- **Tests:** `challenge_places.py` (`list`, `keys`, `head`, `race`), `challenge_levels.py keys`, `challenge_known.py rows`, `test_saved_order`.
 
 ## One preset per level of a month (1.14, #45, 2026-12-28, package 6c: 9e8a1b2)
 

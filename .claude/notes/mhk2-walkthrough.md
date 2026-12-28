@@ -43,7 +43,7 @@ so the old bit 8 still means everything and no save needs a conversion (`tour_op
 
 Every reader did ask `opp_perchar` / `items_peritem`, so a locked *Pro Fahrer* was off everywhere. The line was
 wrong for another reason: `erw_opp` and `erw_items` turned **any** changed row into "Geändert". They list the
-changed values now (`model.erw_parts`, `erw_line`); "Geändert" is left for own values of *Fahrer* / *Items* with
+changed values now (`model.erw_parts`, `erw_line`); "Geändert" (with the base since 2026-12-28: "Riesen (geändert)") is left for own values of *Fahrer* / *Items* with
 *Pro Fahrer* / *Pro Item* on and open. One line per open part since the same day ([Menu extras](mhk2-menu-extras.md), "The page Erweitert").
 *Zufall* and *Standardwerte* on the tab *Tuning* ask step 7 too: with class 5 still chosen but locked, the tuning values stay.
 
