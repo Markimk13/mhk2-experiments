@@ -725,7 +725,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   as the result page does, and leaves the race (0x406A5D).
 - **The traps of the first player** (1.14, `payload/traps.py`). The game makes no item boxes while the race mode is 0 (time trial, challenge). A hook in its object factory (0x40EA9A, `trap_boxes`)
   allows them in the race of the first player. `trap_item` replaces the item that the game draws with one of the three that lie on the road. When the first player has a new best time, `trap_store` keeps the kind,
-  place and rotation of up to 32 of them in memory. `trap_tick` makes them again in the first frame of every later try. It drops a trap when its object is gone or no longer armed. The phantom touches none: the game's
+  place and rotation of up to 32 traps on the road, the new ones and those of the tries before. `trap_tick` makes them again in the first frame of every later try. It drops a trap when its object is gone or no longer armed. The phantom touches none: the game's
   hit tests skip it. `trap_hud` writes the number of traps below the times. `traps_set` makes the text *3 Fallen gesetzt* for `race_hud` (phase 4) and for the result
   pages, after a new best time only. The traps, their number, the option and a checksum stand in `two-round.dat` behind the best time they belong to, written together with it at each new best time and each
   hit. A block that is missing, damaged or of another time counts as no traps; the round goes on.

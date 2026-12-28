@@ -400,7 +400,8 @@ The grey line below the button *Rules* (*Regeln*) sums up the [rules](#the-rules
   is grey, and *Done* (*Fertig*) beside it leads on.
 - **Traps.** Switch them on in [the rules](#the-rules), they are off by default. The first player then finds item
   boxes on the track. They give only items that stay on the road: the black hole, the fake box and the X-field. The next item replaces the power can from the start.
-  The traps of the first player's best try lie at the same places for the second player, and in the later tries of the first player too. Each trap works once per round.
+  All traps that stand on the road at the end of the first player's best try lie at the same places for the second player, and in the later tries of the first player too.
+  So they add up with each new best time: two traps, then two more, make four. Each trap works once per round.
   The second player has no item boxes, so every box on the road is a fake one. The phantom drives through the traps.
   When the first player drives a new best time, *3 traps set* (*3 Fallen gesetzt*) shows behind the finish line. The result page has it beside *New best time*. The line *Traps* at the top right shows how many the second player
   gets, and in the second player's turn how many are left. The traps stay when you close the game during a round.

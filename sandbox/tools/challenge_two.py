@@ -995,6 +995,7 @@ def killed2(g):
     g = G.Game(C.MOUSE_EXE)
     open_tab(g)
     check("the window closed in the second turn: both times count, player 2 has the point", (km(g, "km_tpphase"), km(g, "km_tpwin"), points(g), starter(g)) == (P.TP_RESULT, P.TP_P2, (3, 2), 0) and abs(kf(g, "km_tptime", 0) - t) < 1e-4, repr(points(g)))
+    rules(g)
     press(g, RESET, wait=0.5)
     press(g, P.CONF_ITEM_YES, wait=0.5)
     check("the reset: no open round on disk", round_file()["state"] == P.TPR_NONE and points(g) == (0, 0))

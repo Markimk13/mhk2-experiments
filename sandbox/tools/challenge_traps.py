@@ -239,9 +239,35 @@ def lay_part(g):
     PICTURE = "lay_one"
     run, end = lay_run(g, [(0.0, P.PU_XFIELD)], 0.6)
     PICTURE = ""
-    check("a new best time: its own trap, not the ones before", len(held(g)) and [h[0] for h in held(g) if h] == [P.PU_XFIELD], show(held(g)))
+    now = [h for h in held(g) if h]
+    check("a new best time: its own trap and all that stood before it", same(now, end) and now[-1][0] == P.PU_XFIELD and all(any(same([h], [o]) for o in left) for h in now[:-1]), show(held(g)))
     CT.again(g)
-    check("... on the road too", same(on_road(g), held(g)), show(on_road(g)))
+    check("... on the road too", same(on_road(g), now), show(on_road(g)))
+    CT.pause_leave(g, CT.pause(g)[0])
+    pile_part(g)
+
+
+def pile_part(g):
+    """Two traps with each new best time, beside the way: 2, 4, 6; the second player gets all of them."""
+    new_round(g)
+    stood = []
+    for k in range(3):
+        if k:
+            CT.again(g)
+            CT.set_time(g, 0, 60.0)
+        for j in range(2):                                               # (moved behind the start by the test: no kart meets them)
+            S.fire(g, g.car(), P.PU_XFIELD if j else P.PU_FAKE)
+            time.sleep(0.4)
+            e = elements(g)[-1][0]
+            x, z = ahead(-6.0 - 4 * k, 5.0 - 10 * j)
+            g.write(e + 0x10, struct.pack("<3f", x, vec(g, e + 0x10)[1], z))
+        run, end = lay_run(g, (), 0.2)
+        now = [h for h in held(g) if h]
+        check("new best time %d: %d traps, the ones before among them" % (k + 1, len(now)), same(now, end) and all(any(same([o], [h]) for h in now) for o in stood) and len(now) == 2 * (k + 1), show(now))
+        stood = now
+    CT.out_of_race(g)
+    CT.start(g, 0.015)
+    check("the second player gets all of them", same(on_road(g), stood) and len(stood) == 6, show(on_road(g)))
 
 
 def second_part(g):

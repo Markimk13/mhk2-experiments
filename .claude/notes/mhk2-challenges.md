@@ -1236,7 +1236,7 @@ hit: "nein, sobald einmal reingefahren, sind sie weg". Code: `payload/traps.py`,
   (4 boxes; 21,600 seeds computed), on average 10 (Ägypten) to 21.
 - **The item:** `trap_item`, behind the draw in `item_got`: rand(3) + 4, so Wurfloch, Fakebox, X-Feld alike. It replaces the Turbodose in the hand, as the game does. Boxes come back after 3 s.
 - **Which traps count:** at a new best time of the first player (`tp_promote`) `trap_store` copies what lies armed on the road from this try into `km_traps` (32 entries of 32 bytes: kind,
-  position, rotation); the older ones go. A hole still in the air does not count. A slower try, one that is broken off, giving up: the traps of the best time stay; no time: no traps.
+  position, rotation), the older ones that still stand too (user, 2026-12-28: "es sollen alle fallen stehen bleiben, die am ende der bestzeit stehen, nicht nur die neuen"; 2 become 4). The Turbodose that the first player loses with a box stays so ("erstmal so lassen"). A hole still in the air does not count. A slower try, one that is broken off, giving up: the traps of the best time stay; no time: no traps.
 - **Laying:** `trap_tick` (from `race_tick`) in the first frame after each start (`tp_grid` clears `km_trapset`): factory, vfunc +18h position, +20h rotation, no owner, variant "Normal", no
   sound; the hole gets +4Ch = -10 (landed) and is armed. No body of the physics world. Then it looks every frame of phase 2 whether an element is gone or disarmed: hit, out of `km_traps` for the round.
   Behind the finish line the computer drives, its hits do not count.
