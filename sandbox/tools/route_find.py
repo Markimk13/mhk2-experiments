@@ -114,8 +114,10 @@ class Map:
         return int(math.floor(x / self.cell)), int(math.floor(z / self.cell))
 
     def add(self, where, t):
-        for p in sample(t, self.cell * 0.4):
-            where.setdefault(self.key(p[0], p[2]), set()).add(round(p[1] * 2))
+        for p in sample(t, self.cell * 0.4):            # the reset walls half a kart wide, so no step slips through between two cells
+            h = round(p[1] * 2)
+            for dx, dz in ((0, 0), (1.3, 0), (-1.3, 0), (0, 1.3), (0, -1.3)) if where is self.bad else ((0, 0),):
+                where.setdefault(self.key(p[0] + dx, p[2] + dz), set()).add(h)
 
     def add_floor(self, t, res):
         a, b, c = t[:3]
@@ -253,8 +255,9 @@ def find(track, cell, least):
             dirs = [(ln.pts[(i + 3) % ln.n][0] - ln.pts[i - 3][0], ln.pts[(i + 3) % ln.n][2] - ln.pts[i - 3][2]) for i in (s, i1)]
             turn = (angle(dirs[0], (P[w][0] - P[0][0], P[w][2] - P[0][2])), angle(dirs[1], (P[-1][0] - P[-1 - w][0], P[-1][2] - P[-1 - w][2])))
             gain = tr - t - 0.7 * (turn[0] + turn[1]) / 90
-            if gain > least:
-                ways.append(dict(gain=gain, k0=s / ln.n, k1=i1 / ln.n, di=di * ln.step, off=sum(math.dist(a, b) for a, b in zip(P, P[1:])),
+            off = sum(math.dist(a, b) for a, b in zip(P, P[1:]))
+            if gain > least and (gain > 0.3 or di * ln.step - off > 15):     # not every bend cut a little
+                ways.append(dict(gain=gain, k0=s / ln.n, k1=i1 / ln.n, di=di * ln.step, off=off,
                                  t=t, road=tr, turn=turn, res=max(m.res[c] for c in path), pts=P))
     ways.sort(key=lambda w: -w["gain"])
     out = []

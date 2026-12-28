@@ -143,6 +143,7 @@ def main():
         import patch_200cc as P
         r.write(r.gp + P.KARTS_VALUE, struct.pack("<i", a.karts))
         r.write(r.gp + P.KARTS_MARK, struct.pack("<I", P.KARTS_MAGIC))
+        r.write(r.gp + P.TOUR_MARK, struct.pack("<4I", P.TOUR_MAGIC, P.TOUR_STEPS, P.TOUR_DONE_ALL, 0))   # the walkthrough complete: else 7
     if a.chars_on is not None:                         # builds from 1.14-pre22: "Pro Fahrer" on, "Fahrer" Standard / no,
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
         import patch_200cc as P                        # and the column "An" as given

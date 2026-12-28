@@ -1,6 +1,6 @@
 r"""Learns the shortcuts of a track without a recording of a player (issue #41, point 9: a trial).
 
-usage: route_learn.py <track> <out dir> [--rounds 3] [--cls 4] [--seconds 90] [--games 3] [--exe geo200.exe] [--found found.json] [--improved 6] [--karts 7]
+usage: route_learn.py <track> <out dir> [--rounds 3] [--cls 4] [--seconds 90] [--folders game,game2,game3] [--most 8] [--exe geo200.exe] [--found found.json] [--improved 6] [--karts 7]
 
 Round 0: route_find.py's ways as routes (route_find.to_route), every kart takes one with chance 1/2, so the others show the
 time on the road. Later rounds: per way that a kart got through, three variants with one entry: the best one so far, the
@@ -8,7 +8,7 @@ same line with other speeds (x 0.85, x 1.2 in turn) and the line of the quickest
 A variant's value is its mean time over ALL its tries (a failed one counts with its real time, at most 45 s) against the
 mean on the road; a way with less than --least s of gain or under half its tries through is dropped at the end of a round
 with 6 tries or more. The rest is written as learned_tN.json, a spec for route_build.py, chance 1/3.
-Starts its games through ai_race.py (gameslot), --games of them at once, each in its own folder.
+Starts its games through ai_race.py (gameslot), one per folder in --folders at once.
 """
 import argparse, json, math, os, statistics as S, subprocess, sys
 
@@ -22,13 +22,13 @@ SB = os.path.dirname(HERE)
 ROOM = len(RB.read_inc())
 
 
-def races(out, tag, track, inc, a, n):
+def races(out, tag, track, inc, a):
     ps, csvs = [], []
-    for g in range(n):
-        exe = os.path.join(SB, "game" + (str(g + 1) if g else ""), a.exe)
+    for g, folder in enumerate(a.folders.split(",")):
+        exe = os.path.join(SB, folder, a.exe)
         f = os.path.join(out, "%s_g%d_t%d.csv" % (tag, g, track))
         cmd = [sys.executable, os.path.join(HERE, "ai_race.py"), exe, f, "--seconds", str(a.seconds), "--cls", str(a.cls), "--track", str(track),
-               "--improved", str(a.improved), "--physics60", "--char", str(g), "--routes", "255", "--routes-file", inc]
+               "--improved", str(a.improved), "--physics60", "--char", str((g + int(tag[1]) * 2) % 7), "--routes", "255", "--routes-file", inc]
         if a.karts != 7:
             cmd += ["--karts", str(a.karts)]
         ps.append(subprocess.Popen(cmd, stdout=open(f[:-4] + ".txt", "w"), stderr=subprocess.STDOUT))
@@ -74,7 +74,8 @@ def main():
     ap.add_argument("--rounds", type=int, default=3)
     ap.add_argument("--cls", type=int, default=4)
     ap.add_argument("--seconds", type=float, default=90)
-    ap.add_argument("--games", type=int, default=3)
+    ap.add_argument("--folders", default="game,game2,game3")
+    ap.add_argument("--most", type=int, default=8)
     ap.add_argument("--exe", default="geo200.exe")
     ap.add_argument("--found")
     ap.add_argument("--start", help="begin with the routes of this .inc file (its routes of the track) instead of route_find.py's ways")
@@ -95,6 +96,8 @@ def main():
         found = json.load(open(a.found))
     else:
         found = RF.find(a.track, 2.5, 0.3)[1]
+    # a way across progress 0 only where the game's own lap counter takes it (0.8.. -> ..0.2); the best --most by the estimate
+    found = [w for w in found if w["k1"] > w["k0"] or w["k0"] >= 0.8 and w["k1"] < 0.2][:a.most]
     for k, w in enumerate(found):
         r = RF.to_route(a.track, ln, None, w, "t%d-%.3f-%.3f" % (a.track, w["k0"], w["k1"]))
         ways.append(dict(name=r["name"], guess=w["gain"], variants=[dict(r, label="found")], best=None))
@@ -121,7 +124,7 @@ def main():
                 continue
             inc = os.path.join(a.out, "r%d_%d.inc" % (rnd, b))
             RB.write_inc(inc, [v for _, v in rs])
-            res = tries(races(a.out, "r%d_%d" % (rnd, b), a.track, inc, a, a.games), inc, a.track)
+            res = tries(races(a.out, "r%d_%d" % (rnd, b), a.track, inc, a), inc, a.track)
             for n, (w, v) in enumerate(rs, 1):
                 T, R = res[n]
                 v["tries"], v["done"] = len(T), sum(p["done"] for p in T)

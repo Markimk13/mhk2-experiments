@@ -78,7 +78,7 @@
 ; decides at a route's first point, once per pass and by the route's chance, moves the kart's place
 ; on the route on, and gives up: set back or fallen, more than RT_OFF units beside the route, or
 ; longer on it than the route allows or than 3.5 s + 1 s per 20 units (stuck; then the game's own way back to the road). After giving up
-; a kart takes no route for half a lap, so it drives the normal way from where it was set back.
+; a kart takes no route for a tenth of a lap, so it drives the normal way from where it was set back.
 ; The route's speed is the allowed speed: for the learned driver in place of the table's, for the
 ; game's driver as a speed limit (car+33Ch). While on a route a kart has no 5 s watch, no dodging
 ; and no item boxes. The state is in the controller, 20 bytes behind the watch's (route_ctor zeroes it).
@@ -1348,7 +1348,7 @@ rt_late:
     mov     byte ptr [eax+8], 1               ; back to the road, the game's own way
 rt_quit:
     fld     dword ptr [edi+220h]
-    fadd    dword ptr [ebx+(rt_half-rt_pcn)]
+    fadd    dword ptr [ebx+(rt_block-rt_pcn)]
     fstp    dword ptr [esi+C_BL]
 rt_done:
     mov     dword ptr [esi+C_RT], 0
@@ -1383,7 +1383,7 @@ rt_idle:                                      ; the normal way: does a route beg
     fcomp   dword ptr [esi+C_BL]
     fnstsw  ax
     test    ah, 1
-    jnz     rt_end                            ; gave up a route less than half a lap ago
+    jnz     rt_end                            ; gave up a route less than RT_BLOCK laps ago
     call    geo_track
     mov     [esp+R_N], eax
     lea     ebp, [ebx+(rt_data-rt_pcn)]
@@ -1585,6 +1585,7 @@ geo_wds dd  0.002                             ; WS: laps that count as progress
 rt_on   db  0, 0, 0, 0                        ; 1: the karts know the routes
 rt_kart db  8 dup (255)                       ; chance per kart number 0..6, 7 and above; 255: the route's
 rt_off2 dd  196.0                             ; RT_OFF ^ 2: 14 units beside the route
+rt_block dd 0.1                               ; RT_BLOCK
 rt_grace dd 3.5                               ; RT_GRACE
 rt_pace dd  0.05
 rt_ahead dd 0.25                              ; RT_AHEAD
