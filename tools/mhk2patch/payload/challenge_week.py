@@ -113,10 +113,8 @@ def emit_week_page(a):
          f"{rec}; mov eax,[ebx+0x20]; mov [edx+{R_TRACK}],eax; add edx,{R_PRESET}; call ch_preset_text; mov eax,[ebp+{m(CH_DAY)}]; call wk_time; test eax,eax; je wk_build_next",
          f"push eax; call tp_cents; add [esp+{CENTS + 4}],eax; inc [esp+{N + 4}]; mov eax,[esp]; call lv_medal; inc [esp+eax*4+{CNT + 4}]; call lv_tag; mov ecx,eax; pop eax; call ch_row_time",
          f"wk_build_next:; inc edi; cmp edi,{WK_DAYS}; jb wk_build_row; call wk_load",
-         # the last row, a label: the sum
-         f"call ch_row_at; mov [esp+{REC}],edx; lea eax,[edx+{R_NAME}]; mov [edx+{R_NUM}],eax; mov byte [edx+{R_TIME}],0; mov [edx+{R_LABEL}],1; mov [edx+{R_TAG}],0; mov [edx+{R_TRACK}],{TXT_OPT_EMPTY - TXT_TRACK0}")
-    text(R_NAME, TXT_WK_SUM)
-    ins(a, f"mov eax,[esp+{N}]")
+         # the last row, a label without a name: how many days have a time, and their sum
+         f"call ch_row_at; mov [esp+{REC}],edx; lea eax,[edx+{R_NAME}]; mov [edx+{R_NUM}],eax; mov byte [eax],0; mov byte [edx+{R_TIME}],0; mov [edx+{R_LABEL}],1; mov [edx+{R_TAG}],0; mov [edx+{R_TRACK}],{TXT_OPT_EMPTY - TXT_TRACK0}; mov eax,[esp+{N}]")
     text(R_PRESET, TXT_WK_DAYS, "eax")
     near(a, f"mov eax,[esp+{CENTS}]; test eax,eax; je wk_build_rows; xor edx,edx; mov ecx,6000; div ecx; push eax; mov eax,edx; xor edx,edx; mov ecx,100; div ecx; mov ecx,eax; pop eax")       # eax minutes, ecx seconds, edx hundredths
     text(R_TIME, TXT_WK_TIME, "eax", "ecx", "edx")

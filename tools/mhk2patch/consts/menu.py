@@ -504,7 +504,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_chbtn", 4),              # the button + 1 (CH_BTN_*) that Q or E keeps on the challenge tabs (ch_keep; 0: none)
             ("km_chseed", 4),             # the page that "Seed eingeben" was chosen on: PAGE_CH, PAGE_CHL
             ("km_chpage", 4),             # the challenge page (its number) that started the race: the way out leads back there (main_build)
-            ("km_chnextk", 4),            # the result list and the pause page of a challenge: the place in its list that the button for the next one starts (0: no button)
+            ("km_chnextk", 4),            # the result list and the pause page of a challenge: the place in its list that the button for the next one starts (0: no button; a grey one has a place too)
             ("km_chnext", 4),             # ... that button was pressed: the page of km_chpage starts this place at once (0: no)
             ("km_chpic", 4),              # ... 1: the menu loads with the picture of that race's track (km_chpicf)
             ("km_chpicf", 64),            # ... its path
@@ -552,7 +552,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # the clock (float): the seconds of the turn so far; the item of the result page with the time
             # left (0: none), the second it shows
             ("km_tptaken", 4), ("km_tplab", 4), ("km_tpsec", 4), ("km_tpwon", 4), ("km_tprace", 4),        # the last try has beaten the first player's time; the race state
-            ("km_racenext", 4), ("km_racesel", 4),                     # behind the finish line: the place that "Nächstes Level" starts (0: no such button); 1: it is selected
+            ("km_racenext", 4), ("km_racesel", 4),                     # behind the finish line: the place that "Nächstes Level" starts (0: no such button, -1: a grey one); 1: it is selected
             # the best time of each driver (challenge_drivers.py): of the challenge drawn, behind them one byte each (1: the store has it); seed, key and times
             # of the random challenge that chal-current is of; an entry of the store; the time of the line that is drawn; seed and key of an
             # entry that was deleted, of one that was written over

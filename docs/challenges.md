@@ -139,7 +139,7 @@ driver and the same tuning values. A new day begins at midnight UTC (1:00 in Ger
 3. Press Enter to go to *Next*. Press Enter again to start the race.
 
 - **The days.** Each row has the date, the track, the preset and your best time in the colour of its medal. A day to come is grey, with *???* for its track and preset.
-- **The sum.** The last row counts the days with a time, for example *5 of 7*, and adds these times. Above the list are your medals of the week.
+- **The last row.** It counts the days with a time, for example *5 of 7*, and adds these times. Above the list are your medals of the week.
 - **Missed days.** You can drive the earlier days of this week until the week ends. Such a race has its medal, its best time and its phantom.
   It counts as a challenge in the [stats](stats.md), but not for the daily streak and not for the achievements *Golden days* (*Goldene Tage*) and *One week* (*Eine Woche*).
 - **Last week.** On the choice of the week (*This week*, *Diese Woche*), press ← or → for *Last week* (*Letzte Woche*). It shows your times, but you cannot
@@ -161,7 +161,7 @@ choice. Levels 1 to 8 have each of the 8 tracks once, and so do the next eight, 
 - **The list.** It shows 8 levels at a time, one for each track: 1-8, 9-16 and so on. Each row has the track, the preset and your best time in the colour of its medal.
   The page opens on the next level to do. The chosen level is orange, with its track and preset. While you are elsewhere on the page, it is green. Above the list are your medals of each kind.
 - **The next level.** The result page and the pause page have the button *Next level* (*Nächstes Level*). It starts the next level at
-  once, with the same driver. While that level is locked, the button is grey. After your first medal on a level, *Challenges* leads back to the page with the next level chosen.
+  once, with the same driver. While that level is locked, the button is grey, and also after the last level. After your first medal on a level, *Challenges* leads back to the page with the next level chosen.
 
 1. Press ↓ or Enter to go from the tab to *Driver*. Press it again for the choice of the list, and ↓ again to go to the levels.
 2. Choose a level with ↑ and ↓. ← and → go to the next 8 levels and stay in the same row. The arrows of *1-8 of 48* above the list do the same with the mouse. They are orange while ← and → work on them.
@@ -174,7 +174,7 @@ On the choice of the list (*Levels*), press → for the 24 levels of the month (
 month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for all players, and all of them are open. Each track comes three times in a month.
 
 - **The preset.** Each level of a month has one fixed preset, as the 48 levels do. The driver is your choice. A row shows the track, the preset and your best time in the colour of its medal.
-- **The next level.** On the result page and the pause page, the button *Next level* (*Nächstes Level*) starts the next level of the same month at once.
+- **The next level.** On the result page and the pause page, the button *Next level* (*Nächstes Level*) starts the next level of the same month at once. After the last one it is grey.
 - **The end of the month.** The levels stay until the last day of the month, in UTC like the day of the daily challenge. Then 24 new levels come.
   The old ones stay for one more month, as the month before, with their times and phantoms. Press *Save* to keep a level for longer: it stays on *Saved list*
   with its time and phantom.
@@ -219,8 +219,8 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
   with the power-up key, at the place where it gains the most time. *Repeat Race* (*Rennen wiederholen*) gives
   you a new one. The phantom of the day shows where your best run fired it.
 - **Behind the finish line.** You do not drive any more. Press Enter or click for *Repeat Race* (*Rennen wiederholen*) at the bottom: the
-  race starts again at once. Your time, medal and phantom are already saved. Without a press, the result page follows. When the next
-  level of the list is open, *Next level* (*Nächstes Level*) is beside it. Press ← or → to choose, then press Enter or click. A steering key that you still hold does nothing.
+  race starts again at once. Your time, medal and phantom are already saved. Without a press, the result page follows. For a level, a level of the
+  month or a saved challenge, *Next level* (*Nächstes Level*) is beside it. It is grey when the next one is locked, and after the last one of the list. Else press ← or → to choose, then press Enter or click. A steering key that you still hold does nothing.
 - **The finish.** The race ends after the stretch. The result page shows *Your time* (*Deine Zeit*) and the medal that you won. The line below shows your best time of the challenge, or
   *New best time!* (*Neue Bestzeit!*) in green. *Next* leads to the same lines with the buttons
   *Repeat Race*, *Save* and *Challenges* (*Herausforderungen*). No
@@ -228,7 +228,7 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
   the challenge with your best time and its phantom.
 - **The next one.** For a level, a level of the month or a saved challenge, the result page and the pause page have one more button:
   *Next level* (*Nächstes Level*). It starts the next one of the list. You do not go to the challenge
-  page first. A race that you leave from the pause page does not count. The last one of the list does not have this button.
+  page first. A race that you leave from the pause page does not count. After the last one of the list, the button is grey.
 - **The way back.** *Challenges* leads back to the tab that you started the race from. The same challenge is on the page, with the same
   preset and driver. The pause page has this button too.
 
@@ -337,7 +337,7 @@ challenge has its date behind the preset, for example *200 cc (28/11/26)* (Germa
 | *Delete* | Deletes the chosen challenge with the times and phantoms of all its presets. The phantom of a daily one stays. The game asks first, and says how many presets go: press *Yes, delete* (*Ja, löschen*) or *Cancel* (*Abbrechen*). |
 
 *Enter seed* and *Back* do the same as on the other tabs. While the list is empty, *Next* and
-*Delete* do nothing.
+*Delete* are grey.
 
 ## Challenges with friends
 
@@ -384,13 +384,13 @@ The grey line above the buttons sums up the [rules](#the-rules).
 - **The times to beat.** The top right of the race shows your best time. The second player sees the time of the other player above it,
   for example *Player 1* (*Spieler 1*), so the faster time is always on top. A time that does not exist yet is *--:--:--*.
 - **The last try.** When the time is up in the race, it shows *Time up* (*Zeit um*). You can finish the try that you are driving, and it
-  counts. There is no other try after it. When the time ends in a countdown, your turn ends at once.
+  counts. There is no other try after it: *Repeat Race* and *Restart* are grey then. When the time ends in a countdown, your turn ends at once.
 - **Applause or boos.** The first player gets applause for a new best time of this turn. The second player gets it only for a time that beats the
   first player. Any other finish gets boos, also one with the same time.
 - **The round is decided.** When the second player beats the first one, the round is over at once. There is no other try. If the first player
   has no time, the first finish of the second player ends the round.
-- **Behind the finish line.** *Repeat Race* starts your next try at once. When you have no other try, the
-  button is *Done* (*Fertig*) and leads on.
+- **Behind the finish line.** *Repeat Race* starts your next try at once. When you have no other try, it
+  is grey, and *Done* (*Fertig*) beside it leads on.
 - **Traps.** Switch them on in [the rules](#the-rules), they are off by default. The first player then finds item
   boxes on the track. They give only items that stay on the road: the black hole, the fake box and the X-field. The next item replaces the power can from the start.
   The traps of the first player's best try lie at the same places for the second player, and in the later tries of the first player too. Each trap works once per round.
@@ -399,6 +399,7 @@ The grey line above the buttons sums up the [rules](#the-rules).
   gets, and in the second player's turn how many are left. The traps stay when you close the game during a round.
 - **The points.** The better time gets 1 point. With the same time, both players get 1 point. A player without a finished try gets none.
 - **Another stretch.** *New stretch* (*Neue Strecke*) draws another one before the round starts. *Enter seed* takes one that you know. With the seed of a level, the page shows its name.
+  In the turn of the second player, *Enter seed* is grey.
 - **Giving up.** A turn that has begun always counts. *Done* on the pause page ends it, also in the middle of a try. Your best time so far counts.
   Without a time, you have none in this round. The second player can also choose *Give up* (*Aufgeben*) before the start.
 - **Closing the game.** This ends the turn in the same way. After the next start of the game, open the page again: the other player is next, or the

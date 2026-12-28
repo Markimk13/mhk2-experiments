@@ -504,7 +504,7 @@ CH_RESULT_ORIG = "53 53 E8 A6 F1 FD FF"
 # The result list (page 0Fh): its three buttons, then the highscore table from 0x42351F on, the
 # title "Highscore" and the end at 0x424658. A challenge skips the table.
 RESULT_ITEM_MENU = 2             # its button "Hauptmenü"
-# With a next level, level of the month or saved challenge (ch_next) the page has a fourth button: item 2 starts that one, item 3
+# In a list (Level, a month, Gespeicherte) the page has a fourth button, "Nächstes Level": item 2 starts the next one (grey: none is open), item 3
 # is the way out, below the game's line at 540. Three buttons stand between the lines of the result and that line, where the game has
 # two (440, 490): the lines move up by RESULT_LINES_UP.
 RESULT_ITEM_NEXT, RESULT_ITEM_OUT = 2, 4             # (3 is the line)
@@ -621,7 +621,7 @@ WK_MAGIC = 0x314B4557                                   # "WEK1"
 WK_HEAD, WK_BYTES = 12, 12 + 8 * WK_SLOTS + 4
 (TXT_LV_LIST_BEFORE, TXT_WK_THIS, TXT_WK_LAST, TXT_WK_ROW) = range(1383, 1387)      # the month before in its picker; the picker of the weeks; a row
 TXT_WK_DAY0 = 1387                                      # 1387..1393: Monday to Sunday with the date
-TXT_WK_SUM, TXT_WK_DAYS, TXT_WK_TIME, TXT_WK_HIDDEN, TXT_WK_OVER = range(1394, 1399)      # the last row: its name, "5 von 7", the time; "???"; "Weiter" of the last week
+TXT_WK_DAYS, TXT_WK_TIME, TXT_WK_HIDDEN, TXT_WK_OVER = range(1395, 1399)      # the last row: "5 von 7", the time; "???"; "Weiter" of the last week
 LV_FILE_MAX = LV_LEVELS + 2 * LV_MONTHLY * LV_MONTH_FILES   # the entries that STR_LV_FILE can have
 TXT_CHL_NAME, TXT_CHL_NAME_ALSO, TXT_CH_DAILY_NAME, TXT_CHL_NAME_DAILY = range(1355, 1359)      # a saved one: its name, the same behind a level's name; the day's, the same saved
 (TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, _, TXT_LV_ROW, TXT_LV_PAGER_ONE, TXT_CHL_CELL,
@@ -681,10 +681,10 @@ RACE_LEAVE = 0x00406A5D                                 # phase 3, the fade, the
 PAGE_OVERLAY, PAGE_RLIST = 0x0E, 0x0F                   # the result overlay, the result list
 RACE_PHASE, RACE_FINISH_WAIT, RACE_MENU = 0x118, 0x138, 0x144
 # The button behind the finish line in every challenge (race_state.py), in the middle at the bottom, during the wait of 4 s there (+138h) without
-# its first half second: "Rennen wiederholen", as on the pause page (RACE_REPEAT), or "Fertig" when two players have no other try.
+# its first half second: "Rennen wiederholen", as on the pause page (RACE_REPEAT); when two players have no other try it is grey, with "Fertig" beside it.
 RACE_REPEAT = 0x00406A39
 RACE_FINISH_TIME, RACE_PRESS_GUARD, RACE_BTN_Y = 4.0, 0.5, 536.0
-# One player with an open next one (ch_after): "Nächstes Level" beside it. The middles of the two, from the middle of the picture, and
+# One player in a list (ch_after): "Nächstes Level" beside it, grey when it is not open. The middles of the two, from the middle of the picture, and
 # their y: below the map of the track (units of 800 x 600, times the HUD's y scale)
 RACE_PAIR_X, RACE_PAIR_Y = (-150.0, 175.0), 560.0
 # The hand-over of a kart to the computer at the finish line, and the keys of the views (fn REAR_POLL, the game asks them in phase 2 only)
@@ -715,4 +715,5 @@ CH_START_Y, CH_START_UNTIL, CH_START_SIZE = (CH_START_Y0, 118.0), 1.0, 0x80
 RACE_COUNT = 0x13C                                      # of the race state (float): 10.0 before the countdown, which goes from 4.0 to 0
 TXT_TP_HUD_BEAT = 1312                                  # 1312, 1313: the time to beat of player 1, 2
 TXT_RACE_AGAIN = 1317                                   # "Rennen wiederholen" behind the finish line (TXT_RACE_DONE: "Fertig")
+TXT_RACE_OFF = (1305, 1306)                              # "Rennen wiederholen" and "Nächstes Level" there, grey: the time is up, or none is open
 TXT_RACE_PAIR = ((TXT_RACE_AGAIN, 1345), (1316, 1315))  # ... and "Nächstes Level": each one selected (orange, » «) and not (white)

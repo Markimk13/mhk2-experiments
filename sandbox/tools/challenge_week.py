@@ -121,7 +121,7 @@ def want_cells(monday, today, times):
         out.append((1, name, F.TRACKS[track], preset, F.time_text(times[day]) if day in times else ""))
     week = [t for d, t in times.items() if monday <= d < monday + 7]
     n, cents = P.challenge_week_total(week)
-    return out + [(0, TEXT[P.TXT_WK_SUM], "", TEXT[P.TXT_WK_DAYS] % n, "%02d:%02d:%02d" % (cents // 6000, cents // 100 % 60, cents % 100) if n else "")]
+    return out + [(0, "", "", TEXT[P.TXT_WK_DAYS] % n, "%02d:%02d:%02d" % (cents // 6000, cents // 100 % 60, cents % 100) if n else "")]
 
 
 def want_counts(monday, times):

@@ -155,7 +155,7 @@ The page has one row for each variant. These are its columns:
 - To change an icon, press Enter on it. Then ← and → go through the nine icons. With the mouse,
   click the arrows beside the icon. The text under the table names the icon.
 - *New variant* (*Neue Variante*) adds a variant. It starts as a copy of the last one, with the
-  share 10 and another icon.
+  share 10 and another icon. With five variants, the button is grey.
 - To remove a name of your own, leave the name empty. The variant is then called *Normal*, *Special* or
   *Variant 2* (*Variante 2*) again.
 - The names belong to your values. Your own presets save them too. The game shows them on this page. The line under

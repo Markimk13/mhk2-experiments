@@ -97,6 +97,13 @@ def emit_grey(a):
     ins(a, "item_grey:; mov eax,[ecx+0x20]; and eax,0xFFFFFFF0; jne item_grey_long; inc eax; ret", "item_grey_long:; mov eax,[ecx+0xC]")
     # eax = a text: "equal" when it is a grey button's: "<color 128 128 128 255>..." (BUTTON_GREY).
     ins(a, f"grey_text:; cmp [eax],{GREY_TAG[0]}; jne grey_text_out; cmp [eax+7],{GREY_TAG[1]}", "grey_text_out:; ret")
+    # Item eax of the page (grey_last: the last one added) cannot be used now: it stays in its place as a grey label with its own text (menu rule 27).
+    # esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
+    ins(a, f"grey_item:; imul eax,eax,{MENU_ITEM_SIZE}; add eax,[esi+0x134]; jmp grey_item_at", f"grey_last:; mov eax,[esi+0x138]; sub eax,{MENU_ITEM_SIZE}",
+        "grey_item_at:; push edi; mov edi,eax; mov [edi],0; lea ecx,[edi+8]")
+    a.call(STR_CSTR)
+    ins(a, f"call grey_text; je grey_item_out; sub esp,0x80; push eax; push {TXT_GREY}; lea eax,[esp+8]; push eax; call tune_printf; add esp,12; mov edx,esp; lea ecx,[edi+8]; call str_setc; add esp,0x80",
+        "grey_item_out:; pop edi; ret")
     # In place of Menu::AddButton for "Starte Meisterschaft" (ecx = menu, [esp+4] = the text): grey while a track of it is locked.
     ins(a, "champ_start:; mov eax,[esp+4]; call grey_text")
     a.jcc_near("je", ADD_LABEL)

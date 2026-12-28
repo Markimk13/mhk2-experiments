@@ -6,7 +6,7 @@ look    pictures of the page in every phase, the question, the race, the result 
 keys    the way of the keys over the page in each phase; Q / E do nothing; R / Entf; a typed seed.
 round   whole rounds: who starts, the same stretch and preset for both, each one's driver, player 1's phantom with player 1's driver for
         player 2; who wins: both times, the same time, one missing, both missing; the points and the next starter against two_player_round().
-done    "Fertig" behind the finish line when the time is up there.
+done    "Fertig" beside the grey "Rennen wiederholen" behind the finish line when the time is up there.
 clock   the time runs from the first green light on: race, finish, result pages (shown there), restart, next countdown; not in the pause;
         the time up in a try, on the result list, in a countdown; TIME_TEXT and tp_cents against two_player_cents().
 finish  applause or boo at the finish against two_player_finish(), the sound read from the game; the button behind the finish line: "Rennen wiederholen" by
@@ -379,7 +379,7 @@ def turn_of(g, seconds, char=None, name=None):
         g.write(fld("km_tptaken"), struct.pack("<f", P.TP_LIMIT))
         time.sleep(0.2)
         menu, page, its = pause(g, name and name + "_pause_up")
-        check("the time is up: no restart on the pause page, 'Fertig'", (page, its[5][0], C.untag(its[5][1]).strip(), its[6][1]) == (0x0B, 0, "", text(P.TXT_TP_END)), repr(its[4:7]))
+        check("the time is up: the restart grey on the pause page, 'Fertig'", (page, *its[5], its[6][1]) == (0x0B, 0, text(P.TXT_GREY) % text(136), text(P.TXT_TP_END)), repr(its[4:7]))
         pause_leave(g, menu)
         run = 0.0
     else:
@@ -657,7 +657,7 @@ def clock(g):
     g.write(fld("km_tptaken"), struct.pack("<f", P.TP_LIMIT - 1.0))
     time.sleep(1.6)
     shot(g, "clock_ends_on_list")
-    no_more(g, "the time ends on the result list")
+    no_more(g, "the time ends on the result list", 0)
     out_of_race(g)
     check("both have driven: the result", km(g, "km_tpphase") == P.TP_RESULT)
     # the time ends in a later countdown: no try, the turn is over; the times so far count
@@ -691,11 +691,22 @@ def clock(g):
     check("TIME_TEXT and two_player_cents: 400 times", not bad, repr(bad[:4]))
 
 
-def no_more(g, what):
+def no_more(g, what, sel=2):
+    """The time is up on the result list; sel: the item selected (0: "Rennen wiederholen", which turned grey under the selection)."""
     its = PL.items(g, g.overlay())
-    check("%s: 'Rennen wiederholen' is gone, 'Fertig' selected" % what, its[0][0] == 0 and C.untag(its[0][1]).strip() == "" and i32(g, H_SEL(g)) == 2 and its[2][1] == text(P.TXT_TP_END)
+    check("%s: 'Rennen wiederholen' is grey, %s selected" % (what, "still" if sel == 0 else "'Fertig'"), its[0] == (sel == 0, text(P.TXT_GREY) % text(391)) and i32(g, H_SEL(g)) == sel and its[2][1] == text(P.TXT_TP_END)
           and text(P.TXT_TP_R_OVER) in [t for _, t in its], repr((i32(g, H_SEL(g)), its)))
     n0 = g.init_count()
+    if sel == 0:
+        g.write(F.MENU_INJ + 4, struct.pack("<f", 1.0))
+        time.sleep(0.6)
+        g.write(F.MENU_INJ + 4, struct.pack("<f", 0.0))
+        check("... Enter does nothing there", i32(g, H_SEL(g)) == 0 and g.init_count() == n0 and phase_of(g) == 5)
+        g.write(C.NAV_INJ + 4, struct.pack("<f", 1.0))
+        time.sleep(0.4)
+        check("... down leads to 'Fertig'", i32(g, H_SEL(g)) == 2 and PL.items(g, g.overlay())[0][0] == 0)
+        g.write(C.NAV_INJ + 4, struct.pack("<f", 1.0))
+        time.sleep(0.4)
     g.write(H_SEL(g), struct.pack("<i", 0))
     time.sleep(0.2)
     check("... item 0 cannot be selected", i32(g, H_SEL(g)) == 2 and g.init_count() == n0)
@@ -975,6 +986,8 @@ def keys(g):
         else:
             got = [go(key) for key in ("up", "down", "down", "down")]
             check("... up, down, round", got == [BACK, NEXT, BACK, NEXT], repr(got))
+        seed = raw(g)[SEED]
+        check("... 'Seed eingeben': %s" % ("a button", "grey", "none")[phase], (seed[0], seed[2]) == ((1, text(P.TXT_CHL_SEED)), (0, C.plain(text(P.TXT_GREY) % text(P.TXT_CHL_SEED))), (0, text(P.TXT_OPT_EMPTY)))[phase], repr(seed))
         g.write(g.menu + 0x148, struct.pack("<i", NEXT))
         time.sleep(0.1)
         row = [k for k in (SEED, MID, NEXT) if raw(g)[k][0] == 1]

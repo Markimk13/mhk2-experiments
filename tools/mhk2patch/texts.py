@@ -146,7 +146,7 @@ TEXTS = {
         "ch_left": "Noch %d m",
         "lv_tab": "Level", "lv_month": "Monat %d/%d", "lv_month_before": "Vormonat %d/%d", "lv_pager": "%d-%d von %d",
         "wk_this": "Diese Woche", "wk_last": "Letzte Woche", "wk_date": "%s %%02d.%%02d.", "wk_days": ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"),
-        "wk_sum": "Summe", "wk_of": "%d von 7", "wk_over": "Vorbei",
+        "wk_of": "%d von 7", "wk_over": "Vorbei",
         "lv_locked": "Gesperrt", "lv_why": "Gesperrt: erst Bronze in Level %d",
         "lv_name": "Level %d", "lv_name_month": "Monat %d/%d, Level %d", "ch_next": "Nächstes Level",
         "mode_players": ("1 Spieler", "2 Spieler"), "tp_player": "Spieler %d", "tp_starts": "Spieler %d fängt an", "tp_next": "Spieler %d ist dran", "tp_wins": "Spieler %d gewinnt die Runde",
@@ -537,7 +537,7 @@ TEXTS = {
         "ch_left": "%d m to go",
         "lv_tab": "Levels", "lv_month": "Month %d/%d", "lv_month_before": "Last month %d/%d", "lv_pager": "%d-%d of %d",
         "wk_this": "This week", "wk_last": "Last week", "wk_date": "%s %%02d/%%02d", "wk_days": ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
-        "wk_sum": "Total", "wk_of": "%d of 7", "wk_over": "Over",
+        "wk_of": "%d of 7", "wk_over": "Over",
         "lv_locked": "Locked", "lv_why": "Locked: first win bronze in level %d",
         "lv_name": "Level %d", "lv_name_month": "Month %d/%d, level %d", "ch_next": "Next level",
         "mode_players": ("1 player", "2 players"), "tp_player": "Player %d", "tp_starts": "Player %d starts", "tp_next": "Player %d is next", "tp_wins": "Player %d wins the round",
@@ -980,7 +980,7 @@ def text_overrides(lang="de", version=None):
         (TXT_CH_BEST, "<scale 0.7>%s</scale>" % (t["ch_best"] % "%s%s%s")),     # the time in its medal's colour
         (TXT_CH_BEST_NONE, "<scale 0.7>%s</scale>" % t["ch_best_none"]),
         (TXT_CH_DRAW_SEED, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_seed"])), (TXT_CH_RETURN, t["ch_return"]), (TXT_CH_NEXT, t["ch_next"]),
-        (TXT_CH_NEXT_LOCKED, "<color %s>%s</color>" % (BUTTON_GREY, t["ch_next"])),
+        (TXT_CH_NEXT_LOCKED, "<color %s>%s</color>" % (BUTTON_GREY, t["ch_next"])), (TXT_GREY, "<color %s>%%s</color>" % BUTTON_GREY),
         (TXT_CH_DRAW_DATE, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_p_date"])),
         *((TXT_CH_ROW0 + k, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
         *((TXT_CH_ROW2 + k, "<scale 0.8><color %s>%s %%s</color></scale>" % (CH_TAB_GREY, t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
@@ -1043,6 +1043,7 @@ def text_overrides(lang="de", version=None):
         *((TXT_TP_HUD_LEFT + k, name) for k, name in enumerate(t["tp_hud"])), *((TXT_TP_HUD_BEAT + k, "<scale 0.5>%s</scale>" % (t["tp_player"] % (k + 1))) for k in range(2)), (TXT_TRAP_HUD, "<scale 0.5>%s</scale>" % t["trap_hud"]),
         *((n, "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % t[k]) for n, k in ((TXT_RACE_AGAIN, "race_again"), (TXT_RACE_DONE, "tp_end"), (TXT_RACE_PAIR[1][0], "ch_next"))),       # (as a selected button, with its » «)
         *((n, "<scale 0.8>%s</scale>" % t[k]) for (_, n), k in zip(TXT_RACE_PAIR, ("race_again", "ch_next"))),                   # (as one that is not)
+        *((n, "<scale 0.8><color %s>%s</color></scale>" % (BUTTON_GREY, t[k])) for n, k in zip(TXT_RACE_OFF, ("race_again", "ch_next"))),
         # the tabs of Rennmodus: the open one, the other one
         *((base + k, "<marker> %s <marker>" % (look % name)) for base, look in ((TXT_MODE_PLAYERS, TAB_ON), (TXT_MODE_PLAYERS_OFF, TAB_OFF)) for k, name in enumerate(t["mode_players"])),
         *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
@@ -1059,7 +1060,7 @@ def text_overrides(lang="de", version=None):
         # the tab Täglich: a row has its day as a text (no space at its end: the « would touch the track); the sum
         (TXT_WK_ROW, "<halign left><scale 0.6>%%s<marker> %%s<marker>%%s%s</scale></halign>" % CHL_ROW_FILL),
         *((TXT_WK_DAY0 + k, t["wk_date"] % name) for k, name in enumerate(t["wk_days"])),
-        (TXT_WK_SUM, t["wk_sum"]), (TXT_WK_DAYS, t["wk_of"]), (TXT_WK_TIME, "%02d:%02d:%02d"), (TXT_WK_HIDDEN, "???"), (TXT_WK_OVER, "<color %s>%s</color>" % (BUTTON_GREY, t["wk_over"])),
+        (TXT_WK_DAYS, t["wk_of"]), (TXT_WK_TIME, "%02d:%02d:%02d"), (TXT_WK_HIDDEN, "???"), (TXT_WK_OVER, "<color %s>%s</color>" % (BUTTON_GREY, t["wk_over"])),
         (TXT_LV_PAGER, "<scale 0.6><color 255 255 255 255>[</color> %s <color 255 255 255 255>]</color><scale 0.01><marker><marker></scale></scale>" % t["lv_pager"]),
         (TXT_LV_PAGER_ONE, "<scale 0.6>%s</scale>" % t["lv_pager"]),
         (TXT_LV_STATUS, "<scale 0.5>%s</scale>" % "   ".join("<color %s>%s %%d</color>" % (c, medal) for c, medal in zip(CH_MEDAL_COLORS, t["medals"]))),

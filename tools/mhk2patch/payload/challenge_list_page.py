@@ -79,7 +79,10 @@ def emit_list_page(a):
          f"chl_build_next:; inc edi; cmp edi,{CHL_ROWS}; jb chl_build_row; cmp [esp+{COUNT}],0; je chl_build_names; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_names",
          f"call chl_counts; mov eax,[esp+{DAY}]; mov {day},eax; mov eax,[esp+{PRE}]; mov {preset},eax; mov eax,[esp+{SEED}]; call ch_draw; call chl_find", f"chl_build_names:; mov eax,{TXT_CHL_ROW}; call ch_rows")
     for k, text_id in enumerate((TXT_CHL_SEED, TXT_CHL_DELETE, TXT_NEXT)):                  # items CHL_ROWS..
-        ins(a, f"mov eax,{text_id}; mov edx,{CH_Y_BOTTOM}; call tune_button; mov eax,{f32(CH_X_BOTTOM[k])}; call st_last_x")
+        ins(a, f"mov eax,{text_id}; mov edx,{CH_Y_BOTTOM}; call tune_button")
+        if k:                                                              # no entry: "Löschen" and "Weiter" are grey
+            ins(a, f"cmp [esp+{COUNT}],0; jne chl_build_use{k}; call grey_last; chl_build_use{k}:")
+        ins(a, f"mov eax,{f32(CH_X_BOTTOM[k])}; call st_last_x")
     near(a, f"mov eax,{TXT_BACK}; mov edx,{CH_Y_BACK}; call tune_button; mov eax,{CH_TAB_LIST}; call ch_tabs; cmp [esp+{COUNT}],0; jne chl_build_have")
     add_text(a, TXT_CHL_EMPTY, [], CH_Y_ROW0)                                  # no entry at all
     ch_select(a, CHL_ITEM_SEED)
@@ -216,7 +219,7 @@ def emit_seed_page(a):
     a.call("tune_base")
     t_active(a)
     a.jcc_short("je", "chres_update_game")
-    # two players without time for another try: "Rennen wiederholen" is no button, the way out is selected (the page selects item 0)
+    # two players without time for another try: "Rennen wiederholen" is grey, the way out is selected (the page selects item 0)
     ins(a, "mov eax,[esi+0x148]; mov ecx,[esi+0x134]; or eax,[ecx]; jne chres_update_one")
     ch_select(a, RESULT_ITEM_MENU)
     a.label("chres_update_one")

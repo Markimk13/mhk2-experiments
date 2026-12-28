@@ -400,14 +400,14 @@ def emit_result(a):
     a.raw("83 CD FF", "or          ebp,0FFFFFFFFh")
     a.jmp(CH_LIST_END)
 
-    # What follows the challenge just driven in its list: eax = its place (0: nothing), edx = the text of its button. A level only
-    # when it is open: the one driven has a medal, or it was open before; else its text is grey (TXT_CH_NEXT_LOCKED).
+    # What follows the challenge just driven in its list: eax = its place (0: there is no button), edx = the text of its button. A level only
+    # when it is open: the one driven has a medal, or it was open before; else its text is grey (TXT_CH_NEXT_LOCKED), as behind the last one of a list.
     # Two players, Täglich, Zufall: nothing. ebp = tune_T. Clobbers ecx.
     near(a, f"ch_after:; mov edx,{TXT_CH_NEXT}; mov eax,[ebp+{at(a, 'km_chpage')}]; cmp eax,{PAGE_LV}; je ch_after_level; cmp eax,{PAGE_CHL}; jne ch_after_none",
-         f"mov eax,[ebp+{at(a, CHL_SEL)}]; inc eax; cmp eax,[ebp+{at(a, CHL_COUNT)}]; jae ch_after_none; ret",
-         f"ch_after_level:; call lv_cur; inc eax; mov ecx,eax; call lv_total; cmp ecx,eax; jae ch_after_none; mov eax,ecx; mov edx,{TXT_CH_NEXT}; cmp [ebp+{at(a, 'km_lvlist')}],0; jne ch_after_out",
+         f"mov eax,[ebp+{at(a, CHL_SEL)}]; inc eax; cmp eax,[ebp+{at(a, CHL_COUNT)}]; jae ch_after_end; ret",
+         f"ch_after_level:; call lv_cur; inc eax; mov ecx,eax; call lv_total; cmp ecx,eax; jae ch_after_end; mov eax,ecx; mov edx,{TXT_CH_NEXT}; cmp [ebp+{at(a, 'km_lvlist')}],0; jne ch_after_out",
          f"test byte [ebp+eax+{at(a, 'km_lvmed')}],{LV_LOCKED}; je ch_after_out",
-         f"push eax; mov eax,[ebp+{at(a, CH_BEST)}]; call lv_medal; mov ecx,eax; pop eax; mov edx,{TXT_CH_NEXT}; test ecx,ecx; jne ch_after_out; mov edx,{TXT_CH_NEXT_LOCKED}; ret",
+         f"push eax; mov eax,[ebp+{at(a, CH_BEST)}]; call lv_medal; mov ecx,eax; pop eax; mov edx,{TXT_CH_NEXT}; test ecx,ecx; jne ch_after_out", f"ch_after_end:; mov edx,{TXT_CH_NEXT_LOCKED}; ret",
          "ch_after_none:; xor eax,eax", "ch_after_out:; ret")
 
     # Item eax of the page becomes the button for the next one: the text edx of ch_after, a label when it is grey (no key and no mouse

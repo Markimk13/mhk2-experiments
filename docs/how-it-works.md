@@ -716,8 +716,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The button behind the finish line** (1.14, every challenge, `payload/race_state.py`). In phase 4 the state waits 4 s ([state + 138h]). `race_hud` draws
   *Rennen wiederholen* then, and `race_tick` reads "menu select" (Enter, Space, the left mouse button). A press jumps to the restart of
   the pause page (0x406A39). The frame of the finish has already booked everything. In the first 0.5 s nothing happens, because Space also fires a power-up.
-  `race_again` says if two players have another try. If not, the button is *Fertig* and only ends the wait. The game's fade of 2 s follows.
-  With one player, `race_pick` asks `ch_after` in that first 0.5 s for the next one of the list. When it is open, *Nächstes Level* shows too (`km_racenext`, `km_racesel`). "menu left" and
+  `race_again` says if two players have another try. If not, the button is grey (`TXT_RACE_OFF`), and *Fertig* beside it only ends the wait. The game's fade of 2 s follows.
+  With one player, `race_pick` asks `ch_after` in that first 0.5 s for the next one of the list. When there is one, *Nächstes Level* shows too (`km_racenext`, `km_racesel`), grey when it is not open (`km_racenext` = -1). "menu left" and
   "menu right" choose. The game reports them only in the frame of the press, for a gamepad's stick too, so a direction that you still hold does nothing. The press calls `ch_after_press`,
   as the result page does, and leaves the race (0x406A5D).
 - **The traps of the first player** (1.14, `payload/traps.py`). The game makes no item boxes while the race mode is 0 (time trial, challenge). A hook in its object factory (0x40EA9A, `trap_boxes`)
@@ -781,7 +781,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   point, so `ch_return` draws the challenge again first. The buttons of the pages 0Ah, 0Bh and 0Fh get text 1285 (`ch_return_text`).
 - **The next one** (1.14). `ch_after` finds the place below the challenge just driven, on the pages 23h and 30h only. The result list (page 0Fh)
   then has the new button as item 2 and the way out as item 4. Item 3 is the game's line. The pause page has the button in place of its way out
-  (item 5 of page 0Ah, 6 of page 0Bh). The way out is two items behind it. A locked level makes the button a grey label (type 0).
+  (item 5 of page 0Ah, 6 of page 0Bh). The way out is two items behind it. A locked level makes the button a grey label (type 0), and so does the last one of a list.
   The button has the same text in all three lists (1314, grey 1318).
 - **The jump** (1.14). `km_chnextk` holds the place. The button copies it to `km_chnext` (`ch_after_press`) and leaves the race to the main menu.
   On the pause page, `pause_sel` (0x414BD8) does this. `ch_return` then selects that place (`ch_after_take`),
@@ -901,7 +901,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   (`ch_pager`, shared with the levels), 19 the preset (a label). The number of a row is its place in the file + 1. A
   row that gets the selection draws its challenge, and the page is built again with that
   challenge's lines.
-- **The week** (1.14). Page 32h is the tab *Täglich*, built like 23h (`payload/challenge_week.py`). Seven rows are the days, the eighth row is the sum. A day to come and the sum are
+- **The week** (1.14). Page 32h is the tab *Täglich*, built like 23h (`payload/challenge_week.py`). Seven rows are the days, the eighth row counts the times and adds them. A day to come and the eighth row are
   labels (`R_LABEL`). A day to come is never drawn. A week is the days 7n to 7n + 6, because day 0 (1601-01-01) was a Monday.
 - **The file of the weeks** (1.14). `data\Phantom\week1.dat` has 128 bytes: a marker, the draw version, the last Monday on which the tab showed the week before,
   14 slots (day and best time as a float) and a checksum. A day has the slot day % 14, so a wrong clock deletes nothing before a race. A damaged file counts as empty. `wk_read` also takes the time
@@ -1246,6 +1246,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   a label (`champ_start`, 0x41BD53). Both look at the start of the text, the game's own grey colour (`grey_text`). *Gespeichert* on the
   result page becomes a label in `ch_save_text`. After each input of a page, `sel_fix` moves the
   selection from a label to the next item above that takes it, else below. Locked levels and achievements stay buttons.
+  `grey_item` makes a button of a page such a label and puts the grey colour around its own text (`TXT_GREY`), so no button needs a second text.
 
   A button that turns grey while it is selected keeps the selection. `sel_fix` remembers the item, page and menu of the last frame. When
   the item there was a button and is a grey label now, it makes it a button again (`km_gheld`). *Speichern* notes itself (`sel_keep`), for a

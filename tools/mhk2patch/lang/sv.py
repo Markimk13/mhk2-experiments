@@ -142,7 +142,7 @@ TEXTS = {
     "ch_left": "%d m kvar",
     "lv_tab": "Nivåer", "lv_month": "Månad %d/%d", "lv_month_before": "Förra månaden %d/%d", "lv_pager": "%d-%d av %d",
     "wk_this": "Den här veckan", "wk_last": "Förra veckan", "wk_date": "%s %%02d/%%02d", "wk_days": ("Må", "Ti", "On", "To", "Fr", "Lö", "Sö"),
-    "wk_sum": "Summa", "wk_of": "%d av 7", "wk_over": "Förbi",
+    "wk_of": "%d av 7", "wk_over": "Förbi",
     "lv_locked": "Låst", "lv_why": "Låst: vinn först brons på nivå %d",
     "lv_name": "Nivå %d", "lv_name_month": "Månad %d/%d, nivå %d", "ch_next": "Nästa nivå",
     "mode_players": ("1 spelare", "2 spelare"), "tp_player": "Spelare %d", "tp_starts": "Spelare %d börjar", "tp_next": "Det är spelare %d:s tur",

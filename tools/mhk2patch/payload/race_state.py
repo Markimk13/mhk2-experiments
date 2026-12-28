@@ -1,5 +1,5 @@
 """The race state's own rules (1.14, #45): the rear view during the countdown, no control behind the finish line, and in a
-challenge "Rennen wiederholen" (and "Nächstes Level") in place of the wait there; with two players also the clock of the turn.
+challenge "Rennen wiederholen" (with "Nächstes Level" or "Fertig") in place of the wait there; with two players also the clock of the turn.
 
 Phases of the race state (+118h): 0 the camera before the countdown, 1 the countdown, 2 the race, 3 the way out, 4 behind the
 finish, 5 the result pages.
@@ -64,11 +64,11 @@ def emit_race_tick(a):
          "race_tick_page:; cmp eax,5; jne race_tick_out; call tp_page_left",
          "race_tick_out:; popad; cmp [edi+0x118],ebp")                       # displaced
     a.jmp(RACE_TICK_BACK)
-    # One player behind the finish line (edi = the race state): is there a next one that is open (ch_after)? Asked until the buttons show, when
+    # One player behind the finish line (edi = the race state): is there a next one, and is it open (ch_after)? Asked until the buttons show, when
     # everything of the race is booked; "Rennen wiederholen" is selected then. After it "menu left" / "menu right" select: the game reads both
     # only in the frame of the press, the stick too, so a direction held since before the finish does nothing. Clobbers eax, ecx, edx.
     near(a, f"race_pick:; cmp [edi+{RACE_FINISH_WAIT}],{f32(RACE_FINISH_TIME - RACE_PRESS_GUARD)}; jle race_pick_keys; mov [ebp+{m('km_racesel')}],0; call ch_after; cmp edx,{TXT_CH_NEXT_LOCKED}; jne race_pick_open",
-         f"xor eax,eax; race_pick_open:; mov [ebp+{m('km_racenext')}],eax; ret", f"race_pick_keys:; cmp [ebp+{m('km_racenext')}],0; je race_pick_out; call race_button; je race_pick_out")
+         f"or eax,-1; race_pick_open:; mov [ebp+{m('km_racenext')}],eax; ret", f"race_pick_keys:; cmp [ebp+{m('km_racenext')}],0; jle race_pick_out; call race_button; je race_pick_out")
     for sel, name in enumerate((STR_MENU_LEFT, STR_MENU_RIGHT)):
         t_lea(a, "eax", name)
         near(a, f"call tune_pressed; jne race_pick_not{sel}; cmp [ebp+{m('km_racesel')}],{sel}; je race_pick_not{sel}; mov [ebp+{m('km_racesel')}],{sel}; call pick_sound", f"race_pick_not{sel}:")
@@ -101,10 +101,14 @@ def emit_race_tick(a):
          f"race_hud_up:; push {TXT_TP_HUD_LAST}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8", f"race_hud_draw:; mov eax,esp; mov edx,[ebp+{m('tp_hud_y')}]; xor ecx,ecx; call race_hud_text",
          f"race_hud_button:; mov edi,[ebp+{m('km_tprace')}]; test edi,edi; je race_hud_done; cmp [ebp+{m('km_chintro')}],1; jne race_hud_road; cmp [edi+{RACE_PHASE}],1; jne race_hud_road; cmp [edi+{RACE_COUNT}],{f32(CH_START_UNTIL)}; jle race_hud_done", *(f"lea eax,[ebp+{m('km_chintxt', CH_START_SIZE * k)}]; xor ecx,ecx; mov edx,{f32(y)}; call race_hud_text" for k, y in enumerate(CH_START_Y)), "jmp race_hud_done",
          f"race_hud_road:; cmp [edi+{RACE_PHASE}],4; jne race_hud_done; mov edx,esp; call traps_set; je race_hud_wait; mov eax,esp; push edi; xor ecx,ecx; mov edx,{f32(TRAPS_SET_Y)}; call race_hud_text; pop edi", "race_hud_wait:; call race_button; je race_hud_done",
-         f"cmp [ebp+{m('km_tp')}],0; jne race_hud_single; cmp [ebp+{m('km_racenext')}],0; jne race_hud_pair",
-         f"race_hud_single:; mov ecx,{TXT_RACE_AGAIN}; call race_again; jne race_hud_one; mov ecx,{TXT_RACE_DONE}", f"race_hud_one:; xor esi,esi; mov edx,{f32(RACE_BTN_Y)}; call race_hud_btn; jmp race_hud_done", "race_hud_pair:")
+         f"cmp [ebp+{m('km_tp')}],0; jne race_hud_two; cmp [ebp+{m('km_racenext')}],0; jne race_hud_pair",
+         f"race_hud_single:; mov ecx,{TXT_RACE_AGAIN}; xor esi,esi; mov edx,{f32(RACE_BTN_Y)}; call race_hud_btn; jmp race_hud_done",
+         # two players without another try: the button grey, "Fertig" beside it
+         "race_hud_two:; call race_again; jne race_hud_single", *(f"mov ecx,{text}; mov esi,{f32(x)}; mov edx,{f32(RACE_PAIR_Y)}; call race_hud_btn" for text, x in zip((TXT_RACE_OFF[0], TXT_RACE_DONE), RACE_PAIR_X)), "jmp race_hud_done",
+         "race_hud_pair:")
     for sel, ((on, off), x) in enumerate(zip(TXT_RACE_PAIR, RACE_PAIR_X)):
-        near(a, f"mov ecx,{on}; cmp [ebp+{m('km_racesel')}],{sel}; je race_hud_pair{sel}; mov ecx,{off}", f"race_hud_pair{sel}:; mov esi,{f32(x)}; mov edx,{f32(RACE_PAIR_Y)}; call race_hud_btn")
+        grey = f"mov ecx,{TXT_RACE_OFF[1]}; cmp [ebp+{m('km_racenext')}],0; jl race_hud_pair{sel}; " if sel else ""
+        near(a, f"{grey}mov ecx,{on}; cmp [ebp+{m('km_racesel')}],{sel}; je race_hud_pair{sel}; mov ecx,{off}", f"race_hud_pair{sel}:; mov esi,{f32(x)}; mov edx,{f32(RACE_PAIR_Y)}; call race_hud_btn")
     ins(a, "race_hud_done:; add esp,0x80; popad", "race_hud_out:; ret")
     # The button with the text id ecx, its middle at esi, edx (floats of 800 x 600, x from the middle of the picture), ebx = the y scale. Clobbers
     # eax, ecx, edx, esi, edi.

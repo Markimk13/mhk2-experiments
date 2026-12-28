@@ -609,6 +609,15 @@ def delete(g, out):
     check("all deleted: the empty list", recs() == [] and g.u32(P.CHL_COUNT) == 0 and g.menu_state() == P.PAGE_CHL, repr(recs()))
     its = C.items(g, raw=True)
     check("... without rows to choose", its[PRESET][0] == 0 and its[DRIVER][0] == 0, repr((its[PRESET], its[DRIVER])))
+    grey = lambda n: (0, C.plain(F.TEXT[P.TXT_GREY] % F.TEXT[n]))
+    check("... 'Löschen' and 'Weiter' grey, 'Seed eingeben' selected", [(its[k][0], its[k][2]) for k in (P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT)] == [grey(P.TXT_CHL_DELETE), grey(P.TXT_NEXT)] and C.sel(g) == P.CHL_ITEM_SEED, repr((its[P.CHL_ITEM_SEED:P.CHL_ITEM_BACK + 1], C.sel(g))))
+    seen = {}
+    for start in (P.CHL_ITEM_SEED, P.CHL_ITEM_BACK, P.CHL_ITEM_TAB0 + P.CH_TAB_LIST):
+        for way in ("left", "right", "up", "down") if start < P.CHL_ITEM_TAB0 else ("up", "down"):
+            g.write(g.menu + 0x148, struct.pack("<i", start))
+            time.sleep(0.15)
+            seen[start, way] = TB.key(g, way) and C.sel(g) or C.sel(g)
+    check("... the keys never reach the grey ones", all(its[k][0] == 1 for k in seen.values()), repr(seen))
     L.shot(g, out, "delete_empty")
     CP.G_kill_race(g)
     open_list(g)

@@ -305,7 +305,7 @@ versions stay.
 - **Challenges:** the countdown shows the name of the challenge and its preset, for example *Level 22* and *Glatteis*. After *Neustart* (restart), it does not come again.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** behind the finish line, Enter or a click on *Rennen wiederholen* (repeat race) starts the race again at once. Your time, medal and
-  phantom are already saved. When the next level is open, *Nächstes Level* (next level) is beside it: choose with left and right.
+  phantom are already saved. *Nächstes Level* (next level) is beside it for a level or a saved challenge: choose with left and right.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** each driver has a best time of their own in every challenge except *Täglich*. When another driver has the best time, the race shows the time
   of your driver below it, for example *Kröt*, and a second phantom drives your driver's best run. Medals still count the best time of all drivers.
@@ -318,7 +318,7 @@ versions stay.
   The rows of the track and the class stop at their first and last entry now, also in the championships. Hold an arrow key to get there.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Phantom karts](docs/phantom-karts.md#the-times-of-your-drivers)
 - **Challenges:** the result page and the pause page have the button *Nächstes Level* (next level). It starts the next level,
-  level of the month or saved challenge at once. While the next level is locked, it is grey.
+  level of the month or saved challenge at once. While the next level is locked, and after the last one of a list, it is grey.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** after a race, the last button of the result page and of the pause page is *Herausforderungen* (challenges). It leads back
   to the tab and the challenge that you started from. Before, it led to the main menu.
@@ -339,6 +339,9 @@ versions stay.
   while it is selected, for example *Speichern* (save), stays selected until you leave it. Grey buttons are as large as the others,
   and darker than other grey texts.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Good to know](docs/good-to-know.md#limits)
+- **Menu:** a button that you cannot use now is grey and stays in its place. It does not disappear any more, for example *Neue Variante* (new variant) when an
+  item has five variants, and *Rennen wiederholen* (repeat race) when the time of two players is up. *Löschen* (delete) and *Weiter* (next) are grey while *Gespeicherte* is empty.
+  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Good to know](docs/good-to-know.md#limits)
 - **Menu:** all tabs have the same look, in the style of the game. The open tab is yellow like the headings, the others are grey, and
   short red lines stand between them.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45))

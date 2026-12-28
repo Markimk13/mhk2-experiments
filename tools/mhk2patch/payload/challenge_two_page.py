@@ -54,8 +54,8 @@ def emit_two_page(a):
     ins(a, empty(TP_Y_TIMES[0]), "tp_build_one:", empty(TP_Y_TIMES[1]), "tp_build_buttons:")
     ins(a, *([empty(TP_Y_TIMES[1])] * (CHL_ITEM_SEED - 4)))                     # (the other pages have CHL_ROWS rows in front of the buttons)
     # CHL_ITEM_SEED..: the four buttons, in the places they have on the other challenge pages; empty labels in place of the tabs there, the driver, the
-    # button "Regeln" beside "Zurück", the offers (TP_ITEM_OFFER0..)
-    near(a, f"cmp {phase},{TP_FIRST}; je tp_build_seed; {empty(CH_Y_BOTTOM)}; jmp tp_build_middle", f"tp_build_seed:; mov eax,{TXT_CHL_SEED}; mov edx,{CH_Y_BOTTOM}; call tune_button; mov eax,{f32(CH_X_BOTTOM[0])}; call st_last_x",
+    # button "Regeln" beside "Zurück", the offers (TP_ITEM_OFFER0..). "Seed eingeben" is grey for who drives second
+    near(a, f"cmp {phase},{TP_RESULT}; jne tp_build_seed; {empty(CH_Y_BOTTOM)}; jmp tp_build_middle", f"tp_build_seed:; mov eax,{TXT_CHL_SEED}; mov edx,{CH_Y_BOTTOM}; call tune_button; cmp {phase},{TP_FIRST}; je tp_build_seed_x; call grey_last; tp_build_seed_x:; mov eax,{f32(CH_X_BOTTOM[0])}; call st_last_x",
          f"tp_build_middle:; mov eax,{TXT_TP_NEW}; mov ecx,{f32(TP_X_NEW)}; cmp {phase},{TP_SECOND}; jb tp_build_middle_add; mov eax,{TXT_TP_GIVEUP}; mov ecx,{f32(TP_X_GIVEUP)}; je tp_build_middle_add; {empty(CH_Y_BOTTOM)}; jmp tp_build_next",
          f"tp_build_middle_add:; push ecx; mov edx,{CH_Y_BOTTOM}; call tune_button; pop eax; call st_last_x",
          f"tp_build_next:; mov eax,{TXT_NEXT}; mov ecx,{f32(CH_X_BOTTOM[2])}; cmp {phase},{TP_RESULT}; jne tp_build_next_add; mov eax,{TXT_TP_ROUND}; mov ecx,{f32(TP_X_ROUND)}", f"tp_build_next_add:; push ecx; mov edx,{CH_Y_BOTTOM}; call tune_button; pop eax; call st_last_x",

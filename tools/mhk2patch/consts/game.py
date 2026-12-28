@@ -233,6 +233,7 @@ STRCHR = 0x00561270            # char* strchr(const char*, int) (cdecl); the nam
 GREY_CALLS = ((0x0041BD53, "champ_start"), (0x0041DF10, "track_nav"))     # "Starte Meisterschaft", the track page's input: Navigate
 GREY_TAG = tuple(int.from_bytes(b"<color 128 128"[k:k + 4], "little") for k in (0, 7))      # the start of a grey button's text (BUTTON_GREY)
 BUTTON_GREY = "128 128 128 255"      # the game's: only a button that cannot be selected; everything else grey: CH_TAB_GREY
+TXT_GREY = 1394                      # a button's own text in that grey (grey_item)
 MENU_NAVIGATE = 0x004117D0     # void Menu::Navigate(float dt): mouse and up / down, sets the selected item
 ITEMS_CLEAR = 0x004077E0       # clears the menu's item list (this = menu + 130h)
 SET_TITLE = 0x00413CE0         # MenuItem* Menu::SetTitle(const char* text)

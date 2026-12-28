@@ -142,7 +142,7 @@ TEXTS = {
     "ch_left": "Quedan %d m",
     "lv_tab": "Niveles", "lv_month": "Mes %d/%d", "lv_month_before": "Mes pasado %d/%d", "lv_pager": "%d-%d de %d",
     "wk_this": "Esta semana", "wk_last": "Semana pasada", "wk_date": "%s %%02d/%%02d", "wk_days": ("Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"),
-    "wk_sum": "Total", "wk_of": "%d de 7", "wk_over": "Terminada",
+    "wk_of": "%d de 7", "wk_over": "Terminada",
     "lv_locked": "Bloqueado", "lv_why": "Bloqueado: gana antes el bronce en el nivel %d",
     "lv_name": "Nivel %d", "lv_name_month": "Mes %d/%d, nivel %d", "ch_next": "Nivel siguiente",
     "mode_players": ("1 jugador", "2 jugadores"), "tp_player": "Jugador %d", "tp_starts": "Empieza el jugador %d", "tp_next": "Le toca al jugador %d",

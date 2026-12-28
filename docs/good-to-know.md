@@ -23,7 +23,7 @@ Short answers about the patch. The pages of the features have more.
   the values on the right. Two headings group the lines: *Sound and graphics* (*Ton und Bild*) and
   *Game* (*Spiel*). The tuning pages and *Opponents* (*Gegner*) use the same two columns. On the pause page, each
   volume is one line, and the items are lower. This makes room for the class and the values.
-- **Grey buttons.** A grey button does nothing. The arrow keys pass over it, and you cannot click it. For example, *Start race*
+- **Grey buttons.** A grey button does nothing now, but it can work again later. The arrow keys pass over it, and you cannot click it. For example, *Start race*
   (*Rennen starten*) is grey on a locked track. A button that turns grey while it is selected, such as *Save* (*Speichern*) for a
   challenge, stays selected until you leave it. You can still select locked [levels](challenges.md#levels) and
   [achievements](stats.md) that you do not have yet, because the page shows what to do for them.

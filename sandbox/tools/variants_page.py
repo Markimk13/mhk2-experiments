@@ -147,6 +147,29 @@ def look(g, out):
     time.sleep(0.4)
     check(len(shown(g, 5)) == 1 and C.sel(g) == Q.VARS_ITEM_NEW, "Löschen: one, the cursor on Neue Variante")
     shot("fake_one")
+    for _ in range(Q.VAR_MAX - 1):
+        C.press(g, "select", Q.VARS_ITEM_NEW)
+        time.sleep(0.4)
+    new, last = C.items(g, raw=True)[Q.VARS_ITEM_NEW], (Q.VAR_MAX - 1) * Q.VARS_COLS + Q.VARS_COL_SHARE
+    check(new[0] == 0 and "<color %s>" % Q.BUTTON_GREY in new[2] and C.sel(g) == last, "five variants: Neue Variante is a grey label, the cursor on the share of the fifth (%d) %r" % (C.sel(g), new))
+    shot("fake_five")
+    seen = []
+    for start in [(Q.VAR_MAX - 1) * Q.VARS_COLS + c for c in range(Q.VARS_COLS)] + [Q.VARS_ITEM_BACK]:
+        for way in ("down", "up", "left", "right"):
+            if start != Q.VARS_ITEM_BACK and way != "down":
+                continue
+            g.write(g.menu + 0x148, struct.pack("<i", start))
+            time.sleep(0.15)
+            if way in ("up", "down"):
+                g.write(C.NAV_INJ + 4 * ("up", "down").index(way), struct.pack("<f", 1.0))
+            else:
+                C.press(g, way)
+            time.sleep(0.3)
+            seen.append((start, way, C.sel(g)))
+    check(all(s[2] != Q.VARS_ITEM_NEW for s in seen), "the keys pass over it: %s" % seen)
+    C.press(g, "select", last - Q.VARS_COL_SHARE + Q.VARS_COL_DEL)
+    time.sleep(0.4)
+    check(len(shown(g, 5)) == 4 and C.items(g, raw=True)[Q.VARS_ITEM_NEW][0] == 1, "Löschen: four, Neue Variante is a button again")
     C.press(g, "select", Q.VARS_ITEM_BACK)
     time.sleep(0.4)
     check(g.menu_state() == Q.PAGE_ITEMD and C.sel(g) == Q.ITEMD_ITEM_STR0 + 5, "Zurück: the grid, the cursor on the item")

@@ -564,6 +564,9 @@ class TwoPlayers(unittest.TestCase):
             for (on, off), words in zip(c.TXT_RACE_PAIR, (again, texts[c.TXT_CH_NEXT])):
                 self.assertEqual(texts[on], "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % words)
                 self.assertEqual(texts[off], "<scale 0.8>%s</scale>" % words)
+            self.assertEqual([texts[n] for n in c.TXT_RACE_OFF], ["<scale 0.8><color %s>%s</color></scale>" % (c.BUTTON_GREY, w) for w in (again, texts[c.TXT_CH_NEXT])])
+            # what grey_item writes is a grey button for sel_fix (GREY_TAG)
+            self.assertEqual(texts[c.TXT_GREY] % "Neustart", "<color %s>Neustart</color>" % c.BUTTON_GREY)
         self.assertEqual(len({n for pair in c.TXT_RACE_PAIR for n in pair}), 4)
 
     def test_layout(self):
