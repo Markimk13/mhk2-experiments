@@ -103,14 +103,11 @@ DBG_CRASH_T, DBG_CRASH_ANIM, DBG_CRASH_PREV, DBG_USED_T, DBG_USED_ITEM, DBG_HIT_
 assert DBG_GIVEN_T + 4 <= 0x00885500        # UPD_BUF
 # The achievements of one race (1.13): player 1's laps of the last frame (Aufholjagd), and for
 # Platz da! per kart of the race the race clock when player 1 touched it with the Blaulicht on
-# (RAM_T, 8 floats) and its animation of the last frame (RAM_ANIM, 8 bytes). Cleared at a new race.
-# Since 1.14 RAM_T and RAM_ANIM are only cleared: km_ram_t and km_ram_anim (KART_MEM) hold every kart.
+# and its animation of the last frame (km_ram_t, km_ram_anim in KART_MEM). Cleared at a new race.
 RT_LAPS = 0x00885430
-RAM_T = 0x00885440
-RAM_ANIM = RAM_T + 0x20
 # Turbofinish (1.13): the race clock of the last frame in which player 1 was not first, and of the
 # last frame with the Turbodose on. Cleared at a new race (0: never).
-RT_BEHIND_T, RT_CAN_T = RAM_ANIM + 8, RAM_ANIM + 0x0C
+RT_BEHIND_T, RT_CAN_T = 0x00885468, 0x0088546C      # (0x885440..0x885467 are free)
 # Geschenkesammler (1.13): the groups of item boxes of player 1's track (a mask of all), those taken in
 # the lap BOX_LAP, and the laps with all of them (BOX_FAIL once a lap missed one). Set at a new race.
 BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK = (RT_CAN_T + 4 + 4 * k for k in range(4))
@@ -234,7 +231,6 @@ TXT_RS_TT, TXT_RS_RACE = 117, 118
 HT = 0x00885220                     # up to 0x8853FF (the hide_faces counter is at 0x885404)
 ST_POP_Q = HT                       # 8 bytes: the popups waiting, one bit per achievement
 RT_HITMASK = HT + 0x08              # the karts the player hit in this race, one bit per kart index (0..31, for the debug display; all: km_hitmask)
-RT_LAPMASK = HT + 0x0C              # unused since 1.14 (stays 0; up to 1.13 8 bytes, the laps of the hits per kart): km_lapmask
 MSL_HITOBJ = HT + 0x14              # the last rocket that reached the player (hit or blocked)
 RT_LAST_TYPE, RT_LAST_DIST, RT_LAST_DT = HT + 0x18, HT + 0x1C, HT + 0x20   # the player's last hit (for tests)
 ACH_TOP, ACH_SEL, ACH_PREV = HT + 0x24, HT + 0x28, HT + 0x2C          # the page of achievements
@@ -772,8 +768,7 @@ RT_PICKED, RT_CAN, RT_LASTLAP = 8, 0x10, 0x20   # ... picked one up / a Turbodos
 ST_POP_MS = 4000
 ST_POP_Y = 430.0                    # the HUD's y of the popup (the speed line is at 50 / 80)
 ST_POP_Y_2P = 215.0                 # ... in a two-player race: player 1's half (player 2's picture covers 300..600)
-CAR_ANIM_CRASH = (16, 17, 18, 19)   # car+29Ch: the game's crash animations by direction (21, a scratch, is no crash)
-CAR_ANIM = 0x29C
+CAR_ANIM = 0x29C                    # 16..19: the game's crash animations by direction (21, a scratch, is no crash)
 CAR_STATE = 0x2D0
 RACE_GET = 0x004017F0               # the race object; [+48h] = the places, one dword per car (0 = first)
 PAGE_HS, PAGE_STATS, PAGE_ACH = 0x16, 0x24, 0x25
@@ -1053,8 +1048,6 @@ TROPHY_END_HOOK, TROPHY_END_BACK = 0x004146CC, 0x004146D6     # Menu::SetPage, t
 PAGE_OWN = 0x1E
 PAGE_NAME = 0x13                # the game's name entry page; renames a slot while OWN_FLAG is set
 OWN_Y_SLOT, OWN_Y_VALUES = 130, 184
-OWN_Y_BUTTONS = (290, 330, 370, 410)            # Laden, Speichern, Umbenennen, Löschen
-OWN_Y_BACK = 526
 # The pause page (0Ah, 0Bh: without / with "Neustart") shows the class, the 60 FPS switch and, in
 # the tuning class, the preset and the values (patch 1.9). Its stock items move down for them.
 PAUSE_Y_STOCK = (180, 220, 270, 310, 390, 430, 470)   # music, value, effects, value, continue, 430, 470

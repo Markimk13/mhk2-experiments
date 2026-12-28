@@ -5,7 +5,7 @@ from ..asm import _imm, _le
 from ..consts import *
 from .challenge_levels import near
 from .challenge_list_keys import list_input
-from .challenge_rows import FRAME, REC, R_LABEL, R_NUM, R_PRESET, R_TAG, R_TIME, R_TRACK, TEXT, add_text
+from .challenge_rows import FRAME, REC, R_LABEL, R_NUM, R_PRESET, R_TAG, R_TIME, R_TRACK, add_text
 from .common import *
 from .items_list import f32
 from .ops import at, ins

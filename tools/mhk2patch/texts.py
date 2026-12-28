@@ -18,7 +18,7 @@ TEXTS = {
         "points": "Anspruch %d, Risiko %d", "points_low": "Anspruch %%d (Am Limit ab %d), Risiko %%d",
         "points_over": "Anspruch %%d, Risiko %%d: zu riskant (fahrbar bis %d)",
         "next": "Weiter", "back": "Zurück",
-        "kart": "Kart", "world": "Welt", "reset": "Standardwerte", "preset": "Vorlage",
+        "kart": "Kart", "world": "Welt", "preset": "Vorlage",
         "presets": tuple(name for name, _ in TUNE_PRESETS),
         "unsaved": "Ungespeichert", "own_default": "Eigene", "own": "Eigene Vorlagen",
         "pick_heads": ("Eigene", "Schnell", "Anders fahren", "Klassen"),
@@ -129,8 +129,8 @@ TEXTS = {
         "edit_full": "Alle 8 Plätze sind belegt: lösche zuerst eine Eigene Vorlage.",
         "kart_place": "Du belegst den %d. Platz!",
         "finish_place": "Du bist %d. geworden!",
-        "slot": "Platz", "empty": "(leer)", "load": "Laden", "save": "Speichern",
-        "rename": "Umbenennen", "delete": "Löschen", "rename_title": "Vorlage umbenennen",
+        "slot": "Platz", "empty": "(leer)",
+        "delete": "Löschen", "rename_title": "Vorlage umbenennen",
         "rename_prompt": "Neuer Name für Platz %d:<br>(leer lassen für den Standardnamen)",
         "hint": "Bevor Du eine höhere Leistungsklasse wählen kannst,"
                 "<br>musst Du zuerst beide Meisterschaften gewinnen!",
@@ -404,7 +404,7 @@ TEXTS = {
         "points": "challenge %d, risk %d", "points_low": "Challenge %%d (pushing the limits from %d), risk %%d",
         "points_over": "Challenge %%d, risk %%d: too risky (raceable up to %d)",
         "next": "Next", "back": "Back",
-        "kart": "Kart", "world": "World", "reset": "Reset", "preset": "Preset",
+        "kart": "Kart", "world": "World", "preset": "Preset",
         "presets": ("50 cc", "100 cc", "150 cc", "200 cc", "250 cc", "Rocket", "Formula 1",
                     "Rally", "Black Ice", "Brake Failure", "Heavyweight", "Featherweight",
                     "Feather Light", "300 cc", "Snail", "Madness", "Moon Ride", "Moon Rocket",
@@ -516,8 +516,8 @@ TEXTS = {
         "edit_full": "All 8 slots are taken: delete an own preset first.",
         "kart_place": "You finished in place %d!",
         "finish_place": "You finished in place %d!",
-        "slot": "Slot", "empty": "(empty)", "load": "Load", "save": "Save",
-        "rename": "Rename", "delete": "Delete", "rename_title": "Rename preset",
+        "slot": "Slot", "empty": "(empty)",
+        "delete": "Delete", "rename_title": "Rename preset",
         "rename_prompt": "New name for slot %d:<br>(leave empty for the default name)",
         "hint": "Before you can choose a higher engine class,"
                 "<br>you have to win both championships first!",
@@ -894,9 +894,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_LIMIT_LOW, "<scale 0.6><color %s>%s</color></scale>" % (LIMIT_GREY, t["points_low"] % LIMIT_PUSH_MIN)),
         (TXT_LIMIT_OVER, "<scale 0.6><color %s>%s</color></scale>"
          % (LIMIT_OVER_COLOR, t["points_over"] % (LIMIT_RISK_MAX - 1))),
-        (234, t["kart"]), (235, t["world"]),
-        (236, title % t["kart"]), (237, title % t["world"]),
-        (248, t["reset"]), (249, t["preset"] + ": %s"),
+        (249, t["preset"] + ": %s"),
     ] + [(preset_text_id(n), name) for n, name in enumerate(t["presets"])] + [
         (TXT_TUNE_OWN, t["unsaved"]),
         (TXT_PICK, "<scale 0.6><marker> %s <marker></scale>"),
@@ -919,13 +917,8 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_EDIT_CAPTION0, "<scale 0.65>" + TXT_GROUP % t["kart"] + "</scale>"),
         (TXT_EDIT_CAPTION0 + 1, "<scale 0.65>" + TXT_GROUP % t["world"] + "</scale>"),
         (TXT_OWN_DEFAULT, t["own_default"] + " %d"),
-        (266, title % t["own"]), (267, t["own"]),
         (268, t["slot"] + " %d: %s"),
         (TXT_OWN_VALUES, "<scale 0.6>%s</scale>"), (TXT_VALUES_NONE, t["values_none"]),
-        (TXT_GROUP_TEXTS[0], "<scale 0.6>%s %%d.%%02d, %s %%d %%%%, %s %%d %%%%,<br>" % r[0:3]
-         + "%s %%d %%%%, %s %%d %%%%, %s %%d %%%%, %s %%d %%%%</scale>" % r[3:7]),
-        (TXT_GROUP_TEXTS[1], "<scale 0.6>%s %%d %%%%</scale>" % r[7]),
-        (TXT_CHAMP_OPP, t["opp"]),
         # the page "Erweitert": its button on the championship page and the line under it
         (TXT_ERW_BUTTON, t["erw"]), (TXT_ERW_TITLE, title % t["erw"]),
         # (each part of the lines under the button with its caption in orange)
@@ -1111,7 +1104,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
             TXT_GROUP % t["ch_p_track"], t["ch_p_from"], TXT_GROUP % t["ch_p_driver"])),
     ] + [(TXT_CH_CHAR0 + k, name) for k, name in enumerate(t["chars"])] + [
         (TXT_TOP_PAUSE[1], "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
-        (272, t["load"]), (273, t["save"]), (274, t["rename"]), (275, t["delete"]),
         (276, title % t["rename_title"]),
         (277, t["rename_prompt"]),
         (335, "200 cc"), (336, "250 cc"), (337, t["tuning"]),
@@ -1297,7 +1289,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
     # the lists of tuning values (values_text_id), all eight in one
     all_values = "<br>".join(longest[TXT_CHG_TUNE0 + k].replace("%d.%02d", "4.00%%") % (() if not k else widest[k]) for k in range(PRESET_VALUES)).replace("4.00%", "4.00") + ",<br>"
     assert len(all_values) < 0x200 and len(longest[TXT_OWN_VALUES] % all_values) < OWN_VALUES_BUF
-    assert len(longest[TXT_GROUP_TEXTS[0]].replace("%d.%02d", "4.00") % widest[1:7]) < 0x100
     assert all(len(longest[n] % (999, 999)) + len(longest[TXT_TOP] % 999) < 0x100
                for n in TXT_LIMIT + (TXT_LIMIT_LOW, TXT_LIMIT_OVER))
     assert (len(longest[TXT_PAUSE_VALUES] % all_values) + len(longest[TXT_TOP_PAUSE[0]] % 999)
@@ -1346,5 +1337,3 @@ def text_overrides(lang="de", version=None, lines_only=False):
     return ("# Moorhuhn Kart 2 - 200 cc / 250 cc / tuning mod. The game merges this file over text.csv.\r\n"
             + "".join("%d;%s\r\n" % line for line in lines))
 
-
-TEXT_OVERRIDES = text_overrides("de")

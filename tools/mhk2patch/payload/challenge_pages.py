@@ -1,8 +1,6 @@
 """The challenge menu: the draw from a seed, the medal times, the race mode page and the
 challenge page.
 """
-import struct
-
 from ..asm import _imm, _le
 from ..consts import *
 from .challenge_levels import near
