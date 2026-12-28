@@ -57,7 +57,7 @@ and no other packages.
 py tools\patch_200cc.py "<game folder>\MHK2-XXL.exe" out
 ```
 
-- This writes `out\MHK2-XXL.exe`, `out\data\MK2\text-de.csv` and `out\data\MK2\text-en.csv`.
+- This writes `out\MHK2-XXL.exe` and a text file for each language: `out\data\MK2\text-de.csv`, `text-en.csv` and so on.
 - The script needs the folder `tools\mhk2patch` next to it. This folder holds the patcher's code,
   and its `__init__.py` lists the modules.
 - `--check-text FILE` checks the text file of a language ([Languages](translating.md#check-your-file)).
@@ -97,6 +97,6 @@ tools. [First setup for contributors](../.claude/CONTRIBUTOR-SETUP.md) lists the
 py tools\make_release.py "<game folder>\MHK2-XXL.exe" "<mhk2-01.dat of the V1.1 update>"
 ```
 
-This builds the release zip into `dist\`, with the texts of both languages. The zip also gets the
+This builds the release zip into `dist\`, with the texts of all languages. The zip also gets the
 V1.1 `mhk2-01.dat` as `data\mhk2-01.dat`. The script checks its SHA-256 (it starts with
 `f73c0c9d811617df`). It refuses to build when `CHANGELOG.md` has no section for the release.

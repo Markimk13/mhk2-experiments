@@ -203,6 +203,8 @@ def site_patches(labels):
     # the language of the texts: the loop over text-01.csv to text-99.csv loads the language files instead
     retarget(0x00491A96, STR_FORMAT, "lang_name", "texts: the name of a pass's language file")
     retarget(0x00491B0F, TEXT_PARSE, "lang_parse", "texts: drop what of a language file does not count")
+    retarget(FONT_SCAN_CALL, FONT_SCAN, "font_scan", "fonts: add the letters with accents that they lack")
+    retarget(FONT_PACK_CALL, FONT_PACK, "font_pack", "fonts: the space stays as wide as with the game's own letters")
     data(0x00491C7E, "83 F8 64", "83 F8 %02X" % (LANG_PASSES + 1), "texts: %d passes" % LANG_PASSES)
 
     # "60 FPS physics" switch

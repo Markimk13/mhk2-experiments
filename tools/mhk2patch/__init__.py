@@ -3,7 +3,9 @@
     version.py      PATCH_RELEASE, patch_version()
     consts/         every constant, one module per area (tuning, challenges, presets, extras, game, menu)
     texts.py        the patch's texts (German, English)
-    game_texts.py   the game's own texts in both languages, the language files text-de.csv and text-en.csv
+    game_texts.py   the game's own texts (German, English), the language files text-de.csv, text-en.csv ...
+    lang/           both of them in the other languages, one module per language
+    font_letters.py what the letters with accents are put together of, made by sandbox/tools/font_accents.py
     model.py        what the game computes, in Python (Am Limit, top speed, challenge draw, medals)
     asm.py          the assembler (Asm) the new code is written with
     payload/        the new code of the section .mod200, one module per feature; build_payload

@@ -35,7 +35,7 @@ It also has a few switches for convenience:
 > *Einstellungen → Alles freigeschaltet*. Der Patch ist für die deutsche V1.0 von der
 > *10 Jahre Moorhuhn*-CD. Andere exe-Versionen: siehe
 > [Other versions of the exe](docs/building.md#other-versions-of-the-exe).
-> Die Sprache des ganzen Spiels (Deutsch oder Englisch) wählt *Einstellungen → Sprache*.
+> Die Sprache des ganzen Spiels (Deutsch, Englisch, Spanisch, Französisch, Italienisch, Schwedisch) wählt *Einstellungen → Sprache*.
 > Die Beschreibung unten ist auf Englisch.
 
 ## Install
@@ -52,7 +52,7 @@ You need an installed **Moorhuhn Kart 2 XXL**. The patch does not contain the ga
 | File | What it is |
 | --- | --- |
 | `MHK2-XXL.exe` | The patched game |
-| `data\MK2\text-de.csv`, `data\MK2\text-en.csv` | All texts of the game and of the patch, in German and in English. Without `text-en.csv`, menu items can show `**TEXT*NOT*FOUND***`. |
+| `data\MK2\text-de.csv`, `text-en.csv`, `text-es.csv`, `text-fr.csv`, `text-it.csv`, `text-sv.csv` | All texts of the game and of the patch, one file for each language. Without `text-en.csv`, menu items can show `**TEXT*NOT*FOUND***`. |
 | `data\mhk2-01.dat` | The track data of the official V1.1 update. The game uses it only with the switch *V1.1 data* on. |
 | `tools\patch_200cc.py`, `tools\mhk2patch\` | The patcher, for the [commands](#commands-build-the-exe-unlock-the-classes) below. It needs Python 3. The script needs the folder `mhk2patch` next to it. |
 | `recordings\race_recorder.pyw` | The [race recorder](docs/recording.md), with `race_recorder.py` and `procaudio.py`. It needs Python 3. Your recordings go into the same folder. |
@@ -60,15 +60,15 @@ You need an installed **Moorhuhn Kart 2 XXL**. The patch does not contain the ga
 The patched game needs only four files:
 
 - `MHK2-XXL.exe` from the zip,
-- `data\MK2\text-de.csv` and `data\MK2\text-en.csv` from the zip,
+- `data\MK2\text-en.csv` and the text file of your language from the zip,
 - `data\mhk2-00.dat` from your game (144 MB). It holds the tracks, the karts and the sounds.
 
 `data\mhk2-01.dat` is optional. It comes from the official V1.1 update of the game, and the zip
 has a copy. The game reads it only with the switch *V1.1 data* on.
 
-**Language.** One zip is for the German and the English game. At the first start, the game takes
-the language of Windows: German, or else English. *Settings → Language* (*Einstellungen → Sprache*)
-changes it at any time. More: [Languages](docs/translating.md).
+**Language.** The game is in German, English, Spanish, French, Italian or Swedish. One zip is for the German and
+the English game. At the first start, the game takes the language of Windows, or else English.
+*Settings → Language* (*Einstellungen → Sprache*) changes it at any time. More: [Languages](docs/translating.md).
 
 The screenshots and the menu names in these documents are English. Each page gives the
 German menu name the first time that it uses a name.

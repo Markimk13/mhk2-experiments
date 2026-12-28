@@ -149,7 +149,7 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **The look of the tabs** (1.14, `payload/tab_look.py`). The table `TAB_LOOK` has one row for each page with tabs: *Rennmodus*, the four pages of
   *Erweitert* and the three of the challenges. The open tab has the game's font `30px_redoutline`, the others are grey (`TAB_ON`, `TAB_OFF` in `texts.py`).
   `tab_place` runs when a page is built. It measures the texts with the game's text renderer (`0x4908F0`) and
-  puts the tabs side by side around the middle, with the gap `TAB_GAP` between any two. So the gaps are the same in both languages. It also adds *Q / E*.
+  puts the tabs side by side around the middle, with the gap `TAB_GAP` between any two. So the gaps are the same in every language. It also adds *Q / E*.
   `tab_lines` runs in each frame behind the items. It draws the game's `line.png` (menu +ECh), turned by a quarter, in the middle of
   each gap. On *Rennmodus* it also draws the two long lines.
 - **Erweitert** (1.14, `payload/tabs.py`). The four tabs are four menu pages: 2Ch *Tuning*, 21h *Gegner*,
@@ -1273,8 +1273,9 @@ The word *Experiments* under the 2 is a picture of the patch's own (143 x 36 pix
 
 ## Texts
 
-**One file for each language** (1.14, `payload/language.py`, `game_texts.py`). `data\MK2\text-de.csv` and
-`text-en.csv` have all texts: those of the patch, and the game's own ones in new words. The game's text
+**One file for each language** (1.14, `payload/language.py`, `game_texts.py`). `data\MK2\text-de.csv`,
+`text-en.csv` and the others have all texts: those of the patch, and the game's own ones in new words. German and English are in `texts.py`
+and `game_texts.py`, each other language in a module of `lang/`. A text that a module lacks is English in its file, and `test_language.py` names it. The game's text
 loader (0x4918C0) reads `text.csv` from the archive and then merges `text-01.csv` to `text-99.csv` over it. The
 patch changes this loop. It has three passes now, and it reads no numbered file:
 
@@ -1289,7 +1290,15 @@ id). The game loads its texts at each change between the menu and a race.
 
 **The choice.** `lang_pick` reads the language from `settings.dat` ([Save file](#save-file)). Without one, or if its file is
 gone, it takes the language of Windows (GetLocaleInfoA), or else English. The row *Sprache* (`lang_step`) finds the files with
-FindFirstFileA (`text-??.csv`, two letters), takes the next one by name, loads the texts again and builds the page anew.
+FindFirstFileA (`text-??.csv`, two letters). It sorts them by a key (`lang_key`): German, English, then the others by their own names,
+which is text 1399 of each file. It takes the next one, loads the texts again and builds the page anew.
+
+**The letters with accents** (1.14, `payload/font_letters.py`). The game's fonts have 111 characters. Letters such as `á`, `ì`, `Ñ` and `¿` are
+not there. A font is one picture with all characters in a row, and the game finds them by the empty columns between them (0x48B1F0).
+`font_scan` replaces this call. It makes the picture wider, puts each new letter together out of two characters of the same
+picture, and searches again. For example, `á` is `a` and the accent of `é`. The table `font_letters.py` has only the places of the parts. `sandbox/tools/font_accents.py --table` writes it. So the
+patch contains no picture of the font. The width of a space is the mean width of all characters. `font_pack` computes it
+from the first 111 only, so German and English look the same as before.
 
 The menu adds » « to the selected button inside its text (fn 0x411300): around the text, or at
 two `<marker>` tags when the text has them. The rows of the saved challenges and the update

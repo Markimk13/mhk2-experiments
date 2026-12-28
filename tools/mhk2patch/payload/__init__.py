@@ -65,12 +65,13 @@ the two passes of build_payload resolve labels that are defined further down (a.
     update_check         the update check and its button
     laps                 the number of laps of a championship race
     language             the language of the texts: which files the game loads, the row "Sprache"
+    font_letters         the letters with accents that the game's fonts lack
     logo                 the word EXPERIMENTS on the main menu's logo and the loading screens
     data                 the tables, numbers and strings behind the code
 """
 from . import (
     advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_rows, challenge_saved, challenge_two, challenge_two_page, challenge_week, challenges, chars_list, classes, common, data,
-    debug_hud, driver_list, driver_trial, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, language, laps, limit, list_slots, logo, menu,
+    debug_hud, driver_list, driver_trial, finish_times, font_letters, gegner_ach, highscores, hud, items, items_list, kart_size, language, laps, limit, list_slots, logo, menu,
     grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, race_state, second_phantom, stats, tab_look,
     stats_finish, stats_pages, tabs, tour, traps, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
@@ -248,6 +249,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     options.emit_options_page(a)
     language.emit_lang_load(a)
     language.emit_lang_pick(a)
+    font_letters.emit_font_letters(a)
     phantoms.emit_stamp_promote(a)
     phantoms.emit_names(a)
     phantoms.emit_data_version(a)
@@ -294,6 +296,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     data.emit_challenge_data(a)
     data.emit_menu_data(a, version, hsv_all)
     language.emit_lang_data(a)
+    font_letters.emit_font_data(a)
     tab_look.emit_data(a)
     tour.emit_tour_data(a)
     logo.emit_logo_data(a)

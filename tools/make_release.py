@@ -4,11 +4,11 @@
 usage: make_release.py <original MHK2-XXL.exe> <mhk2-01.dat of the V1.1 update> [dist dir]
 
 Runs the patcher and writes dist/mhk2-patch-<version>.zip with
-MHK2-XXL.exe, the texts of every language (data/MK2/text-de.csv, text-en.csv), data/mhk2-01.dat (the data of the game's V1.1 update; the game
+MHK2-XXL.exe, the texts of every language (data/MK2/text-de.csv, text-en.csv ...), data/mhk2-01.dat (the data of the game's V1.1 update; the game
 mounts it only while the switch "V1.1-Daten" is on), the patcher (tools/patch_200cc.py and its
 package tools/mhk2patch/, for building the exe and the other commands), the race recorder
 (tools/race_recorder.pyw, race_recorder.py, procaudio.py, in recordings/: they record into that
-folder) and a short install note per language. It also
+folder) and a short install note in German and in English. It also
 writes dist/release-<version>.md, the text for the GitHub release page: the "In short" line of the
 release's CHANGELOG section and a link to that section at the tag v<version>.
 """
@@ -40,7 +40,8 @@ NOTES = {
           "\r\n"
           "Installation: den Inhalt des ZIPs in den Spielordner entpacken\r\n"
           "(vorher die originale MHK2-XXL.exe sichern). exe und data sind noetig.\r\n"
-          "Das Spiel startet in der Sprache von Windows; umstellen unter Einstellungen -> Sprache.\r\n"
+          "Das Spiel startet in der Sprache von Windows; umstellen unter Einstellungen -> Sprache\r\n"
+          "(Deutsch, Englisch, Spanisch, Franzoesisch, Italienisch, Schwedisch).\r\n"
           "\r\n"
           "Alles sofort freischalten: Hauptmenue -> Einstellungen -> Alles freigeschaltet: An.\r\n"
           "Das oeffnet alle Klassen (auch Tuning), Meisterschaften und Strecken. Der eigene\r\n"
@@ -63,7 +64,8 @@ NOTES = {
           "\r\n"
           "Install: unpack the zip into the game folder\r\n"
           "(keep a backup of the original MHK2-XXL.exe). The exe and data are both needed.\r\n"
-          "The game starts in the language of Windows; change it under Settings -> Language.\r\n"
+          "The game starts in the language of Windows; change it under Settings -> Language\r\n"
+          "(German, English, Spanish, French, Italian, Swedish).\r\n"
           "\r\n"
           "Unlock everything at once: Main menu -> Settings -> Everything unlocked: On.\r\n"
           "This opens all classes (Tuning too), championships and tracks. Your own progress\r\n"
@@ -83,7 +85,7 @@ NOTES = {
           "\r\n"
           "Unofficial fan project. Moorhuhn Kart 2 belongs to its rights holders.\r\n",
 }
-assert NOTES.keys() == P.TEXTS.keys()
+assert NOTES.keys() <= P.TEXTS.keys()             # (the other languages: the English note)
 # data\mhk2-01.dat of the V1.1 update (20 files: collision meshes and objects of seven tracks)
 V11_SHA256 = "f73c0c9d811617dfd4cb5c5a1abd177fc88e384414818be7ac6141317c0a4741"
 

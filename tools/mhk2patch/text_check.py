@@ -4,11 +4,13 @@ complete and right (file_faults, for translators: patch_200cc.py --check-text)?
 import re
 
 from .consts import *
+from .font_letters import LETTERS_HEADING, LETTERS_TEXT
 
-# The characters of the game's fonts; the font of the headings has the second line instead of < > [ ].
+# The characters of the fonts: the game's own ones and the letters that the patch adds. The font of the headings has ° instead of < > [ ].
 FONT_CHARS = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 !$%&/()?+'-.,;:<>[]\""
                  "äöüÄÖÜßåÅéèôâœçÉÎàêëîïùûüÿñúí")
-HEADING_CHARS = FONT_CHARS - set("<>[]") | set("ó¡°á")
+HEADING_CHARS = FONT_CHARS - set("<>[]") | set("ó¡°á") | set(LETTERS_HEADING)
+FONT_CHARS |= set(LETTERS_TEXT)
 LINE_MAX = 10000                    # the game reads a line of a file into 2710h bytes
 
 

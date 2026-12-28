@@ -9,6 +9,7 @@ GAME_TEXTS: the words of a text id; GAME_LOOKS: the tags around them, the same i
 """
 import re
 
+from . import lang as languages
 from .consts import *
 from .texts import TEXTS, text_overrides
 
@@ -113,6 +114,10 @@ CREDIT_NAMES = (
     tuple(range(310, 317)),                         # the drivers: their texts
 )
 CREDIT_END = {"de": "Danke fürs Spielen!", "en": "Thank you for playing!"}
+# The other languages (lang/)
+for _code, _module in languages.MODULES.items():
+    GAME_TEXTS[_code] = languages.filled(_module.GAME, GAME_TEXTS["en"])
+    CREDIT_ROLES[_code], CREDIT_END[_code] = languages.filled(_module.ROLES, CREDIT_ROLES["en"]), _module.END
 
 
 def credit_lines(lang):
@@ -138,7 +143,7 @@ def game_texts(lang):
 def game_lines(lang):
     """(id, text) of the game's own texts in one language, the credits last."""
     looks = {n: look for look, ids in GAME_LOOKS.items() for n in ids}
-    return [(n, looks.get(n, "%s").replace("%s", text)) for n, text in sorted(game_texts(lang).items())] + [
+    return [(n, languages.spaced(lang, looks.get(n, "%s").replace("%s", text))) for n, text in sorted(game_texts(lang).items())] + [
         (TXT_CREDITS, line) for line in credit_lines(lang)]
 
 

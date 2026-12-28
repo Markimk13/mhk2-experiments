@@ -56,7 +56,7 @@ usage:
     patch_200cc.py --check-text FILE            (is the text file of a language complete and right?)
 
 The output dir receives the patched MHK2-XXL.exe and a file with every text of the game
-per language, data/MK2/text-de.csv and text-en.csv (the settings page of the game picks one).
+per language, data/MK2/text-de.csv, text-en.csv ... (the settings page of the game picks one).
 Copy them into the game folder. Nothing is written next to the original exe.
 """
 import argparse

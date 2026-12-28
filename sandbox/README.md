@@ -68,9 +68,10 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 ### Setup
 
 - `paths.py` (where the game files are: `local.json`)
-- `font_accents.py <out dir> [letters]` (a trial for more languages: letters with accents that the menu fonts lack, put together out of the glyphs of the player's own game; its output holds the game's glyphs, so it goes into an ignored folder like `sandbox/runs/`. The patch does not use it yet)
-- `gametexts.py` (the language files of a test folder: put a build's in and take them out again, read the game's texts, set the language in a `settings.dat`. **The language of a test game:** `MHK2_LANG=de` or `en`; without it English for the folder `game_en`, else German)
-- `language_test.py <build dir> <out dir> [first] [switch] [files] [pages]` (the languages (1.14): every text in the game's memory against the language files, the start with and without a language in the save, the row *Sprache* back and forth, a third and a faulty file, one file alone; `pages`: pictures of every page in both languages and the same texts after a switch as after a start; `MHK2_GAME=game_en`: on the English data)
+- `font_accents.py --table` (writes `tools/mhk2patch/font_letters.py`: what each letter with an accent that the menu fonts lack is put together of; the patch does it in the game out of the player's own glyphs) or `font_accents.py <out dir> [letters]` (pictures of those letters; they hold the game's glyphs, so they go into an ignored folder like `sandbox/runs/`)
+- `gametexts.py` (the language files of a test folder: put a build's in and take them out again, read the game's texts, set the language in a `settings.dat`. **The language of a test game:** `MHK2_LANG=de`, `en`, `es`, `fr`, `it` or `sv`; without it English for the folder `game_en`, else German)
+- `language_test.py <build dir> <out dir> [first] [switch] [files] [fonts] [pages_de ...] [same]` (the languages (1.14): every text in the game's memory against the language files, the start with and without a language in the save, the row *Sprache* back and forth, a third and a faulty file, one file alone; `fonts`: the letters that the patch adds; `pages_de`, `pages_fr` and so on: pictures of every page in that language, side by side; `same`, after them: the same texts after a switch as after a start; `MHK2_GAME=game_en`: on the English data)
+- `text_widths.py [language ...]` (which texts of a language are wider than the German and the English one, from the fonts' own widths: look at those first in the game)
 - `setup_sandbox.py` (rebuilds `output\`, `work\` and `game\`)
 - `jobs.py` (all checks or a part, as small jobs on up to six game folders at once; the groups that measure driving come last, on three)
 - `run_checks.sh` (the same for Git Bash)

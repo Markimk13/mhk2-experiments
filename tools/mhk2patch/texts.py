@@ -1,4 +1,5 @@
 """The patch's own texts, German and English (the game's own ones: game_texts.py, which writes the language files)."""
+from . import lang as languages
 from .consts import *
 from .text_check import buffer_faults
 from .version import PATCH_VERSION
@@ -136,7 +137,7 @@ TEXTS = {
                 "<br>musst Du zuerst beide Meisterschaften gewinnen!",
         "unlock": "Du hast die %s Meisterschaft<br>in der %scc-Klasse freigeschaltet!",
         "first": "erste", "second": "zweite",
-        "class_unlocked": "Du hast die Klasse %s cc freigeschaltet!",
+        "winter": "Winter", "class_unlocked": "Du hast die Klasse %s cc freigeschaltet!",
         "tuning_unlocked": "Du hast die Tuning-Klasse freigeschaltet!",
         "ach_hidden": ("?", "Ein versteckter Erfolg. Er erscheint,<br>wenn Du die Einstellung dafür freischaltest."),
         "erw_last": ("Keine eigenen Einstellungen", "Zählt in den Bestenlisten als Standard"),
@@ -525,7 +526,7 @@ TEXTS = {
                 "<br>you have to win both championships first!",
         "unlock": "You have unlocked the %s championship<br>in the %scc class!",
         "first": "first", "second": "second",
-        "class_unlocked": "You have unlocked the %s cc class!",
+        "winter": "Winter", "class_unlocked": "You have unlocked the %s cc class!",
         "tuning_unlocked": "You have unlocked the tuning class!",
         "ach_hidden": ("?", "A hidden achievement. It appears<br>when you unlock the setting for it."),
         "erw_last": ("No custom settings", "Counts as default in the highscore lists"),
@@ -779,6 +780,8 @@ TEXTS = {
                  "<br>100 %: as in the game. Little: long jumps"),
     },
 }
+# The other languages (lang/); a text that one does not have yet is the English one.
+TEXTS |= {code: languages.filled(module.TEXTS, TEXTS["en"]) for code, module in languages.MODULES.items()}
 assert all(TEXTS[lang].keys() == TEXTS["de"].keys() for lang in TEXTS)
 assert all(len(TEXTS[lang]["info"]) == PRESET_VALUES for lang in TEXTS)
 assert all(len(TEXTS[lang]["presets"]) == len(TUNE_PRESETS) and len(TEXTS[lang]["limit"]) == len(TXT_LIMIT)
@@ -868,7 +871,7 @@ def text_overrides(lang="de", version=None):
         (TXT_OPT_VOLUMES[0], "%d %%"), (TXT_OPT_VOLUMES[1], "%d %%"), (215, t["res_button"]),
     ] + [(TXT_OPT_QUALITY + k, q) for k, q in enumerate(t["qualities"])] + [
         (TXT_UNLOCK_OFF, t["off"]), (TXT_UNLOCK_OFF + 1, t["on"]),
-        (TXT_TRACK0 + 1, "Winter"),                        # (the game's own text ends with a space)
+        (TXT_TRACK0 + 1, t["winter"]),                        # (the game's own text ends with a space)
         (TXT_PHYS_OPT_OFF, t["off"]), (TXT_PHYS_OPT_OFF + 1, t["on"]),
         (TXT_V11_OFF, t["off"]), (TXT_V11_OFF + 1, t["on"]),
         (TXT_V11_OFF + 2, t["off"] + restart), (TXT_V11_OFF + 3, t["on"] + restart),
@@ -1243,6 +1246,7 @@ def text_overrides(lang="de", version=None):
     # the finish message from place 8, like the game's 140..146 ("Du bist Siebter geworden!")
     lines += [(TXT_FINISH_PLACE + place - 7, "<scale 2>%s</scale>" % (t["finish_place"] % (place + 1)))
               for place in range(7, KARTS_MAX)]
+    lines = [(n, languages.spaced(lang, text)) for n, text in lines]
     # the game lists every text with an id from 400 to 499 as a track ("Available tracks" in log.txt): only the name of one it has
     assert [n for n, _ in lines if 400 <= n < 500] == [TXT_TRACK0 + 1]
     assert not [n for n, _ in lines if n in STOCK_TEXT_IDS - STOCK_TEXT_OVERRIDES], "a stock text id"

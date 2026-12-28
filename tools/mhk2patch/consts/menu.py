@@ -732,6 +732,7 @@ TEXT_RECT, FONT_SET, STR_FONT_WHITE = 0x004908F0, 0x0048E760, 0x00596398      # 
 TAB_LINE_H, TAB_LINE_PAD = 8, 4.0
 TAB_GAP, TAB_GAP_MODE = 65.0, 84.0             # room for the » « of a selected tab beside the upright line (Rennmodus: at full size)
 TAB_X_KEYS = 60.0                              # the middle of "Q / E" in front of the first tab's left end
+TAB_X_KEYS_MIN = -372.0                        # and not further left than this (from the middle of the screen): long names of the tabs would push it off the screen
 TAB_LOOK = ((PAGE_MODE, MODE_ITEM_PLAYERS, 2, MODE_ITEM_TAB2 - MODE_ITEM_PLAYERS, MODE_Y_LINE_TABS, 168.0, 197.0, TAB_GAP_MODE, MODE_Y_LINE_BACK),
             *((page, item0, TABS_N, 1, 0.0, TAB_Y + 6.0, TAB_Y + 29.0, TAB_GAP, 0.0) for page, item0 in TAB_ITEM0.items()),
             *((page, item0, CH_TABS, 1, 0.0, CH_Y_TABS + 6.0, CH_Y_TABS + 29.0, TAB_GAP, 0.0)

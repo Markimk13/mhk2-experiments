@@ -187,9 +187,9 @@ versions stay.
   *Zufall* again for another one. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
 - **Main menu and loading screens:** the logo has the word *Experiments* under its 2, at the same
   slant as the lower edge of the 2. The logo of the other menu pages stays as it was.
-- **Settings:** the new row *Sprache* sets the language of all texts, German or English, at once. The game's own texts
-  change too, so the German and the English game have no mix of languages, and there is one zip for both. You can
-  add a language with a text file of your own. → [Languages](docs/translating.md)
+- **Settings:** the new row *Sprache* sets the language of the whole game at once: German, English, Spanish, French,
+  Italian or Swedish. There is one zip for all of them, and you can add a language with a text file of your own. No native speaker has read
+  the last four yet, so corrections are welcome. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Languages](docs/translating.md)
 
 ### Changed
 
@@ -526,10 +526,11 @@ versions stay.
   (0x23F0), eight slots of 90 bytes for each list, with the marker `LOT8` (0x2A20). A save of 1.14-pre
   without it: the values of the single *Eigene* become the own preset *Eigene 1*, once, in both lists.
   *Tempo* of the *Lenkrakete* of the own presets of *Items* is apart, a word per slot at 0xA568.
-- Texts: `text-de.csv` and `text-en.csv` in `data\MK2` replace `text-20.csv`, and the game reads no numbered text file. The patcher's
+- Texts: one file for each language in `data\MK2` (`text-de.csv`, `text-en.csv` and so on) replaces `text-20.csv`, and the game reads no numbered text file. The patcher's
   option `--lang` is gone. The new option `--check-text FILE` checks the file of a language. The file can name another encoding
   than Windows-1252 (`# encoding: windows-1250`). `settings.dat` holds the
-  language at 0x2BE4, with the marker `LG`. → [How it works](docs/how-it-works.md#texts)
+  language at 0x2BE4, with the marker `LG`. The game makes the letters with accents that its fonts lack out of its own
+  letters when it loads a font. → [How it works](docs/how-it-works.md#texts)
 
 ## 1.13
 
