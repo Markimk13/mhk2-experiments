@@ -5,7 +5,7 @@ usage: geo_build.py
 geo_driver.asm -> asm2py.py -> tools\mhk2patch\geo_driver.py (table GEO_DRIVER) -> builds\geo\MHK2-XXL.exe,
 dumpbin check (verify_listing.py, must be 0 mismatches), then geo60.exe (60 FPS cap) and
 geo200.exe (the game's 200 FPS) in game, game2 and game3, with the build's text files (they carry
-the version shown in the menu). Refuses while a test game runs.
+the version shown in the menu). Refuses while a test game of this sandbox runs.
 """
 import os
 import subprocess
@@ -29,7 +29,8 @@ def main():
     import gameslot
     import gametexts
     import paths
-    if any(not g["real"] for g in gameslot.games()):
+    own = os.path.normcase(SANDBOX + os.sep)               # another checkout's games run from their own files
+    if any(not g["real"] and os.path.normcase(g["path"]).startswith(own) for g in gameslot.games()):
         raise SystemExit("a test game runs (its exe may be one of the builds)")
     dumpbin = paths.msvc_tool("dumpbin.exe")
     if not dumpbin:
