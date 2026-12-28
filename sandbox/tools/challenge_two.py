@@ -792,6 +792,28 @@ def ask(g):
     go("right")
     home(g)
     open_("three offers again", RULES)
+    move, off, _, click = TB.mouse_tools(g)                                  # the mouse: "Weiter", then an offer
+    def click_on(k, dy):
+        move((400 + C.item_x(g, k)) * 0.86, (raw(g)[k][1] + dy) * 0.88)
+        time.sleep(0.3)
+        n0 = g.init_count()
+        click()
+        time.sleep(0.5)
+        return g.init_count() == n0 and g.menu_state() == P.PAGE_TP
+    check("a click on 'Weiter' starts no race", click_on(NEXT, 23) and asking(g) and green() == [])
+    click_on(OFFER0 + 1, 12)
+    taken("a click on the second", 1)
+    off()
+    open_tab(g)
+    press(g, MID, wait=0.5)
+    open_("before the game is closed", MID)
+    close(g)
+    g = G.Game(C.MOUSE_EXE)
+    open_tab(g)
+    check("the game started again: no offer chosen", asking(g) and green() == [] and hint in said(g) and km(g, "km_tpphase") == P.TP_FIRST, "%d %r" % (asking(g), green()))
+    press(g, OFFER0 + 2, wait=0.4)
+    taken("... the third", 2)
+    return g
 
 
 def clock(g):
