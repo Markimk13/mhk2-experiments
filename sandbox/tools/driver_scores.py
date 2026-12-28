@@ -93,7 +93,7 @@ def rows(g):
     for t, y, s in items(g):
         if t == 0 and s and Y0 <= y < Y0 + 7 * STEP:
             lines.setdefault(y, []).append(s)
-    return [tuple(plain(s) for s in v) + (all("128 128 128" in s for s in v),) for _, v in sorted(lines.items())]
+    return [tuple(plain(s) for s in v) + (all("160 160 160" in s for s in v),) for _, v in sorted(lines.items())]
 
 
 def want(times):

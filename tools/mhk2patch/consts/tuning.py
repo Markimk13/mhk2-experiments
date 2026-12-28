@@ -988,7 +988,7 @@ LIMIT_PUSH_MIN = 24         # 0.75: e.g. Übersetzung 2.65, Motorkraft 575 %, Ha
 LIMIT_RISK_HARD, LIMIT_RISK_MAX = 12, 24     # races there: badness 0.26 (7 % bad) / 0.42 (15 %) / 1.5 (62 %) beyond
 TXT_LIMIT = (224, 225)      # "Am Limit", "Hart am Limit", each with the points
 TXT_LIMIT_LOW, TXT_LIMIT_OVER = 306, 307     # the points alone: too little challenge / too much risk
-LIMIT_GREY, LIMIT_OVER_COLOR = "190 190 190 255", "255 140 90 255"
+LIMIT_GREY, LIMIT_OVER_COLOR = "200 200 200 255", "255 140 90 255"
 DESC_GREY = "<color 200 200 200 255>%s</color>"   # explanations of tuning values, list counts: as the version
 LIMIT_COLORS = ("96 224 96 255", "40 255 40 255")
 # The edit page (1.13: the page "Kart" with all eight values, user 2026-12-05: "one page for Kart

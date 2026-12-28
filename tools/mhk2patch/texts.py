@@ -872,7 +872,7 @@ def text_overrides(lang="de", version=None):
         (TXT_PHYS_OPT_OFF, t["off"]), (TXT_PHYS_OPT_OFF + 1, t["on"]),
         (TXT_V11_OFF, t["off"]), (TXT_V11_OFF + 1, t["on"]),
         (TXT_V11_OFF + 2, t["off"] + restart), (TXT_V11_OFF + 3, t["on"] + restart),
-        (TXT_V11_BUILTIN, "<color 150 150 150 255>%s</color>" % t["v11_builtin"]),
+        (TXT_V11_BUILTIN, "<color %s>%s</color>" % (CH_TAB_GREY, t["v11_builtin"])),
         (TXT_UPD_ON, t["on"]), (TXT_UPD_ON + 1, t["off"]),
         (TXT_LANG_NAME, t["language"][1]),
     ] + [(TXT_OPT_NAMES + k + len(OPTIONS_NAMED) * sel, "<halign right>" + (TXT_GROUP % name if sel else name))
@@ -902,7 +902,7 @@ def text_overrides(lang="de", version=None):
         (TXT_TUNE_OWN, t["unsaved"]),
         (TXT_PICK, "<scale 0.6><marker> %s <marker></scale>"),
         (TXT_PICK_ON, "<scale 0.6><color 120 230 120 255><marker> %s <marker></color></scale>"),
-        (TXT_PICK_NONE, "<scale 0.6><color 150 150 150 255>%s</color></scale>" % t["empty"]),
+        (TXT_PICK_NONE, "<scale 0.6><color %s>%s</color></scale>" % (CH_TAB_GREY, t["empty"])),
         (TXT_PICK_CHANGED, t["pick_changed"]), (TXT_PICK_EDIT, t["edit"]), (TXT_PICK_RANDOM, t["random"]),
     ] + [(TXT_PICK_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>")
          for k, h in enumerate(t["pick_heads"])] + [
@@ -980,7 +980,7 @@ def text_overrides(lang="de", version=None):
         (TXT_CH_BEST, "<scale 0.7>%s</scale>" % (t["ch_best"] % "%s%s%s")),     # the time in its medal's colour
         (TXT_CH_BEST_NONE, "<scale 0.7>%s</scale>" % t["ch_best_none"]),
         (TXT_CH_DRAW_SEED, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_seed"])), (TXT_CH_RETURN, t["ch_return"]), (TXT_CH_NEXT, t["ch_next"]),
-        (TXT_CH_NEXT_LOCKED, "<color %s>%s</color>" % (CH_TAB_GREY, t["ch_next"])),
+        (TXT_CH_NEXT_LOCKED, "<color %s>%s</color>" % (BUTTON_GREY, t["ch_next"])),
         (TXT_CH_DRAW_DATE, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_p_date"])),
         *((TXT_CH_ROW0 + k, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
         *((TXT_CH_ROW2 + k, "<scale 0.8><color %s>%s %%s</color></scale>" % (CH_TAB_GREY, t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
@@ -995,7 +995,7 @@ def text_overrides(lang="de", version=None):
             "<color %s>%s:</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
         (TXT_CH_BEST_ANY, "<scale 0.7>%s</scale>" % (t["ch_best_any"] % "%s%s%s")),
         (TXT_CH_BEST_ANY_NONE, "<scale 0.7>%s</scale>" % t["ch_best_any_none"]),
-        (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<color %s>%s</color>" % (CH_TAB_GREY, t["ch_saved"])),
+        (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<color %s>%s</color>" % (BUTTON_GREY, t["ch_saved"])),
         (TXT_CH_LIST, t["ch_list"]), (TXT_CHL_TITLE, title % t["chl_title"]),
     ] + [
         # the tab row of the challenge pages: the active tab as a heading, the others grey; the selection's » « at
@@ -1052,13 +1052,13 @@ def text_overrides(lang="de", version=None):
         # the tab Täglich: a row has its day as a text (no space at its end: the « would touch the track); the sum
         (TXT_WK_ROW, "<halign left><scale 0.6>%%s<marker> %%s<marker>%%s%s</scale></halign>" % CHL_ROW_FILL),
         *((TXT_WK_DAY0 + k, t["wk_date"] % name) for k, name in enumerate(t["wk_days"])),
-        (TXT_WK_SUM, t["wk_sum"]), (TXT_WK_DAYS, t["wk_of"]), (TXT_WK_TIME, "%02d:%02d:%02d"), (TXT_WK_HIDDEN, "???"), (TXT_WK_OVER, "<color %s>%s</color>" % (CH_TAB_GREY, t["wk_over"])),
+        (TXT_WK_SUM, t["wk_sum"]), (TXT_WK_DAYS, t["wk_of"]), (TXT_WK_TIME, "%02d:%02d:%02d"), (TXT_WK_HIDDEN, "???"), (TXT_WK_OVER, "<color %s>%s</color>" % (BUTTON_GREY, t["wk_over"])),
         (TXT_LV_PAGER, "<scale 0.6><color 255 255 255 255>[</color> %s <color 255 255 255 255>]</color><scale 0.01><marker><marker></scale></scale>" % t["lv_pager"]),
         (TXT_LV_PAGER_ONE, "<scale 0.6>%s</scale>" % t["lv_pager"]),
         (TXT_LV_STATUS, "<scale 0.5>%s</scale>" % "   ".join("<color %s>%s %%d</color>" % (c, medal) for c, medal in zip(CH_MEDAL_COLORS, t["medals"]))),
         (TXT_LV_LOCKED, "<color %s>%s</color>" % (CH_TAB_GREY, t["lv_locked"])),
-        (TXT_LV_LOCKED_BUTTON, "<color %s>%s</color>" % (CH_TAB_GREY, t["lv_locked"])),
-        (TXT_LV_WHY, "<scale 0.6>%s</scale>" % t["lv_why"]), (TXT_LV_NOSAVE, "<color %s>%s</color>" % (CH_TAB_GREY, t["ch_save"])),
+        (TXT_LV_LOCKED_BUTTON, "<color %s>%s</color>" % (BUTTON_GREY, t["lv_locked"])),
+        (TXT_LV_WHY, "<scale 0.6>%s</scale>" % t["lv_why"]), (TXT_LV_NOSAVE, "<color %s>%s</color>" % (BUTTON_GREY, t["ch_save"])),
         # the name of a level (lv_name), on the pause page in front of its seed
         (TXT_LV_NAME, t["lv_name"]), (TXT_LV_NAME_MONTH, t["lv_name_month"]), (TXT_LV_PAUSE, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % "%s", t["ch_p_seed"])),
         (TXT_CONF_CHL_ALL, "<scale 0.6>%s</scale>" % t["conf_chl_all"]), (TXT_CHL_EMPTY, "<scale 0.6>%s</scale>" % t["chl_empty"]),

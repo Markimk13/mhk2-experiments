@@ -95,8 +95,8 @@ def emit_grey(a):
     ins(a, f"sel_same:; cmp esi,{menu}; jne sel_same_out; mov eax,[esi+0x140]; cmp eax,{page}; jne sel_same_out; mov eax,[esi+0x148]; cmp eax,{last}", "sel_same_out:; ret")
     # "equal": the text of item ecx is a grey button's (a long text, so not inside its std::string). Clobbers eax.
     ins(a, "item_grey:; mov eax,[ecx+0x20]; and eax,0xFFFFFFF0; jne item_grey_long; inc eax; ret", "item_grey_long:; mov eax,[ecx+0xC]")
-    # eax = a text: "equal" when it is a grey button's: "<color 128 128 128 255>..." (the game's), "<color 160 ...".
-    ins(a, f"grey_text:; cmp [eax],{GREY_TAG[0]}; jne grey_text_out; cmp [eax+7],{GREY_TAG[1]}; je grey_text_out; cmp [eax+7],{GREY_TAG_OWN}", "grey_text_out:; ret")
+    # eax = a text: "equal" when it is a grey button's: "<color 128 128 128 255>..." (BUTTON_GREY).
+    ins(a, f"grey_text:; cmp [eax],{GREY_TAG[0]}; jne grey_text_out; cmp [eax+7],{GREY_TAG[1]}", "grey_text_out:; ret")
     # In place of Menu::AddButton for "Starte Meisterschaft" (ecx = menu, [esp+4] = the text): grey while a track of it is locked.
     ins(a, "champ_start:; mov eax,[esp+4]; call grey_text")
     a.jcc_near("je", ADD_LABEL)

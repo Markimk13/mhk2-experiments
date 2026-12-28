@@ -902,7 +902,7 @@ HSV_ALL = False                     # the default of build_payload's hsv_all. Te
                                     # (--hs-version-all) pass True: every entry of every list is old
 HSV_BUF = 0x008854A0                # 60h bytes of runtime memory: the row's name with the version,
                                     # then each grey string of a row
-HSV_GREY = "<color 128 128 128 255>%s</color>"   # as the dead online buttons
+HSV_GREY = "<color 160 160 160 255>%s</color>"   # no button: as CH_TAB_GREY
 
 
 HSV_PRE_MAX = 254                   # one byte, FFh is a release: every later pre version is stored as this one, so

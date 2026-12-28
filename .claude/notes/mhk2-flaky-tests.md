@@ -9,7 +9,9 @@ An entry says: tool and check, what it saw, how often, the suspected cause.
 
 ## Flaky (fails now and then)
 
-None known since 2026-12-28.
+- `challenge_next.py level pause_saved saving`, "level 1, no medal: finished" (2026-12-28, once, with six test games at a time; the same part alone
+  was fine right after): the race never started, the game stood in the main menu, and every check after it failed. `challenge_levels.start` tells by its
+  return value whether the race runs, but nobody looks at it. Suspected: the press on *Weiter* was lost. To do: stop there with a clear message, find the lost press.
 
 **Watch:** a test game that ends without a test stopping it ("game did not reach the menu" after about 3 s, "the process was gone").
 Seen a few times until 2026-12-28 and never again since the exit log exists (242 starts). Two faults of the tools that could do

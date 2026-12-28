@@ -33,8 +33,11 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
     the key always leads to the end. Tabs go round. Decided 2026-12-27 ("ja so machen"). The challenge pages follow it since package 5: the
     preset, the driver, the choice of the list, its groups. The highscore pages follow it since package 4b: the track and the
     class (`HSB_ENDS`, `HSB_CLICKS`, `HSB_SIDES`); the championship's row and *Rangliste* / *Pro Fahrer* have two entries and turn over.
-17. One grey, the game's 128 128 128, for everything off or locked; 200 200 200 for explanations. Decided 2026-12-27
-    ("ok"). Not built yet (the patch still has 150 and 160, `CH_TAB_GREY`): first a test picture of the tabs for the user.
+17. Three greys. 128 128 128 (`BUTTON_GREY`, the game's): only a button that is off and cannot be selected (*Speichern*, *Gesperrt*,
+    *Gespeichert*, *Nächstes Level*, *Vorbei*, a locked class or track). 160 160 160 (`CH_TAB_GREY`): everything else that is grey
+    (tabs, locked rows of a list, fixed rows, key hints, old entries of the highscores). 200 200 200 (`DESC_GREY`): explanations.
+    Decided 2026-12-28 with a test picture: "würde 160 für fast alles nehmen. nur ausgegraute buttons, die man auch nicht
+    selektieren kann, sollten 128 sein". The focus rule (`grey_text`) knows a grey button by 128: do not use it for anything else.
 18. Times below each other go from fast to slow; the running *Zeit* stands above them. So top right in a challenge: the next
     medal, the best time, the driver's own time; for the second player the first player's time, then the own best time.
     At most four times, a number such as *Fallen* may come on top. Decided 2026-12-27 ("dass die zeiten von klein nach gross

@@ -321,7 +321,8 @@ versions stay.
   now it has 504 to 882 m. *Täglich* has another track every day. ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44))
   → [Challenges](docs/challenges.md#the-race)
 - **Menu:** grey buttons cannot be selected any more, for example *Rennen starten* (start race) on a locked track. A button that turns grey
-  while it is selected, for example *Speichern* (save), stays selected until you leave it. Grey buttons are as large as the others.
+  while it is selected, for example *Speichern* (save), stays selected until you leave it. Grey buttons are as large as the others,
+  and darker than other grey texts.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Good to know](docs/good-to-know.md#limits)
 - **Menu:** all tabs have the same look, in the style of the game. The open tab is yellow like the headings, the others are grey, and
   short red lines stand between them.
