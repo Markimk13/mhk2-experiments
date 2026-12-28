@@ -10,7 +10,7 @@ The pages are those of menu_markers.py (menu, results, race, two), and more:
 The result page of a level ("Speichern", which turns grey): challenge_next.py, part saving.
 On each page: every item that a player can select and that is grey is listed with the text beside it (KEEP says which ones may);
 "up" and "down" from every item reach only items that a player can select, never a grey one, and from each of them the way out
-("Zurück") can be reached (with left and right too); the mouse on each grey item, and a click on it, select nothing.
+("Zurück") can be reached (with left and right too); the mouse on each grey item, and a click on it, select nothing. A button alone in its row stands in the middle (lone).
 Writes <out dir>/grey.txt: every grey entry with its page and whether it takes the focus. Ends with RESULT ok or FAIL."""
 import os
 import re
@@ -78,6 +78,17 @@ def bad(name, text):
     print("FAIL  %s: %s" % (name, text), flush=True)
 
 
+def lone(g, name, menu, its, state):
+    """Every button that stands alone in its row stands in the middle: elsewhere others are missing that should be grey (menu rule 27)."""
+    rows = {}
+    for n, (typ, x) in enumerate(its):
+        if plain(x):
+            rows.setdefault(round(spot(g, menu, n)[1]), []).append((typ, n))
+    for row in rows.values():
+        if len(row) == 1 and row[0][0] == 1 and state not in COLUMNS and abs(spot(g, menu, row[0][1])[0]) > 30:
+            bad(name, "a button alone in its row, off the middle: %s" % plain(its[row[0][1]][1]))
+
+
 def look(g, name, want, menu=None):
     menu = menu or g.menu
     state = g.u32(menu + 0x140)
@@ -88,6 +99,7 @@ def look(g, name, want, menu=None):
     first = sel(g, menu)
     can = [n for n, (t, _) in enumerate(its) if t in M.SELECTABLE]
     grey = [n for n, (_, x) in enumerate(its) if is_grey(x)]
+    lone(g, name, menu, its, state)
     takes = []
     for n in grey:
         text = plain(its[n][1])
@@ -323,6 +335,7 @@ def part_held(g):
 M.look = look
 PARTS = dict(M.PARTS, locked=(part_locked,), held=(part_held,))
 SCROLL = (P.PAGE_ACH, P.PAGE_LV, P.PAGE_CHL, P.PAGE_WK)       # lists: at their edge the key moves the rows, not the selection
+COLUMNS = (P.PAGE_TUNING, P.PAGE_FIGL, P.PAGE_ITML)             # the lists of presets: columns, the last rows are not full
 TAB_NAMES, WAY_OUT, OUT = set(), set(), "."
 
 

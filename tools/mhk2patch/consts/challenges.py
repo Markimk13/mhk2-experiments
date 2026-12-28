@@ -667,9 +667,8 @@ PAGE_TR = 0x33
 TR_ITEM_MODE, TR_ITEM_CHANCE, TR_ITEM_TRAPS, TR_ITEM_RESET, _, _, TR_ITEM_BACK = range(7)
 TR_Y_ROWS, TR_Y_RESET = (190, 226, 262), 322
 TR_Y_INFO, TR_Y_FIXED = 396, 424
-# The middle button beside "Seed eingeben" ("Neue Strecke") and without it ("Aufgeben"), "Nächste Runde": a little beside CH_X_BOTTOM,
-# so that these longer texts stay clear of their neighbours and of the edge
-TP_X_NEW, TP_X_GIVEUP, TP_X_ROUND = 28.0, CH_X_BOTTOM[1], 225.0
+# The middle button: "Neue Strecke" a little beside CH_X_BOTTOM, so that it stays clear of "Seed eingeben", and "Aufgeben"
+TP_X_NEW, TP_X_GIVEUP = 28.0, CH_X_BOTTOM[1]
 # The same places in every phase: the points, who is next or has won, the times; the button "Regeln" and the line about the rules below it, as
 # "Erweitert" and its lines on the championship page
 TP_Y_POINTS, TP_Y_STATUS, TP_Y_TIMES, TP_Y_RULES = 298, 340, (372, 400), 474
@@ -703,7 +702,7 @@ TP_HUD_Y = 16.0                                         # the time left in the m
 TP_R_Y_HEAD, TP_R_Y_LEFT, TP_R_Y_ROWS, TP_R_STEP, TP_R_GAP = 138, 172, 220, 34, 10
 TP_R_X_NAME, TP_R_X_TIME = 242.0, -242.0
 (TXT_TP_POINTS, TXT_TP_STARTS, TXT_TP_NEXT, TXT_TP_WINS, TXT_TP_TIE, TXT_TP_NOBODY, TXT_TP_TIME, TXT_TP_TIME_NONE,
- TXT_TP_RULES, TXT_RACE_DONE, TXT_TP_NEW, TXT_TP_GIVEUP, TXT_TP_ROUND, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
+ TXT_TP_RULES, TXT_RACE_DONE, TXT_TP_NEW, TXT_TP_GIVEUP, _, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
  TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, _, TXT_TP_R_TIME, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_LACK, TXT_TP_P_HEAD,
  _) = range(1320, 1346)                                  # (1345: TXT_RACE_PAIR)
 TXT_TP_NAME, TXT_TP_LEVEL = 1374, 1375                  # what a round is called that is no level; the level's name on the page

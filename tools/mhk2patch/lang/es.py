@@ -149,7 +149,7 @@ TEXTS = {
     "tp_wins": "El jugador %d gana la ronda",
     "tp_tie": "Mismo tiempo: un punto para cada uno", "tp_nobody": "Sin tiempo no hay punto", "tp_none": "sin tiempo",
     "tp_rules": "%d:%02d minutos seguidos cada uno, cuenta el mejor tiempo",
-    "tp_new": "Otro tramo", "tp_giveup": "Rendirse", "tp_round": "Ronda siguiente", "tp_reset": "Poner a cero",
+    "tp_new": "Otro tramo", "tp_giveup": "Rendirse", "tp_reset": "Poner a cero",
     "tp_conf": ("¿Poner los puntos a cero?", "El marcador vuelve a 0 : 0.<br>El jugador 1 empieza la próxima ronda."), "tp_end": "Listo",
     "tp_hud": ("%d:%02d", "Se acabó"), "trap_hud": "Trampas", "race_again": "Repetir carrera",
     "tp_r": ("Tiempo restante %d:%02d", "Se acabó el tiempo", "Faltan %d.%02d s"),

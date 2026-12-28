@@ -149,7 +149,7 @@ TEXTS = {
     "tp_wins": "Spelare %d vinner omgången",
     "tp_tie": "Samma tid: en poäng till båda", "tp_nobody": "Ingen tid, ingen poäng", "tp_none": "ingen tid",
     "tp_rules": "Båda har %d:%02d minuter i sträck, bästa tiden räknas",
-    "tp_new": "Ny sträcka", "tp_giveup": "Ge upp", "tp_round": "Nästa omgång", "tp_reset": "Nollställ poängen",
+    "tp_new": "Ny sträcka", "tp_giveup": "Ge upp", "tp_reset": "Nollställ poängen",
     "tp_conf": ("Nollställa poängen?", "Ställningen blir 0 : 0 igen.<br>Spelare 1 börjar nästa omgång."), "tp_end": "Klart",
     "tp_hud": ("%d:%02d", "Tiden är ute"), "trap_hud": "Fällor", "race_again": "Kör loppet igen",
     "tp_r": ("Tid kvar %d:%02d", "Tiden är ute", "Det fattas %d.%02d s"),

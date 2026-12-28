@@ -371,7 +371,7 @@ Then press Enter on *Challenge* (*Herausforderung*).
 3. Choose *Done* (*Fertig*) on the result page after your last try.
 4. The other player chooses a driver and presses *Next*. The phantom in the race is the best run of the first player.
 5. The round ends when the second player beats the time of the first one, or chooses *Done*. Then the page shows both times and the points.
-   *Next round* (*Nächste Runde*) draws a new stretch.
+   *Next* draws a new stretch for the next round. *Enter seed* and *New stretch* are grey until then.
    The other player starts that round.
 
 The grey line below the button *Rules* (*Regeln*) sums up the [rules](#the-rules).

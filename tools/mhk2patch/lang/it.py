@@ -149,7 +149,7 @@ TEXTS = {
     "tp_wins": "Il giocatore %d vince il turno",
     "tp_tie": "Stesso tempo: un punto a tutti e due", "tp_nobody": "Nessun tempo, nessun punto", "tp_none": "nessun tempo",
     "tp_rules": "%d:%02d minuti di fila a testa, vale il miglior tempo",
-    "tp_new": "Nuovo tratto", "tp_giveup": "Rinuncia", "tp_round": "Turno successivo", "tp_reset": "Azzera i punti",
+    "tp_new": "Nuovo tratto", "tp_giveup": "Rinuncia", "tp_reset": "Azzera i punti",
     "tp_conf": ("Azzerare i punti?", "Il punteggio torna a 0 : 0.<br>Il giocatore 1 comincia il prossimo turno."), "tp_end": "Fine",
     "tp_hud": ("%d:%02d", "Tempo scaduto"), "trap_hud": "Trappole", "race_again": "Ripeti la gara",
     "tp_r": ("Tempo rimasto %d:%02d", "Il tempo è scaduto", "Mancano %d.%02d s"),

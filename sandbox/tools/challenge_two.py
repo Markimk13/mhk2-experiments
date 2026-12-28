@@ -298,7 +298,7 @@ def decided(g, n0):
     check("... no result pages in between", 5 not in seen and 3 in seen, repr(seen))
     g.wait_menu(n0)
     time.sleep(0.8)
-    check("... the page with the result, the faster player has won, 'Nächste Runde' selected", (g.menu_state(), km(g, "km_tpphase"), km(g, "km_tpwin"), C.sel(g)) == (P.PAGE_TP, P.TP_RESULT, starter(g), NEXT),
+    check("... the page with the result, the faster player has won, 'Weiter' selected", (g.menu_state(), km(g, "km_tpphase"), km(g, "km_tpwin"), C.sel(g)) == (P.PAGE_TP, P.TP_RESULT, starter(g), NEXT),
           "%02X %d %d" % (g.menu_state(), km(g, "km_tpphase"), km(g, "km_tpwin")))
 
 
@@ -908,7 +908,7 @@ def give(g, first=True):
     type_seed(g, STRAIGHT)
     turn_of(g, 0.0)
     press(g, MID, wait=0.6)
-    check("'Aufgeben' between the turns: the point is player 1's, 'Nächste Runde' selected", (km(g, "km_tpphase"), km(g, "km_tpwin"), points(g), starter(g), C.sel(g)) == (P.TP_RESULT, P.TP_P1, (5, 5), 1, NEXT), repr(points(g)))
+    check("'Aufgeben' between the turns: the point is player 1's, 'Weiter' selected", (km(g, "km_tpphase"), km(g, "km_tpwin"), points(g), starter(g), C.sel(g)) == (P.TP_RESULT, P.TP_P1, (5, 5), 1, NEXT), repr(points(g)))
     # the second player with a time that does not beat the first one's: the point is the first one's
     press(g, NEXT, wait=0.5)
     type_seed(g, STRAIGHT)
@@ -1021,7 +1021,7 @@ def ends(g):
 
 def keys(g):
     fresh(g)
-    go = lambda *names: [TB.key(g, n) for n in names] and C.sel(g)
+    go, places = lambda *names: [TB.key(g, n) for n in names] and C.sel(g), []
     for phase in range(3):
         g.write(fld("km_tpphase"), struct.pack("<i", phase))
         g.write(fld("km_tpwin"), struct.pack("<i", 0))
@@ -1049,7 +1049,12 @@ def keys(g):
             got = [go(key) for key in ("up", "down", "down", "down", "down")]
             check("... up, down, round", got == [RULES, NEXT, BACK, RULES, NEXT], repr(got))
         seed = raw(g)[SEED]
-        check("... 'Seed eingeben': %s" % ("a button", "grey", "none")[phase], (seed[0], seed[2]) == ((1, text(P.TXT_CHL_SEED)), (0, C.plain(text(P.TXT_GREY) % text(P.TXT_CHL_SEED))), (0, text(P.TXT_OPT_EMPTY)))[phase], repr(seed))
+        look_of = lambda on, n: (1, text(n)) if on else (0, C.plain(text(P.TXT_GREY) % text(n)))
+        check("... 'Seed eingeben': %s" % ("a button" if phase == P.TP_FIRST else "grey"), (seed[0], seed[2]) == look_of(phase == P.TP_FIRST, P.TXT_CHL_SEED), repr(seed))
+        mid = raw(g)[MID]
+        check("... beside it '%s'" % ("Neue Strecke", "Aufgeben", "Neue Strecke, grey")[phase], (mid[0], mid[2]) == look_of(phase != P.TP_RESULT, P.TXT_TP_GIVEUP if phase == P.TP_SECOND else P.TXT_TP_NEW), repr(mid))
+        places.append([C.item_x(g, n) for n in (SEED, MID, NEXT)])
+        check("... all in their places, 'Weiter' too", places[-1] == [P.CH_X_BOTTOM[0], P.TP_X_GIVEUP if phase == P.TP_SECOND else P.TP_X_NEW, P.CH_X_BOTTOM[2]] and raw(g)[NEXT][2] == text(P.TXT_NEXT), repr(places[-1]))
         g.write(g.menu + 0x148, struct.pack("<i", NEXT))
         time.sleep(0.1)
         row = [k for k in (SEED, MID, NEXT) if raw(g)[k][0] == 1]
