@@ -77,7 +77,7 @@
 ; a route onto that route, so one format serves both. route_step (from geo_watch, every frame)
 ; decides at a route's first point, once per pass and by the route's chance, moves the kart's place
 ; on the route on, and gives up: set back or fallen, more than RT_OFF units beside the route, or
-; longer on it than the route allows (then the game's own way back to the road). After giving up
+; longer on it than the route allows or than 3.5 s + 1 s per 20 units (stuck; then the game's own way back to the road). After giving up
 ; a kart takes no route for half a lap, so it drives the normal way from where it was set back.
 ; The route's speed is the allowed speed: for the learned driver in place of the table's, for the
 ; game's driver as a speed limit (car+33Ch). While on a route a kart has no 5 s watch, no dodging
@@ -1246,10 +1246,17 @@ route_step:
     fld     dword ptr [esi+C_TM]
     fadd    dword ptr [esp+R_FT]
     fst     dword ptr [esi+C_TM]
-    fcomp   dword ptr [ebp+8]
+    fcom    dword ptr [ebp+8]
     fnstsw  ax
     test    ah, 41h
-    jz      rt_late
+    jz      rt_late0
+    fld     dword ptr [esi+C_S]               ; not getting on: RT_GRACE seconds and 1 more per 20 units
+    fmul    dword ptr [ebx+(rt_pace-rt_pcn)]
+    fadd    dword ptr [ebx+(rt_grace-rt_pcn)]
+    fcompp                                    ; the time allowed so far against the time on it
+    fnstsw  ax
+    test    ah, 1
+    jnz     rt_late
     mov     dword ptr [esp+R_N], 4            ; the place on the route: at most 4 pieces a frame
 rt_adv:
     fld     dword ptr [esi+C_S]
@@ -1326,6 +1333,8 @@ rt_there:
     test    ah, 41h
     jz      rt_quit                           ; too far beside it
     jmp     rt_end
+rt_late0:
+    fstp    st(0)
 rt_late:
     mov     eax, [edi+29Ch]                   ; the game holds the kart: wait
     cmp     eax, 10
@@ -1576,6 +1585,8 @@ geo_wds dd  0.002                             ; WS: laps that count as progress
 rt_on   db  0, 0, 0, 0                        ; 1: the karts know the routes
 rt_kart db  8 dup (255)                       ; chance per kart number 0..6, 7 and above; 255: the route's
 rt_off2 dd  196.0                             ; RT_OFF ^ 2: 14 units beside the route
+rt_grace dd 3.5                               ; RT_GRACE
+rt_pace dd  0.05
 rt_ahead dd 0.25                              ; RT_AHEAD
 rt_decay dd 0.6
 rt_jump dd  0.05

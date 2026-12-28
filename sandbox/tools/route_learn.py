@@ -77,17 +77,24 @@ def main():
     ap.add_argument("--games", type=int, default=3)
     ap.add_argument("--exe", default="geo200.exe")
     ap.add_argument("--found")
+    ap.add_argument("--start", help="begin with the routes of this .inc file (its routes of the track) instead of route_find.py's ways")
     ap.add_argument("--improved", type=int, default=6)
     ap.add_argument("--karts", type=int, default=7)
     ap.add_argument("--least", type=float, default=0.3)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     ln = RF.Line(a.track, step=2.0)
-    if a.found:
+    ways = []
+    if a.start:
+        found = []
+        for q in RB.decode(RB.read_inc(a.start)):
+            if q["track"] == a.track:
+                q["name"] = "t%d-%.3f" % (a.track, q["entry"])
+                ways.append(dict(name=q["name"], guess=0, variants=[dict(q, label="start")], best=None))
+    elif a.found:
         found = json.load(open(a.found))
     else:
         found = RF.find(a.track, 2.5, 0.3)[1]
-    ways = []
     for k, w in enumerate(found):
         r = RF.to_route(a.track, ln, None, w, "t%d-%.3f-%.3f" % (a.track, w["k0"], w["k1"]))
         ways.append(dict(name=r["name"], guess=w["gain"], variants=[dict(r, label="found")], best=None))

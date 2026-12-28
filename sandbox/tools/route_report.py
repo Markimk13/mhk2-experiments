@@ -4,12 +4,15 @@ usage: route_report.py <run.csv> ... [--routes geo_routes.inc] [--each]
 
 Per route: tries and how they ended (done = the kart reached the route's end), the time from the route's entry to its
 end point for the tries and for the karts that passed on the road, resets (a jump of more than 8 units in a frame) on the
-way and hits by items (state 10, 15, 24). The gain is the difference of the medians; the mean counts the failed ones too.
+way and hits by items (state 10, 24). The gain is the difference of the medians; the mean counts the failed ones too.
 """
 import csv, math, os, statistics as S, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import route_build as RB
+
+
+WHY = {15: "FELL   ", 20: "RESET  ", 10: "HIT    ", 24: "HIT    "}
 
 
 def karts(path):
@@ -37,16 +40,19 @@ def passes(rows, routes, track):
                 i += 1
                 continue
             tried, j, best, resets, hits, other = started, i, None, 0, set(), False
+            why = 0
             last = b[6] if started else 0.0
             while j < len(rows) and rows[j][0] - b[0] < 45:
                 r = rows[j]
                 if r[5] == n:
-                    tried, last = True, r[6]
+                    tried, last, why = True, r[6], r[7]
+                    if j + 1 < len(rows) and rows[j + 1][5] != n:
+                        why = max((x[7] for x in rows[j:j + 6] if x[7] in (10, 15, 20, 24)), default=0)
                 elif r[5]:
                     other = True                        # on another route meanwhile: no pass on the road
                 if math.dist(r[1:4], rows[j - 1][1:4]) > 8:
                     resets += 1
-                if r[7] in (10, 15, 24):
+                if r[7] in (10, 24):
                     hits.add(r[7])
                 d = math.dist(r[1:4], end)
                 if d < 14 and (best is None or d < best[0]):
@@ -60,7 +66,7 @@ def passes(rows, routes, track):
                 i = max(j, i + 1)
                 continue
             out.append(dict(i0=i, i1=j, route=n, tried=tried, done=tried and last >= q["end"] - 6, t0=b[0], dt=(best[1] - b[0]) if best else 45.0, resets=resets,
-                            hits=len(hits), last=last, v0=b[9]))
+                            hits=len(hits), last=last, v0=b[9], why=why))
             i = max(j, i + 1)
     return out
 
@@ -85,17 +91,18 @@ def main():
                     al.append(p)
                     if each and p["tried"]:
                         print("%-28s kart %2d route %d at %5.1f v %2.0f  %s  %5.1f s  resets %d hits %d  way %3.0f/%3.0f" % (
-                            os.path.basename(f), k, p["route"], p["t0"], p["v0"], "done  " if p["done"] else "FAILED", p["dt"], p["resets"], p["hits"], p["last"], routes[p["route"] - 1]["end"]))
+                            os.path.basename(f), k, p["route"], p["t0"], p["v0"], "done   " if p["done"] else WHY.get(p["why"], "gave up"), p["dt"], p["resets"], p["hits"], p["last"], routes[p["route"] - 1]["end"]))
     for n, q in enumerate(routes, 1):
         T, R = [p for p in al if p["route"] == n and p["tried"]], [p for p in al if p["route"] == n and not p["tried"]]
         if not T and not R:
             continue
         m = lambda v: (S.median(v), S.mean(v)) if v else (float("nan"),) * 2
         ok = [p["dt"] for p in T if p["done"]]
-        print("route %d (track %d, entry %.3f): %d tries, %d done | done %.2f s, all tries mean %.2f s | road %d passes, median %.2f, mean %.2f s | gain done %+.2f, all %+.2f s | resets %.2f per try, %.2f on the road | hits %.2f / %.2f" % (
+        print("route %d (track %d, entry %.3f): %d tries, %d done | done %.2f s, all tries mean %.2f s | road %d passes, median %.2f, mean %.2f s | gain done %+.2f, all %+.2f s | resets %.2f per try, %.2f on the road | hits %.2f / %.2f | failed: %s" % (
             n, q["track"], q["entry"], len(T), len(ok), m(ok)[0], m([p["dt"] for p in T])[1], len(R), *m([p["dt"] for p in R]), m([p["dt"] for p in R])[0] - m(ok)[0],
             m([p["dt"] for p in R])[1] - m([p["dt"] for p in T])[1], S.mean([p["resets"] for p in T]) if T else 0, S.mean([p["resets"] for p in R]) if R else 0,
-            S.mean([p["hits"] for p in T]) if T else 0, S.mean([p["hits"] for p in R]) if R else 0))
+            S.mean([p["hits"] for p in T]) if T else 0, S.mean([p["hits"] for p in R]) if R else 0,
+            ", ".join("%s at %.0f" % (WHY.get(p["why"], "gave up").strip().lower(), p["last"]) for p in T if not p["done"]) or "-"))
 
 
 if __name__ == "__main__":
