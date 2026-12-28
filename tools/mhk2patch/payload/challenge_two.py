@@ -17,6 +17,26 @@ from .items_list import f32
 from .ops import at, ins
 
 
+TP_KEPT = (("km_tppreset", CH_PRESET), ("km_tpoffers", "km_offers"), ("km_tpmix", "km_mix"))      # what a round keeps of the choice of its preset
+
+
+def emit_two_names(a):
+    m = lambda name, off=0: at(a, name, off)
+    # The settings of the two players (TP_SET, one block). tp_set_get: eax = the block; a value that cannot be: the defaults, all of them.
+    # tp_set: eax = the new block, the only way to write it; "Fallen" counts for the round too until its first race. tp_set_part: one value, eax,
+    # at the shift ecx. ebx = GameParameters. Clobber eax, ecx.
+    near(a, f"tp_set_get:; mov eax,[ebx+{TP_SET}]", f"tp_set_fit:; cmp al,1; ja tp_set_bad; cmp ah,{CH_CHANCES}; jae tp_set_bad; mov ecx,eax; shr ecx,16; sub ecx,{TP_SET_MAGIC << 8}; cmp ecx,1; jbe tp_set_out",
+         f"tp_set_bad:; mov eax,{TP_SET_DEFAULT}", "tp_set_out:; ret",
+         f"tp_set:; call tp_set_fit; mov [ebx+{TP_SET}],eax; cmp [ebp+{m('km_tpphase')}],{TP_FIRST}; jne tp_set_out; shr eax,{TP_SET_TRAPS}; and eax,1; mov [ebp+{m('km_trapon')}],eax; ret",
+         "tp_set_part:; push edx; mov edx,255; shl edx,cl; shl eax,cl; push eax; not edx; call tp_set_get; and eax,edx; pop edx; or eax,edx; call tp_set; pop edx; ret")
+    # km_tplevel = the id of the level with the stretch of the round (km_tpseed), 0: none. The preset does not count, nor whether it is locked.
+    # Clobbers eax, ecx, edx.
+    near(a, "tp_level:; push esi; xor esi,esi", f"tp_level_next:; mov eax,esi; call lv_all; push eax; call lv_of; mov ecx,eax; pop eax; cmp ecx,[ebp+{m('km_tpseed')}]; je tp_level_set; inc esi; cmp esi,{LV_ALL}; jb tp_level_next; xor eax,eax",
+         f"tp_level_set:; mov [ebp+{m('km_tplevel')}],eax; pop esi; ret")
+    # eax -> what the round is called: its level, or only "Herausforderung" (km_lvname). Clobbers ecx, edx.
+    near(a, f"tp_name:; mov eax,[ebp+{m('km_tplevel')}]; test eax,eax; jne lv_name; push {TXT_TP_NAME}; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,8; lea eax,[ebp+{m('km_lvname')}]; ret")
+
+
 def emit_two(a):
     m = lambda name, off=0: at(a, name, off)
     # The points' place in settings.dat, empty when it has never been written (also in an old file). ebx = GameParameters. Keeps every register.
@@ -37,6 +57,14 @@ def emit_two(a):
     near(a, f"call tp_now; mov eax,[ebp+eax*4+{m('km_tptime')}]; pop ebx; ret", "tp_beat:; push ebx")
     t_mov(a, "ebx", GP_POINTER)
     near(a, f"call tp_now; mov edx,eax; xor edx,1; pop ebx; xor eax,eax; cmp [ebp+{m('km_tpphase')}],{TP_SECOND}; jne tp_beat_out; mov eax,[ebp+edx*4+{m('km_tptime')}]", "tp_beat_out:; ret")
+    # The rows of the race's display below the running time: eax = the time, -1.0 without one ("--:--:--"), edx = the text in front of it. The first
+    # player has one, the own best time (tp_row_second: eax = 0, no row); the second one the time to beat, then the own best one, and once that one is
+    # faster, behind the finish line, the other way round: from fast to slow (menu rule 18). Clobbers nothing else.
+    near(a, f"tp_row_first:; cmp [ebp+{m('km_tpphase')}],{TP_SECOND}; jne tp_row_own; call tp_row_won; jb tp_row_own", f"tp_row_beat:; call tp_beat; lea edx,[edx+{TXT_TP_HUD_BEAT}]; jmp tp_row_time",
+         f"tp_row_own:; call tp_own; mov edx,{TXT_HUD_BEST}", f"tp_row_time:; test eax,eax; jne tp_row_out; mov eax,{f32(-1.0)}", "tp_row_out:; ret",
+         f"tp_row_second:; xor eax,eax; cmp [ebp+{m('km_tpphase')}],{TP_SECOND}; jne tp_row_out; call tp_row_won; jb tp_row_beat; jmp tp_row_own",
+         # "below": both have a time, the own one is faster
+         "tp_row_won:; push ecx; call tp_beat; mov ecx,eax; call tp_own; test eax,eax; je tp_row_won_out; cmp eax,ecx", "tp_row_won_out:; pop ecx; ret")
     # eax = a time, edx = room for a std::string (not built yet), esi = menu: eax -> its text. Clobbers ecx, edx.
     ins(a, "tp_time_text:; push eax; push edx; mov ecx,esi")
     a.call(TIME_TEXT)
@@ -45,13 +73,22 @@ def emit_two(a):
     ins(a, "ret")
 
     # The round's challenge is drawn, for the player whose turn it is. ebx = GameParameters, ebp = tune_T. Keeps every register.
-    near(a, f"tp_draw:; pushad; mov [ebp+{m('km_tp')}],1; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; call ch_arm",
-         f"call tp_now; shl eax,2; add eax,{TP_PICKS - CH_PICK}; mov [ebp+{m('km_tpoff')}],eax; mov eax,[ebp+{m('km_tppreset')}]; mov [ebp+{m(CH_PRESET)}],eax",
+    near(a, f"tp_draw:; pushad; mov [ebp+{m('km_tp')}],1; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; call ch_arm; call tp_off",
+         *(f"mov eax,[ebp+{m(own)}]; mov [ebp+{m(shown)}],eax" for own, shown in TP_KEPT),
          f"mov eax,[ebp+{m('km_tpseed')}]; call ch_draw; call tp_find; popad; ret")
-    # A new round on the seed eax (tp_new: a random one), with its first offer. Keeps every register.
-    near(a, "tp_new:; push eax; push ecx; push edx; call ch_random_seed; call tp_round; pop edx; pop ecx; pop eax; ret",
-         f"tp_round:; pushad; mov [ebp+{m('km_tpseed')}],eax; call ch_offers; movzx eax,byte [eax]; mov [ebp+{m('km_tppreset')}],eax; xor eax,eax",
-         *(f"mov [ebp+{m(name, off)}],eax" for name, off in (("km_tpphase", 0), ("km_tptime", 0), ("km_tptime", 4), ("km_tpchar", 0), ("km_tpchar", 4))), "call tp_clock; call tp_draw; popad; ret")
+    # The preset drawn, the offers and the Mix are those of the round (Zufall draws its own in between). Clobbers eax.
+    ins(a, "tp_keep:", *(f"mov eax,[ebp+{m(shown)}]; mov [ebp+{m(own)}],eax" for own, shown in TP_KEPT), "ret")
+    # What ch_pick_get reads is the choice of the player whose turn it is. Clobbers eax.
+    ins(a, f"tp_off:; call tp_now; shl eax,2; add eax,{TP_PICKS - CH_PICK}; mov [ebp+{m('km_tpoff')}],eax; ret")
+    # A new round: tp_new on the stretch of a random level, another one than now; tp_round on the seed eax. The preset is the starter's
+    # choice or the first of new offers (ch_pick_new), "Fallen" from the settings. Keeps every register.
+    near(a, "tp_new:; pushad")
+    t_call_import(a, IMP_TICKS)
+    near(a, f"call ch_mix; xor edx,edx; mov ecx,{LV_ALL}; div ecx; mov eax,edx", f"tp_new_next:; push eax; call lv_all; call lv_of; pop ecx; cmp eax,[ebp+{m('km_tpseed')}]; jne tp_new_have; lea eax,[ecx+1]; cmp eax,{LV_ALL}; jb tp_new_next; xor eax,eax; jmp tp_new_next",
+         "tp_new_have:; call tp_round; popad; ret",
+         f"tp_round:; call trap_clear; pushad; mov [ebp+{m('km_tpseed')}],eax; call tp_level; xor eax,eax",
+         *(f"mov [ebp+{m(name, off)}],eax" for name, off in (("km_tpphase", 0), ("km_tptime", 0), ("km_tptime", 4), ("km_tpchar", 0), ("km_tpchar", 4))),
+         f"call tp_off; mov eax,[ebp+{m('km_tpseed')}]; call ch_pick_new; call tp_keep; call tp_set_get; call tp_set; call tp_clock; call tp_draw; popad; ret")
     assert TP_FIRST == 0
     # The clock of a turn from the start. Keeps every register.
     ins(a, f"tp_clock:; mov [ebp+{m('km_tptaken')}],0; ret")
@@ -84,7 +121,8 @@ def emit_two_file(a):
     """The open round on disk (STR_TPR_FILE, TPR_FIELDS): closing the game during a turn ends it, as leaving the race does.
 
     It has the points and the starter from before the round. settings.dat gets the new ones only when a race starts or the game ends, and
-    every decided round changes the starter: while both are the same, this round is not booked yet (two_player_reopen)."""
+    every decided round changes the starter: while both are the same, this round is not booked yet (two_player_reopen). Behind it stands the
+    block of the first player's traps (trap_save), in the same write, so that the time and the traps of a try stay together."""
     m = lambda name, off=0: at(a, name, off)
     field = lambda name: f"[ebp+{at(a, 'km_tpfile', 4 * TPR_FIELDS.index(name))}]"
     where = {"points1": f"[ebx+{TP_POINTS}]", "points2": f"[ebx+{TP_POINTS + 4}]", "start": f"[ebx+{TP_START}]", "phase": f"[ebp+{m('km_tpphase')}]",
@@ -94,27 +132,27 @@ def emit_two_file(a):
     # The round is written: eax = TPR_WAITS, TPR_TURN or TPR_NONE. Keeps every register.
     ins(a, f"tp_store:; pushad; mov {field('state')},eax; mov {field('magic')},{TPR_MAGIC}; mov {field('version')},{CH_DRAW_VERSION}")
     t_mov(a, "ebx", GP_POINTER)
-    ins(a, *(f"mov eax,{place}; mov {field(name)},eax" for name, place in where.items()))
+    ins(a, *(f"mov eax,{place}; mov {field(name)},eax" for name, place in where.items()), "call trap_save")
     near(a, f"lea eax,[ebp+{m('tp_file')}]; mov edx,{OPEN_ALWAYS}; call file_open; cmp eax,-1; je tp_store_out; mov edi,eax",
-         f"push 0; mov ecx,esp; push 0; push ecx; push {4 * len(TPR_FIELDS)}; lea eax,[ebp+{m('km_tpfile')}]; push eax; push edi")
+         f"push 0; mov ecx,esp; push 0; push ecx; push {4 * len(TPR_FIELDS) + TRAP_BLOCK}; lea eax,[ebp+{m('km_tpfile')}]; push eax; push edi")
     t_call_import(a, IMP_WRITEFILE)
     near(a, "pop ecx; mov eax,edi; call chl_close", "tp_store_out:; popad; ret")
     # The open round of the file becomes the one in memory: eax = its state, or -1 without one. ebx = GameParameters. Clobbers ecx, edx.
     near(a, f"tp_load:; push edi; lea eax,[ebp+{m('tp_file')}]; mov edx,{OPEN_EXISTING}; call file_open; cmp eax,-1; je tp_load_out; mov edi,eax",
-         f"push 0; mov ecx,esp; push 0; push ecx; push {4 * len(TPR_FIELDS)}; lea eax,[ebp+{m('km_tpfile')}]; push eax; push edi")
+         f"push 0; mov ecx,esp; push 0; push ecx; push {4 * len(TPR_FIELDS) + TRAP_BLOCK}; lea eax,[ebp+{m('km_tpfile')}]; push eax; push edi")
     t_call_import(a, IMP_READFILE)
-    near(a, f"mov eax,edi; call chl_close; pop ecx; cmp ecx,{4 * len(TPR_FIELDS)}; jne tp_load_none; cmp {field('magic')},{TPR_MAGIC}; jne tp_load_none; cmp {field('version')},{CH_DRAW_VERSION}; jne tp_load_none",
-         f"cmp {field('state')},{TPR_TURN}; ja tp_load_none; cmp {field('phase')},{TP_SECOND}; ja tp_load_none; cmp {field('seed')},0; je tp_load_none; cmp {field('preset')},{max(CH_PRESETS)}; ja tp_load_none; cmp {field('char1')},{CHARS - 1}; ja tp_load_none; cmp {field('char2')},{CHARS - 1}; ja tp_load_none",
+    near(a, f"mov eax,edi; call chl_close; pop ecx; mov edi,ecx; cmp ecx,{4 * len(TPR_FIELDS)}; jb tp_load_none; cmp {field('magic')},{TPR_MAGIC}; jne tp_load_none; cmp {field('version')},{CH_DRAW_VERSION}; jne tp_load_none",
+         f"cmp {field('state')},{TPR_TURN}; ja tp_load_none; cmp {field('phase')},{TP_SECOND}; ja tp_load_none; cmp {field('seed')},0; je tp_load_none; mov eax,{field('preset')}; call ch_known; jae tp_load_none; cmp {field('char1')},{CHARS - 1}; ja tp_load_none; cmp {field('char2')},{CHARS - 1}; ja tp_load_none",
          *(f"mov eax,{field(name)}; cmp eax,{where[name]}; jne tp_load_none" for name in ("points1", "points2", "start")),
          *(f"mov eax,{field(name)}; mov {where[name]},eax" for name in TPR_FIELDS[6:]),
-         f"mov eax,{field('state')}; pop edi; ret", "tp_load_none:; or eax,-1", "tp_load_out:; pop edi; ret")
+         f"call trap_load; call tp_level; mov eax,{field('state')}; pop edi; ret", "tp_load_none:; or eax,-1", "tp_load_out:; pop edi; ret")
 
 
 def emit_two_race(a):
     m = lambda name, off=0: at(a, name, off)
     phase = f"[ebp+{m('km_tpphase')}]"
     # A challenge's race starts or starts again (from ch_grid): with two players the turn runs, on disk too. Keeps every register.
-    near(a, f"tp_grid:; mov [ebp+{m('km_tprace')}],0; mov [ebp+{m('km_tpwon')}],0; cmp [ebp+{m('km_tp')}],0; je tp_grid_out; push eax; mov eax,{TPR_TURN}; call tp_store; pop eax", "tp_grid_out:; ret")
+    near(a, f"tp_grid:; mov [ebp+{m('km_tprace')}],0; mov [ebp+{m('km_tpwon')}],0; cmp [ebp+{m('km_tp')}],0; je tp_grid_out; mov [ebp+{m('km_trapset')}],0; push eax; mov eax,{TPR_TURN}; call tp_store; pop eax", "tp_grid_out:; ret")
     # Through the finish (from ch_finish; eax = the time): eax = 1 for the applause, 0 for the boo (two_player_finish). To beat, in hundredths:
     # the other player's time in the second turn, else the own best one so far. The second player's applause ends the round. Clobbers ecx, edx.
     near(a, f"tp_finish:; push ebx; call tp_cents; mov ebx,eax; call tp_beat; cmp {phase},{TP_SECOND}; je tp_finish_has; call tp_own",
@@ -133,7 +171,7 @@ def emit_two_race(a):
 
     # In place of chl_find: the challenge is no entry of a list, and its best time is the phantom's: the second player sees the one who
     # started, everybody else their own best run of this turn. ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
-    near(a, f"tp_find:; mov [ebp+{m(CH_SAVED)}],-1; mov [ebp+{m(CH_BEST)}],0; mov [ebp+{m('km_tpghost')}],0; mov eax,[ebx+0x58]; mov [ebp+{m(CH_BESTCHAR)}],eax; call tp_now; mov ecx,eax; cmp [ebp+{m('km_tpphase')}],{TP_SECOND}; jne tp_find_have",
+    near(a, f"tp_find:; mov [ebp+{m(CH_SAVED)}],-1; mov [ebp+{m('km_svrec')}],-1; mov [ebp+{m(CH_BEST)}],0; mov [ebp+{m('km_tpghost')}],0; mov eax,[ebx+0x58]; mov [ebp+{m(CH_BESTCHAR)}],eax; call tp_now; mov ecx,eax; cmp [ebp+{m('km_tpphase')}],{TP_SECOND}; jne tp_find_have",
          f"xor ecx,1; cmp [ebp+ecx*4+{m('km_tptime')}],0; jne tp_find_have; mov ecx,eax",
          f"tp_find_have:; mov eax,[ebp+ecx*4+{m('km_tptime')}]; test eax,eax; je tp_find_out; mov [ebp+{m(CH_BEST)}],eax; mov eax,[ebp+ecx*4+{m('km_tpchar')}]; mov [ebp+{m(CH_BESTCHAR)}],eax; inc ecx; mov [ebp+{m('km_tpghost')}],ecx", "tp_find_out:; ret")
     # Its file (as ch_phantom_src): ecx = the format, eax, edx = the arguments.
@@ -152,7 +190,7 @@ def emit_two_race(a):
     near(a, f"tp_promote:; mov [ebp+{m(CH_NEWBEST)}],0")
     t_mov(a, "ebx", GP_POINTER)
     near(a, f"call tp_now; mov edi,eax; mov esi,[ebx+{PHANTOM_RUN + 0x58}]; mov eax,[ebp+edi*4+{m('km_tptime')}]; test eax,eax; je tp_promote_take; cmp esi,eax; jae phantom_promote_done",       # positive floats: as integers
-         f"tp_promote_take:; mov [ebp+edi*4+{m('km_tptime')}],esi; mov eax,[ebx+0x58]; mov [ebp+edi*4+{m('km_tpchar')}],eax; mov [ebp+{m(CH_NEWBEST)}],1",
+         f"tp_promote_take:; mov [ebp+edi*4+{m('km_tptime')}],esi; mov eax,[ebx+0x58]; mov [ebp+edi*4+{m('km_tpchar')}],eax; mov [ebp+{m(CH_NEWBEST)}],1; call trap_store",
          f"sub esp,64; inc edi; push edi; lea eax,[ebp+{m('tp_fmt')}]; push eax; lea eax,[esp+8]; push eax")
     t_call_import(a, IMP_WSPRINTF)
     ins(a, "add esp,12; mov eax,esp; push 0; push eax")
@@ -172,20 +210,20 @@ def emit_two_race(a):
     a.jmp(CH_LIST_END)
 
     # The lines of both result pages (from ch_result_lines, inside its pushad; ebx = GameParameters, esi = menu): the time of this try,
-    # the best one of the turn, the time left, for the second player the time to beat.   frame: +0 a std::string, +40h the text
-    ins(a, "tp_result_lines:; sub esp,0x140")
-    lines = ((TXT_TP_R_TIME, f"mov eax,[ebx+{PHANTOM_RUN + 0x58}]"), (TXT_TP_R_BEST, f"call tp_now; mov eax,[ebp+eax*4+{m('km_tptime')}]"),
-             (TXT_TP_R_LEFT, ""), (TXT_TP_R_BEAT, "call tp_beat"))
+    # for the second player the time to beat, the best one of the turn, the time left. edi = the y of the next one.   frame: +0 a std::string, +40h the text
+    ins(a, f"tp_result_lines:; sub esp,0x140; mov edi,{TP_R_Y[0]}")
+    lines = ((TXT_TP_R_TIME, f"mov eax,[ebx+{PHANTOM_RUN + 0x58}]"), (TXT_TP_R_BEAT, "call tp_beat"), (TXT_TP_R_BEST, "call tp_own"), (TXT_TP_R_LEFT, ""))
     for k, (text_id, get) in enumerate(lines):
         if text_id == TXT_TP_R_LEFT:                 # its item and its second for tp_page_left
             near(a, f"call tp_left_ms; imul ecx,eax,60; add ecx,edx; mov [ebp+{m('km_tpsec')}],ecx; je tp_result_none{k}; push edx; push eax; push {text_id}; lea eax,[esp+0x4C]; push eax; call tune_printf; add esp,16; jmp tp_result_add{k}",
-                 f"tp_result_none{k}:; push {TXT_TP_R_OVER}; lea eax,[esp+0x44]; push eax; call tune_printf; add esp,8", f"tp_result_add{k}:; push {TP_R_Y[k]}; lea eax,[esp+0x44]; push eax; mov ecx,esi")
+                 f"tp_result_none{k}:; push {TXT_TP_R_OVER}; lea eax,[esp+0x44]; push eax; call tune_printf; add esp,8", f"tp_result_add{k}:; push edi; lea eax,[esp+0x44]; push eax; mov ecx,esi")
             a.call(ADD_LABEL)
             ins(a, f"sub eax,[esi+0x134]; cdq; mov ecx,{MENU_ITEM_SIZE}; idiv ecx; mov [ebp+{m('km_tplab')}],eax")
             continue
         near(a, get, f"test eax,eax; je tp_result_none{k}; mov edx,esp; call tp_time_text; push eax; push {text_id}; lea eax,[esp+0x48]; push eax; call tune_printf; add esp,12; mov ecx,esp")
         a.call(STR_DTOR)
-        ins(a, f"push {TP_R_Y[k]}; lea eax,[esp+0x44]; push eax; mov ecx,esi")
+        ins(a, "push edi; lea eax,[esp+0x44]; push eax; mov ecx,esi")
         a.call(ADD_LABEL)
+        ins(a, f"add edi,{TP_R_Y[1] - TP_R_Y[0]}")
         a.label(f"tp_result_none{k}")
     ins(a, "add esp,0x140; popad; ret")

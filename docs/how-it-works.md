@@ -631,29 +631,42 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   k = (k + j * j) % 400`. Every step can be undone. The squares keep the stretches of neighbouring seeds apart.
   The start is k / 400 of the path. The length is `lo + j * step` (`CH_LEN_TAB`): 250 equal steps from
   min(1000 m, 40 % of the path) to min(1600 m, 70 % of the path).
-- **Preset and driver** (1.14). A random challenge takes them from `CH_PICK` in the save (`ch_pick`): the preset 0 to 18 and the
+- **Preset and driver** (1.14). A random challenge takes them from `CH_PICK` in the save (`ch_pick`): the preset 0 to 19, or 64 for a Mix, and the
   driver, or 255 for the player's own one. `CH_PRESET` (0x8851F4) holds the preset of the challenge drawn. The two rows are the
-  arrow items 8 and 9 of page 22h (`ch_row_add`, `ch_row_input`). A change draws the same seed again and looks for its
-  entry in the list (`chl_find`).
-- **The presets of the challenges** (1.14). `CH_PRESETS` in the patcher is the one list for all of them: the presets 0 to 18, without
-  *Maximale Energie* (19). Any other number in the save or in the list file counts as 250 cc (`ch_pick`, `ch_draw`). The list page shows such
+  arrow items 8 and 9 of page 22h (`ch_row_add`, `ch_row_input`). They stop at both ends. A change draws the same seed again and looks for its
+  entry in the list (`chl_find`). On the list page the preset is item `CHL_ITEM_PRESET`, and `sv_pick` keeps it in the list file, not in `CH_PICK`.
+- **The presets of the challenges** (1.14). `CH_PRESETS` in the patcher is the list for the levels, the days and the offers: the presets 0 to 18, without
+  *Maximale Energie* (19). A random challenge can have 19 too, without medals, and 64 to 127: the tuning set `preset − 64` of the daily challenge, shown as
+  *Mix 1* to *Mix 64* (`ch_known`, `ch_preset_name`). `CH_SET`, the column of the pace tables, is `CH_PRESET ^ 64`. So a Mix has the medals of its set.
+  Any other number in the save or in the list file counts as 250 cc (`ch_pick`, `ch_draw`). The list page shows such
   an entry without its time (`chl_build`), and `chl_find` does not find it. *Löschen* deletes it with its phantom.
-- **Three offers** (1.14). `ch_offers` turns a seed into the address of its three presets. The table `CH_OFFERS` has 32 rows of three presets
-  for each track. The row is `ch_mix(seed | 20000000h) & 31`. The table is a part of the draw: a new measurement of the lap times
-  does not change it. `challenge_offers()` in the patcher does the same in Python. The mode is `CH_MODE` in the save (`ch_mode`). The save does not
-  hold the offer chosen: `ch_offer_cur` finds `CH_PRESET` in the offers of the seed. Another seed or a change of the
-  mode sets `CH_PRESET` again (`ch_pick_preset`): to the first offer, or to the preset in `CH_PICK`. The row of the mode is item 10 of page 22h, the
-  offers are the buttons 11 to 13 (`ch_offer_row`, `ch_offer_input`). Item 8 is an empty label then. `ch_offer_row` takes any seed and keeps its
-  first item in `km_choff`, so the page of the levels uses it too.
+- **The Mix of a stretch** (1.14). `mix_roll` draws the Mix behind *Mix ?* (`km_mix`) when a stretch is drawn or a seed typed (`ch_pick_new`), and again on *R*: random numbers of
+  `ch_next` until one is a set that the track allows (`CH_PAIR_OUT`) and not the one before. `roll_new` starts `ch_next` from the mixed tick count. The seed has no part in it.
+- **Three offers of *Zufall*** (1.14). `offers_roll` draws them at the same moments and when the chance of a Mix changes, into `km_offers`. The chance is 0 to 4 quarters (`mix_chance`), in
+  `CH_MIX_SAVE` behind the round of two players in the save, with a marker. Only `CH_CHANCE_CAP` = 0, 1, 2, 3, 3 places can have a Mix. For each of them a random number & 3
+  below the chance gives one (`mix_any`). The other places get presets of `CH_PRESETS` that the track allows (`CH_PRESET_OUT`). All three are different. Then they are shuffled.
+  `challenge_roll_offers()` in the patcher does the same in Python, from the same start of `ch_next`. Nothing of it is in the save, for after a start of the game *Zufall* draws a new stretch.
+- **What the lists know of a seed** (1.14). `ch_best_line` goes to `known_line` for a random challenge. With a best time, `ch_names` gives the name in front of it. Without one, `seed_known`
+  looks through `challenges4.dat`, the open levels (`km_lvopen`, written by `lv_scan`) and both months for the same seed. It draws nothing: it only sets `CH_PRESET` and lets `chl_find` read the time.
+  `known_line` then draws the challenge with the preset found, for the medal's colour, and draws the chosen one again.
+- **The colours of the chosen row** (1.14). `ch_rows_look` runs before each picture of the menu and writes the colour into the texts of the row's cells: orange with the cursor on it, green without.
+  The name has white in place of orange, for the menu tints the selected item itself. The arrows of the pager get their colour there too: orange while the cursor is on a row, because left and right change the group then.
+- **The medals above a list** (1.14). `ch_counts` draws three numbers. For the levels they come from `lv_scan` (`km_lvcnt`), for *Gespeicherte* from `chl_counts` (`km_svcnt`): each row with
+  the preset it shows, over the whole list. It takes the times from the entries in memory. Only a seed that is in `levels1.dat` too goes through `chl_find`, for a faster time there. So 900 entries take about 6 ms.
+- **The choice on *Zufall*** (1.14). The mode is `CH_MODE` in the save (`ch_mode`). The save does not hold the offer chosen: `ch_offer_cur` finds `CH_PRESET` in the offers. Another seed or a change of the
+  mode sets `CH_PRESET` again (`ch_pick_preset`): to the first offer, or to the preset in `CH_PICK`. The row of the mode is item 10 of page 22h, the chance of a Mix item 11, the
+  offers are the buttons 12 to 14 (`ch_offer_row`, `ch_offer_input`). Item 8 is an empty label then. `ch_offer_row` keeps its first item in `km_choff`, so the page of two players uses it too.
 - **Levels** (1.14). `CH_LEVELS` in `consts/levels.py` is the table: a seed and a preset per line, in the order of the levels. `lv_levels` in the
   exe holds both in one dword (the preset from bit 20). Level k (0 to 23) of a month is on track k mod 8 + 1, and the other five digits
   of its seed are those of the day month * 32 + k, with month = year * 12 + month − 1 (UTC, `lv_now`). No real day has such a number.
+  Its preset comes from `lv_preset`: the random place `ch_mix(10000000h | month << 5 | k) % 15` in the list of the daily challenge (`CH_DAY_PRESETS`), then the next preset that the track allows and that was not in the month yet. When all were there, it starts again,
+  but not with the preset of the level before or of the same track. November and December 2026 have a table (`LV_MONTH_SET`) with the first of the three offers that their levels had before. `challenge_month_presets()` in the patcher does the same in Python.
   `CH_LEVEL` (0x8851FC) says what is drawn: 0 no level, 1 to 48 the level, or month << 8 | 1 to 24. `lv_id` turns a row into this number, `lv_of`
   gives its seed and preset, `lv_name` its name for the pause page.
 - **The times of the levels** (1.14). `data\Phantom\levels1.dat` has the entries of the list file. The day is 0 for a level and C0000000h | month for
-  a level of a month. In place of the track stands the number of the phantom file: ((month & 1) * 24 + k) * 3 + offer. `lv_put` writes a new best time and
+  a level of a month. In place of the track stands the number of the phantom file: ((month & 1) * 24 + k) * 3. (Until 1.14-pre295, a level of a month had three offers, and + 1 and + 2 were the other two. No new time gets these numbers now.) `lv_put` writes a new best time and
   copies the phantom. So a month and the month before have their own numbers. A new time takes the entry and the file with the same number, which is two
-  months old or older, and there are never more than 144 of each. `lv_find` runs
+  months old or older, and there are never more than 48 of each. `lv_find` runs
   at the end of `chl_find` and takes the faster one of both files. `km_lvsrc` then says that the phantom is a level's file (`ch_phantom_src`).
 - **The best time of each driver** (1.14, `payload/challenge_drivers.py`). `data\Phantom\drivers1.dat` has entries of the same kind, with the day 0: one per seed,
   preset and driver. `dr_load` runs at the end of `chl_find` and reads the times of the challenge drawn into `km_drv`. `dr_run` runs at the finish before
@@ -665,19 +678,29 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Open levels** (1.14). `lv_scan` reads both files when the tab opens, draws every level for its medal times and fills `km_lvmed` (0 to 3 the medal,
   4 locked). A level is open when it is the first, has a medal, or the one before has a medal. A challenge of another tab only changes an entry that is
   there. So a typed seed never opens a level. `challenge_levels_open()` in the patcher is the same rule in Python.
-- **The page of the levels** (page 30h, `lv_build`, `lv_update`). Its items 0 to 12 are those of page 23h. 13 is the choice of the list, 14 the pager
-  for the mouse, 15 to 17 the offers of a level of the month. For a level, 15 is its preset, a label.
-- **One layout for all challenge pages** (1.14). The heights are one set of constants in `consts/challenges.py`: the tabs `CH_Y_TABS`, the line of the
-  list `CH_Y_HEAD`, the state `CH_Y_STATUS`, the rows `CH_Y_ROW0`, the preset or the offers `CH_Y_PRESET`, the driver `CH_Y_DRIVER` with the seed or
-  the date beside it (`CH_X_SEED`), the values `CH_Y_VALUES`, the medals `CH_Y_MEDALS` and the best time `CH_Y_BEST`. The tab *Level* has the least room, so it sets them.
-  `ch_lines` draws the seed, values, medals and best time for every page. A preset or driver that the player cannot change is a label (`ch_row_label`).
+- **The page of the levels** (page 30h, `lv_build`, `lv_update`). Its items 0 to 16 are those of page 23h. 17 is the choice of the list, 18 the pager
+  for the mouse, 19 is the preset, a label.
+- **One layout for all challenge pages** (1.14). The heights are one set of constants in `consts/challenges.py`: the tabs `CH_Y_TABS`, the preset or the offers
+  `CH_Y_PRESET`, the driver `CH_Y_DRIVER`, the values `CH_Y_VALUES`, the head of the list `CH_Y_HEAD`, the seed or the date
+  above the track's picture (`CH_Y_SEED`, `CH_X_SEED`), the medals of the list `CH_Y_STATUS`, the rows `CH_Y_ROW0` and the medals `CH_Y_MEDALS`. The pages with a list have the least room, so they set them.
+  `ch_lines` draws the seed, values and medals for every page. For a locked level (`km_lvlock`), the reason stands in place of the medals (`TXT_LV_WHY`). `ch_best_line` adds the best time (`CH_Y_BEST`) on the pages without a list. A preset or driver that the player cannot change is a label (`ch_row_label`).
 - **Keys of both lists** (1.14). `list_input` in `payload/challenge_list_keys.py` writes the same input for the pages 23h and 30h: up and down by one
-  entry with scrolling, left and right by four. A jump stops at the first and the last entry, and goes round only from there. Down from the tab and up from
-  the driver go to the entry chosen.
+  entry, left and right by `CHL_ROWS` (8). The list shows fixed groups of 8. A jump keeps the row and goes to the last row of a shorter group.
+  It stops at the first and the last group, only two groups turn over (`ch_group`, `challenge_group()` in the patcher). From top to bottom: the tab, the preset (only on *Gespeicherte*), the driver, the head of the list, the rows, the buttons.
+- **Rows of both lists** (1.14, `payload/challenge_rows.py`). Each page fills one record per row in `km_rows`: the name, the track, the preset, the time and a colour
+  tag. `ch_rows` makes the rows from them. An item is the name with 30 letters of no opacity behind it (`CHL_ROW_FILL`), so the mouse finds the whole row. The other columns are
+  labels. The row chosen has the green tag. `ch_rows_look` turns it to white while the row is selected, because the menu's orange would darken it.
 - **Two players** (1.14, page 31h, `payload/challenge_two.py` and `challenge_two_page.py`). A round is a random challenge that belongs to nobody:
   while `km_tp` is set, `ch_promote` goes to `tp_promote`. That keeps the best time of the turn in `km_tptime` and copies the run to
   `data\Phantom\two-1.mhk2` or `two-2.mhk2`. It writes no list, no level, no daily entry and no medal. `km_tpphase` is 0 for the first turn, 1 for the second
   and 2 for the result.
+- **The level of a round** (1.14). `tp_new` takes a random one of the 96 numbers of `lv_all` and only the seed from `lv_of`, and the next one when that is the stretch of now. `tp_level` finds the level of a seed again (`km_tplevel`,
+  0: none), so a typed seed and an open round from the file have it too. `tp_name` gives the name for the page, the pause page and the start of the race.
+- **The preset of a round** (1.14). `tp_round` draws the offers and the Mix as *Zufall* does (`ch_pick_new`). `tp_keep` copies the preset, the offers and the Mix into the round's own fields after each change, and
+  `tp_draw` copies them back, because *Zufall* uses the same ones. The rows of the page are those of *Zufall* (`ch_row_input`).
+- **The settings of two players** (1.14). *Auswahl*, *Mix-Chance* and *Fallen* are one block of 4 bytes in the save (`TP_SET`), apart from those of *Zufall* and from the round. `tp_set_get` reads it, and only `tp_set` writes it.
+  A block with an impossible value gives the defaults (`two_player_settings()` in the patcher is the same rule in Python). `ch_mode` and `mix_chance` take their value from it while `km_tp` is set.
+  *Fallen* also goes into `km_trapon` until the first race of the round. From then on the round keeps its own, also in its file.
 - **The clock of a turn** (1.14). `race_tick` hooks the update of the race state at 0x406ADA. The paused frames leave before it. It adds the frame time
   to `km_tptaken` from the first green light on (phase [state + 118h] = 2), then also in later countdowns. The game limits a frame to 0.3 s, so loading adds almost nothing.
   A game that is minimized, or not in front in full screen, runs no frames. Then the clock stands. `tp_left` is 90 s minus `km_tptaken`. When nothing is left before the green light, the hook jumps to the game's own way out of the race (0x406A5D). In phase 5, `tp_page_left` writes the time left into the result page once a second.
@@ -688,14 +711,22 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   With one player, `race_pick` asks `ch_after` in that first 0.5 s for the next one of the list. When it is open, *Nächstes Level* shows too (`km_racenext`, `km_racesel`). "menu left" and
   "menu right" choose. The game reports them only in the frame of the press, for a gamepad's stick too, so a direction that you still hold does nothing. The press calls `ch_after_press`,
   as the result page does, and leaves the race (0x406A5D).
+- **The traps of the first player** (1.14, `payload/traps.py`). The game makes no item boxes while the race mode is 0 (time trial, challenge). A hook in its object factory (0x40EA9A, `trap_boxes`)
+  allows them in the race of the first player. `trap_item` replaces the item that the game draws with one of the three that lie on the road. When the first player has a new best time, `trap_store` keeps the kind,
+  place and rotation of up to 32 of them in memory. `trap_tick` makes them again in the first frame of every later try. It drops a trap when its object is gone or no longer armed. The phantom touches none: the game's
+  hit tests skip it. `trap_hud` writes the number of traps below the times. The traps, their number, the option and a checksum stand in `two-round.dat` behind the best time they belong to, written together with it at each new best time and each
+  hit. A block that is missing, damaged or of another time counts as no traps; the round goes on.
 - **An open round** (1.14). A turn that has begun counts. `tp_return` ends it after every way out of the race and after *Aufgeben*. `tp_store` writes the
   round to `data\Phantom\two-round.dat` (13 dwords, `TPR_FIELDS`) at each start of a race, after a better time and at the end of a turn. `tp_load`
   reads it when the page opens for the first time after a start of the game. A turn that still ran is over then.
 - **No points twice** (1.14). The file holds the points and the starter from before the round. The game writes `settings.dat` only when it leaves the menu or closes.
   Each decided round changes the starter. So the round is still open only while both files have the same points and starter. `two_player_reopen()` in the
   patcher is the same rule in Python.
-- **The display of a race of two** (1.14). `race_hud` draws the time left with the game's own HUD font, in the middle at the top. The third row at the top
-  right (hook at 0x4195D2, `ch_hudbeat`) shows the other player's time. Without a time, the hook skips the row.
+- **The display of a race of two** (1.14). `race_hud` draws the time left with the game's own HUD font, in the middle at the top. The second and the third row at the top
+  right show the other player's time and the own best time (`tp_row_first`, `tp_row_second`, hook at 0x4195D2).
+  A missing time is -1.0, which the game writes as `--:--:--`. When the own time is faster, behind the finish line, it stands first.
+- **The name at the start** (1.14, every challenge). `ch_start` starts every race of a challenge from its page and sets `km_chintro` to 2. `ch_intro`, called with the grid of each start and restart, counts it down.
+  At 1 it writes the name (`ch_start_name`) and the preset into `km_chintxt`, and `race_hud` draws both until the countdown ([state + 13Ch], from 4.0 down) is at 1 s. The game draws no display while the camera waits before the countdown.
 - **The finish of a race of two** (1.14). `ch_finish` calls `tp_finish`. It compares the time with the best one of the turn, or in the second turn with the
   other player's. A faster time gives the game's car state 3 with the sound `RACE_finish`, any other one state 4 with `RACE_failure`. The game has no animation for state 4.
   In the second turn a faster time also sets `km_tpwon`. Then `race_tick` takes the way out of the race after the wait, in place of the result pages.
@@ -705,7 +736,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   xorshift32 generator: `x ^= x << 13; x ^= x >> 17; x ^= x << 5`. It starts from the day with bit 31 set, through
   MurmurHash3's finalizer (`ch_mix`). The first number gives the character (% 7). Of the days 2n and 2n + 1, one has a
   preset: bit 0 of (`ch_mix(n | 40000000h)` xor day) is 1. The next number % 16 chooses one of the 15 presets in `CH_DAY_PRESETS` (again for 15), else one of
-  64 sets of tuning values. Then `CH_PRESET` is −1. The set number repeats
+  64 sets of tuning values. Then `CH_PRESET` is −1, and the pages show the name of the set's Mix (`ch_set_name`). The set number repeats
   while the set is out on the track: `CH_PAIR_OUT` holds 64 bits per track (bit s = set s), and
   the draw tests it with `bt`. 53 of the 512 pairs are out. `challenge_draw()` in the patcher does
   the same in Python.
@@ -789,7 +820,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   at 0x418C28. A challenge colours the stretch magenta, the finish white and the rest dim.
 - **Pause page.** In a challenge, the pause page gets other lines than in the tuning class:
   *Tägliche Herausforderung* with the date and the best time of the day, or *Zufällige
-  Herausforderung* with the seed. A level has its name in front of the seed (`lv_name`). Then the changed values, the top speed, the track, the driver, the preset and the medal times. The
+  Herausforderung* with the seed. A level, a saved challenge or both have their names in front of the seed (`ch_names`). Then the changed values, the top speed, the track, the driver, the preset and the medal times. The
   date comes from the day number with H. Hinnant's `civil_from_days` (`challenge_date()` in the
   patcher).
 - **Records and phantoms.** In a challenge, the result pages' "top five" test (0x412A90) says no,
@@ -797,8 +828,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   (`CH_BEST`, 0 = none) and a phantom file: `daily-<day>.mhk2` for *Täglich*, `chal-<seed>-<preset>.mhk2`
   for a saved random challenge, `chal-current.mhk2` for the random challenge drawn last. Both
   phantom loads (race start, restart) get that name once there is a best time, else an empty
-  name. A faster run is copied to the file. A daily run of today also goes to the save's
-  daily entry, a saved challenge's time also to its entry in the list file. The race start takes the phantom's character from the
+  name. A faster run is copied to the file. A run of a day also goes to the file of
+  the weeks (`wk_put`), a saved challenge's time also to its entry in the list file. The race start takes the phantom's character from the
   header of the track's phantom file (0x4099B1). In a challenge, it takes `CH_BESTCHAR`
   (0x8851F8) instead: the driver of the best time (`ch_ghostchar`). *Rennen wiederholen* builds the cars' models again without a load
   (0x437048). There the phantom takes `CH_BESTCHAR` too, because the last run can have another driver (`ch_ghostcar`).
@@ -834,13 +865,18 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **What a daily challenge skips.** `ch_draw_daily` draws the driver, the preset or the set again while its bit is set in
   `CH_CHAR_OUT`, `CH_PRESET_OUT` or `CH_PAIR_OUT` of the track.
 - **Saved challenges** (1.12). The list file `data\Phantom\challenges4.dat` (up to 1.13 `challenges.dat`, with the old seeds) holds 32 bytes per
-  challenge, oldest first: day (0 = random), seed, best time (float, 0 = none), track, metres,
-  start in percent, top speed in km/h, character. The character is the driver of the best time. Bits 8 to 15 of its field hold the
+  seed and preset, oldest first: day (0 = random), seed, best time (float, 0 = none), track, two unused fields (metres and start, 0 since 1.14),
+  the preset chosen last, character. The preset chosen last is in the oldest entry of a seed, with the marker 4B50h in the high word; older builds have a speed there. The character is the driver of the best time. Bits 8 to 15 of its field hold the
   draw version, bits 16 to 23 the preset + 1 (0 = a set). Every draw looks for its day, seed,
   version and preset in the
-  file (`chl_find`) and sets `CH_SAVED` (the entry, −1 = not saved) and `CH_BEST`. *Speichern*
-  appends an entry. *Löschen* moves the later entries up by one, cuts the file with
+  file (`chl_find`) and sets `CH_SAVED` (the place in the list, −1 = not saved), `km_svrec` (the entry, −1 = none with this preset) and `CH_BEST`. *Speichern*
+  appends an entry (`sv_append`). `chl_drop` moves the later entries up by one, cuts the file with
   `SetEndOfFile` and deletes the phantom with `DeleteFileA` (found with `GetProcAddress`).
+- **One place per seed** (1.14). `sv_read` reads the whole file into memory and gives each entry its place: the random ones of one seed share the place of the oldest
+  of them, each daily one has its own. So the file did not change, and older lists need no conversion. `sv_preset` gives the preset that a place shows: the one chosen last,
+  else that of its newest entry. A new best time of a saved seed gets an entry of its own when its preset has none (`chl_set_best`). *Löschen* (`chl_delete`) drops all
+  entries of a place, the newest first. *Speichern* first saves the runs of `chal-current` when they had another preset of the same seed.
+- **The presets of a place** (1.14). `sv_step` goes through the named presets, the Mixes that have an entry (`km_svmix`, one bit each) and one new Mix (`km_mix`, `sv_mixes`).
 - **Question page** (menu page 26h, `conf_build` / `conf_update`). *Löschen* on the list page and
   on an own preset sets `CONF_KIND` (0x8850A0: 1 challenge, 2 delete slot) and opens it. An own
   preset is not asked about otherwise: `edit_leave` stores it when its edit page is left. Item 0 is *Ja, …*, item 1
@@ -848,31 +884,35 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   question as the title. *Abbrechen* and *menu back* return with the asking button selected.
 - **Best-time column.** For each row with a best time, the list page draws the row's seed
   with its day (`ch_draw` only computes) and takes the tag of its medal (`ch_tags`). After the rows, it draws
-  the challenge that was drawn before once more. The rows are right-aligned (`<halign right>`,
-  right edge at x 590); each best time is a label behind all other items (text 119,
-  `<halign left>` at x 622), so the item numbers stay.
-- **List page** (menu page 23h). Items 0 to 3 are the rows (buttons, or empty labels behind the
-  last entry), 4 *Seed eingeben*, 5 *Löschen*, 6 *Weiter*, 7 *Zurück*, 8 to 11 the tab row, 12 the driver, 14 the pager for the mouse
-  (`ch_pager`, shared with the levels), 15 the preset (a label). A
+  the challenge that was drawn before once more.
+- **List page** (menu page 23h). Items 0 to 7 are the rows (buttons, or empty labels behind the
+  last entry), 8 *Seed eingeben*, 9 *Löschen*, 10 *Weiter*, 11 *Zurück*, 12 to 15 the tab row, 16 the driver, 18 the pager for the mouse
+  (`ch_pager`, shared with the levels), 19 the preset (a label). The number of a row is its place in the file + 1. A
   row that gets the selection draws its challenge, and the page is built again with that
-  challenge's lines. The patch looks at *menu down* on row 3 and *menu up* on row 0 before
-  `Menu::Navigate`: with more entries, they move the first row shown instead.
-- **Tabs** (1.14). The pages 30h, 22h and 23h look like one page with four tabs (`ch_tabs`, texts 1287
+  challenge's lines.
+- **The week** (1.14). Page 32h is the tab *Täglich*, built like 23h (`payload/challenge_week.py`). Seven rows are the days, the eighth row is the sum. A day to come and the sum are
+  labels (`R_LABEL`). A day to come is never drawn. A week is the days 7n to 7n + 6, because day 0 (1601-01-01) was a Monday.
+- **The file of the weeks** (1.14). `data\Phantom\week1.dat` has 128 bytes: a marker, the draw version, the last Monday on which the tab showed the week before,
+  14 slots (day and best time as a float) and a checksum. A day has the slot day % 14, so a wrong clock deletes nothing before a race. A damaged file counts as empty. `wk_read` also takes the time
+  from the entry `DAY4` in `settings.dat`, which builds before the file wrote.
+- **What a daily run counts for** (1.14). `ch_grid` keeps the day on which the run began (`km_runday`), at each start and restart. The best time counts when the challenge's day is
+  in the same week and not later (`wk_open`). The streak, the days with gold and *Eine Woche* count only when both are the same day. `st_week` counts the days for *Eine Woche*: from Monday to the last day driven, 0 when the streak does not reach back to that Monday.
+  `challenge_week_open()` and `challenge_week_days()` in the patcher do the same in Python.
+- **Tabs** (1.14). The pages 30h, 32h, 22h and 23h look like one page with four tabs (`ch_tabs`, texts 1287
   to 1294: grey, and the font of the headings for the active tab, at y 116; `tab_place` sets the x). Page 22h has these
   items: the tabs *Level*, *Täglich*, *Zufall*, *Gespeicherte*, then *Seed eingeben*, *Speichern* (a label once saved),
-  *Weiter*, *Zurück*, the rows of the preset and the driver (labels on *Täglich*), and on *Zufall* the row of the choice and the three offers. The four buttons have the same places on all pages (`CH_X_BOTTOM`, `CH_Y_BOTTOM`, `CH_Y_BACK`). Its active tab is *Täglich* while a daily challenge is
-  drawn, else *Zufall*. On 23h and 30h the tabs follow *Zurück*, so the rows keep their item numbers.
+  *Weiter*, *Zurück*, the rows of the preset and the driver, the row of the choice and the three offers. The four buttons have the same places on all pages (`CH_X_BOTTOM`, `CH_Y_BOTTOM`, `CH_Y_BACK`). On 23h, 30h and 32h the tabs follow *Zurück*, so the rows keep their item numbers.
   Left or right on a tab, and Q or E everywhere, choose the next tab, round the row (`tab_side`). A click
   chooses the tab under the selection (`ch_tab_go`), also the active one. Enter does the same on another tab. On the active tab,
   Enter does what *menu down* does. It does the same on the row of the driver. *menu select* is Enter, Space, the left mouse button or a gamepad button.
   `ch_click` tells a click by the mouse's own press in this frame (mouse +30h and not +2Ch). After `Menu::Navigate`, down from a
-  tab goes to the choice, *Weiter* (*Täglich*) or the chosen row of the list, up goes to *Zurück*, and a key move from below onto the tab
+  tab goes to the preset or the offer chosen, the choice of the week (*Täglich*) or the driver, up goes to *Zurück*, and a key move from below onto the tab
   row lands on the active tab. Q and E keep a selected button: `tab_side` notes it in `km_chbtn`, and `ch_keep` selects it on the
   new page. *Weiter* replaces *Speichern* and *Löschen* there. On an empty list, *Seed eingeben* replaces *Weiter*. *Zurück* on 23h leaves to page 4, like *Zurück* on 22h.
 - **Pictures** (1.14). `ch_lines` writes the lines of the challenge. It also keeps the rasters of the track's and the driver's
   picture in `km_chpics`. Both are textures that the menu has loaded for its own pages: the drivers at menu +F4h, the
   tracks at [menu +114h]. So the patch loads nothing. It always takes the unlocked picture, because a challenge can
-  use every track. `ch_pics` draws them at `CH_PICS` on the pages 22h, 23h, 26h, 30h and 31h, always at the same place. `page_build` clears `km_chpics` for
+  use every track. `ch_pics` draws them at `CH_PICS` on the pages 22h, 23h, 26h, 30h, 31h and 32h, always at the same place. `page_build` clears `km_chpics` for
   every new page, so a page without the lines shows no pictures. The values have their own texts (195 and 763), in
   three lines that fit between the pictures.
 - **Seed entry.** *Seed eingeben* opens the game's name page (13h) with `OWN_FLAG` = 2 and an
@@ -922,12 +962,18 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The best run of each driver** (1.14, `payload/driver_trial.py`). The file `own-<class>-<track>-<driver>.mhk2`, or `own-6-<preset>-<track>-<driver>.mhk2`, is a copy of
   the driver's fastest run. The names do not begin with `phantom-`, because `mhk2_manager` lists every file that does. `tt_run` writes it at the finish, before the best run goes to the
   track's file. When a run beats the phantom of another driver, that phantom first goes to its driver's file, if it is the player's own run: the header has
-  the id of this PC, or the player's name. `tt_load` reads the time from the header at the race start. The line and the second phantom are those of the
-  challenges (`dr_own`).
+  the id of this PC, or the player's name. `tt_load` reads the time from the header at the race start, for the second phantom (`dr_own`). The race does not
+  show this time.
+- **View of the drivers in the highscores** (1.14, `payload/driver_list.py`). Item 2 of the time trial's page (18h) is a row with two views (`km_hsview`) in place of
+  the button *Lade Phantom Kart*. In the view of the drivers, `hsb_view_table` (0x41C3D0) writes seven rows in place of the game's six. The times come from the headers
+  of the `own-` files. When the track's phantom is the player's own run and faster than its driver's file, its time counts, because a build before may have left it. The game builds the page anew when
+  the track, the class or the view changes, so the files are read only then.
+- **Ends of the highscore rows** (1.14). The game counts the track and the class modulo their number. `HSB_CLICKS` and `HSB_SIDES` are the seven branches that lead to a step, and
+  `hsb_end_*` skips it at the first and the last entry, before the sound. The championship's own row has two entries and still turns over.
 - **Online buttons** (1.13). The game's *Phantom Kart übertragen* (result list, item 1) and
-  *Lade Phantom Kart* (time trial highscore browser) needed the game's server. Both are grey
-  labels now (texts 377 and 531 with a grey colour). The browser calls `AddLabel` in place of
-  `AddButton` at 0x41C17A. Outside a challenge, `ch_list` sets the type of the result list's
+  *Lade Phantom Kart* (time trial highscore browser) needed the game's server. The second one only opened
+  a web address with the track and the class (text 556, fn 0x496C50), and the view of the drivers has its place now.
+  The first one is a grey label (text 377). Outside a challenge, `ch_list` sets the type of the result list's
   item 1 to 0 (label), so the keys skip it.
 - **Replay in step** (1.14). A phantom file holds a frame about every 0.2 s: the recorder's
   clock, the position and three angles. The replay finds frame i, the last one at or before its
@@ -1093,7 +1139,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   character). The game also names `C??_win` events, but their sample is empty (or `CMH_WIN`,
   which no track's `misc.txt` lists), so they are silent.
 - **Challenges.** `ch_promote` calls `st_challenge` at each challenge finish: the medal of the
-  run's time, the daily streak and the days with gold (only the daily challenge of today).
+  run's time, the daily streak and the days with gold (only a run that began on the day of its challenge).
 - **Championships.** The trophy page (1Bh) counts a win when kart 0 is first in GameParameters +
   1FCh, once per race. The class gives the achievement 0..5, class × 4 + (championship & 3) a
   bit of `champ_bits`. Twelve bits give *Großmeister*.
@@ -1197,10 +1243,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   and the keys lead on from it. "menu select" is not read in this state (`tune_pressed`, `read_hook`), so Enter and a click do nothing. When
   the selection leaves the item, it becomes a label.
 - **Lists.** The page of achievements (25h) takes left and right as up and down in its own input. The two lists of challenges
-  jump by four entries instead (see *Keys of both lists* under [Challenges](#challenges)). All of them act as if all entries were visible: ↑ on the first entry
+  jump by eight entries instead (see *Keys of both lists* under [Challenges](#challenges)). All of them act as if all entries were visible: ↑ on the first entry
   goes to the page's last item (*Zurück*; on 23h and 30h, since 1.14, to the row above first), ↑ on a
   button below the list goes to the last entry, and ↓ on *Zurück* starts the list at its
-  top. On 23h and 30h, the list keeps the chosen entry.
+  top. On 23h, 30h and 32h, the list keeps the chosen entry.
 - **Held keys.** The keyboard object (fn 0x401A20, which the keyboard device's Read 0x45DB70
   also takes) keeps a map of held keys (fn 0x45FEF0). In each menu frame the patch adds the frame time to a timer per arrow key
   while it is held and the game's window is active. At 0.4 s the key fires, then every 0.1 s.
@@ -1379,7 +1425,8 @@ patch keeps its records.
   offset 0x2F0C, with the marker `NAME` at 0x2F2C.
 - **Best time of the day.** A highscore entry that the game never reaches: 50 cc, track 60,
   offset 0x2BAC. It holds the marker `DAY4` (up to 1.13 `DAYC`, for the old draw), the day (days since 1601, UTC) and the best time
-  of that day (float, seconds). At + 10h (file offset 0x2BBC) is the choice for random challenges (1.14): the preset, the driver (255 = the
+  of that day (float, seconds). The patch only reads this entry since `week1.dat`. At + 10h (file offset 0x2BBC) is the choice for random challenges (1.14): the preset, the driver (255 = the
   player's own one) and `PC` in the upper 16 bits. At + 14h (file offset 0x2BC0) is `OFR3` while *Zufall* shows three offers. Any other value means
   all presets. From + 18h (file offset 0x2BC4) are the values of the challenge of two players: the marker `2PL1`, the points of both players, the player who starts (0 or 1) and
-  each player's driver, in the form of the choice for random challenges.
+  each player's preset and driver, in the form of the choice for random challenges. Behind them are the chance of a Mix on *Zufall* (`CH_MIX_SAVE`)
+  and the settings of two players (`TP_SET`): one byte each for *Auswahl* (1 = three offers), the chance of a Mix (0 to 4) and *Fallen*, then the marker 0x53.

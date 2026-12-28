@@ -38,6 +38,38 @@ class TimeTrial(unittest.TestCase):
             self.assertTrue(name.startswith("data\\Phantom\\own-"), name)
             self.assertLess(len(name), 64)
 
+    def test_view(self):
+        """The view of the drivers in the highscores: seven rows between the game's lines at 205 and 370, each class's list has its files."""
+        last = C.HS_VIEW_Y0 + (C.CHARS - 1) * C.HS_VIEW_STEP
+        self.assertGreaterEqual(C.HS_VIEW_Y0, 205 + 15)
+        self.assertLessEqual(last, 346)                             # (the last of the game's rows is at 345)
+        self.assertEqual([c - 1 for c in C.HS_ORDER if 5 < c < C.HS_OTHER and c - 1 not in C.HS_PRESETS], [])
+        for lang in ("de", "en"):
+            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            self.assertNotEqual(texts[C.TXT_HS_VIEW], texts[C.TXT_HS_VIEW + 1])
+
+    @unittest.skipUnless(EXE, "no original exe on this PC (sandbox/local.json)")
+    def test_ends(self):
+        """The rows of the highscore pages: each step for a key and a click, and nothing else of the game stands there."""
+        with open(EXE, "rb") as f:
+            stock = f.read()
+        for va, _, _, _ in C.HSB_ENDS:                              # push 1; push "MENU_toggle"
+            self.assertEqual(stock[va - 0x400000:va - 0x400000 + 7].hex(" "), "6a 01 68 20 56 59 00", hex(va))
+        for va, *to, orig in C.HSB_CLICKS + C.HSB_SIDES:
+            self.assertEqual(stock[va - 0x400000:va - 0x400000 + len(bytes.fromhex(orig))], bytes.fromhex(orig), hex(va))
+        reached = [x for _, *to, _ in C.HSB_CLICKS + C.HSB_SIDES for x in to[:2]]
+        self.assertEqual({va for va, *_ in C.HSB_ENDS} - set(reached), set())
+        for row in ("track", "tt", "champ"):
+            self.assertEqual(sorted(s for _, r, s, _ in C.HSB_ENDS if r == row), [-1, -1, 1, 1])
+
+    @unittest.skipUnless(EXE, "no original exe on this PC (sandbox/local.json)")
+    def test_dead_button(self):
+        """What "Lade Phantom Kart" did: it only opened an address (ShellExecuteA, fn 0x496C50), so nothing of the game goes with it."""
+        with open(EXE, "rb") as f:
+            stock = f.read()
+        self.assertEqual(stock[0x96C50:0x96C6C].hex(), "8b4424088b4c2404506a006a0051686cc859006a00ff1534535900c3")
+        self.assertEqual(stock[0x19C86C:0x19C871], b"open\0")
+
 
 class Line(unittest.TestCase):
     def test_texts(self):

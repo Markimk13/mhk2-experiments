@@ -1,5 +1,6 @@
 """Text ids, the rows of the engine class menu, the options menu and the update check."""
 from .game import *
+from .traps import *
 
 # --- text ids ----------------------------------------------------------------
 TXT_200CC = 0x14F          # 335: was the engine menu's "Zurück"; class names are looked up as 332 + class
@@ -258,12 +259,29 @@ STOCK_TEXT_IDS = frozenset(n for a, b in (
     (270, 270), (280, 287), (290, 292), (300, 304), (310, 316), (320, 323), (330, 336), (340, 341),
     (350, 354), (358, 364), (367, 383), (390, 394), (400, 407), (480, 483), (500, 504), (510, 514),
     (520, 524), (530, 534), (540, 546), (550, 556), (560, 576), (580, 585), (590, 592)) for n in range(a, b + 1))
-STOCK_TEXT_OVERRIDES = frozenset((131, 132, 133, 134, 211, 212, 213, 214, 215, 216, 218, 219, 220, 285, 335, 336, 377, 401, 531, 583))
-# (377 and 531: the dead online buttons, grey since 2026-12-05; 401: "Winter " without its space)
+STOCK_TEXT_OVERRIDES = frozenset((131, 132, 133, 134, 211, 212, 213, 214, 215, 216, 218, 219, 220, 285, 335, 336, 377, 401, 583))
+# (377: the dead online button, grey since 2026-12-05; 401: "Winter " without its space)
 TXT_BACK = 124
 TXT_200CC_LOCKED = 0x152   # 338: greyed-out "200 cc"
 TXT_PH_TRANSFER = 377      # the result list's "Phantom Kart übertragen" (online, dead): grey
-TXT_PH_LOAD = 531          # the time trial browser's "Lade Phantom Kart" (online, dead): grey
+# The time trial's highscores (page 18h, payload/driver_list.py): the row "Rangliste" / "Pro Fahrer" (item 2) in place of the button "Lade Phantom Kart",
+# which opened a page of the game's server; the head of the names in the view of the drivers; that view's seven rows between the game's two lines
+TXT_HS_VIEW, TXT_HS_DRIVER = 1359, 1361        # 1359, 1360: the two views
+HS_Y_VIEW, HS_VIEW_Y0, HS_VIEW_STEP = 500, 220, 21
+# Both highscore pages: the rows of the track and the class stop at their ends (menu rule 16, user 2026-12-27; the game went round). Where the game begins a
+# step, with its sound: the address, the row, the step, and where the page goes on when nothing happens. The championship's own
+# row has two entries and turns over.
+HSB_ENDS = ((0x0041EC96, "track", 1, 0x0041EE5B), (0x0041ECD4, "track", -1, 0x0041EE5B), (0x0041ED22, "tt", 1, 0x0041EE5B), (0x0041ED6A, "tt", -1, 0x0041EE5B),
+            (0x0041EEC8, "track", -1, 0x0041EF14), (0x0041EE91, "tt", -1, 0x0041EF14), (0x0041EF92, "track", 1, 0x0041F678), (0x0041EF4A, "tt", 1, 0x0041F678),
+            (0x0041F07E, "champ", 1, 0x0041F17E), (0x0041F0B6, "champ", -1, 0x0041F17E), (0x0041F1B4, "champ", -1, 0x0041F237), (0x0041F26D, "champ", 1, 0x0041F678))
+# The branches that lead there (their bytes have no relocation): a click (the address, the step up, down, else), left / right (... of item 0, item 1, else)
+HSB_CLICKS = ((0x0041EC8C, 0x0041EC96, 0x0041ECD4, 0x0041EE5B, "48 74 45 48 0F 85 C5 01 00 00"),
+              (0x0041ED18, 0x0041ED22, 0x0041ED6A, 0x0041EE5B, "48 74 4F 48 0F 85 39 01 00 00"),
+              (0x0041F074, 0x0041F07E, 0x0041F0B6, 0x0041F17E, "48 74 3F 48 0F 85 00 01 00 00"))
+HSB_SIDES = ((0x0041EE85, 0x0041EEC8, 0x0041EE91, 0x0041EF14, "83 E8 00 74 3E 48 0F 85 83 00 00 00"),
+             (0x0041EF3E, 0x0041EF92, 0x0041EF4A, 0x0041F678, "83 E8 00 74 4F 48 0F 85 2E 07 00 00"),
+             (0x0041F1A8, 0x0041F1EB, 0x0041F1B4, 0x0041F237, "83 E8 00 74 3E 48 0F 85 83 00 00 00"),
+             (0x0041F261, 0x0041F2B5, 0x0041F26D, 0x0041F678, "83 E8 00 74 4F 48 0F 85 0B 04 00 00"))
 TXT_250CC_LOCKED = 0x153   # 339: greyed-out "250 cc"
 TXT_CHAMP2_UNLOCKED = 0x244        # 580 + class: "championship 2 unlocked in this class" (stock: 580..582)
 TXT_CHAMP2_UNLOCKED_250 = 0x24C    # 588, because 580 + 4 is the stock text "championship 1 unlocked in 100 cc"
@@ -501,18 +519,30 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_gritem", 4),             # the item selected at the end of the last frame of the menu
             ("km_gpage", 4), ("km_gmenu", 4),       # ... its page and menu
             ("km_greal", 4),              # ... 1: a button or an arrow item
+            ("km_chintro", 4),            # the name and the preset at the start of a challenge's race: 2 it starts from a page (ch_start), 1 they show (ch_intro), 0 after a restart
+            ("km_chintxt", CH_START_SIZE * len(CH_START_Y)),           # ... both texts
             ("km_chmap", 4),              # the track (number + 1) whose minimap km_chmapp holds, 0: none (ch_map_load)
             ("km_chmapp", 16 * (CH_MAP_N + 1)),   # ... per point of the road x, y of the left and of the right edge, 0..1 (floats)
             ("km_chmapt", 4 * 2),         # ... the rasters of the line and of the dots (each time a page is built)
             ("km_chpics", 4 * 2),         # the pictures beside the challenge's lines: its track, its driver (rasters; 0: none; ch_lines, ch_pics)
             ("km_choff", 4),              # the item of the first offer on the page (ch_offer_row, ch_offer_input)
+            ("km_offers", 4),             # the three offers of Zufall or of two players (offers_roll), one byte each
+            ("km_mix", 4), ("km_roll", 4),           # the Mix behind "Mix ?" (mix_roll); what the last draw of them began with (roll_new)
+            ("km_kn", 4 * 2),             # the preset with which a list knows the seed, its time (seed_known)
+            ("km_lvopen", 8),             # which levels are open, a bit each, from the last look at them (lv_scan)
+            ("km_svbuf", 4), ("km_svcap", 4), ("km_svn", 4), ("km_svp", 4), ("km_svrec", 4), ("km_svmix", 8),       # the saved challenges (challenge_saved.py)
+            ("km_svcnt", 4 * 4),          # the medals of their rows: bronze, silver, gold in 1..3 (chl_counts)
+            ("km_rowcell", 4),            # the item of the first column behind the names of a list (ch_row_cells)
             # the tab "Level" (challenge_levels.py): the list shown (0 the levels, 1 this month, 2 the month before), per list its first row and the selected one
             ("km_lvlist", 4), ("km_lvtop", 4 * LV_LISTS), ("km_lvsel", 4 * LV_LISTS),
-            ("km_lvmonth", 4), ("km_lvlast", 4), ("km_lvnow", 4),      # the month of the list shown (challenge_month); the last day of the month now, its tag
+            # the tab "Täglich" (challenge_week.py): 1 the last week, the day its page opened on, the day selected; its file; the day on which the run began (ch_grid)
+            ("km_wklast", 4), ("km_wktoday", 4), ("km_wkday", 4), ("km_wk", WK_BYTES), ("km_runday", 4),
+            ("km_lvmonth", 4), ("km_lvnow", 4),      # the month of the list shown (challenge_month); the tag of the month now
             ("km_lvlock", 4), ("km_lvhad", 4),                         # 1: the one drawn is locked; the medal it had before its race
             ("km_lvwant", 4), ("km_lvsrc", 4), ("km_lvslot", 4),       # lv_want; where the phantom of the best time is (lv_find)
             ("km_lvmine", 4),             # ... the number of the phantom file that the challenge drawn has as a level of a month (lv_want)
-            ("km_lvname", 64),            # the name of a level (lv_name)
+            ("km_lvname", 64),            # the name of a level (lv_name), of a saved one, or both (ch_names)
+            ("km_rows", CHL_ROWS * CHL_ROW_SIZE),        # the rows of a list on the challenge pages (challenge_rows.py)
             ("km_lvnext", 4), ("km_lvcnt", 4 * 4), ("km_lvn", 4),      # the next to do; how many with a medal, bronze, silver, gold; the keys
             ("km_lvent", CHL_ENTRY), ("km_lvkey", 4 * LV_KEYS),        # an entry of a file; per key: seed | preset << LV_KEY_SHIFT
             ("km_lvbest", 4 * LV_KEYS + (LV_KEYS + 3) // 4 * 4),       # ... its best time, then who drove it (bytes)
@@ -521,7 +551,9 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # the challenge of two players (challenge_two.py): 1 while its page or race is on; what ch_pick_get adds to CH_PICK (0: the player's own)
             ("km_tp", 4), ("km_tpoff", 4),
             # the round: its phase, its seed (0: none yet) and preset, per player the best time (float, 0: none) and its driver, who won
-            ("km_tpphase", 4), ("km_tpseed", 4), ("km_tppreset", 4), ("km_tptime", 4 * 2), ("km_tpchar", 4 * 2), ("km_tpwin", 4),
+            ("km_tpphase", 4), ("km_tpseed", 4), ("km_tppreset", 4), ("km_tplevel", 4),        # (the level of its stretch: its id, 0 none)
+            ("km_tpoffers", 4), ("km_tpmix", 4),                       # ... its offers and its Mix, as km_offers, km_mix (tp_keep)
+            ("km_tptime", 4 * 2), ("km_tpchar", 4 * 2), ("km_tpwin", 4),
             # the clock (float): the seconds of the turn so far; the item of the result page with the time
             # left (0: none), the second it shows
             ("km_tptaken", 4), ("km_tplab", 4), ("km_tpsec", 4), ("km_tpwon", 4), ("km_tprace", 4),        # the last try has beaten the first player's time; the race state
@@ -530,9 +562,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # of the random challenge that chal-current is of; an entry of the store; the time of the line that is drawn; seed and key of an
             # entry that was deleted, of one that was written over
             ("km_drv", 4 * CHARS + 8), ("km_cuseed", 4), ("km_cukey", 4), ("km_cudrv", 4 * CHARS), ("km_drent", CHL_ENTRY), ("km_drhud", 4), ("km_drgone", 8), ("km_drlost", 8),
-            ("km_ph2on", 4), ("km_ph2make", 4), ("km_ttent", 4), ("km_ttown", 4), ("km_tthdr", 12),        # the second phantom has a recording; the race start makes its car now
+            ("km_ph2on", 4), ("km_ph2make", 4), ("km_ttent", 4), ("km_ttown", 4), ("km_tthdr", 12), ("km_hsview", 4),        # the second phantom has a recording; the race start makes its car now
             ("km_mode2", 4), ("km_modeit", 4),    # Rennmodus: 0 one player, 1 two; the item chosen last (0: none)
             ("km_tpghost", 4), ("km_tpfile", 4 * len(TPR_FIELDS)),     # the phantom's file (1, 2); the open round as its file has it
+            *TRAP_MEM,                    # ... the traps of the first player (consts/traps.py)
             ("km_lrt", 4),                # how long left or right is held (float, s)
             ("km_lrrate", 4),             # the rate of left and right in this frame (float, s)
             ("km_steps", 4))              # the steps of the next change of a value (0 = 1; tune_step, vars_change)
@@ -541,7 +574,7 @@ assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 1
 _KM = [name for name, _ in KART_MEM]
 assert all(_KM.index(b) == _KM.index(a) + 1 for a, b in (("km_pts", "km_tot"), ("km_ram_t", "km_ram_anim"),
                                                        ("km_hitmask", "km_lapmask"), ("km_lapmask", "km_charmask"),
-                                                       ("km_chgm", "km_chgon"), ("km_lvbest", "km_lvsav"), ("km_chgon", "km_chgwas")))
+                                                       ("km_tpfile", "km_traphead"), ("km_traphead", "km_traps"), ("km_chgm", "km_chgon"), ("km_lvbest", "km_lvsav"), ("km_chgon", "km_chgwas")))
 KM_SIZE = dict(KART_MEM)
 # The championship's points per place: the game's table (dwords at 0x597050: 10 8 6 4 2 1 0) up to
 # 11 karts; with more karts more places score, the 25 points only against 49 computer karts (user,
@@ -705,4 +738,4 @@ TAB_X_KEYS = 60.0                              # the middle of "Q / E" in front 
 TAB_LOOK = ((PAGE_MODE, MODE_ITEM_PLAYERS, 2, MODE_ITEM_TAB2 - MODE_ITEM_PLAYERS, MODE_Y_LINE_TABS, 168.0, 197.0, TAB_GAP_MODE, MODE_Y_LINE_BACK),
             *((page, item0, TABS_N, 1, 0.0, TAB_Y + 6.0, TAB_Y + 29.0, TAB_GAP, 0.0) for page, item0 in TAB_ITEM0.items()),
             *((page, item0, CH_TABS, 1, 0.0, CH_Y_TABS + 6.0, CH_Y_TABS + 29.0, TAB_GAP, 0.0)
-              for page, item0 in ((PAGE_CH, CH_ITEM_LEVEL), (PAGE_LV, CHL_ITEM_TAB0), (PAGE_CHL, CHL_ITEM_TAB0))))
+              for page, item0 in ((PAGE_CH, CH_ITEM_LEVEL), (PAGE_LV, CHL_ITEM_TAB0), (PAGE_WK, CHL_ITEM_TAB0), (PAGE_CHL, CHL_ITEM_TAB0))))

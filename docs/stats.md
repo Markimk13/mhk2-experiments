@@ -40,7 +40,7 @@ The page *Stats* shows these numbers, the names on the left and your numbers on 
 | *Championships* (*Meisterschaften*) | Your championship wins in all classes |
 | *New records* (*Neue Bestzeiten*) | Each time trial run that beat the phantom of its track |
 | *Challenges* (*Herausforderungen*) | Your finished challenges. Each challenge counts once, with the medal of your best run. The coloured numbers are gold, silver and bronze. |
-| *Daily streak* (*Tägliche Serie*) | The days in a row with a daily challenge, now and at most |
+| *Daily streak* (*Tägliche Serie*) | The days in a row on which you drove the daily challenge of that day, now and at most |
 | *Power-ups* | The power-ups that you used, and how often they hit another kart |
 | *Hit by power-ups* (*Von Power-ups getroffen*) | How often a power-up stopped your kart |
 | *Crashes* (*Unfälle*) | How often your kart crashed into something or fell off the track. A light scrape that only makes the driver shake does not count. |
@@ -70,8 +70,8 @@ The page lists the achievements in eight groups, in the order of this table:
 | | *100 km*, *1000 km* | Drive that far in all. |
 | Time trial | *Phantom hunter* (*Phantomjäger*) | Beat your own phantom 10 times. A new record counts when you already had a record on that track in the same highscore list: the class, or in the tuning class the preset from *Rocket* (*Rakete*) on (other values share one list). |
 | Challenges | *Gold!* | Win a gold medal in a challenge. |
-| | *Golden days* (*Goldene Tage*) | Win gold in the daily challenge on 10 days. |
-| | *One week* (*Eine Woche*) | Drive the daily challenge on 7 days in a row. |
+| | *Golden days* (*Goldene Tage*) | Win gold in the daily challenge of the day, on 10 days. |
+| | *One week* (*Eine Woche*) | Drive every daily challenge of one week, Monday to Sunday, each on its own day. |
 | | *Challenger* (*Herausforderer*) | Finish 50 challenges. |
 | Races | *No help* (*Ohne Hilfe*) | Win a race without picking up a power-up. |
 | | *Gift collector* (*Geschenkesammler*) | Pick up every item box in every lap of a race. One box of each row is enough. You do not have to win. |

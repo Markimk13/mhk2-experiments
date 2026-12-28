@@ -1,5 +1,5 @@
 """The challenge of two players (Rennmodus: "2 Spieler", Herausforderung; 1.14, issue #45) in a sandbox game: two players, one after the other. No keyboard, focus or mouse.
-usage: challenge_two.py <build dir> <out dir> [--prepared] [prep] [mode] [look] [keys] [round] [clock] [finish] [done] [rule] [ends] [give] [killed1] [killed2] [save] [reset] [others] [mouse] [hud]     (German or English build)
+usage: challenge_two.py <build dir> <out dir> [--prepared] [prep] [mode] [look] [keys] [round] [clock] [finish] [done] [rule] [ends] [give] [killed1] [killed2] [save] [reset] [others] [mouse] [levels] [traprow] [settings] [old] [intro] [hud]     (German or English build)
 
 mode    the tabs "1 Spieler" | "2 Spieler" on Rennmodus: keys, Q / E and mouse, the items of both, the game's own two, the way back.
 look    pictures of the page in every phase, the question, the race, the result pages, the pause page.
@@ -18,7 +18,12 @@ killed1, killed2   the game killed in the first or second turn, on the pages, an
 save    the points, the starter and the open round after the game was closed and started again; an old save.
 reset   "Punkte zurücksetzen": no, yes.
 others  what a round may not change: the player's own best times, phantoms, lists, choice, challenge counters; the other tabs behind it.
-hud     pictures of the race's display: both turns with and without a time, the countdown; --res WxH: another window.
+levels  the random level of a round, a typed seed, the offers with each chance of a Mix, all presets.
+traprow the row "Fallen": keys, R, Entf, the next rounds, the game closed.
+settings  the block of the two players' settings: apart from those of Zufall, blocks that cannot be, an open round, the game closed.
+old     files of an open round from builds before the levels.
+intro   the name and the preset at the start of a challenge, every tab, one player and two.
+hud     pictures of the race's display: both turns with and without the times, a tie, a win, the countdown; --res WxH: another window.
 mouse   the buttons and the offers with the test build's simulated mouse.
 
 Up to three at once: each process claims its own game folder (game, game2, game3; MHK2_GAME picks one) and prepares the test build there.
@@ -51,8 +56,9 @@ import prep_fps as PF
 from mhk2patch import model
 
 P, check, press, i32, f32 = F.P, F.check, F.press, F.i32, F.f32
+MODE, CHANCE, TRAPS = P.TP_ITEM_MODE, P.TP_ITEM_CHANCE, P.TP_ITEM_TRAPS
 SEED, MID, NEXT, BACK, DRIVER, RESET, OFFER0 = (P.CHL_ITEM_SEED, P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT, P.CHL_ITEM_BACK, P.CHL_ITEM_DRIVER, P.TP_ITEM_RESET,
-                                               P.LV_ITEM_OFFER0)
+                                               P.TP_ITEM_OFFER0)
 STRAIGHT = 341720                          # a stretch that begins on a straight: the test does not steer
 EAR, RULE, HEARD = 0x00593F40, 0x00593F60, 0x00884FD8        # listen(): zero bytes behind the test build's stub, and of the data
 SELECT, STUB = 0x00414BC0, 0x00593A40      # the pause page's "menu select"; the test build's stub (combos_restart.py)
@@ -119,8 +125,14 @@ def open_tab(g):
         raise SystemExit("FAIL: page %02X instead of the page of two" % g.menu_state())
 
 
-def fresh(g, points_=(0, 0), start=0):
-    """The tab with a new round: these points, this starter, a stretch with a straight start."""
+def offers(g):
+    """The three offers of the round."""
+    return list(g.read(fld("km_tpoffers"), 3))
+
+
+def fresh(g, points_=(0, 0), start=0, offer=True, chance=P.CH_CHANCE_DEFAULT):
+    """The tab with a new round: these points, this starter, a stretch with a straight start, three offers (or all presets)."""
+    F.put_set(g, offer, chance)
     if g.menu_state() == P.PAGE_TP:
         press(g, BACK, wait=0.5)
     g.write(g.gp + P.TP_SAVE, struct.pack("<4I", P.TP_MAGIC, *points_, start))
@@ -148,11 +160,13 @@ def type_seed(g, seed):
 
 def driver(g, char):
     """The player whose turn it is takes this driver, by the keys."""
-    for _ in range(8):
+    for way in ("right",) * 7 + ("left",) * 7:                  # (the picker stops at its ends)
         if g.u32(g.gp + 0x58) == char:
             return
         g.write(g.menu + 0x148, struct.pack("<i", DRIVER))
-        TB.key(g, "right")
+        TB.key(g, way)
+    if g.u32(g.gp + 0x58) == char:
+        return
     raise SystemExit("no driver %d" % char)
 
 
@@ -319,7 +333,7 @@ def files():
 
 def own(g):
     """What the save knows of the player's challenges and best times."""
-    return {"daily": g.read(g.gp + P.DAILY_ENTRY, 12), "pick": g.read(g.gp + P.CH_PICK, 8), "highscores": hashlib.md5(g.read(g.gp + 0x234, P.STATS - 0x234) + g.read(g.gp + P.STATS + 0xB4, 0x2BB0 - P.STATS - 0xB4)).hexdigest(),
+    return {"daily": F.week_time(TB.today()), "pick": g.read(g.gp + P.CH_PICK, 8), "highscores": hashlib.md5(g.read(g.gp + 0x234, P.STATS - 0x234) + g.read(g.gp + P.STATS + 0xB4, 0x2BB0 - P.STATS - 0xB4)).hexdigest(),
             "phantoms": hashlib.md5(g.read(g.gp + G.PH_TABLE, G.PH_SIZE * 128)).hexdigest(), "stats": {k: g.u32(g.gp + v) for k, v in P.ST.items()}}
 
 
@@ -402,13 +416,13 @@ def rounds(g):
     # what the pages show against the memory, the draw, the phantom
     fresh(g)
     check("player 1 starts, no points", (turn(g), points(g)) == (0, (0, 0)) and says(P.TXT_TP_STARTS, 1) in said(g), repr(raw(g)[:4]))
-    offers = model.challenge_offers(STRAIGHT)
+    second = offers(g)[1]
     press(g, OFFER0 + 1, wait=0.5)
-    check("the second offer taken", i32(g, P.CH_PRESET) == offers[1] == km(g, "km_tppreset"))
+    check("the second offer taken", i32(g, P.CH_PRESET) == second == km(g, "km_tppreset"))
     turn_of(g, 0.8, 2)
     old = F.settings_of(g)
-    check("player 2: the same seed and preset", (g.u32(P.CH_SEED0), i32(g, P.CH_PRESET), turn(g)) == (STRAIGHT, offers[1], 1) and says(P.TXT_TP_NEXT, 2) in said(g), repr(said(g)[:4]))
-    check("no offers and no seed to choose", all(typ == 0 for typ, _, _ in [raw(g)[SEED]] + raw(g)[OFFER0:OFFER0 + 1]), repr(raw(g)[OFFER0:]))
+    check("player 2: the same seed and preset", (g.u32(P.CH_SEED0), i32(g, P.CH_PRESET), turn(g)) == (STRAIGHT, second, 1) and says(P.TXT_TP_NEXT, 2) in said(g), repr(said(g)[:4]))
+    check("no offers and no seed to choose", all(typ == 0 for typ, _, _ in [raw(g)[SEED]] + raw(g)[OFFER0:TRAPS + 1]), repr(raw(g)[OFFER0:]))
     t1 = kf(g, "km_tptime", 0)
     driver(g, 5)
     check("... another driver, the same values", F.settings_of(g)["values"] == old["values"] and F.settings_of(g)["track"] == old["track"])
@@ -542,7 +556,7 @@ def clock(g):
     a = left(g)
     time.sleep(3.0)
     check("the pause takes no time", left(g) == a, "%.2f %.2f" % (a, left(g)))
-    check("the pause page: 'Fertig', the restart is there", its[6][1] == text(P.TXT_TP_END) and its[5][0] == 1 and any(text(P.TXT_TP_P_HEAD, 1, *ms(a)) == t for _, t in its), repr(its))
+    check("the pause page: 'Fertig', the restart is there", its[6][1] == text(P.TXT_TP_END) and its[5][0] == 1 and any(text(P.TXT_TP_P_HEAD, F.TEXT[P.TXT_TP_NAME], 1, *ms(a)) == t for _, t in its), repr(its))
     begin(g, lambda: pause_press(g, menu, 5))
     check("a restart: the clock went on", P.TP_LIMIT / 2 < left(g) < a - 1.0, "%.2f after %.2f" % (left(g), a))
     throttle(g, 1.0)
@@ -733,7 +747,7 @@ def done(g):
 
 
 def round_file():
-    data = open(ROUND, "rb").read()
+    data = open(ROUND, "rb").read()[:4 * len(P.TPR_FIELDS)]                  # (behind it the traps)
     return dict(zip(P.TPR_FIELDS, struct.unpack("<%dI" % len(P.TPR_FIELDS), data)))
 
 
@@ -903,27 +917,32 @@ def keys(g):
         below = [OFFER0, DRIVER, NEXT][phase]
         check("... the page opens on the first thing to choose", C.sel(g) == below, "%d" % C.sel(g))
         if phase == P.TP_FIRST:
-            check("... right and left take an offer", go("right") == OFFER0 + 1 and i32(g, P.CH_PRESET) == km(g, "km_tppreset") == model.challenge_offers(STRAIGHT)[1] and go("left") == OFFER0)
-            check("... down: the driver, the button; up again", (go("down"), go("down"), go("up"), go("up"), go("up"), go("down")) == (DRIVER, NEXT, DRIVER, OFFER0, BACK, OFFER0))
+            check("... right and left take an offer", go("right") == OFFER0 + 1 and i32(g, P.CH_PRESET) == km(g, "km_tppreset") == offers(g)[1] and go("left") == OFFER0)
+            way = [DRIVER, MODE, CHANCE, TRAPS, RESET, NEXT, BACK, OFFER0]
+            got = [go("down") for _ in way]
+            check("... down: every row, the reset, the buttons, round", got == way, repr(got))
+            got, way = [go("up") for _ in way], [BACK, MID] + ([OFFER0] + way[:-3])[::-1]
+            check("... up: the same way back (from Zurück the button above it)", got == way, repr(got))
+            go("right"), go("down")
+            check("... up from the driver: the offer chosen", go("up") == OFFER0 + 1 and go("left") == OFFER0)
             press(g, OFFER0, wait=0.3)
             check("... Enter on the offer chosen", C.sel(g) in (OFFER0, DRIVER), "%d" % C.sel(g))
         elif phase == P.TP_SECOND:
-            check("... down, up, up", (go("down"), go("up"), go("up")) == (NEXT, DRIVER, BACK))
+            got = [go(key) for key in ("down", "up", "up", "down")]
+            check("... down, up, up, down", got == [NEXT, DRIVER, BACK, DRIVER], repr(got))
         else:
-            got = go("up"), go("down")
-            check("... up round to the button below it, down", got == (RESET, NEXT), repr(got))
+            got = [go(key) for key in ("up", "down", "down", "down")]
+            check("... up, down, round", got == [RESET, NEXT, BACK, RESET], repr(got))
         g.write(g.menu + 0x148, struct.pack("<i", NEXT))
         time.sleep(0.1)
         row = [k for k in (SEED, MID, NEXT) if raw(g)[k][0] == 1]
         got = [go("right") for _ in row]
         check("... right along the row of buttons, round", len(row) == 1 or got == row[:-1] + [NEXT] or got[-1] == NEXT, repr((row, got)))
         if raw(g)[RESET][0] == 1:
-            g.write(g.menu + 0x148, struct.pack("<i", BACK))
+            g.write(g.menu + 0x148, struct.pack("<i", NEXT))
             time.sleep(0.1)
-            check("... from 'Zurück' right to 'Punkte zurücksetzen' and back", (go("right"), go("left")) == (RESET, BACK), "%d" % C.sel(g))
-            g.write(g.menu + 0x148, struct.pack("<i", RESET))
-            time.sleep(0.1)
-            check("... up from it: 'Weiter'", go("up") == NEXT, "%d" % C.sel(g))
+            got = go("up"), go("down")
+            check("... up from 'Weiter': 'Punkte zurücksetzen', down: back", got == (RESET, NEXT), repr(got))
         for bit in (1 << 9, 1 << 8):
             for item in (SEED, NEXT, BACK, DRIVER):
                 if raw(g)[item][0] == 0:
@@ -943,8 +962,8 @@ def keys(g):
         TB.tap(g, 1 << min(P.HOT_KEYS))
         seen.add(g.u32(g.gp + 0x58))
     check("R on the driver: others", len(seen) > 2, repr(seen))
-    own_pick = g.read(g.gp + P.CH_PICK, 8)
-    check("the player's own choice stays", own_pick == struct.pack("<2I", *PICK), own_pick.hex())
+    own_pick = g.read(g.gp + P.CH_PICK, 4)
+    check("the player's own choice stays", own_pick == struct.pack("<I", PICK[0]), own_pick.hex())
     press(g, SEED, wait=0.5)
     press(g, 0, key=0, wait=0.5)
     check("the seed page left: 'Seed eingeben' of this tab", (g.menu_state(), C.sel(g)) == (P.PAGE_TP, SEED))
@@ -1072,7 +1091,7 @@ def mouse(g):
     def spot(k):
         x, y = C.item_x(g, k), raw(g)[k][1]
         return (400 + x) * 0.86, (y + (23 if k in (SEED, MID, NEXT, BACK) else 12)) * 0.88
-    for name, item, seen in (("an offer", OFFER0 + 2, lambda: i32(g, P.CH_PRESET) == km(g, "km_tppreset") == model.challenge_offers(g.u32(P.CH_SEED0))[2]),
+    for name, item, seen in (("an offer", OFFER0 + 2, lambda: i32(g, P.CH_PRESET) == km(g, "km_tppreset") == offers(g)[2]),
                              ("'Seed eingeben'", SEED, lambda: g.menu_state() == P.PAGE_NAME), ("'Neue Strecke'", MID, lambda: g.u32(P.CH_SEED0) != STRAIGHT),
                              ("'Punkte zurücksetzen'", RESET, lambda: g.menu_state() == P.PAGE_CONF), ("'Zurück'", BACK, lambda: g.menu_state() == P.PAGE_MODE)):
         off()
@@ -1087,7 +1106,7 @@ def mouse(g):
     g.write(fld("km_tpphase"), struct.pack("<i", 2))
     press(g, BACK, wait=0.6)
     open_tab(g)
-    for item in (0, 1, 2, 3, SEED, MID, DRIVER, P.LV_ITEM_PAGER, OFFER0):
+    for item in (0, 1, 2, 3, SEED, MID, DRIVER, OFFER0, MODE, CHANCE, TRAPS):
         move(*spot(item))
         time.sleep(0.1)
         got = {C.sel(g) for _ in range(20) if not time.sleep(0.005)}
@@ -1211,6 +1230,249 @@ def mode(g):
     off()
 
 
+def level_seeds(g):
+    """{seed: the name of its level} of the 96 levels a round can have."""
+    now = P.challenge_month(int(time.time() // 86400) + 134774)
+    out = {seed: "Level %d" % (k + 1) for k, (seed, _) in enumerate(P.CH_LEVELS)}
+    for month in (now, now - 1):
+        out.update({P.challenge_month_seed(month, k): "%d/%d, Level %d" % (month % 12 + 1, month // 12, k + 1) for k in range(24)})
+    return out
+
+
+def levels(g):
+    """The stretch of a round: a random one of the 96 levels, with its name; a typed seed; all presets, the Mix; Zufall in between."""
+    fresh(g)
+    names, seen, bad = level_seeds(g), [], []
+    for k in range(60):
+        press(g, MID, wait=0.12)
+        seed = g.u32(P.CH_SEED0)
+        seen.append(seed)
+        if seed not in names or not any(t.lower().endswith(names[seed].lower()) for t in said(g)):
+            bad.append((seed, names.get(seed), said(g)[-6:]))
+    check("60 new stretches: each one a level, its name on the page", not bad, repr(bad[:2]))
+    kinds = {names[s].split(",")[0] if "/" in names[s] else "Level" for s in seen}
+    check("... of all three lists, never the same twice in a row", len(kinds) == 3 and all(a != b for a, b in zip(seen, seen[1:])), repr((kinds, len(set(seen)))))
+    press(g, MID, wait=0.12)
+    month = next(s for s in names if "/" in names[s])
+    for seed, name in ((P.CH_LEVELS[30][0], "Level 31"), (month, names[month]), (STRAIGHT, None)):
+        type_seed(g, seed)
+        check("the seed %d typed: %s" % (seed, name), any(t.lower().endswith(name.lower()) for t in said(g)) if name else not any("Level" in t for t in said(g)), repr(said(g)[-6:]))
+        shot(g, "levels_%d" % seed)
+    # Zufall draws its own offers in between: the round keeps its
+    was = offers(g), i32(g, P.CH_PRESET), g.u32(P.CH_SEED0)
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    open_tab(g)
+    check("Zufall in between: the round keeps its offers, its preset", (offers(g), i32(g, P.CH_PRESET), g.u32(P.CH_SEED0)) == was and list(g.read(fld("km_offers"), 3)) == was[0], repr(was))
+    # the offers: suitable ones; with the chance of a Mix some are
+    out = P.CH_PRESET_OUT[STRAIGHT // 100000 - 1]
+    g.write(g.menu + 0x148, struct.pack("<i", CHANCE))
+    time.sleep(0.1)
+    mixes = []
+    for _ in range(4):
+        TB.key(g, "right")
+        three = offers(g)
+        mixes.append(sum(p >= P.CH_PRESET_MIX for p in three))
+        check("... the offers %r" % (three,), len(set(three)) == 3 and i32(g, P.CH_PRESET) == three[0] == km(g, "km_tppreset") and all(p >= P.CH_PRESET_MIX or not out >> p & 1 for p in three))
+    check("the chance of a Mix at its end: three", mixes[-1] == 3, repr(mixes))
+    press(g, OFFER0 + 1, wait=0.3)
+    mix = i32(g, P.CH_PRESET)
+    start(g)
+    check("a Mix: its values in the race", mix >= P.CH_PRESET_MIX and tuple(F.settings_of(g)["values"]) == tuple(P.challenge_values(mix ^ P.CH_PRESET_MIX)), repr((mix, F.settings_of(g)["values"])))
+    pause_leave(g, pause(g, "levels_mix_pause")[0])
+    check("... player 2 has the same one", i32(g, P.CH_PRESET) == mix and turn(g) == 1 and any(t.endswith("Mix %d" % (mix - P.CH_PRESET_MIX + 1)) for t in said(g)), repr(said(g)))
+    # all presets: Maximale Energie, "Mix ?"
+    fresh(g, offer=False)
+    check("all presets: the row, no chance", raw(g)[OFFER0][0] == 3 and [raw(g)[k][0] for k in (OFFER0 + 1, OFFER0 + 2, CHANCE)] == [0, 0, 0], repr(raw(g)[OFFER0:TRAPS + 1]))
+    g.write(g.menu + 0x148, struct.pack("<i", OFFER0))
+    time.sleep(0.1)
+    order = [i32(g, P.CH_PRESET)]
+    for _ in range(len(P.CH_PRESET_ORDER)):
+        TB.key(g, "right")
+        order.append(i32(g, P.CH_PRESET))
+    check("... right to the end: a Mix, it stops there", order[-1] == order[-2] >= P.CH_PRESET_MIX and km(g, "km_tppreset") == order[-1], repr(order))
+    shot(g, "levels_mix_row")
+    mix = order[-1]
+    press(g, MID, wait=0.4)
+    check("... a new stretch: another Mix", i32(g, P.CH_PRESET) >= P.CH_PRESET_MIX and i32(g, P.CH_PRESET) != mix)
+    type_seed(g, STRAIGHT)
+    full = P.CH_N_NAMED - 1
+    g.write(g.menu + 0x148, struct.pack("<i", OFFER0))
+    time.sleep(0.1)
+    for _ in range(40):
+        if i32(g, P.CH_PRESET) == full:
+            break
+        TB.key(g, "left")
+    check("Maximale Energie", i32(g, P.CH_PRESET) == km(g, "km_tppreset") == full)
+    go = [TB.key(g, k) or C.sel(g) for k in ("down", "down", "down", "up")]
+    check("... down: the driver, the choice, the traps (no chance), up", go == [DRIVER, MODE, TRAPS, MODE], repr(go))
+    turn_of(g, 0.0, None, "levels_full")
+    check("... player 2 with it, no medals", i32(g, P.CH_PRESET) == full and g.u32(P.CH_MEDALS) == 0)
+    g.write(g.menu + 0x148, struct.pack("<i", DRIVER))
+    time.sleep(0.1)
+    TB.key(g, "right")
+    check("... another driver, the same preset", i32(g, P.CH_PRESET) == full == km(g, "km_tppreset"))
+    turn_of(g, 0.5)
+    shot(g, "levels_full_result")
+
+
+def two_settings(g):
+    """The settings of the two players: one block, apart from those of Zufall; a block that cannot be; an open round; the game closed."""
+    alone = lambda: g.read(g.gp + P.CH_MODE, 4) + g.read(g.gp + P.CH_MIX_SAVE, 4)
+    def on(item, *keys):
+        g.write(g.menu + 0x148, struct.pack("<i", item))
+        time.sleep(0.1)
+        for key in keys:
+            TB.key(g, key)
+    fresh(g)
+    was = alone()
+    check("the block at the start", F.get_set(g) == (True, P.CH_CHANCE_DEFAULT, False), repr(F.get_set(g)))
+    on(CHANCE, "right", "right")
+    check("Mix-Chance: 75 %", F.get_set(g) == (True, P.CH_CHANCE_DEFAULT + 2, False) and "75 %" in C.untag(raw(g)[CHANCE][2]), repr((F.get_set(g), raw(g)[CHANCE])))
+    on(TRAPS, "right")
+    on(MODE, "right")
+    check("Fallen, Auswahl: the others stay", F.get_set(g) == (False, P.CH_CHANCE_DEFAULT + 2, True) and km(g, "km_trapon") == 1, repr(F.get_set(g)))
+    check("... those of Zufall too", alone() == was, repr((was, alone())))
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    mine = F.get_set(g)
+    at = {P.CH_ITEM_MODE: 1, P.CH_ITEM_CHANCE: 2}
+    for item in at:
+        if raw(g)[item][0]:
+            on(item, "right", "left", "right")
+    check("Zufall changed: the block stays", alone() != was and F.get_set(g) == mine, repr((alone(), F.get_set(g))))
+    open_tab(g)
+    for name, block in (("empty", 0), ("Auswahl 2", P.TP_SET_DEFAULT | 2), ("chance 5", P.TP_SET_DEFAULT | 7 << P.TP_SET_CHANCE), ("Fallen 2", P.TP_SET_DEFAULT | 2 << P.TP_SET_TRAPS), ("another marker", 0x52540001)):
+        g.write(g.gp + P.TP_SET, struct.pack("<I", block))
+        press(g, MID, wait=0.4)
+        check("a block with %s: the defaults" % name, g.u32(g.gp + P.TP_SET) == P.TP_SET_DEFAULT and km(g, "km_trapon") == 0 and raw(g)[CHANCE][0] == 0, hex(g.u32(g.gp + P.TP_SET)))
+    fresh(g)
+    on(TRAPS, "right")
+    turn_of(g, 0.0)
+    F.put_set(g, False, 4, False)                       # (as an online match could send other settings: the open round keeps its own)
+    press(g, BACK, wait=0.5)
+    open_tab(g)
+    check("other settings in an open round: it keeps its traps", km(g, "km_trapon") == 1 and raw(g)[TRAPS][0] == 0 and raw(g)[MODE][0] == 0, repr(raw(g)[MODE:TRAPS + 1]))
+    press(g, BACK, wait=0.5)
+    close(g)
+    g = G.Game(C.MOUSE_EXE)
+    open_tab(g)
+    check("the game closed: the round and the settings", km(g, "km_trapon") == 1 and F.get_set(g) == (False, 4, False), repr(F.get_set(g)))
+    turn_of(g, 0.5)
+    press(g, NEXT, wait=0.5)
+    check("the next round takes them", km(g, "km_trapon") == 0 and raw(g)[OFFER0][0] == 3, repr(raw(g)[OFFER0:TRAPS + 1]))
+    return g
+
+
+def trap_row(g):
+    """"Fallen" on the page: the keys, R, Entf, a click; the round, the setting in settings.dat; the second player's label."""
+    fresh(g)
+    on = lambda: (km(g, "km_trapon"), C.untag(raw(g)[TRAPS][2]))
+    word = [C.untag(F.TEXT[P.TXT_TRAP_ROW + k]).strip() for k in (0, 1)]
+    at = lambda: (on()[0], on()[1].strip())
+    check("the first time: off", at() == (0, word[0]), repr((at(), word)))
+    g.write(g.menu + 0x148, struct.pack("<i", TRAPS))
+    time.sleep(0.1)
+    got = []
+    for key in ("right", "right", "left", "left", "right"):
+        TB.key(g, key)
+        got.append(at()[0])
+    check("left and right: on and off", got == [1, 0, 1, 0, 1] and C.sel(g) == TRAPS and at() == (1, word[1]), repr(got))
+    shot(g, "traps_on")
+    for bit, want in ((min(P.HOT_KEYS), 0), (min(P.HOT_KEYS), 1), (max(P.HOT_KEYS), 0), (max(P.HOT_KEYS), 0)):
+        TB.tap(g, 1 << bit)
+        time.sleep(0.2)
+        check("key %d: %s" % (bit, word[want]), at() == (want, word[want]), repr(at()))
+    TB.key(g, "right")
+    press(g, MID, wait=0.4)
+    check("a new stretch: still on", at() == (1, word[1]))
+    press(g, BACK, wait=0.5)
+    open_tab(g)
+    check("the page left and opened: still on", at() == (1, word[1]))
+    type_seed(g, STRAIGHT)
+    turn_of(g, 0.0, None, "traps_race")
+    label = raw(g)[TRAPS]
+    check("the second player: a grey label", label[0] == 0 and C.untag(label[2]).strip() == word[1] and km(g, "km_trapon") == 1, repr(label))
+    turn_of(g, 0.5)
+    check("the result: none", not any(C.untag(t).strip() in word for t in texts(g)))
+    press(g, NEXT, wait=0.5)
+    check("the next round: still on", at() == (1, word[1]))
+    press(g, BACK, wait=0.5)
+    close(g)
+    g = G.Game(C.MOUSE_EXE)
+    open_tab(g)
+    check("the game closed and started: still on", at() == (1, word[1]), repr(at()))
+    g.write(g.menu + 0x148, struct.pack("<i", TRAPS))
+    time.sleep(0.1)
+    TB.key(g, "left")
+    type_seed(g, STRAIGHT)
+    turn_of(g, 0.0)
+    check("off for this round", km(g, "km_trapon") == 0 and C.untag(raw(g)[TRAPS][2]).strip() == word[0])
+    return g
+
+
+def old_round(g):
+    """The file of an open round as builds before the levels wrote it (the same 13 dwords and traps), with each kind of preset."""
+    fresh(g)
+    turn_of(g, 0.0)
+    good = open(ROUND, "rb").read()
+    at = 4 * P.TPR_FIELDS.index("preset")
+    level = P.CH_LEVELS[4][0]
+    seed_at = 4 * P.TPR_FIELDS.index("seed")
+    for name, data, open_ in (("preset 7, without traps", good[:at] + struct.pack("<I", 7) + good[at + 4:4 * len(P.TPR_FIELDS)], True), ("a Mix", good[:at] + struct.pack("<I", P.CH_PRESET_MIX + 5) + good[at + 4:], True),
+                              ("a level's seed", good[:seed_at] + struct.pack("<I", level) + good[seed_at + 4:], True), ("no preset", good[:at] + struct.pack("<I", 40) + good[at + 4:], False), ("cut off", good[:30], False)):
+        g.kill()
+        time.sleep(1.0)
+        open(ROUND, "wb").write(data)
+        g = G.Game(C.MOUSE_EXE)
+        open_tab(g)
+        check("an open round on disk, %s: %s" % (name, "player 2 is next" if open_ else "a new round"), km(g, "km_tpphase") == (P.TP_SECOND if open_ else P.TP_FIRST) and
+              (not open_ or i32(g, P.CH_PRESET) == struct.unpack_from("<I", data, at)[0]) and (km(g, "km_tplevel") == 5 or "level" not in name), repr((km(g, "km_tpphase"), i32(g, P.CH_PRESET), km(g, "km_tplevel"))))
+    return g
+
+
+def intro(g):
+    """The name and the preset at the start of a challenge, once per start from a page: every tab, one player and two."""
+    def begin_race(name):
+        n0 = g.init_count()
+        throttle(g, 0.0)
+        press(g, NEXT if name.startswith("two") else TB.first(g) + TB.NEXT, wait=0.2)
+        t0 = time.time()
+        while g.init_count() == n0 and time.time() - t0 < 90:
+            time.sleep(0.05)
+        until(g, 1)
+        time.sleep(1.4)
+        shot(g, "intro_" + name)
+        got = [C.untag(g.read(fld("km_chintxt") + P.CH_START_SIZE * k, P.CH_START_SIZE).split(b"\0")[0].decode("cp1252")) for k in (0, 1)]
+        on = km(g, "km_chintro")
+        wait_go(g)
+        menu, _, its = pause(g, "intro_%s_pause" % name)
+        head = " ".join(C.untag(t) for _, t in its)
+        g.write(menu + 0x148, struct.pack("<i", 5))
+        pause_press(g, menu, 5)                               # "Neustart"
+        time.sleep(0.6)
+        wait_go(g)
+        check("%s: %r at the start, not after 'Neustart'" % (name, got), on == 1 and km(g, "km_chintro") == 0 and got[0] and got[1] and got[0] in head and got[1] in head, repr((on, km(g, "km_chintro"), head[:300])))
+        return got
+    for name, tab in (("level", P.CH_TAB_LEVEL), ("daily", P.CH_TAB_DAILY), ("random", P.CH_TAB_RANDOM), ("saved", P.CH_TAB_LIST)):
+        TB.to_tab(g, tab)
+        begin_race(name)
+        n0 = g.init_count()
+        menu, _, its = pause(g)
+        pause_press(g, menu, way_out_of(its))
+        g.wait_menu(n0)
+        time.sleep(0.8)
+    fresh(g)
+    type_seed(g, P.CH_LEVELS[21][0])
+    for name in ("two_1", "two_2"):
+        got = begin_race(name)
+        check("... the level's name", got[0] == "Level 22", repr(got))
+        pause_leave(g, pause(g)[0])
+
+
+def way_out_of(its):
+    """The pause page's item back to the challenges."""
+    return next(k for k, (_, t) in enumerate(its) if C.untag(t).strip() == C.untag(F.TEXT[P.TXT_CH_RETURN]).strip())
+
+
 def hud(g):
     fresh(g, (3, 2))
     n0 = g.init_count()
@@ -1226,6 +1488,7 @@ def hud(g):
     shot(g, "hud_go")
     time.sleep(1.5)
     shot(g, "hud_first_none")
+    g.write(fld("km_trapon"), struct.pack("<I", 1))
     g.write(P.CH_LEN, struct.pack("<f", 0.012))
     drive(g, 0.0)
     begin(g, lambda: g.select(0))
@@ -1236,14 +1499,24 @@ def hud(g):
     start(g)
     time.sleep(1.0)
     shot(g, "hud_second_none")
+    first = 1 - turn(g)
+    set_time(g, first, 0.0)
+    shot(g, "hud_second_nobody")
+    set_time(g, turn(g), 61.0)
+    shot(g, "hud_second_own_only")
+    set_time(g, turn(g), 0.0)
     set_time(g, 1 - turn(g), 1.0)                         # (out of reach: a faster first try would decide the round)
     drive(g, 0.0)
     begin(g, lambda: g.select(0))
     time.sleep(0.5)
     shot(g, "hud_second_best")
+    own_ = kf(g, "km_tptime", turn(g))
+    for name, other in (("tie", own_), ("won", own_ + 1.0)):             # (the moment behind the finish line)
+        set_time(g, first, other)
+        shot(g, "hud_second_" + name)
 
 
-PARTS = {"mode": mode, "look": look, "keys": keys, "round": rounds, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "hud": hud}
+PARTS = {"mode": mode, "look": look, "keys": keys, "round": rounds, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "levels": levels, "traprow": trap_row, "settings": two_settings, "old": old_round, "intro": intro, "hud": hud}
 
 
 def main():

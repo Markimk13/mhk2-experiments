@@ -140,13 +140,13 @@ def back(g):
 
 
 def driver(g, char):
-    """The driver on any challenge page with the right key."""
+    """The driver on any challenge page with the left or right key (the row stops at both ends)."""
     g.write(g.menu + 0x150, struct.pack("<f", 1e-6))
     TB.put(g, P.CH_ITEM_ROW0 + 1 if g.menu_state() == P.PAGE_CH else P.CHL_ITEM_DRIVER)
     for _ in range(7):
         if g.u32(g.gp + 0x58) == char:
             return
-        S.side(g, "right", 0.15)
+        S.side(g, "right" if g.u32(g.gp + 0x58) < char else "left", 0.15)
     check("driver %d chosen" % char, g.u32(g.gp + 0x58) == char)
 
 
@@ -258,7 +258,7 @@ def save_restart(g, kept):
 def delete(g):
     press(g, P.CHL_ITEM_DELETE, wait=0.6)
     items = C.items(g)
-    yes = next(n for n, (typ, _, text) in enumerate(items) if typ == 1 and F.w("Ja, löschen") in text)
+    yes = next(n for n, (typ, _, text) in enumerate(items) if typ == 1 and (F.w("Ja, löschen") in text or F.w("Yes, delete") in text))
     press(g, yes, wait=0.8)
 
 
@@ -275,9 +275,9 @@ def month(g):
     L.open_level(g)
     no = km(g, "km_lvnow") & 0xFFFFFF
     old = no - 2
-    seed, preset = L.month_key(old, 0, 0)
-    keep = L.month_key(no - 1, 0, 0)
-    entries = [L.entry(P.LV_MONTH_BIT | m, *key, L.slot(m, 0, 0), 9.5, 3) for m, key in ((old, (seed, preset)), (no - 1, keep))]
+    seed, preset = L.month_key(old, 0)
+    keep = L.month_key(no - 1, 0)
+    entries = [L.entry(P.LV_MONTH_BIT | m, *key, L.slot(m, 0), 9.5, 3) for m, key in ((old, (seed, preset)), (no - 1, keep))]
     L.put_file(L.FILE, entries)
     L.put_file(STORE, [L.entry(0, s, p, 0, 9.5 + c / 10, c) for s, p in ((seed, preset), keep) for c in (3, 6)])
     src = os.path.join(T.PH, "phantom-3-01.mhk2")
@@ -286,7 +286,7 @@ def month(g):
             fake(src, "driver-%d-%d-%d.mhk2" % (s, p, c), c, 9.5 + c / 10)
     n = len(consistent("two months"))
     L.to_list(g, 1)
-    now = L.month_key(no, 0, 0)
+    now = L.month_key(no, 0)
     L.goto(g, 1)
     a, b = three(g, "month")
     have = consistent("this month")

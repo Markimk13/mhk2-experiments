@@ -1,11 +1,11 @@
-"""The best time of each driver in the time trial, with its phantom (1.14, #45): the second line top right and the second phantom.
+"""The best time of each driver in the time trial, with its phantom (1.14, #45): the second phantom and the times in the highscores (driver_list.py).
 
 A track's phantom file and the table of the headers (gp + PHANTOM_TABLE) stay the best over all drivers. Beside each such file every driver has one of
 an own (TT_OWN_FMT, TT_OWN_PRESET_FMT: "own-", for mhk2_manager reads each "phantom-" file); its header has the time and the driver, so nothing else is
 stored. A run that is the driver's best goes there at the finish (tt_run). The phantom that a build before left behind goes to its driver when
 another one is about to beat it, if it is the player's own (tt_mine): an imported one never becomes a time of the player.
 
-The race start reads the time of the driver chosen (tt_load -> km_ttown); dr_own compares the drivers.
+The race start reads the time of the driver chosen (tt_load -> km_ttown); dr_own compares the drivers. The race itself does not show that time.
 """
 from ..consts import *
 from .challenge_levels import near
@@ -17,7 +17,9 @@ from .phantoms import table_entry
 def emit_trial(a):
     m = lambda name, off=0: at(a, name, off)
     # The own file of the header esi (track +4Ch, class +50h, driver +54h) -> 64 bytes at edx. Keeps every register.
-    ins(a, "tt_name:; pushad; push [esi+0x54]; push [esi+0x4C]; mov eax,[esi+0x50]; push edx; call ph_preset; pop edx; test eax,eax; je tt_name_class; shl eax,4")
+    ins(a, "tt_name:; push eax; mov eax,[esi+0x50]; call ph_preset; call tt_name_as; pop eax; ret",
+        # ... of the preset eax (0: its class) in place of the one that the tuning values equal
+        "tt_name_as:; pushad; push [esi+0x54]; push [esi+0x4C]; test eax,eax; je tt_name_class; shl eax,4")
     disp = (tdisp(a, "ph_slugs") - HS_PRESETS[0] * PH_SLUG_LEN) & 0xFFFFFFFF
     ins(a, f"lea eax,[ebp+eax+{disp}]; lea ecx,[ebp+{m('tt_own_preset_fmt')}]; jmp tt_name_go",
         f"tt_name_class:; mov eax,[esi+0x50]; inc eax; lea ecx,[ebp+{m('tt_own_fmt')}]", "tt_name_go:; push eax; push ecx; push edx")

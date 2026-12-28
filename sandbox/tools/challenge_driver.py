@@ -80,7 +80,7 @@ def row(g, name, want):
         rest()
         click()
         got = now(g)
-        char = (down[2] + (0, -1, 1)[arrow]) % 7
+        char = min(max(down[2] + (0, -1, 1)[arrow], 0), 6)              # (no way on at the ends)
         # (a shorter name can move the arrow away from the resting mouse: then nothing is selected, -1, as in the builds before)
         check("%s: a click there: driver %d, the same page" % (name, char), got[1] in (it, -1) and got[:1] + got[2:] == (down[0], char) + down[3:], repr(got))
         down = down[:2] + (char,) + down[3:]
@@ -93,50 +93,39 @@ def level(g):
     F.put_pick(g, 14, 4)
     TB.to_tab(g, P.CH_TAB_LEVEL)
     L.goto(g, 3)
-    row(g, "level", P.CHL_ITEM_NEXT)
+    row(g, "level", P.LV_ITEM_LIST)
     L.goto(g, 9)
     check("level 9 is locked", L.km(g, "km_lvlock") != 0)
-    row(g, "level locked", P.CHL_ITEM_BACK)
+    row(g, "level locked", P.LV_ITEM_LIST)
     check("the list of the month", L.to_list(g, True))
     L.goto(g, 2)
-    row(g, "month", P.CHL_ITEM_NEXT)
+    row(g, "month", P.LV_ITEM_LIST)
 
 
 def random(g):
     F.put_pick(g, 14, 4)
     TB.to_tab(g, P.CH_TAB_DAILY)
-    check("Täglich: the driver is a label", C.items(g, raw=True)[P.CH_ITEM_ROW0 + 1][0] == 0)
+    check("Täglich: the driver is a label", C.items(g, raw=True)[P.CHL_ITEM_DRIVER][0] == 0)
     TB.to_tab(g, P.CH_TAB_RANDOM)
     O.set_mode(g, 0)
-    row(g, "random", P.CH_ITEM_NEXT)
+    row(g, "random", P.CH_ITEM_MODE)
     O.set_mode(g, 1)
-    row(g, "random offers", P.CH_ITEM_NEXT)
+    row(g, "random offers", P.CH_ITEM_MODE)
     O.set_mode(g, 0)
 
 
 def saved(g):
     TB.to_tab(g, P.CH_TAB_LIST)
-    TB.key(g, "down")
-    seen = set()
-    for _ in range(12):
-        day = g.u32(P.CH_DAY) != 0
-        if day not in seen:
-            seen.add(day)
-            if day:
-                check("a saved daily entry: the driver is a label", C.items(g, raw=True)[P.CHL_ITEM_DRIVER][0] == 0)
-            else:
-                at = C.sel(g)
-                row(g, "saved", P.CHL_ITEM_NEXT)
-                TB.put(g, at)
-        if len(seen) == 2:
-            break
-        TB.key(g, "down")
-    check("both kinds of saved entries", len(seen) == 2)
+    TB.to_entry(g, 7)
+    check("a saved daily entry: the driver is a label", g.u32(P.CH_DAY) != 0 and C.items(g, raw=True)[P.CHL_ITEM_DRIVER][0] == 0)
+    TB.to_entry(g, 8)
+    check("a random one, the first row of its group", g.u32(P.CH_DAY) == 0 and C.sel(g) == 0)
+    row(g, "saved", 0)
 
 
 def two(g):
     W.fresh(g, (3, 2))
-    row(g, "two first", P.CHL_ITEM_NEXT)
+    row(g, "two first", P.TP_ITEM_MODE)
     W.turn_of(g, 0.0, 2)
     row(g, "two second", P.CHL_ITEM_NEXT)
 
@@ -165,12 +154,12 @@ def winter(g):
     look("level")
     L.to_list(g, True)
     no = L.km(g, "km_lvmonth")
-    L.goto(g, next(k for k in range(24) if L.month_key(no, k, 0)[0] // P.CH_TRACK_SEEDS == T_WINTER + 1) + 1)
+    L.goto(g, next(k for k in range(24) if L.month_key(no, k)[0] // P.CH_TRACK_SEEDS == T_WINTER + 1) + 1)
     look("month")
     L.to_list(g, False)
     TB.to_tab(g, P.CH_TAB_RANDOM)
     import challenge_presets as S
-    S.seed_page(g, 290041)
+    S.seed_page(g, 290042)                                   # (290041 is in the list already)
     W.shot(g, "winter_random")
     press(g, P.CH_ITEM_SAVE, wait=0.4)
     TB.to_tab(g, P.CH_TAB_LIST)

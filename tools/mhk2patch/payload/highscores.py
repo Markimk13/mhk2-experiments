@@ -5,6 +5,7 @@ from ..asm import _imm, _le
 from ..consts import *
 from ..version import patch_version
 from .common import *
+from .ops import ins
 
 XCHG = {"ecx": "91", "edx": "92", "edi": "97"}
 
@@ -414,8 +415,8 @@ def emit_versions(a, version):
 
 
 def emit_browser(a):
-    """The highscore browser's class row: left / right through HS_ORDER and CH_ORDER (hsb_step)
-    and its title (hsb_tt_title, hsb_ch_title)."""
+    """The highscore browser's class row: left / right through HS_ORDER and CH_ORDER (hsb_step),
+    the ends of the rows (hsb_end) and its title (hsb_tt_title, hsb_ch_title)."""
     # The highscore browser's class row (1.13): left / right step through HS_ORDER (the time
     # trial lists) or CH_ORDER (the championship lists); while the tuning class is locked, only
     # through the first HS_ORDER_LOCKED of them. esi = menu (class at +1ACh), edx = the step
@@ -423,14 +424,7 @@ def emit_browser(a):
     # ecx = its length, ebx = the length while locked, ebp = tune_T. Keeps all registers.
     a.label("hsb_step")
     a.raw("60", "pushad")
-    t_mov(a, "eax", GP_POINTER)
-    a.raw("51", "push        ecx")
-    a.call("unlock_level")
-    a.raw("83 F9 05", "cmp         ecx,5")
-    a.raw("59", "pop         ecx")
-    a.jcc_short("jae", "hsb_step_find")
-    a.raw("8B CB", "mov         ecx,ebx")
-    a.label("hsb_step_find")
+    a.call("hsb_len")
     a.raw("8B 86 AC 01 00 00", "mov         eax,dword ptr [esi+000001ACh]")
     a.raw("33 DB", "xor         ebx,ebx")
     a.label("hsb_step_scan")
@@ -443,18 +437,57 @@ def emit_browser(a):
     a.raw("33 DB", "xor         ebx,ebx")              # not shown: the first one
     a.jmp_short("hsb_step_set")
     a.label("hsb_step_found")
-    a.raw("03 5C 24 14", "add         ebx,dword ptr [esp+14h]")    # the step (edx of pushad)
-    a.jcc_short("jns", "hsb_step_low")
-    a.raw("03 D9", "add         ebx,ecx")
-    a.label("hsb_step_low")
-    a.raw("3B D9", "cmp         ebx,ecx")
-    a.jcc_short("jb", "hsb_step_set")
-    a.raw("2B D9", "sub         ebx,ecx")
+    a.raw("03 5C 24 14", "add         ebx,dword ptr [esp+14h]")    # the step (edx of pushad); hsb_end keeps it inside
     a.label("hsb_step_set")
     a.raw("0F B6 04 3B", "movzx       eax,byte ptr [ebx+edi]")
     a.raw("89 86 AC 01 00 00", "mov         dword ptr [esi+000001ACh],eax")
     a.raw("61", "popad")
     a.raw("C3", "ret")
+
+    # ecx = the length of the row now: ebx while the tuning class is locked. Clobbers eax.
+    ins(a, "hsb_len:; push ecx")
+    t_mov(a, "eax", GP_POINTER)
+    ins(a, "call unlock_level; cmp ecx,5; pop ecx; jae hsb_len_out; mov ecx,ebx", "hsb_len_out:; ret")
+    # Equal: the class is the last one of the row in the direction of the step (the registers of hsb_step). Clobbers eax, ecx, edi.
+    ins(a, f"hsb_end:; call hsb_len; test edx,edx; js hsb_end_first; lea edi,[edi+ecx-1]", f"hsb_end_first:; movzx eax,byte [edi]; cmp eax,[esi+{0x1AC}]; ret")
+    # In front of each step (HSB_ENDS): at the end of the row nothing happens, no sound either.
+    for site, row, step, out in HSB_ENDS:
+        name = "hsb_end_%X" % site
+        ins(a, f"{name}:; pushad; call tune_base")
+        if row == "track":                        # 0 .. the number of tracks - 1
+            t_mov(a, "ecx", GP_POINTER)
+            ins(a, f"mov eax,[ecx+{0xFB70}]; dec eax; cmp eax,[esi+{0x1A4}]" if step > 0 else f"cmp [esi+{0x1A4}],0")
+        else:
+            hsb_args(a, step, row == "champ")
+            ins(a, "call hsb_end")
+        ins(a, f"popad; je {name}_out")
+        a.jmp(site)
+        a.label(name + "_out")
+        a.jmp(out)
+    ends = {site for site, _, _, _ in HSB_ENDS}
+
+    def go(site):                                 # the step, through its check when it has one
+        a.jmp("hsb_end_%X" % site if site in ends else site)
+    for va, up, down, out, _ in HSB_CLICKS:       # eax = the arrow: 1 left, 2 right
+        name = "hsb_click_%X" % va
+        ins(a, f"{name}:; dec eax; je {name}_down; dec eax; je {name}_up")
+        a.jmp(out)
+        a.label(name + "_down")
+        go(down)
+        a.label(name + "_up")
+        go(up)
+    for va, item0, item1, out, _ in HSB_SIDES:    # eax = the item
+        name = "hsb_side_%X" % va
+        view = {0x0041EE85: "hsb_view_left", 0x0041EF3E: "hsb_view_right"}.get(va)      # the row of the two views (driver_list.py)
+        ins(a, f"{name}:; test eax,eax; je {name}_0; dec eax; je {name}_1")
+        if view:
+            ins(a, "dec eax")
+            a.jcc_near("je", view)
+        a.jmp(out)
+        a.label(name + "_0")
+        go(item0)
+        a.label(name + "_1")
+        go(item1)
 
     hsb_entry(a, "hsb_tt_click_next", 1, False, 0x0041ED55)
     hsb_entry(a, "hsb_tt_click_prev", -1, False, 0x0041ED55)

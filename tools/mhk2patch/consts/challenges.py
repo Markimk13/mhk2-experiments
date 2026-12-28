@@ -34,54 +34,64 @@ assert CH_SAVE + 4 * 13 <= CH_MEDALS
 # now, not only the daily one. CH_BEST is the best time of the challenge drawn (0: none yet),
 # CH_SAVED its entry in the list file STR_CHL_FILE (-1: not saved). A saved challenge is one
 # entry of CHL_ENTRY bytes (CHL_FIELDS); the file grows without a limit. A random challenge is a seed and a preset
-# (1.14, #45): the same seed with another preset is another entry. The driver splits nothing. Phantoms: daily
+# (1.14, #45): the same seed with another preset is another entry of the file, but the list shows a seed once (challenge_saved.py): CH_SAVED is the
+# place in that list, km_svrec the entry of the preset drawn, or -1. The driver splits nothing. Phantoms: daily
 # daily-<day>.mhk2 (as before), a saved random one chal-<seed>-<preset>.mhk2, the random one drawn last
 # chal-current.mhk2 (copied to chal-<seed>-<preset>.mhk2 when it is saved after its race).
 CH_BEST = CH_DATA + 0x90
 CH_SAVED = CH_DATA + 0x94
-CHL_TOP = CH_DATA + 0x98       # the list page: the first entry it shows (entries count newest first)
+CHL_TOP = CH_DATA + 0x98       # the list page: the first entry it shows (the places of challenge_saved.py, the oldest first)
 CHL_SEL = CH_DATA + 0x9C       # ... the entry selected (and drawn)
-CHL_COUNT = CH_DATA + 0xA0     # ... the number of entries when the page was built
+CHL_COUNT = CH_DATA + 0xA0     # ... the number of places when the page was built
 CHL_PREV = CH_DATA + 0xA4      # ... the item selected when the page was built
 CH_VER = CH_DATA + 0xAC        # the draw version of the challenge drawn (CH_DRAW_VERSION)
-CH_PRESET = CH_DATA + 0xF4     # (+B0h..+F3h: the stats of extras.py) the preset (number in TUNE_PRESETS) of the challenge drawn, -1: a daily one with a tuning set
+CH_PRESET = CH_DATA + 0xF4     # (+B0h..+F3h: the stats of extras.py) the preset (number in TUNE_PRESETS, or CH_PRESET_MIX + a tuning set) of the challenge drawn, -1: a daily one with a tuning set
 CH_BESTCHAR = CH_DATA + 0xF8   # who drove the best time CH_BEST: the driver of the phantom (ch_ghostchar, ch_ghostcar)
 CH_LEVEL = CH_DATA + 0xFC       # what of the tab "Level" is drawn: 0 nothing of it, 1..48 the level, month << 8 | 1..24 a level of that month (LV_MONTH_ID)
 assert CH_LEVEL + 4 <= CH_DATA + 0x100             # the update check's block follows at CH_DATA + 100h
 CHL_ENTRY = 0x20
-CHL_FIELDS = ("day", "seed", "best", "track", "metres", "start", "kmh", "char")   # dwords; day 0 = random, best a float
+CHL_FIELDS = ("day", "seed", "best", "track", "metres", "start", "pick", "char")   # dwords; day 0 = random, best a float
 # "char": bits 0..7 who drove the best time, 8..15 the draw version, 16..23 the preset + 1 (0: a tuning set).
 CHL_VER_SHIFT, CHL_PRESET_SHIFT = 8, 16
+# "pick": in the oldest entry of a seed the preset chosen last on Gespeicherte or driven last, with SV_PICK_MAGIC in the high word (builds before 1.14-pre293 wrote
+# a speed there, in km/h). "metres" and "start" are 0 since then, nothing reads them.
+SV_PICK_MAGIC = 0x4B50
+SV_ROOM = 256                       # entries that the memory of the list has room for at first
+SV_TRIES = 400                      # so often a Mix is drawn that the seed does not have yet
 # A new file whenever its entries would be other challenges now: challenges.dat has seeds of the old draw, challenges2.dat
 # entries without a preset, challenges3.dat daily ones of another draw (all only before 1.14 was out). The patch leaves the old files alone.
 STR_CHL_FILE = "data\\Phantom\\challenges4.dat"
 STR_CHAL_FMT = "data\\Phantom\\chal-%u-%u.mhk2"    # seed, preset
 STR_CHAL_CUR = "data\\Phantom\\chal-current.mhk2"
 PAGE_CHL = 0x23
-CHL_ROWS = 4                  # 6 until the tab row (1.14) took the room above them
+CHL_ROWS = 8                  # a group of a list: 1-8, 9-16, ... (user, 2026-12-26: the 8 tracks at once)
+CHL_ROW_SIZE = 256            # a row in km_rows (payload/challenge_rows.py)
+assert CHL_ROWS & (CHL_ROWS - 1) == 0 and CHL_ROW_SIZE & (CHL_ROW_SIZE - 1) == 0
 # The heights of what a challenge page shows: one set for all of them, the four tabs, the page of two players and the question before
-# "Löschen" (#45), so that the same things stand in the same places. Level has the least room (its list stands above the preset); a page
-# without a list has that room free. From the top: the tabs; the choice of the list and the pager; how far; CHL_ROWS rows; the preset or
-# the offers; the driver, with the seed or the date small beside it; the values (one to three lines); the medals; the best time; the buttons.
+# "Löschen" (#45), so that the same things stand in the same places. From the top: the tabs; the preset or the offers; the driver;
+# the values (one to three lines); the head of the list (its choice, how far, the pager); CHL_ROWS rows; the
+# medal times; the buttons. A page without a list has that room free: Zufall for "Auswahl", both pages of 22h for the best time, which a row has.
 CH_Y_TABS = 116
-CH_Y_HEAD, CH_Y_STATUS = 146, 172
-CH_Y_ROW0, CH_Y_ROW_STEP = 192, 23
-CH_Y_PRESET, CH_Y_DRIVER = 284, 312
-CH_Y_SEED, CH_X_SEED = CH_Y_DRIVER + 4, 222.0
-CH_Y_VALUES, CH_Y_MEDALS, CH_Y_BEST = 346, 442, 480
-CH_Y_CHOICE = 250              # Zufall: "Auswahl", right above what it chooses among
+CH_Y_PRESET, CH_Y_DRIVER = 146, 174
+CH_Y_VALUES = 204
+CH_Y_HEAD, CH_Y_STATUS = 268, 270
+CH_Y_ROW0, CH_Y_ROW_STEP = 294, 22
+CH_Y_MEDALS, CH_Y_BEST = 476, 446
+CH_Y_CHOICE, CH_Y_CHANCE = 290, 318     # Zufall: "Auswahl", "Mix-Chance"
 # the buttons below the challenge, in the same places on all three tabs (user, 2026-12-23): "Seed eingeben", "Speichern" (on
 # Gespeicherte "Löschen"), "Weiter", and "Zurück" below them; Q and E keep the one selected (ch_keep)
-CH_X_BOTTOM, CH_Y_BOTTOM, CH_Y_BACK = (-245.0, 14.0, 245.0), 510, 550        # (14: "Gespeichert" beside "Seed eingeben «")
-# the pictures of the track and the driver left and right of the challenge's lines, in the same places on every page
+CH_X_BOTTOM, CH_Y_BOTTOM, CH_Y_BACK = (-245.0, 14.0, 245.0), 508, 550        # (14: "Gespeichert" beside "Seed eingeben «")
+# the pictures of the track, left of the list, and of the driver, right of the preset and the values, in the same places on every page
 # that shows the lines (x, y, width, height)
-CH_PICS = ((22.0, 300.0, 92.0, 92.0), (686.0, 300.0, 92.0, 92.0))        # (the driver below the fourth row's time)
+CH_PICS = ((22.0, 306.0, 88.0, 88.0), (690.0, 146.0, 88.0, 88.0))
+# the seed or the date, small above the track's picture and around its middle (user, 2026-12-27), below the head of the list
+CH_Y_SEED, CH_X_SEED = 286, CH_PICS[0][0] + CH_PICS[0][2] / 2 - 400
 CH_BTN_SEED, CH_BTN_MIDDLE, CH_BTN_NEXT, CH_BTN_BACK = range(4)
 # The track's minimap below its picture, with the stretch marked (1.14, user 2026-12-24: in place of "1255 m ab 14 %"):
 # CH_MAP_N pieces of the road from the edges of the track that the race loads too (TrackPath), as wide and as stretched as
 # Hud::DisplayTrack draws them. The colours are CH_COLORS; the finish is CH_MAP_BAND of the path to each side, the start
 # the green dot of the race's own map (trackIcons.png, the part CH_MAP_DOT_UV).
-CH_MAP_RECT = (17.0, 402.0, 102.0, 102.0)
+CH_MAP_RECT = (17.0, 399.0, 98.0, 98.0)
 CH_MAP_N = 128
 CH_MAP_BAND = 0.013
 CH_MAP_DOT_UV, CH_MAP_DOT = (0.75, 0.0, 0.25, 0.25), 12.0
@@ -91,15 +101,17 @@ TRACK_PATH_CTOR, TRACK_PATH_LOAD, TRACK_PATH_DELETE = 0x00445D90, 0x00445290, 0x
 TRACK_PATH_LEFT, TRACK_PATH_RIGHT = 0x6C, 0x7C    # of a TrackPath: the vectors (begin, end) of the edges' points, 3 floats each
 RW_ENGINE = 0x0087CB40                            # -> RwEngineInstance: +18h the near z, +30h RwIm2DRenderPrimitive
 RSTATE_INIT, RSTATE_SET, RSTATE_RESTORE = 0x0047CD30, 0x0047CDB0, 0x0047C9E0      # thiscall, a 10h-byte object: (), (state, value), ()
-# the rows' best times (user 2026-12-01: only the time in its medal's colour, not the whole row):
-# a second column of labels (<halign left>: left edge at CHL_X_TIME); the rows <halign right>, right
-# edge at 800 + CHL_X_ROWS (user: "make left side right-aligned"; a long first row may reach the logo)
-CHL_X_ROWS, CHL_X_TIME = -210.0, 622.0
+# The columns of a row, their left edges (<halign left>): the name, the track, the preset, the time
+CHL_X_NAME, CHL_X_TRACK, CHL_X_PRESET, CHL_X_TIME = 132.0, 258.0, 396.0, 680.0
+# behind the name letters without a colour: they make the button as wide as the row, so the mouse has the whole row
+CHL_ROW_FILL = "<color 0 0 0 0>%s</color>" % ("M" * 30)
+CH_ROW_ORANGE = "255 170 000 "                 # the other columns of the row under the cursor: as the menu draws the button selected
+assert len(CH_ROW_ORANGE) == 12
 TXT_CHL_TIME = 119
 CHL_ITEM_SEED, CHL_ITEM_DELETE, CHL_ITEM_NEXT, CHL_ITEM_BACK = range(CHL_ROWS, CHL_ROWS + 4)      # CH_BTN_*
 # The tab row (1.14, user 2026-12-14: "they should be 3 tabs, täglich first and pre-selected"):
-# Level (since #45, the first one) | Täglich | Zufall | Gespeicherte on top of the challenge pages. Page 22h shows Täglich and
-# Zufall (its items 0..3 are the tabs), the list page 23h the last and page 30h the first (there the tabs follow Zurück, so the rows keep
+# Level (since #45, the first one) | Täglich | Zufall | Gespeicherte on top of the challenge pages. Page 22h shows
+# Zufall (its items 0..3 are the tabs), the list page 23h the last, page 30h the first and page 32h the second (there the tabs follow Zurück, so the rows keep
 # their item numbers). The active tab is a yellow heading, the others grey; the selection shows » «.
 CH_TAB_LEVEL, CH_TAB_DAILY, CH_TAB_RANDOM, CH_TAB_LIST = range(4)
 CH_TABS = 4
@@ -152,7 +164,7 @@ ACH_PRESETS_SCALE = 0.55        # (the others 0.6): 14 names take three lines
 CONF_Y_RESET_INFO = 184         # the line of what a reset clears, above the buttons at CONF_Y_OWN
 OWN_FLAG_SEED = 2                             # OWN_FLAG while the name page takes a seed
 OWN_FLAG_VAR = 3                              # ... the name of a variant (vars_rename)
-TXT_CH_SAVE, TXT_CH_SAVED, TXT_CH_LIST, TXT_CHL_TITLE, TXT_CHL_ROW, TXT_CHL_ROW_DAILY, TXT_CHL_EMPTY, \
+TXT_CH_SAVE, TXT_CH_SAVED, TXT_CH_LIST, TXT_CHL_TITLE, TXT_CHL_ROW, TXT_CHL_DAY, TXT_CHL_EMPTY, \
     TXT_CH_VALUES, TXT_CHL_DELETE, TXT_CHL_SEED, TXT_CHL_SEED_TITLE, TXT_CHL_SEED_PROMPT = range(188, 200)
 TXT_CH_TOP = 763                # TXT_CH_VALUES, TXT_CH_TOP: a challenge's values in three short lines between its pictures, the top speed behind the last
 TXT_CH_BEST_ANY, TXT_CH_BEST_ANY_NONE, TXT_CHL_COUNT, TXT_CH_DRAW_SEED = range(106, 110)
@@ -178,25 +190,33 @@ TXT_MODE_PLAYERS_OFF = 1346                      # 1346, 1347: the other one, gr
 TXT_DUEL = 285
 CH_ITEM_LEVEL, CH_ITEM_DAILY, CH_ITEM_RANDOM, CH_ITEM_LIST, CH_ITEM_SEED, CH_ITEM_SAVE, CH_ITEM_NEXT, CH_ITEM_BACK = range(8)   # 0..3 the tabs, then CH_BTN_*
 # The rows of the preset and of the driver (1.14, #45): on Zufall arrow items behind the buttons (left / right, a click on
-# an arrow, R, Entf), on Täglich labels, since the day fixes both. Gespeicherte has only the row of the driver
+# an arrow, R, Entf). Gespeicherte has only the row of the driver
 # (CHL_ITEM_DRIVER). ch_row_add, ch_row_input; the row's number: 0 the preset, 1 the driver.
 CH_ITEM_ROW0 = CH_ITEM_BACK + 1
 CH_ROWS = 2
-# Zufall has a third row, "Auswahl", above them (1.14, #45): all presets, or the three offers of the seed (ch_offers) as three
+# Zufall has a third row, "Auswahl", above them (1.14, #45): all presets, or the three offers (offers_roll) as three
 # buttons in place of the row of the preset (its item is an empty label then). ch_row_add's number of the row: 2.
 CH_ROW_MODE = 2
 CH_ITEM_MODE = CH_ITEM_ROW0 + CH_ROW_MODE
-CH_ITEM_OFFER0 = CH_ITEM_MODE + 1
+# ... and with the offers a fourth one below it, "Mix-Chance" (CH_MIX_SAVE); ch_row_add's number of the row: 3.
+CH_ROW_CHANCE = 3
+CH_ITEM_CHANCE = CH_ITEM_ROW0 + CH_ROW_CHANCE
+CH_ROW_TRAPS = 4                # "Fallen", only for ch_row_input and only on the page of two players (TP_ITEM_TRAPS)
+CH_ITEM_OFFER0 = CH_ITEM_CHANCE + 1
 CH_N_OFFERS = 3
 CH_ITEM_OFFER_END = CH_ITEM_OFFER0 + CH_N_OFFERS
-CH_X_OFFERS = (-186.0, 0.0, 186.0)                                      # (between the pictures)
+CH_X_OFFERS = (-186.0, 0.0, 186.0)                                      # (between the pictures; TXT_CH_OFFER is so small that the three longest names fit)
 TXT_CH_ROW_MODE, TXT_CH_MODE0, TXT_CH_OFFER, TXT_CH_OFFER_ON = 1280, 1281, 1283, 1284     # 1281, 1282: the two choices
 TXT_CH_ROW0 = 1271              # 1271, 1272 the arrow items, 1273, 1274 the labels
 TXT_CH_ROW2 = TXT_CH_ROW0 + CH_ROWS
-TXT_CH_PRESET_SET = 1275        # in place of the preset's name: a daily challenge with a tuning set
+TXT_CH_MIX = 1275               # "Mix 37": the name of a tuning set (CH_PRESET_MIX), in a daily challenge too
+TXT_CH_ROW_CHANCE, TXT_CH_CHANCE0 = 1362, 1363     # 1363..1367: the five chances
+# Zufall, the line of the best time when a list knows the seed: its name and the time, or no time; the name with a preset
+TXT_LV_NOSAVE = 1373                                    # "Speichern" of a locked level, grey
+TXT_CONF_CHL_ALL, CONF_Y_ALL = 1372, 330                # the question before a seed with several presets goes
+TXT_CH_KNOWN, TXT_CH_KNOWN_NONE, TXT_CH_KNOWN_PRESET = 1368, 1369, 1370       # 1371: the name alone
 TXT_CH_TOP_TWO = 1276           # TXT_CH_TOP with a top speed for each of two players (they may have different drivers)
-TXT_CHL_KMH = 1277              # a row of the list: the top speed in place of the preset's name
-TXT_CH_P_PRESET, TXT_CH_P_MEDALS_ON = 1278, 1279     # the pause page: the preset's line, the medals behind it
+TXT_CH_P_PRESET, TXT_CH_P_MEDALS = 1278, 1279        # the pause page: the preset's line, the medals behind it
 TXT_CH_RETURN = 1285            # the way out of a challenge's race, in place of "Hauptmenü" (pause page, result list)
 TXT_VALUES_NONE = 1286          # a list of tuning values where all are the default
 (TXT_CH_MODE, TXT_CH_TITLE, TXT_CH_RANDOM, TXT_CH_DAILY, TXT_CH_DRAW, TXT_CH_BEST,
@@ -213,9 +233,9 @@ CH_R_Y = (220, 270, 320)
 CH_R_Y_NONE = 270                # ... without medal times (not measured): in the medal's place
 CH_R_Y_BEST2 = 370              # the best time's line below a two-line medal line (silver, bronze, none: the next medal's time)
 CH_R_NEW_COLOR = "<color 80 255 80 255>%s</color>"
-# Medals: the challenge page (171) and the pause page (172) show the three times; the result shows
+# Medals: the challenge page (171) and the pause page (TXT_CH_P_MEDALS) show the three times; the result shows
 # the medal won (173..175, in this order) or "no medal" with the bronze time (176).
-TXT_CH_MEDALS, TXT_CH_P_MEDALS = 171, 172
+TXT_CH_MEDALS = 171
 TXT_CH_R_GOLD, TXT_CH_R_NONE = 173, 176
 # At the finish line the HUD shows the medal won ("Gold!!!", 127..129 for gold..bronze; nothing
 # without one) big and centred, the way the two-player races show "Gewinner!!!" (stock 147, fn
@@ -263,8 +283,14 @@ assert CH_DAY_MUL % 2 and CH_DAY_MUL % 5
 # 2n + 1 one has a preset of CH_DAY_PRESETS (the next number % CH_DAY_SLOTS), the other one of the sets (% CH_SET_COUNT, again
 # while it is out on the track); which one, bit 0 of the mixed n | CH_PAIR_KEY says.
 CH_DAY_KEY, CH_PAIR_KEY = 0x80000000, 0x40000000
-# The three offers of a seed: the row ch_mix(seed | CH_OFFER_KEY) % 32 of its track in CH_OFFERS (presets.py).
-CH_OFFER_KEY, CH_OFFER_ROWS = 0x20000000, 32
+# The three offers of Zufall and of two players and the Mix behind "Mix ?" do not follow from the seed (user, 2026-12-27): they are drawn anew with
+# each stretch (offers_roll, mix_roll; ch_next from the mixed tick count) and stay until the next one. The player sets the chance of a
+# Mix, CH_CHANCE_STEP % x 0..4. Only CH_CHANCE_CAP of the three places can have one (user: "nur die anzahl plätze dafür auslosen, die es
+# max. sein können"), each of them with that chance; the others have presets of CH_PRESETS without those of CH_PRESET_OUT on the
+# track. Then the three are shuffled. All are different, and no Mix is out on the track (CH_PAIR_OUT).
+CH_CHANCE_STEP, CH_CHANCE_CAP = 25, (0, 1, 2, 3, 3)
+CH_CHANCES, CH_CHANCE_DEFAULT = len(CH_CHANCE_CAP), 1
+assert CH_CHANCE_STEP * (CH_CHANCES - 1) == 100
 # ch_mix: MurmurHash3's finalizer (fmix32), a bijection. A random seed is the mixed tick count % CH_SEED_COUNT +
 # CH_SEED_FIRST: the tick count alone grew by the milliseconds between two clicks (user, 2026-12-01: "always increased
 # by about 700").
@@ -273,8 +299,8 @@ CH_MIX_SHIFT = (16, 13, 16)
 # Draw versions: version 1 was changed in place for the six-digit seeds (1.14, user 2026-12-24: nobody else had the patch
 # yet); the 32-bit seeds of 1.11..1.14-pre are gone. A saved challenge stores its version (CHL_VER_SHIFT). A typed text
 # that has not exactly six digits is no seed: longer ones stay free for later draw versions. Everything the draw reads
-# belongs to it: the constants above, the 7 characters, the sets CH_SETS_V1, the pairs CH_PAIR_OUT, CH_DAY_PRESETS, CH_DAY_SLOTS, the
-# offers CH_OFFERS and the values of the presets. The medal tables
+# belongs to it: the constants above, the 7 characters, the sets CH_SETS_V1, the pairs CH_PAIR_OUT, CH_PRESET_OUT, CH_DAY_PRESETS, CH_DAY_SLOTS, the
+# values of the presets. The medal tables
 # (CH_PACE_*) are no part of it, they only move the medal times. Once others play it, a change of the draw is a new
 # version.
 CH_DRAW_VERSION = 1
@@ -439,7 +465,7 @@ CH_PACE_SHAPE = (
 )
 # The best time of the day: in a highscore entry the game never reaches (50 cc, track 60).
 DAILY_ENTRY = 0x234 + 59 * 0xB4     # 2BB0h: marker, day, best time (float)
-DAILY_MAGIC = 0x34594144            # "DAY4" ("DAYC", "DAY2", "DAY3" before 1.14: best times of other draws)
+DAILY_MAGIC = 0x34594144            # "DAY4", only read since the week has its file (STR_WK_FILE) ("DAYC", "DAY2", "DAY3" before 1.14: best times of other draws)
 # The preset and the driver chosen for random challenges, kept in settings.dat behind the best time of the day: bits 0..7
 # the preset, 8..15 the driver (7 and more: the player's own one, until another is chosen), 16..31 the marker.
 CH_PICK = DAILY_ENTRY + 0x10
@@ -533,13 +559,21 @@ CH_DAYS_1601_TO_0 = 584694      # days from 1601-01-01 to the civil_from_days ep
 TXT_TOP_PAUSE = (207, 208)      # on the pause page: behind the values (tuning class), below the class line (others)
 # The tab "Level" (1.14, #45; payload/challenge_levels.py, challenge_level_page.py): the 48 levels of CH_LEVELS, the 24 levels of the
 # month and those of the month before, page 30h. Both kinds come in packs of 8, each with the 8 tracks in the order of the game. A level of the month
-# has the stretch of a day that no calendar reaches, month * 32 + 0..23, on the track of its number (challenge_month_seed).
+# has the stretch of a day that no calendar reaches, month * 32 + 0..23, on the track of its number (challenge_month_seed), and one preset (user,
+# 2026-12-28; before, the three offers of its seed: LV_MONTH_FILES numbers per level, of which only the first is used now).
 PAGE_LV = 0x30
 LV_LEVELS, LV_MONTHLY = 48, 24
 LV_LISTS = 3                                            # km_lvlist: 0 the levels, 1 this month, 2 the month before
 LV_ALL = LV_LEVELS + 2 * LV_MONTHLY                     # all of them, in this order (lv_all, challenge_level_id)
 LV_MONTH_ID = 8                                         # CH_LEVEL: from this bit on the month (challenge_month)
-LV_KEYS = max(LV_LEVELS, LV_MONTHLY * CH_N_OFFERS)      # seed and preset: what has a best time of its own
+LV_KEYS = max(LV_LEVELS, LV_MONTHLY)                    # the levels of the longest list
+LV_MONTH_FILES = 3
+# The presets of a month (challenge_month_presets, lv_preset): those of CH_DAY_PRESETS that the track allows, each one again only when all others were there.
+# Part of the draw. The months from LV_MONTH_FIRST on that LV_MONTH_SET lists have what the first offer of each seed was, so the times stayed.
+LV_PRESET_KEY, LV_MONTH_FIRST = 0x10000000, 2026 * 12 + 10
+LV_MONTH_SET = ((15, 4, 2, 2, 12, 12, 6, 17, 2, 15, 5, 5, 15, 9, 7, 12, 4, 10, 13, 7, 12, 12, 12, 9),
+                (5, 9, 8, 13, 17, 5, 3, 5, 9, 6, 8, 2, 12, 3, 12, 15, 7, 4, 15, 17, 4, 5, 18, 4))
+assert all(len(month) == LV_MONTHLY for month in LV_MONTH_SET)
 LV_KEY_SHIFT = 20                                       # a key: seed | preset << 20
 LV_LOCKED = 4                                           # km_lvmed: 0..3 the medal (3 gold), 4 a locked level
 # The best times: entries like those of challenges4.dat (CHL_FIELDS). Their day is 0 for a level and LV_MONTH_BIT | month for a level of
@@ -576,13 +610,28 @@ PH2_DOT_HOOK, PH2_DOT_ORIG = 0x00433FD2, "8A 48 54 84 C9"           # the phanto
 PH2_CAR_HOOK, PH2_CAR_ORIG, PH2_CAR_BACK = 0x00409A8B, "33 F6 8D 49 00", 0x00409A90    # behind the phantom's car
 PHANTOM_CAR_MAKE = 0x00409910                           # ... where the game makes it
 DR_ROW = 80.0                                           # its height (with gold HUD_ROW_BEST)
-LV_ITEM_LIST = CHL_ITEM_DRIVER + 1                      # behind the items of the list page: the choice of the list, the pager, the offers
-LV_ITEM_PAGER, LV_ITEM_OFFER0 = LV_ITEM_LIST + 1, LV_ITEM_LIST + 2
-LV_X_LIST, LV_X_PAGER = -190.0, 190.0                   # (the pager also on Gespeicherte)
-(TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, TXT_LV_STATUS_MONTH, TXT_LV_ROW, TXT_LV_ROW_LOCKED, TXT_LV_ROW_MONTH,
- TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, TXT_LV_MEDALS, TXT_LV_PAUSE, TXT_LV_WHY, TXT_LV_NAME, TXT_LV_NAME_MONTH) = range(1295, 1310)
+LV_ITEM_LIST = CHL_ITEM_DRIVER + 1                      # behind the items of the list page: the choice of the list, the pager
+LV_ITEM_PAGER = LV_ITEM_LIST + 1
+CHL_ITEM_PRESET = LV_ITEM_LIST                          # Gespeicherte has the row of the preset there
+LV_X_LIST, LV_X_COUNTS, LV_X_COUNTS_WIDE, LV_X_PAGER = -215.0, 26.0, -6.0, 262.0       # the head of a list: its choice, the medals (with 100 or more, only on Gespeicherte), the pager
+# The tab "Täglich" (1.14, #45; payload/challenge_week.py), page 32h: the days of this week or of the last one, Monday to Sunday, and the sum of their
+# times, with the item numbers of the tab "Level" (no pager). Day 0 (1601-01-01) was a Monday, so day % 7 is the weekday. The best times in a file of
+# their own: the magic, the version of the draw, the Monday of the week in which the last week was shown first (challenge_week_open), then per
+# day % WK_SLOTS the day and its time (float), a checksum over all of it (challenge_week_sum).
+PAGE_WK = 0x32
+WK_DAYS, WK_SLOTS = 7, 14
+STR_WK_FILE = "data\\Phantom\\week1.dat"
+WK_MAGIC = 0x314B4557                                   # "WEK1"
+WK_HEAD, WK_BYTES = 12, 12 + 8 * WK_SLOTS + 4
+(TXT_LV_LIST_BEFORE, TXT_WK_THIS, TXT_WK_LAST, TXT_WK_ROW) = range(1383, 1387)      # the month before in its picker; the picker of the weeks; a row
+TXT_WK_DAY0 = 1387                                      # 1387..1393: Monday to Sunday with the date
+TXT_WK_SUM, TXT_WK_DAYS, TXT_WK_TIME, TXT_WK_HIDDEN, TXT_WK_OVER = range(1394, 1399)      # the last row: its name, "5 von 7", the time; "???"; "Weiter" of the last week
+LV_FILE_MAX = LV_LEVELS + 2 * LV_MONTHLY * LV_MONTH_FILES   # the entries that STR_LV_FILE can have
+TXT_CHL_NAME, TXT_CHL_NAME_ALSO, TXT_CH_DAILY_NAME, TXT_CHL_NAME_DAILY = range(1355, 1359)      # a saved one: its name, the same behind a level's name; the day's, the same saved
+(TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, _, TXT_LV_ROW, TXT_LV_PAGER_ONE, TXT_CHL_CELL,
+ TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, _, TXT_LV_PAUSE, TXT_LV_WHY, TXT_LV_NAME, TXT_LV_NAME_MONTH) = range(1295, 1310)
 # The challenge of two players (1.14, #45; payload/challenge_two.py, challenge_two_page.py) on one PC, one after the other, page 31h. A
-# round: the same stretch and preset for both, TP_LIMIT seconds of driving for each. Its phases (km_tpphase): the starter picks the
+# round: the stretch of a random level (one of the LV_ALL, whatever is locked) or of a typed seed, the same preset for both, TP_LIMIT seconds of driving for each. Its phases (km_tpphase): the starter picks the
 # preset and drives, the other one drives, the result.
 PAGE_TP = 0x31
 TP_FIRST, TP_SECOND, TP_RESULT = range(3)
@@ -594,7 +643,17 @@ TP_MAX = 999                                            # the points stop there
 TP_SAVE = CH_PICK + 8
 TP_MAGIC = 0x314C5032                                   # "2PL1"
 TP_POINTS, TP_START, TP_PICKS = TP_SAVE + 4, TP_SAVE + 12, TP_SAVE + 16
-assert TP_PICKS + 8 <= DAILY_ENTRY + 0xB4
+# ... and behind them the chance of a Mix (0..4) with a marker in the high word, for Zufall and for two players.
+CH_MIX_SAVE = TP_PICKS + 8
+CH_MIX_MAGIC = 0x584D                                   # "MX"
+# ... and behind it the settings of the two players, one block of four bytes, apart from those of one player and from the state of a round, so that an
+# online mode can send it as a whole and fix it for a match: "Auswahl" (0 all presets, 1 three offers), the chance of a Mix (0..CH_CHANCES - 1),
+# "Fallen" (0, 1), the marker. tp_set_get reads it, tp_set is the only one that writes it (model.two_player_settings).
+TP_SET = CH_MIX_SAVE + 4
+TP_SET_MODE, TP_SET_CHANCE, TP_SET_TRAPS = 0, 8, 16     # the shift of each
+TP_SET_MAGIC = 0x53
+TP_SET_DEFAULT = TP_SET_MAGIC << 24 | CH_CHANCE_DEFAULT << TP_SET_CHANCE
+assert TP_SET + 4 <= DAILY_ENTRY + 0xB4
 STR_TP_FMT = "data\\Phantom\\two-%d.mhk2"               # the best run of this round of player 1, 2
 # The open round in a file of its own, one dword per field: what runs, then the points and the starter from before it, then the round.
 STR_TPR_FILE = "data\\Phantom\\two-round.dat"
@@ -603,14 +662,18 @@ TPR_MAGIC = 0x31525054                                  # "TPR1"
 TPR_WAITS, TPR_TURN, TPR_NONE = range(3)                # the second player has not begun; a turn runs, or is over but not booked; no round
 OPEN_EXISTING, OPEN_ALWAYS = 3, 4
 FTOL = 0x0056055C                                       # st0 -> eax, cut (what TIME_TEXT cuts the hundredths with)
-# Its items: 0..3 the points, what comes next, two lines below the values (the times of both, in the places of the medals and the best
-# time); CHL_ITEM_* as on the other pages; the button of the reset, an empty label (LV_ITEM_PAGER); then the offers, or the preset as a label.
+# Its items: 0..3 the points, what comes next, two lines (the times of both, or the rule); CHL_ITEM_* as on the other pages; the button of the reset; then the rows
+# above it: the three offers, or the preset and two empty labels; "Auswahl", "Mix-Chance", "Fallen".
 TP_ITEM_RESET = CHL_ITEM_DRIVER + 1
-assert TP_ITEM_RESET == LV_ITEM_LIST
+TP_ITEM_OFFER0 = TP_ITEM_RESET + 1
+TP_ITEM_MODE = TP_ITEM_OFFER0 + CH_N_OFFERS
+TP_ITEM_CHANCE, TP_ITEM_TRAPS = TP_ITEM_MODE + 1, TP_ITEM_MODE + 2
 # The middle button beside "Seed eingeben" ("Neue Strecke") and without it ("Aufgeben"), "Nächste Runde": a little beside CH_X_BOTTOM,
 # so that these longer texts stay clear of their neighbours and of the edge
 TP_X_NEW, TP_X_GIVEUP, TP_X_ROUND = 28.0, CH_X_BOTTOM[1], 225.0
-TP_Y_POINTS, TP_Y_STATUS, TP_Y_TIMES = 146, 196, (CH_Y_MEDALS, CH_Y_BEST)          # (the first two where the tabs and the lists are)
+# The rows as on Zufall (CH_Y_CHOICE, CH_Y_CHANCE), in the other phases the times in their place; below them the points
+TP_Y_TIMES, TP_Y_TRAPS = (CH_Y_CHOICE, CH_Y_CHANCE), 346
+TP_Y_POINTS, TP_Y_STATUS, TP_Y_RESET, TP_Y_RULE = 378, 412, 442, 476
 # The clock: from the first green light of a turn on every frame counts (race_tick, in the race update behind its pause branch: no pause, no
 # loading), over the finish, the result pages and a restart. A countdown (or the camera before it) that still runs when the time is up
 # ends the turn as "Fertig" does (the race state's way out). A try of the second
@@ -635,11 +698,18 @@ REAR_POLL = 0x004032B0
 REAR_CAM_HOOK, REAR_CAM_ORIG, REAR_CAM_BACK, REAR_CAM_SKIP = 0x0040338B, "8B 06 8B 4F 28", 0x00403390, 0x004033CF
 REAR_PLAYER_HOOK, REAR_PLAYER_ORIG, REAR_PLAYER_BACK, REAR_PLAYER_SKIP = 0x0040330F, "55 8D 44 24 24", 0x00403314, 0x00403539
 TP_HUD_Y = 16.0                                         # the time left in the middle at the top (times the HUD's y scale)
-TP_R_Y = (210, 255, 300, 345)                           # the result: the time, the best one, the time left, the one to beat
+TP_R_Y = (210, 255, 300, 345)                           # the result, line by line: the time, the one to beat (second player), the best one, the time left
 (TXT_TP_POINTS, TXT_TP_STARTS, TXT_TP_NEXT, TXT_TP_WINS, TXT_TP_TIE, TXT_TP_NOBODY, TXT_TP_TIME, TXT_TP_TIME_NONE,
  TXT_TP_RULES, TXT_RACE_DONE, TXT_TP_NEW, TXT_TP_GIVEUP, TXT_TP_ROUND, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
  TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, TXT_TP_R_TIME, TXT_TP_R_BEST, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_BEAT, TXT_TP_P_HEAD,
  _) = range(1320, 1346)                                  # (1345: TXT_RACE_PAIR)
+TXT_TP_NAME, TXT_TP_LEVEL = 1374, 1375                  # what a round is called that is no level; the level's name on the page
+TXT_TRAP_ROW, TXT_TRAP_LABEL = 1376, 1378               # "Fallen": the row off, on; the label off, on
+# At the start of a challenge its name and its preset (race_hud), once: not after a restart (km_chintro). In the countdown until RACE_COUNT has
+# CH_START_UNTIL s left, so 3 s, between the line at the top and its numbers (y 150..290). The game shows no such texts before the countdown.
+TXT_CH_RANDOM_NAME, TXT_CH_START = 1380, (1381, 1382)
+CH_START_Y, CH_START_UNTIL, CH_START_SIZE = (84.0, 118.0), 1.0, 0x80
+RACE_COUNT = 0x13C                                      # of the race state (float): 10.0 before the countdown, which goes from 4.0 to 0
 TXT_TP_HUD_BEAT = 1312                                  # 1312, 1313: the time to beat of player 1, 2
 TXT_RACE_AGAIN = 1317                                   # "Rennen wiederholen" behind the finish line (TXT_RACE_DONE: "Fertig")
 TXT_RACE_PAIR = ((TXT_RACE_AGAIN, 1345), (1316, 1315))  # ... and "Nächstes Level": each one selected (orange, » «) and not (white)

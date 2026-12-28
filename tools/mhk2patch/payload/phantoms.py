@@ -213,9 +213,9 @@ def emit_stamp_promote(a):
 
     # ... a challenge run (ebp = tune_T, inside the pushad above): a run faster than the
     # challenge's best time (or its first) becomes its phantom (ch_phantom_fmt) and CH_BEST; the
-    # daily challenge of today also keeps it in DAILY_ENTRY, a saved one in the list file.
+    # daily challenge also keeps it in the file of the weeks (wk_put), a saved one in the list file. A run that counts nowhere (wk_run) leaves nothing.
     a.label("ch_promote")
-    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_promote; call dr_run")
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_promote; call wk_run; je. phantom_promote_done; call dr_run")
     a.call("st_challenge")
     disp = tdisp(a, CH_NEWBEST)
     a.raw("C7 85 %s 00 00 00 00" % _le(disp), "mov         dword ptr [ebp+%08Xh],0" % disp)
@@ -256,14 +256,7 @@ def emit_stamp_promote(a):
     t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "ch_promote_list")
-    a.call("ch_today")
-    t_mem(a, "3B", 0, CH_DAY, "cmp         eax,dword ptr %s")
-    a.jcc_short("jne", "ch_promote_list")            # an earlier day's challenge: not the best of today
-    a.raw("C7 83 %s %s" % (_le(DAILY_ENTRY), _le(DAILY_MAGIC)),
-          "mov         dword ptr [ebx+%08Xh],%s" % (DAILY_ENTRY, _imm(DAILY_MAGIC)))
-    a.raw("89 83 " + _le(DAILY_ENTRY + 4), "mov         dword ptr [ebx+%08Xh],eax" % (DAILY_ENTRY + 4))
-    a.raw("8B 46 58", "mov         eax,dword ptr [esi+58h]")
-    a.raw("89 83 " + _le(DAILY_ENTRY + 8), "mov         dword ptr [ebx+%08Xh],eax" % (DAILY_ENTRY + 8))
+    a.call("wk_put")
     a.label("ch_promote_list")
     ins(a, f"cmp [ebp+{at(a, CH_DAY)}],0; jne ch_promote_nolevel; mov eax,[ebp+{at(a, CH_BEST)}]; mov edx,[ebp+{at(a, CH_BESTCHAR)}]")
     t_lea(a, "ecx", STR_NEW_PHANTOM)

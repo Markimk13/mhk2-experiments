@@ -28,7 +28,7 @@ import variants_page as V
 
 P, check, press, i32 = F.P, F.check, F.press, F.i32
 DRIVERS = ("moorhuhn", "lesshuhn", "moorfrosch", "pumpkin", "snowman", "turtle", "hank")
-PAGES = (P.PAGE_CH, P.PAGE_CHL, P.PAGE_LV, P.PAGE_CONF)
+PAGES = (P.PAGE_CH, *F.LIST_PAGES, P.PAGE_CONF)
 
 
 
@@ -94,7 +94,6 @@ def look(g, out):
             press(g, P.CH_ITEM_SAVE)
         shot(name + "_random_saved")
         TB.to_tab(g, P.CH_TAB_LIST)
-        TB.key(g, "down")
         shot(name + "_list")
         press(g, P.CHL_ITEM_DELETE)
         shot(name + "_question")
@@ -103,8 +102,7 @@ def look(g, out):
     TB.to_tab(g, P.CH_TAB_DAILY)
     shot("daily")
     TB.to_tab(g, P.CH_TAB_LIST)
-    for _ in range(4):
-        TB.key(g, "down")
+    TB.to_entry(g, 3)
     shot("list_row3")
 
 
@@ -137,12 +135,10 @@ def ways(g, out):
     right(g, "the newest entry", all_[-1])
     for n in range(len(all_)):
         F.put_pick(g, P.TUNE_PRESET_DEFAULT, n % 7)
-        TB.key(g, "down")
-        right(g, "down, entry %d" % (n + 1), all_[-1 - n])
+        TB.to_entry(g, n)
+        right(g, "entry %d" % (n + 1), all_[n])
         g.shot(os.path.join(out, "entry%d.png" % n))
-    for n in range(3):
-        TB.key(g, "up")
-        right(g, "up", all_[n + 1])
+    TB.to_entry(g, 3)
     press(g, P.CHL_ITEM_DELETE)
     right(g, "the question", all_[3])
     press(g, P.CONF_ITEM_NO)
@@ -158,7 +154,7 @@ def ways(g, out):
     for seed in all_:
         type_seed(g, seed)
         right(g, "a seed typed in", seed)
-    for k in range(P.CH_N_PRESETS):
+    for k in P.CH_PRESET_ORDER:
         F.put_pick(g, k, k % 7)
         F.draw(g, P.CH_ITEM_RANDOM, wait=0.25)
         right(g, "a random draw")
@@ -166,7 +162,7 @@ def ways(g, out):
         TB.tap(g, 1 << bit)
         time.sleep(0.2)
         right(g, what)
-    press(g, P.CH_ITEM_BACK)
+    press(g, TB.first(g) + TB.BACK)
     none(g, "'Zurück'")
     g.page(P.PAGE_TUNING)
     time.sleep(0.4)
@@ -212,7 +208,7 @@ def race(g, out):
         g.select(0)
         time.sleep(1.0)
         page, same = F.leave(g)
-        check("back on the same challenge", same and page == (P.PAGE_CHL if tab == P.CH_TAB_LIST else P.PAGE_CH), "%02X" % page)
+        check("back on the same challenge", same and page == {P.CH_TAB_LIST: P.PAGE_CHL, P.CH_TAB_DAILY: P.PAGE_WK}.get(tab, P.PAGE_CH), "%02X" % page)
         right(g, "the page after the race", seed)
         F.to_main(g)
         none(g, "the main menu")

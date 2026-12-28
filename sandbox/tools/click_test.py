@@ -64,13 +64,12 @@ def run(g, out):
     # 3. the challenge page
     g.page(P.PAGE_CH)
     time.sleep(0.6)
-    tab = P.CH_ITEM_DAILY if g.u32(P.CH_DAY) else P.CH_ITEM_RANDOM
-    got = pressed(g, P.CH_ITEM_DAILY + P.CH_ITEM_RANDOM - tab)
-    check("challenge page: the other tab draws with one click, the patch's",
-          (g.menu_state(), got) == (P.PAGE_CH, (1, 1)), "page %02X, sounds/added %r" % (g.menu_state(), got))
-    got = pressed(g, P.CH_ITEM_DAILY + P.CH_ITEM_RANDOM - tab)
-    check("challenge page: Enter on the active tab: the row of the choice (Täglich: 'Weiter'), no click (it sounds as the down key)",
-          (g.menu_state(), C.sel(g), got) == (P.PAGE_CH, P.CH_ITEM_NEXT if g.u32(P.CH_DAY) else P.CH_ITEM_MODE, (0, 0)), "page %02X, sounds/added %r" % (g.menu_state(), got))
+    got = pressed(g, P.CH_ITEM_DAILY)
+    check("challenge page: another tab opens with one click, the patch's",
+          (g.menu_state(), got) == (P.PAGE_WK, (1, 1)), "page %02X, sounds/added %r" % (g.menu_state(), got))
+    got = pressed(g, P.CHL_ITEM_TAB0 + P.CH_TAB_DAILY)
+    check("challenge page: Enter on the active tab: the row of the choice, no click (it sounds as the down key)",
+          (g.menu_state(), C.sel(g), got) == (P.PAGE_WK, P.LV_ITEM_LIST, (0, 0)), "page %02X, sounds/added %r" % (g.menu_state(), got))
     g.page(0)
     time.sleep(0.4)
 

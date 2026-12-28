@@ -37,7 +37,7 @@ seen, faults = {}, []
 def is_grey(text):
     """The whole text is grey: no letter outside a grey colour."""
     left, grey, stack = "", False, []
-    for part in re.split(r"(<[^>]*>)", text):
+    for part in re.split(r"(<[^>]*>)", text.replace(P.CHL_ROW_FILL, "")):      # (a challenge row's letters that nobody sees)
         if part.startswith("<color"):
             m = GREY.match(part)
             stack.append(bool(m) and len(set(m.groups())) == 1 and 96 <= int(m.group(1)) <= 200)
@@ -52,7 +52,7 @@ def is_grey(text):
 
 
 def plain(text):
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", text)).strip()
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", text.replace(P.CHL_ROW_FILL, ""))).strip()
 
 
 def sel(g, menu, to=None):
@@ -135,6 +135,8 @@ def look(g, name, want, menu=None):
                         C.press(g, key)
                         if g.u32(menu + 0x140) == state and sel(g, menu) in reach:
                             reach.add(n)
+            if state in (P.PAGE_LV, P.PAGE_CHL, P.PAGE_WK):                  # (down goes through all groups of the list: challenge_levels.py, challenge_saved.py)
+                reach |= set(range(P.CHL_ROWS))
             if set(graph) - reach:
                 bad(name, "no way to %s from %s" % (plain(its[out][1]), sorted(set(graph) - reach)))
     # the mouse on every grey item that is no button, and a click there
@@ -254,7 +256,7 @@ def part_held(g):
     time.sleep(0.5)
     F.press(g, P.MODE_ITEM_CH)
     time.sleep(0.5)
-    for tab, page, item, n in ((P.CH_TAB_LEVEL, P.PAGE_LV, P.CHL_ITEM_DELETE, "level"), (P.CH_TAB_DAILY, P.PAGE_CH, P.CH_ITEM_SAVE, "daily"),
+    for tab, page, item, n in ((P.CH_TAB_LEVEL, P.PAGE_LV, P.CHL_ITEM_DELETE, "level"), (P.CH_TAB_DAILY, P.PAGE_WK, P.CHL_ITEM_DELETE, "daily"),
                                (P.CH_TAB_RANDOM, P.PAGE_CH, P.CH_ITEM_SAVE, "random")):
         TB.to_tab(g, tab)
         time.sleep(0.4)
@@ -320,7 +322,7 @@ def part_held(g):
 
 M.look = look
 PARTS = dict(M.PARTS, locked=(part_locked,), held=(part_held,))
-SCROLL = (P.PAGE_ACH, P.PAGE_LV, P.PAGE_CHL)       # lists: at their edge the key moves the rows, not the selection
+SCROLL = (P.PAGE_ACH, P.PAGE_LV, P.PAGE_CHL, P.PAGE_WK)       # lists: at their edge the key moves the rows, not the selection
 TAB_NAMES, WAY_OUT, OUT = set(), set(), "."
 
 

@@ -219,6 +219,7 @@ def emit_items_race(a):
     a.raw("5A", "pop         edx")
     a.raw("59", "pop         ecx")
     a.label("item_got_store")
+    a.call("trap_item")                                               # a challenge of two with traps: only these
     a.raw("5D", "pop         ebp")
     a.raw("89 81 70 02 00 00", "mov         dword ptr [ecx+00000270h],eax")
     a.raw("60", "pushad")

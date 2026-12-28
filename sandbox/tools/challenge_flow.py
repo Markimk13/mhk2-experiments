@@ -12,7 +12,7 @@ for the run, and restores the fixtures (settings.dat, phantoms) before and after
 
 Steps (pictures in <out dir>):
 1. Page 4 ("Rennmodus"): item 3 must be the button "Herausforderung".
-2. "Herausforderung" -> page 22h on the tab Täglich, today's challenge drawn (since 1.14). "Täglich"
+2. "Herausforderung" -> the tab Level, then Täglich (page 32h), today's challenge drawn (since 1.14). "Täglich"
    (--random: "Zufall") -> the draw: compares GameParameters and the challenge block with the
    patcher's challenge_draw() for the seed.
 3. "Weiter" -> the race. The stretch is shortened to 0.006 of the path (8 to 20 m), so full throttle finishes before a bend.
@@ -52,6 +52,8 @@ MENU_INJ = 0x00884F10          # one-shot back, select, left, right (test builds
 TRACKS = ("Moorhuhn X", "Winter", "Insel", "Ägypten", "Fabrik", "Bergwerk", "Burg", "Sumpf")
 CHARS = ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank")
 CH_FIELDS = (("class", 0x10), ("mode", 0x1C), ("track", 0x20), ("phys", 0x4C), ("char", 0x58))
+LIST_PAGES = (P.PAGE_CHL, P.PAGE_LV, P.PAGE_WK)    # the tabs with a list: their items have the numbers CHL_ITEM_*
+TAB_PAGES = {P.PAGE_LV: P.CH_TAB_LEVEL, P.PAGE_WK: P.CH_TAB_DAILY, P.PAGE_CH: P.CH_TAB_RANDOM, P.PAGE_CHL: P.CH_TAB_LIST}
 results = []
 LANG = ["de"]                  # use_words(): the language of the build
 WORDS, TEXT = {}, {}           # use_words(): the build's words in place of the German ones written here, its text-20.csv
@@ -92,7 +94,7 @@ def date_text(day):
 
 
 def preset_name(k):
-    return TEXT.get(P.preset_text_id(k), P.TUNE_PRESETS[k][0])
+    return "Mix %d" % (k - P.CH_PRESET_MIX + 1) if k >= P.CH_PRESET_MIX else TEXT.get(P.preset_text_id(k), P.TUNE_PRESETS[k][0])
 
 
 def check(name, ok, detail=""):
@@ -128,12 +130,25 @@ def press(g, item, key=1, wait=1.0):
     time.sleep(wait)
 
 
+def on_page(g, item):
+    """Item CH_ITEM_* of page 22h: its number on the page shown (the lists have the buttons and the tabs behind their rows)."""
+    if g.menu_state() not in LIST_PAGES:
+        return item
+    return item + (P.CHL_ITEM_TAB0 if item < P.CH_TABS else P.CHL_ITEM_SEED - P.CH_ITEM_SEED)
+
+
+def week_time(day):
+    """The best time of a day in the file of the weeks, 0.0 for none."""
+    path = os.path.join(T.GAME, P.STR_WK_FILE)
+    return P.challenge_week_times(open(path, "rb").read()).get(day, 0.0) if os.path.exists(path) else 0.0
+
+
 def draw(g, item, wait=1.0):
     """Choose a tab of the challenge page by Enter so that it draws. On the active tab Enter goes down (1.14), so from there
     another tab comes first."""
-    if g.menu_state() == P.PAGE_CH and item == (P.CH_ITEM_DAILY if g.u32(P.CH_DAY) else P.CH_ITEM_RANDOM):
-        press(g, P.CH_ITEM_DAILY + P.CH_ITEM_RANDOM - item, wait=0.3)
-    press(g, item + (0 if g.menu_state() == P.PAGE_CH else P.CHL_ITEM_TAB0), wait=wait)       # (the lists have their tabs behind the buttons)
+    if TAB_PAGES.get(g.menu_state()) == item:
+        press(g, on_page(g, P.CH_ITEM_LEVEL if item else P.CH_ITEM_RANDOM), wait=0.5)
+    press(g, on_page(g, item), wait=wait)
 
 
 def players(g, two):
@@ -150,6 +165,16 @@ def players(g, two):
             return
         press(g, P.MODE_ITEM_PLAYERS, key=3, wait=0.4)
     raise SystemExit("FAIL: the tab of the players stays on %d" % i32(g, field))
+
+
+def put_set(g, offers=True, chance=P.CH_CHANCE_DEFAULT, traps=False):
+    """The settings of the two players, as tp_set writes them."""
+    g.write(g.gp + P.TP_SET, struct.pack("<4B", offers, chance, traps, P.TP_SET_MAGIC))
+
+
+def get_set(g):
+    """(three offers, chance of a Mix, traps)"""
+    return P.two_player_settings(g.u32(g.gp + P.TP_SET))
 
 
 def open_two(g, wait=0.6):
@@ -174,11 +199,12 @@ def labels(build):
 
 
 def pick(g):
-    """(preset, driver) of the next random challenge: the choice in settings.dat (CH_PICK), else 250 cc and the player's driver."""
+    """(preset, driver) of the next random challenge: the choice in settings.dat (CH_PICK), else 250 cc and the player's driver.
+    CH_PRESET_MIX: a Mix, whichever."""
     v = g.u32(g.gp + P.CH_PICK)
     preset, char = (v & 0xFF, v >> 8 & 0xFF) if v >> 16 == P.CH_PICK_MAGIC else (P.TUNE_PRESET_DEFAULT, 0xFF)
     own = g.u32(P.CH_SAVE + 4 * P.CH_SWAP.index(0x58)) if g.u32(P.CH_ACTIVE) else g.u32(g.gp + 0x58)
-    return preset if preset < P.CH_N_PRESETS else P.TUNE_PRESET_DEFAULT, char if char < 7 else own
+    return preset if preset in P.CH_PRESET_ORDER else P.TUNE_PRESET_DEFAULT, char if char < 7 else own
 
 
 def put_pick(g, preset, char):
@@ -207,7 +233,7 @@ def medals_check(g, seed, where, day=0):
     got = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
     want = P.challenge_medals(seed, day, i32(g, P.CH_PRESET))
     track, preset = i32(g, g.gp + 0x20) if not seed else P.challenge_draw(seed, day, i32(g, P.CH_PRESET))[0], i32(g, P.CH_PRESET)
-    none = preset >= 0 and not P.CH_PACE_PRESET[track][preset]                # a pair without medals
+    none = 0 <= preset < P.CH_PRESET_MIX and not (P.CH_PACE_PRESET[track] + (0,))[preset]     # a pair without medals, Maximale Energie
     check("%s: the medal times match challenge_medals() and %s" % (where, "are 0 (a pair without medals)" if none else "rise gold < silver < bronze"),
           all(abs(a - b) < 1e-4 for a, b in zip(got, want)) and (got == (0, 0, 0) if none else 0 < got[0] < got[1] < got[2]),
           "game %s, python %s" % (["%.2f" % x for x in got], ["%.2f" % x for x in want]))
@@ -297,20 +323,22 @@ def to_main(g):
 def many_draws(g, n):
     bad, unmixed = [], []
     for k in range(n):
-        put_pick(g, k % P.CH_N_PRESETS, k % 7)
+        preset = P.CH_PRESET_ORDER[k % len(P.CH_PRESET_ORDER)]
+        put_pick(g, preset, k % 7)
         t0 = ticks()
         draw(g, P.CH_ITEM_RANDOM, wait=0.3)
         t1 = ticks()
         seed = g.u32(P.CH_SEED0)
         if not any(P.challenge_random_seed(t) == seed for t in range(t0 - 50, t1 + 50)):
             unmixed.append(seed)
-        track, st, share, char, values = P.challenge_draw(seed, 0, k % P.CH_N_PRESETS, k % 7)
+        preset = g.u32(C.km_field("km_mix", C.MOUSE_EXE)) if preset == P.CH_PRESET_MIX else preset
+        track, st, share, char, values = P.challenge_draw(seed, 0, preset, k % 7)
         drawn = settings_of(g)
         got_set = i32(g, P.CH_SET)
         got = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
         ok = ((drawn["track"], drawn["char"], drawn["values"]) == (track, char, values)
-              and got_set == P.CH_SET_COUNT + k % P.CH_N_PRESETS
-              and all(abs(a - b) < 1e-4 for a, b in zip(got, P.challenge_medals(seed, 0, k % P.CH_N_PRESETS))))
+              and (i32(g, P.CH_PRESET), got_set) == (preset, preset ^ P.CH_PRESET_MIX)
+              and all(abs(a - b) < 1e-4 for a, b in zip(got, P.challenge_medals(seed, 0, preset))))
         if not ok or not 100000 <= seed <= 899999:
             bad.append(seed)
     check("%d more random draws, each with another preset and driver chosen, match challenge_draw() and the medals" % n, not bad, "seeds %s" % bad[:5])
@@ -332,7 +360,7 @@ def pause_check(g, out, daily, drawn, start, length):
     head = next((t for t in texts if w("Herausforderung").lower() in t.lower() and t != TEXT[P.TXT_CH_RETURN]), "")
     if daily:
         day = i32(g, P.CH_DAY)
-        best = f32(g, g.gp + P.DAILY_ENTRY + 8)
+        best = week_time(day)
         mmss = "%02d:%02d:%02d" % (int(best) // 60, int(best) % 60, int(best * 100) % 100)
         check("pause: 'Tägliche Herausforderung', the date and the best time",
               w("Tägliche Herausforderung") + ":" in head and date_text(day) in head and w("Bestzeit") + ":" in head
@@ -346,8 +374,9 @@ def pause_check(g, out, daily, drawn, start, length):
               w("Zufällige Herausforderung") + ":" in head and "seed " + P.challenge_seed_text(seed) in head.lower()
               and (drawn["track"], drawn["char"], drawn["values"]) == (track, char, values), repr(head))
     preset = i32(g, P.CH_PRESET)
-    check("pause: no class, the name of the preset if it has one (%d)" % preset, not any(w("Klasse") + ":" in t for t in texts)
-          and ([t for t in texts if "%s:</color> %s<" % (w("Vorlage"), preset_name(preset)) in t] if preset >= 0 else not any(w("Vorlage") in t for t in texts)), repr(texts))
+    name = preset_name(preset if preset >= 0 else i32(g, P.CH_SET) ^ P.CH_PRESET_MIX)           # (a tuning set of a daily one: its Mix)
+    check("pause: no class, the name of the preset (%d)" % preset, not any(w("Klasse") + ":" in t for t in texts)
+          and any("%s:</color> %s<" % (w("Vorlage"), name) in t for t in texts), repr(texts))
     medals = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
     vals = next((t for t in texts if w("Gold") + ":" in t), "")
     check("pause: the three medal times", all(w(n) + ":</color> " + time_text(m) in vals
@@ -423,12 +452,12 @@ def run(g, out, daily):
     press(g, P.MODE_ITEM_CH)
     check("'Herausforderung' opens the tab Level, the first level drawn (1.14)", (g.menu_state(), i32(g, P.CH_ACTIVE), g.u32(P.CH_LEVEL)) == (P.PAGE_LV, 1, 1), "page %02X" % g.menu_state())
     draw(g, P.CH_ITEM_DAILY)
-    check("Täglich: page 22h", g.menu_state() == P.PAGE_CH, "page %02X" % g.menu_state())
+    check("Täglich: page 32h", g.menu_state() == P.PAGE_WK, "page %02X" % g.menu_state())
     show(g, "challenge page")
     g.shot(os.path.join(out, "2_page.png"))
     now_day = int((time.time() + 11644473600) // 86400)
     check("the tab Täglich with today's challenge drawn (1.14)",
-          (i32(g, g.menu + 0x148), i32(g, P.CH_ACTIVE), i32(g, P.CH_DAY)) == (P.CH_ITEM_DAILY, 1, now_day),
+          (i32(g, g.menu + 0x148), i32(g, P.CH_ACTIVE), i32(g, P.CH_DAY)) == (on_page(g, P.CH_ITEM_DAILY), 1, now_day),
           "sel %d active %d day %d" % (i32(g, g.menu + 0x148), i32(g, P.CH_ACTIVE), i32(g, P.CH_DAY)))
     draw(g, P.CH_ITEM_DAILY if daily else P.CH_ITEM_RANDOM)
     show(g, "after the draw")
@@ -442,7 +471,7 @@ def run(g, out, daily):
     drawn = settings_of(g)
     check("a draw arms the challenge", active == 1)
     check("the selection stays on the tab after the draw (1.14)",
-          i32(g, g.menu + 0x148) == (P.CH_ITEM_DAILY if daily else P.CH_ITEM_RANDOM))
+          i32(g, g.menu + 0x148) == on_page(g, P.CH_ITEM_DAILY if daily else P.CH_ITEM_RANDOM))
     check("class 5, time trial, 60 FPS physics", drawn["class"] == 5 and drawn["mode"] == 0
           and drawn["phys"] >> 8 == P.PHYS_MAGIC, str(drawn))
     if daily:
@@ -459,11 +488,11 @@ def run(g, out, daily):
     lines = [s for t, _, s in C.items(g) if t == 0]
     check("the page shows the draw", any((date_text(day) if daily else P.challenge_seed_text(g.u32(P.CH_SEED0))) in s for s in lines) and (daily or any(w("Fahrer") + ":" in s for _, _, s in C.items(g))) and any(w("Vorlage") + ":" in s for _, _, s in C.items(g)))
     medals = medals_check(g, seed0 if daily else g.u32(P.CH_SEED0), "draw", day)
-    mline = next((s for s in lines if all(w(n) in s for n in ("Gold", "Silber", "Bronze"))), "")   # without colour tags
+    mline = next((s for s in lines if ":" in s and all(w(n) in s for n in ("Gold", "Silber", "Bronze"))), "")   # without colour tags; not the counts above the list
     check("the page shows the medal times", all(w(n) + " " + time_text(m) in mline
                                                 for n, m in zip(("Gold", "Silber", "Bronze"), medals)), repr(mline))
     if daily:
-        check("the page shows 'no time yet today'", any(w("Heute noch keine Zeit") in s for s in lines))
+        check("no time yet today", f32(g, P.CH_BEST) == 0.0 and week_time(day) == 0.0)
     if not daily and "--draws" in sys.argv:
         many_draws(g, int(sys.argv[sys.argv.index("--draws") + 1]))
         drawn = settings_of(g)
@@ -471,7 +500,7 @@ def run(g, out, daily):
     # 3. the race
     sfile = os.path.join(T.GAME, "settings.dat")
     n0 = g.init_count()
-    press(g, P.CH_ITEM_NEXT, wait=0.2)
+    press(g, on_page(g, P.CH_ITEM_NEXT), wait=0.2)
     t0 = time.time()
     while g.init_count() == n0 and time.time() - t0 < 90:
         time.sleep(0.5)
@@ -546,9 +575,8 @@ def run(g, out, daily):
     phantom = os.path.join(T.PH, "daily-%d.mhk2" % day)
     if daily:
         check("the phantom of the day is saved", os.path.exists(phantom))
-        mark, dday, best = struct.unpack("<IIf", g.read(g.gp + P.DAILY_ENTRY, 12))
-        check("the best time of the day is kept", mark == P.DAILY_MAGIC and dday == day and abs(best - run_time) < 1e-4,
-              "%08X %d %.2f (run %.2f)" % (mark, dday, best, run_time))
+        best = week_time(day)
+        check("the best time of the day is kept in the file of the weeks", abs(best - run_time) < 1e-4, "%.2f (run %.2f)" % (best, run_time))
     else:
         check("a random challenge keeps its run as chal-current.mhk2 (1.12), no daily file",
               os.path.exists(os.path.join(T.PH, "chal-current.mhk2"))
@@ -597,7 +625,7 @@ def run(g, out, daily):
         check("silver: the driver cheers (car state 3)", state == 3, "state %s" % state)
     if daily:
         run2 = f32(g, g.gp + P.PHANTOM_RUN + 0x58)
-        best = f32(g, g.gp + P.DAILY_ENTRY + 8)
+        best = week_time(day)
         if run2 < run_time:
             want = P.CH_R_NEW_COLOR % w("Neue Bestzeit!")
         else:
@@ -628,7 +656,7 @@ def run(g, out, daily):
         check("CH_SAVED = 0", i32(g, P.CH_SAVED) == 0)
     # 5. back to the challenges, then out of them
     page, same = leave(g)
-    check("back on the challenge page, the same challenge drawn", page == P.PAGE_CH and same, "page %02X, %r" % (page, drawn_now(g)))
+    check("back on the challenge page, the same challenge drawn", page == (P.PAGE_WK if daily else P.PAGE_CH) and same, "page %02X, %r" % (page, drawn_now(g)))
     check("... with its values", settings_of(g) == drawn, "%s, draw %s" % (settings_of(g), drawn))
     show(g, "back from the race")
     g.shot(os.path.join(out, "4e_back.png"))
@@ -644,7 +672,7 @@ def run(g, out, daily):
         drawn = settings_of(g)
         start, length = f32(g, P.CH_START), f32(g, P.CH_LEN)
         n0 = g.init_count()
-        press(g, P.CH_ITEM_NEXT, wait=0.2)
+        press(g, on_page(g, P.CH_ITEM_NEXT), wait=0.2)
         t0 = time.time()
         while g.init_count() == n0 and time.time() - t0 < 90:
             time.sleep(0.5)
@@ -659,16 +687,13 @@ def run(g, out, daily):
     draw(g, P.CH_ITEM_DAILY)
     show(g, "daily again")
     g.shot(os.path.join(out, "5_daily_again.png"))
-    lines = [s for t, _, s in C.items(g) if t == 0]
-    check("the page shows the best time of the day", any(w("Deine Bestzeit heute") in s for s in lines))
-    best = f32(g, g.gp + P.DAILY_ENTRY + 8)
+    best = week_time(day)
     gold = "<color %s>%s</color>" % (P.CH_MEDAL_COLORS[0], time_text(best))
     raw = [t for k, t in PL.items(g, g.menu) if k == 0]             # with the colour tags
-    check("the best time of the day in gold (the shortened stretch)",
-          any(w("Deine Bestzeit heute") in t and gold in t for t in raw), repr([t for t in raw if w("Deine Bestzeit heute") in t]))
+    check("the best time of the day in its row, in gold (the shortened stretch)", any(gold in t for t in raw), repr(raw))
     check("the same draw again", settings_of(g) == drawn, "now %s, first %s" % (settings_of(g), drawn))
     n0 = g.init_count()
-    press(g, P.CH_ITEM_NEXT, wait=0.2)
+    press(g, on_page(g, P.CH_ITEM_NEXT), wait=0.2)
     t0 = time.time()
     while g.init_count() == n0 and time.time() - t0 < 90:
         time.sleep(0.5)

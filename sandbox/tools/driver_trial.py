@@ -2,7 +2,7 @@
 No keyboard, focus or mouse.
 usage: driver_trial.py <build dir> <out dir> [rules] [imported] [names] [timing] [preset] [many]     (German or English build; all without a word)
 
-rules     the own file after each finish: a first run, a slower and a faster one, another driver who beats the best and one who does not; the line and
+rules     the own file after each finish: a first run, a slower and a faster one, another driver who beats the best and one who does not; the own time and
           the cars of the next try and of the next race; the build before's own phantom goes to its driver
 imported  a phantom of somebody else is raced and beaten: no time of its driver; one with the player's name (mhk2_manager gives it another id) counts
 names     nothing of ours begins like the files that mhk2_manager lists; every class has a file of its own
@@ -47,7 +47,7 @@ def head(name):
 
 
 def line(g):
-    """The driver's time in the line top right (0: no line), as dr_own gives it."""
+    """The time of the driver's own run that drives as the second phantom (0: none), as dr_own gives it; the race does not show it."""
     ttent, ours, char = L.km(g, "km_ttent") & 0xFFFFFFFF, f32(g, C.km_field("km_ttown")), i32(g, g.gp + 0x58)
     if not ttent or not g.u32(ttent + 0x4C) or i32(g, ttent + 0x54) == char:
         return 0.0
@@ -84,7 +84,7 @@ def now(g, name, cars, own_time, on=None, drivers=None):
     g.shot(os.path.join(OUT, name + ".png"))
     ph = P2.phantoms(g)
     got = (sorted(ph), line(g), P2.flags(g)[1])
-    check("%s: cars %r, line %s" % (name, cars, own_time), got == (cars, own_time, bool(own_time) if on is None else on), repr(got))
+    check("%s: cars %r, own time %s" % (name, cars, own_time), got == (cars, own_time, bool(own_time) if on is None else on), repr(got))
     if drivers:
         d = [i32(g, ph[n] + 0x330) for n in sorted(ph)]
         check("%s: the drivers %r" % (name, drivers), d == drivers, repr(d))

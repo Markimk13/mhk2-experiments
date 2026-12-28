@@ -205,21 +205,31 @@ def emit_challenge_data(a):
     a.data(STR_CHL_FILE.encode() + b"\0", "the list of saved challenges")
     a.label("ch_chal_fmt")
     a.data(STR_CHAL_FMT.encode() + b"\0", "the phantom of a saved random challenge")
-    for name, text, what in (("lv_file", STR_LV_FILE, "the best times of the levels, also of the months"), ("lv_fmt", STR_LV_FMT, "the phantom of a level"),
-                             ("lv_fmt_month", STR_LV_FMT_MONTH, "the phantom of a level of a month"), ("tt_own_fmt", TT_OWN_FMT, "a driver's own phantom in the time trial"), ("tt_own_preset_fmt", TT_OWN_PRESET_FMT, "... of a preset"), ("ph2_name", STR_PH2, "the recorder of the second phantom"), ("dr_file", STR_DR_FILE, "the best times of the drivers"), ("dr_fmt", STR_DR_FMT, "a driver's phantom"), ("dr_fmt_cur", STR_DR_CUR, "... of the random challenge that is not saved"),
-                             ("tp_fmt", STR_TP_FMT, "the best run of a round of player 1, 2"), ("tp_file", STR_TPR_FILE, "the open round of two players"), ("lv_tag_grey", "<color %s>" % CH_TAB_GREY, "the colour tag of no medal")):
+    for name, text, what in (("lv_file", STR_LV_FILE, "the best times of the levels, also of the months"), ("wk_file", STR_WK_FILE, "the best times of the days of two weeks"), ("lv_fmt", STR_LV_FMT, "the phantom of a level"),
+                             ("lv_fmt_month", STR_LV_FMT_MONTH, "the phantom of a level of a month"), ("tt_own_fmt", TT_OWN_FMT, "a driver's own phantom in the time trial"), ("tt_own_preset_fmt", TT_OWN_PRESET_FMT, "... of a preset"), ("hsb_rank_fmt", "%02d", "the rank of a driver in the highscores"), ("hsb_none", "--", "... without a time"),
+                             ("hsb_cell", "<font 30px_redoutline><scale 0.5>%s</scale></font>", "the look of a cell of that table (text 381)"),
+                             ("hsb_cell_grey", "<font 30px_redoutline><scale 0.5>" + HSV_GREY + "</scale></font>", "... of a driver without a time"), ("ph2_name", STR_PH2, "the recorder of the second phantom"), ("dr_file", STR_DR_FILE, "the best times of the drivers"), ("dr_fmt", STR_DR_FMT, "a driver's phantom"), ("dr_fmt_cur", STR_DR_CUR, "... of the random challenge that is not saved"),
+                             ("tp_fmt", STR_TP_FMT, "the best run of a round of player 1, 2"), ("tp_file", STR_TPR_FILE, "the open round of two players"), ("lv_tag_grey", "<color %s>" % CH_TAB_GREY, "the colour tag of no medal"), ("lv_tag_on", "<color 120 230 120 255>", "... of the row chosen")):
         a.label(name)
         a.data(text.encode() + b"\0", what)
     a.label("dr_row")
     a.data(struct.pack("<f", DR_ROW), "float %g: the y of the driver's own time top right" % DR_ROW)
+    for name, text, what in (("trap_fmt", STR_TRAP_FMT, "the number of traps top right"), ("trap_time", STR_TRAP_TIME, "... ends where a time ends")):
+        a.label(name)
+        a.data(text.encode() + b"\0", what)
     a.label("tp_limit")
     a.data(struct.pack("<f", TP_LIMIT), "float %g: the seconds that each of two players may drive" % TP_LIMIT)
     a.label("tp_ceil")
     a.data(struct.pack("<f", 0.99), "float 0.99: the time left in seconds, rounded up")
     a.label("tp_hud_y")
     a.data(struct.pack("<f", TP_HUD_Y), "float %g: the y of the time left (times the HUD's y scale)" % TP_HUD_Y)
-    a.label("lv_letters")
-    a.data(b"-\0\0\0B\0\0\0S\0\0\0G\0\0\0", "no medal, bronze, silver, gold")
+    for name, text in (("row_white", "255 255 255 "), ("row_orange", CH_ROW_ORANGE)):
+        a.label(name)
+        a.data(text.encode(), "a colour as text (ch_rows_look)")
+    a.label("mix_caps")
+    a.data(bytes(CH_CHANCE_CAP), "how many of the offers can be a Mix, per chance")
+    a.label("lv_months")
+    a.data(b"".join(map(bytes, LV_MONTH_SET)), "the presets of the months from LV_MONTH_FIRST on")
     a.label("lv_levels")
     a.data(struct.pack("<%dI" % LV_LEVELS, *(seed | preset << LV_KEY_SHIFT for seed, preset in CH_LEVEL_KEYS)), "the levels: the seed, from bit %d the preset" % LV_KEY_SHIFT)
     a.label("ch_car_names")
@@ -227,11 +237,9 @@ def emit_challenge_data(a):
     a.label("ch_day_presets")
     a.data(bytes(CH_DAY_PRESETS), "the presets that a daily challenge can have")
     a.label("ch_preset_out")
-    a.data(struct.pack("<8I", *CH_PRESET_OUT), "the presets that a daily challenge skips, 32 bits per track (bit = preset)")
+    a.data(struct.pack("<8I", *CH_PRESET_OUT), "the presets that a daily challenge and the offers skip, 32 bits per track (bit = preset)")
     a.label("ch_char_out")
     a.data(bytes(CH_CHAR_OUT), "the drivers that a daily challenge skips, 8 bits per track (bit = driver)")
-    a.label("ch_offer_tab")
-    a.data(bytes(k for rows in CH_OFFERS for row in rows for k in row), "the offers: per track 32 rows of three presets")
     a.label("ch_offer_xs")
     a.data(struct.pack("<3f", *CH_X_OFFERS), "float: the x of the three offers")
     a.label("ch_chal_cur")

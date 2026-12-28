@@ -89,7 +89,7 @@ The rest is free. Check this table before taking memory for saved challenges or 
   bits at ST_POP_Q, 4 s by GetTickCount, `HUD_DRAW_TEXT` at y 430 x yscale, bottom left).
 - **Finish** `st_finish` from `ch_finish` (stock path: after laps >= 3, ebx = 0; challenge path
   after the setne). Place = [[RACE_GET()+48h]+0]. Mean speed only outside challenges and with
-  >= 10 s. `st_challenge` from `ch_promote` (medal, streak, gold days; today's daily only).
+  >= 10 s. `st_challenge` from `ch_promote` (medal, streak, gold days; a daily only when the run began on its day, `km_runday`).
   `st_record` from `phantom_promote` after the copy (ebp is promote_pc there: it calls tune_base).
 - **Trophy page**: `trophy_build` (page_build, page 1Bh) counts a win once per race (RT_TROPHY,
   cleared by a new race); the game's own trophy code in SetPage clears the items after
@@ -133,7 +133,7 @@ confirmation) to reset each (separately)")
   only"):** player 1 counts for everything in every mode (stats, a_*, all achievements), player 2
   for nothing. The only 2P difference left: a duel is no race against computer karts. The
   thresholds have counters of their own for the resets: `a_top f`, `a_dist f`, `a_time f`, `a_used`,
-  `a_records`, `a_ch`, `a_streak`, `a_lastday`, `a_beststreak` behind `presets_n`, marker
+  `a_records`, `a_ch`, `a_streak`, `a_lastday`, `a_week` (the days for *Eine Woche*, `st_week`; before package 10 `a_beststreak`, the longest streak) behind `presets_n`, marker
   `a_mark` = "ACH2". `st_init` copies them from the stats once (`ST_A_COPY`) for a 1.12 save
   (its dwords there hold the highscore entry's defaults, not zeros). The same counters make the
   two resets independent: without them a reset of the achievements would re-earn them from the
@@ -1195,7 +1195,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 
 User: "ausgegraute buttons sollten generell keinen focus bekommen", "ausnahme sind die noch nicht geschafften achievements, dort will man ja sehen, was man schaffen muss". Commit 49f827e.
 
-- A grey button is a **label (type 0)**: Menu::Navigate, the hover and `nav_move` skip it. Most were labels already (locked classes, *Gesperrt*, *Lade Phantom Kart*, V1.1 data).
+- A grey button is a **label (type 0)**: Menu::Navigate, the hover and `nav_move` skip it. Most were labels already (locked classes, *Gesperrt*, V1.1 data).
 - Three were not: *Rennen starten* on a locked track (page 7; `track_nav` in place of Navigate at 0x41DF10 sets the type each frame), *Starte Meisterschaft* (page 0Ch;
   `champ_start` in place of AddButton at 0x41BD53), *Gespeichert* on the result page (`ch_save_text`).
   `grey_text` knows the game's grey by the start of the text (`<color 128 128 128 255>`, 0x597520).

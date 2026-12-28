@@ -145,7 +145,7 @@ and (only *Täglich*) the best time of the day; *Weiter* races against the best-
   counts no lap, so `ch_finish` writes the lap timer car+250h as lap 1.
 - **Daily:** `ch_promote` (in `phantom_promote`) copies new-phantom.mhk2 to
   `data\Phantom\daily-<day>.mhk2` when faster than the day's best, and keeps marker `DAYC` (`DAY4` since the presets have medals), day,
-  time at gp+`DAILY_ENTRY` (0x2BB0; file 0x2BAC; 50 cc "track 60", never reached). The ghost
+  time at gp+`DAILY_ENTRY` (0x2BB0; file 0x2BAC; 50 cc "track 60", never reached; since package 10 only read, the times are in `week1.dat`, see "The week"). The ghost
   hooks load that file (random: an empty name). Old days' files stay.
 - **Restart** ("Rennen wiederholen") runs the grid hook again: same start, done 0. Tested.
 - Section `.mod200` grew to 0x7000.
@@ -475,7 +475,7 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   3 Speichern (button; label "Gespeichert" once saved; empty label before a draw, so item numbers
   never change), 4 Weiter (y 480, x -150/150), 5 Zurück. Item x = MenuItem+24h, set after the
   buttons (`item_float`); hit-testing and the » « markers follow it.
-- **Page 23h (list)** (1.14: 4 rows from y 156, count at 256, the tab row as items 8..10, the buttons in another order, *Spielen* is *Weiter*: see "The buttons of the tabs" below): rows
+- **Page 23h (list)** (8 rows since package 5, see "Lists in groups of 8" at the end; 1.14 before: 4 rows from y 156, count at 256, the tab row as items 8..10, the buttons in another order, *Spielen* is *Weiter*: see "The buttons of the tabs" below): rows
   0..5 (y 96 + 26k, scale 0.6), 6 Spielen, 7 Löschen, 8 Seed eingeben
   (y 510), 9 Zurück (550), then "n von m" (252), the challenge lines via `ch_lines` with
   `CH_LINES_DY` = 30, the title. CHL_TOP/SEL/COUNT/PREV at CH_DATA+98h..A4h. A row that gets the
@@ -560,6 +560,7 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
 `challenge_tabs.py`):
 
 - **Since point 5 of the rework four tabs** (*Level* first, page 30h, preselected; texts 1287..1294; items on page 22h one higher): "The tab Level". Below: the three of the first build.
+- **Since package 10 *Täglich* is page 32h**, and 22h is only *Zufall*: "The week" at the end. `ch_update_daily` is gone.
 - **Two pages that look like one.** Page 22h shows the tabs *Täglich* and *Zufall*, page 23h
   *Gespeicherte*; both build the same tab row (`ch_tabs`, eax = the active tab): three buttons
   at y `CH_Y_TABS` 116, x -200/0/200 (since 2026-12-27 `tab_place` sets the x and the active one is a yellow heading), texts 730..732 (grey 160, `<scale 0.8>` with
@@ -576,10 +577,10 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
   into `ch_update_daily`: the page opens with today's challenge drawn and armed, the tab
   selected. A tab chosen (`ch_tab_go`, ecx = tab) → Täglich `ch_update_daily`, Zufall
   `ch_update_random` (a new seed every time; Enter on the active tab since 2026-12-24: see "Enter on the active tab"), Gespeicherte
-  `ch_update_list` (CHL_TOP = CHL_SEL = 0, newest entry drawn, page 23h, its tab selected). The
+  `ch_update_list` (the newest entry, since package 5 the last of the list, drawn, page 23h, its tab selected). The
   selection stays on the tab after a switch (before 1.14 a draw selected *Weiter*); `ch_build`
   still selects *Weiter* when it is built with a challenge drawn (after *Speichern*, after a seed).
-- **Page 23h**: rows 0..3 (`CHL_ROWS` 4, y 156 + 26k; 6 rows from y 96 before), 4 Spielen,
+- **Page 23h** (old numbers: since package 5 rows 0..7, the rest 4 higher): rows 0..3 (`CHL_ROWS` 4, y 156 + 26k; 6 rows from y 96 before), 4 Spielen,
   5 Löschen, 6 Seed eingeben, 7 Zurück, 8..10 the tabs (`CHL_ITEM_TAB0`, behind Zurück so the rows
   keep their numbers), then the labels. "n von m" at 256, the lines with `CHL_LINES_DY` 30 as
   before. *Zurück* and Esc leave to page 4 like 22h (`chl_update_back` → `ch_update_back`:
@@ -814,11 +815,8 @@ Pace: measured flying lap (s) / average km/h / share of the top speed (%); * not
 - **Two modes on Zufall**: the row *Auswahl* (*Alle Vorlagen* / *Drei Angebote*, English *Choice*: *All presets* / *Three offers*), above the
   preset and the driver. Kept in `CH_MODE` = CH_PICK + 4 (settings.dat 0x2BC0): `CH_MODE_OFFERS` ("OFR3"), anything else = all presets, the default.
   `CH_PICK` keeps the free preset meanwhile. `ch_mode` gives 0 / 1.
-- **The offers** (`ch_offers`: eax = seed -> eax = address of three preset bytes; `challenge_offers(seed)` in Python): row `ch_mix(seed | CH_OFFER_KEY) & 31` of the
-  seed's track in `CH_OFFERS` (8 x 32 x 3 bytes, consts/presets.py). A **frozen table, part of the draw**: computed in the game from the pace, the
-  offers would change with every new measurement. `offer_tables.py --tables` made it from `CH_PACE_PRESET`; running it again after a new
-  measurement gives other offers, so do not paste its output once others play.
-- **Maximale Energie is out of the challenges** (user, 2026-12-24: "max. energie können wir komplett aus den challenges rausnehmen, das macht hier
+- **The offers**: once a frozen table per seed (`CH_OFFERS`, `ch_offers`, `offer_tables.py`, `draw_snapshot.py offers`), gone since package 7. Zufall and two players draw theirs at random (`offers_roll`), see "Mix 1 to 64" at the end.
+- **Maximale Energie is out of the challenges** (since package 6 the player may choose it on Zufall and Gespeicherte, without medals; still out of the levels, the daily and the offers) (user, 2026-12-24: "max. energie können wir komplett aus den challenges rausnehmen, das macht hier
   keinen sinn"; 1.14-pre232). `CH_PRESETS` (consts/presets.py) is **the one list of the presets a challenge may have**, 0..18, `CH_N_PRESETS` = 19;
   points 5 and 6 use it too. It must be the start of `TUNE_PRESETS` (asserted), because the code compares with the count and the pace tables have a column
   each: a new preset for the challenges behind number 19 needs a mask instead. No number changed; the tuning class keeps the preset.
@@ -841,14 +839,14 @@ Pace: measured flying lap (s) / average km/h / share of the top speed (%); * not
   then). Heights: see *One layout and one behaviour* below. Keys: tab, choice, preset or the offer drawn, driver, *Weiter*
   (`ch_row_way`, `ch_down`). On an offer left / right takes the next one at once, round; Enter or a click takes the selected one; Enter on the one drawn goes to the driver;
   R another one, Entf the first (`ch_offer_input`). In the row of the mode every key takes the other mode, Entf all presets.
-- **For points 5 and 6**: `ch_offers` / `challenge_offers()` take any seed. `ch_offer_row` (eax = seed, ecx = the preset to show in green or -1, edx = y; esi = menu)
+- **For another page**: `ch_offer_row` (esi = menu; it takes the offers from `km_offers` and the preset from CH_PRESET)
   adds the three buttons behind the items so far, so it does not depend on the challenge drawn. `ch_offer_input` and `ch_offer_cur` are Zufall's: they use CH_SEED0 and the items
   from `CH_ITEM_OFFER0` on, so another page needs its own input (or these two with the first item as a parameter). Free text ids: from 1285 on (look for a gap in texts.py first).
 - **A trap**: the first build showed "Auswahl:" as the page's title: the new text key `ch_mode` replaced the old one of that name in `TEXTS`, and Python says nothing.
   The pictures showed it, no check did. `test_no_key_twice` finds it now.
 - **English builds**: `challenge_flow.py` and `challenge_saved.py` take their words from the build (`F.use_words(build)`, `F.w("Speichern")`): the German text and the build's
   text of the same id are cut into the same pieces. The game's own texts (*Rennen wiederholen*, *Hauptmenü*) stay German.
-- **Tests**: `challenge_offers.py` (new), `tests/fixtures/challenge_offers_v1.json` (416 seeds; `draw_snapshot.py offers` writes it), `Offers` in `test_challenges.py`.
+- **Tests**: `challenge_offers.py` (new), and until package 7 a fixture with the offers of 416 seeds.
   On 1.14-pre232, German / English builds, 0 failed unless named: `challenge_offers.py` keys 58 / 58, look + mouse + race 45 / 45, seeds: 256 seeds, one per row and
   track, each / each; `challenge_presets.py` keys 48 / 48, race 36 / 36, medals + nomedal 58 / 58, old 8 / 8, gone 22 / 22; `challenge_flow.py` 53 / 53, `--random --draws 60`
   48 / 48; `challenge_saved.py` 80 / 80; `menu_markers.py menu` ok / ok; German only: `challenge_presets.py days` (60 days in the list, 30 of them with the daily's new skip, as in Python), `challenge_tabs.py` 46, `stay` 64, `challenge_times.py` 74, `challenge_seeds.py type` 10, `old` 14,
@@ -876,8 +874,8 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 ## The tab Level (1.14, point 5 of the challenge rework, #45, 2026-12-24)
 
 - **Three lists on page 30h** (`payload/challenge_level_page.py`, `lv_build`, `lv_update`): the 48 levels, the 24 levels of the month and those of the month before (`km_lvlist` 0..2, since 1.14-pre267; before 50 levels and 30 stretches in two lists; kept while the game
-  runs). Tabs *Level* | *Täglich* | *Zufall* | *Gespeicherte* (`CH_TAB_*` = 0..3, texts 1287..1294); the challenges open on *Level*, its tab selected. Items 0..12 as page
-  23h (rows, buttons, tabs, driver), 13 the list (arrow item), 14 the pager (for the mouse; there is no wheel in the menu), 15..17 the offers of a month's level.
+  runs). Tabs *Level* | *Täglich* | *Zufall* | *Gespeicherte* (`CH_TAB_*` = 0..3, texts 1287..1294); the challenges open on *Level*, its tab selected. Items 0..16 as page
+  23h (8 rows, buttons, tabs, driver), 17 the list (arrow item), 18 the pager (arrow item), 19 the preset, a label (until package 6c 19..21 the offers of a month's level).
 - **The table** `CH_LEVELS` (consts/levels.py): one line per level, seed and preset name. To re-sort: move lines, run the unit tests, put the new number into `LEVELS_CRC`
   (test_challenges.py), look at `level_table.py`. The tests want: 48 different stretches, presets with sure medals on the track, no track twice in a row, 6 packs of 8 with each track once.
 - **The packs** (1.14-pre267, `test_table_packs`): in every pack the tracks come as Moorhuhn X, Winter, Insel, Ägypten, Fabrik, Bergwerk, Burg, Sumpf. Level n of a track is its n-th by difficulty in the
@@ -886,9 +884,9 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 - **How they were picked**: by the recorded computer races (`runs/medals`): 90 % shape error of the pair at most 7.3 %, not in `CH_PRESET_OUT`, bronze at least 10 % slower than the
   best pass, silver 0.95 to 1.13 of the fastest tenth, at least 4 passes. Stretches get longer and faster with the number. 575846 (level 21, 30 in the first table) was chosen by hand. The table is below.
 - **Open** (`lv_scan`; `challenge_levels_open()` in Python): the first, one with a medal, the one behind a medal, all with *Alles freigeschaltet*. So a level with a medal stays open after a
-  re-sort. A locked one: grey, *Gesperrt* in place of the time and of *Weiter*, the reason in place of the best time, no *Speichern*.
+  re-sort. A locked one: grey, *Gesperrt* in place of the time and of *Weiter*, the reason in the place of *Speichern* (package 5).
 - **The times** (`payload/challenge_levels.py`): `data\Phantom\levels1.dat`, the entry format of `challenges4.dat`: day 0 = a level, C0000000h | month = a month's level (80000000h before 1.14-pre267, so old entries never match); the field of the
-  track = the number of the phantom file. Phantoms `level-<seed>-<preset>.mhk2` (one per level) and `month-<1..48>-<1..3>.mhk2`: its number is `challenge_month_slot` = ((month & 1) * 24 + k) * 3 + offer. Both belong to seed + preset, so a moved line keeps
+  track = the number of the phantom file. Phantoms `level-<seed>-<preset>.mhk2` (one per level) and `month-<1..48>-1.mhk2`: its number is `challenge_month_slot` = ((month & 1) * 24 + k) * 3 (until package 6c + offer, so -2 and -3 too). Both belong to seed + preset, so a moved line keeps
   its time. `settings.dat`, `challenges4.dat` and `DAY4` are unchanged.
 - **One best time everywhere**: `chl_find` ends with `lv_find`: the faster one of the saved entry and the level's entry, `km_lvsrc` says whose phantom (`ch_phantom_src`). Only a race
   from the tab makes a new entry in levels1.dat (`lv_put`; from other tabs it only improves one that is there). So a typed seed opens nothing. A faster time of a saved entry counts for a level
@@ -1062,7 +1060,7 @@ User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeicher
 - **The way**: `chres_update` copies `km_chnextk` to `km_chnext` and returns 1 (leave to the main menu); `main_build` -> `ch_return` -> `ch_after_take` selects and draws the place;
   the first frame of page 23h / 30h starts it (`ch_after_go`). So the race is the one that the page starts (compared: the same settings, seed, medals, phantom). 3.1 to 3.5 s
   from the button to the loading of the race, in the test window. In the pictures (every 0.35 s) there is a fade and two loading screens, never the page.
-- **Month**: the next level of the month starts with its first offer. When the month ends during the race, the next one of the same month still starts (since 1.14-pre267, from the list of the month before); only a month
+- **Month**: the next level of the month starts with its preset. When the month ends during the race, the next one of the same month still starts (since 1.14-pre267, from the list of the month before); only a month
   that is no longer in the lists clears `km_chnext`.
 - **Unchanged**: *Herausforderungen* after a level's first medal still selects the next level (not the one driven), as since 5162616.
 - **Tests**: `challenge_next.py`. In the tools, `F.way_out(g)` is the way out's item (2 or 4) and `F.result_press` presses it: item 4 is a button of the patch and reads
@@ -1123,20 +1121,35 @@ nicht freigeschalten", "nein, immer auf wiederholen" (the first item of the resu
 User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs gleich funktionieren bei gleichen sachen", then "ja angleichen" to a table. Commit eaf8f05 (1.14-pre258).
 
 - **Heights**: one set in `consts/challenges.py`: `CH_Y_TABS`, `CH_Y_HEAD` (choice of the list, pager), `CH_Y_STATUS`, `CH_Y_ROW0` / `CH_Y_ROW_STEP`, `CH_Y_CHOICE` (*Auswahl*, only Zufall), `CH_Y_PRESET`
-  (preset or offers), `CH_Y_DRIVER`, `CH_Y_SEED` / `CH_X_SEED` (seed or date, small and grey beside the driver), `CH_Y_VALUES`, `CH_Y_MEDALS`, `CH_Y_BEST`, `CH_PICS`, `CH_MAP_RECT`. *Level* has the least room and sets them.
+  (preset or offers), `CH_Y_DRIVER`, `CH_Y_SEED` / `CH_X_SEED` (seed or date, small and grey above the picture of the track since package 6b), `CH_Y_VALUES`, `CH_Y_MEDALS`, `CH_Y_BEST`, `CH_PICS`, `CH_MAP_RECT`. *Level* has the least room and sets them (new order and numbers in package 5).
   Pages 22h, 23h, 26h, 30h, 31h take them; `ch_lines` has no offset any more. All `*_LINES_DY`, `CHL_Y_*`, `LV_Y_*`, `LV_PIC_DRIVER`, `LV_X_OFFERS`, `TP_Y_OFFERS` are gone. Unit test: `test_heights`.
 - **Labels**: what cannot be changed is `ch_row_label` (no arrows, no focus): preset and driver on Täglich, the preset of a level and of a saved entry.
-- **Lists**: `payload/challenge_list_keys.py`, `list_input(a, p, page, tab)` writes the input of 23h (`chl_`) and 30h (`lv_`) from ten small routines per page. Left / right go by four, stop at the ends and
-  go round only from there. Down from the tab and up from the driver lead to the entry chosen; the list no longer jumps to its top. Pager `ch_pager` (item 14), "1-4 von 10", on both.
+- **Lists**: `payload/challenge_list_keys.py`, `list_input(a, p, page, tab)` writes the input of 23h (`chl_`) and 30h (`lv_`) from ten small routines per page. Left / right go to the same row of the group before or behind (`ch_group`, package 5). Down from the tab and up from the driver lead to the entry chosen; the list no longer jumps to its top. Pager `ch_pager` (item 18), "◀ 9-16 von 48 ▶", on both.
   `lv_count` is `lv_total` now, `lv_arrow` is `ch_arrow`.
 - **After a race** *Weiter* is selected on every tab (Gespeicherte had the row); on a locked level *Zurück*.
-- **Kept different, with a reason**: down from the tab *Level* goes to the choice of the list first (Gespeicherte has none); Enter on a level of the month goes to its offers, on every other row to *Weiter*;
+- **Kept different, with a reason**: down from the tab *Level* goes to the choice of the list first (Gespeicherte has none); Enter on a row goes to *Weiter* (on one of the month to its offers until package 6c);
   after *Löschen* the entry in its place is selected; two players have no tabs, so the page opens on the first thing to choose.
 - **Two players**: full-size buttons; the longer texts are a little beside `CH_X_BOTTOM` (`TP_X_NEW`, `TP_X_ROUND`; *Aufgeben* is in the middle place, `TP_X_GIVEUP`). *Punkte zurücksetzen* stays at 0.7: at full size it touches *Zurück* and runs over the edge.
   The result shows the top speeds of both drivers, "ca. 182 / 180 km/h", one number if equal (`tp_top_text`, `TXT_CH_TOP_TWO` 1276; `tune_top_of` in `limit.py`: the speed for character ecx).
 - **Test**: `challenge_layout.py` (pictures of every page, the heights read from the menu, a sheet). `--res 680x382` is a wide window that starts; 1280x720 and 1360x768 do not reach the menu.
 - **Trap**: the menu picks its background at random after each race. With Winter the textures `snow.bmp` and `Tanne_UV.bmp` are loaded; `challenge_pics.py race` ignores them.
-- Free text ids (1.14-pre270): 1209, 1221, 1222, 1239, 1242, 1261, 1319, from 1348 on. Taken since: 1306 (package 3), 1315, 1316, 1345 (`TXT_RACE_PAIR`).
+- Free text ids (1.14-pre270): 1209, 1221, 1222, 1239, 1242, 1261, 1319, from 1359 on. Taken since: 1306 (package 3), 1315, 1316, 1345 (`TXT_RACE_PAIR`).
+
+## Lists in groups of 8, the saved ones with numbers (1.14, #45, 2026-12-27, package 5)
+
+- **User:** "kann man auch die gespeicherten in 8er gruppen darstellen?", "daher immer 1-8, 9-16, 17-24 etc. zusammen anzeigen, bei rechts +8 bleibt es dann auf derselben zeile";
+  "gespeichert sollte auch hochgezählt werden, sodass es wie bei den leveln dargestellt werden kann (challenge page und pause page), wenn ein normales level gespeichert wird, bekommt es im pause menu beide labels".
+- **Layout** (all five pages): tabs 116, preset or offers 146, driver 174, values 204, head of the list 268, the seed 286 above the track's picture (306, the map 399), 8 rows from 294 step 22, medal times 476, buttons 508, *Zurück* 550. The driver's picture is
+  right of the preset, the track's left of the list, the map below. The line of the best time (446) is only on Täglich, Zufall and the question before *Löschen*: a list has it in the row. *Auswahl* 290. Two players since package 7: the rows of Zufall in their places (290, 318), *Fallen* 346, points 378, status 412, reset 442, the rule 476; the times in the second turn and the result at 290 / 318.
+- **Rows** (`payload/challenge_rows.py`): a page fills `km_rows` (`CHL_ROW_SIZE` bytes per row: number, track, colour tag, preset, time), `ch_rows` makes the buttons (items 0..7), `ch_row_cells` the other columns as labels. The button's text ends with invisible
+  letters (`CHL_ROW_FILL`), so the mouse has the whole row; tools that read a row must take them out. `ch_rows_look` (from `menu_pics`) makes the chosen row's name green when the cursor is elsewhere, orange under it.
+- **Groups** (`ch_group`; `challenge_group` in model.py): left / right go to the same row of the next group, in a shorter last one to its last row. Menu rule 16: two groups turn over, more stop at both ends. Up from the first row leads to the group before. *Vorlage*, *Fahrer* and the choice of the list stop at both ends too (`ch_row_input`, `lv_update_list`): no sound, no new page.
+- **Numbers**: *Gespeicherte* is in the order of the file, so 1 is the oldest, a new one is the last and the numbers close up after *Löschen*. Opening the tab selects the newest. `ch_names` makes the name for the pause page: "Level 9, Gespeichert 2", also when a saved
+  one only has a level's seed and preset (`lv_which`); a saved day is "Gespeichert 3, Täglich: 30.11.2026".
+- **Fault found on the way**: Enter on the chosen offer moved to the driver, and the page read the same press again there. `ch_offer_input` now answers "taken".
+- **Enter on *Fahrer*** is down on every page (rule 4); with two players it leads to *Auswahl* (first turn) or *Weiter*.
+- **Tests**: `challenge_layout.py` parts `lists` (0, 1, 8, 9, 128 entries, last groups, locked) and `pause` (the names). **Traps**: a test build's "menu select" is gone after the first read, so where a row and the page both read Enter only `TB.real_press` shows the
+  truth. The tools patch their build folder from the source tree: do not change the patcher while one runs, and give each its own copy.
 
 ## Behind the finish line, giving up, looking back (1.14, #45, 2026-12-26, package 2)
 
@@ -1209,19 +1222,168 @@ anzuzeigen? nur bei challenges", then "mit aufnehmen"; later also for the time t
   car is not drawn (0x42E60E) and has no dot (0x433FD2, the only place where the game reads gp+54h).
 - **Tools:** `challenge_drivers.py`, `phantom_two.py` (**results, 1.14-pre275:** both cars 0.000 units off their recordings, one frame behind the clock as the single one, also after 3 restarts and across Nächstes Level; 30 races in one game: 0.29 / 0.31 / 0.34 MB a race with no / one / two phantoms, so the growth is the game's own; 1001 -> 974..993 FPS at the 1000 FPS cap. Time trial (1.14-pre276, `driver_trial.py`): both exact too, 15 races with a restart each 153 -> 167 MB, flat at the end).
 
+## Traps for the second player (1.14, #45, 2026-12-27, package 8)
+
+User, 2026-12-26: "noch eine idee für multiplayer: dort soll es item boxen geben (mit option zum ein/ausschalten), dass der 1. spieler dem 2. spieler fallen stellen kann. nur die fallen
+items sind möglich. turbo am anfang bleibt, aber kann natürlich überschrieben werden. und spieler 1 kann auch selbst in eigene fallen reinfahren. spieler 2 hat keine item boxen"; a trap that was
+hit: "nein, sobald einmal reingefahren, sind sie weg". Code: `payload/traps.py`, constants: `consts/traps.py`.
+
+- **Switch:** `km_trapon`, a field in memory (0 off, 1 on), 0 at the start of the game; an open round brings its own back from its file. Off: nothing changes. A new round takes it from the row *Fallen* (`TP_SET`, package 7).
+- **Boxes in a time trial:** the only thing in the way was the object factory (fn 0x40E7D0): no "PowerUpElement" while GameParameters+1Ch (the mode) is 0. `trap_boxes` at 0x40EA9A lets it through for
+  the first player's race. The level's boxes are made at the loading, so the switch counts from the next loading on. 26 to 44 boxes per track; every random stretch has at least one row
+  (4 boxes; 21,600 seeds computed), on average 10 (Ägypten) to 21.
+- **The item:** `trap_item`, behind the draw in `item_got`: rand(3) + 4, so Wurfloch, Fakebox, X-Feld alike. It replaces the Turbodose in the hand, as the game does. Boxes come back after 3 s.
+- **Which traps count:** at a new best time of the first player (`tp_promote`) `trap_store` copies what lies armed on the road from this try into `km_traps` (32 entries of 32 bytes: kind,
+  position, rotation); the older ones go. A hole still in the air does not count. A slower try, one that is broken off, giving up: the traps of the best time stay; no time: no traps.
+- **Laying:** `trap_tick` (from `race_tick`) in the first frame after each start (`tp_grid` clears `km_trapset`): factory, vfunc +18h position, +20h rotation, no owner, variant "Normal", no
+  sound; the hole gets +4Ch = -10 (landed) and is armed. No body of the physics world. Then it looks every frame of phase 2 whether an element is gone or disarmed: hit, out of `km_traps` for the round.
+  Behind the finish line the computer drives, its hits do not count.
+- **The phantom** touches nothing: every hit test skips cars with Car+2ACh. **At the start** a kart is in animation 20 until it drives, so a trap there hits only then.
+- **The game closed during a round** (user, 2026-12-27: "also wenn spieler 1 war, dann spiel beendet, und dann spieler 2, sollten die schon noch da sein. sollte ja möglich sein, wenn sie mit der bestzeit zusammen gespeichert werden. auch
+  später relevant für online multiplayer"): the traps are in `two-round.dat`, directly behind its 13 dwords, in the same WriteFile, so time and traps always come from one try. The block (`TRAP_HEAD`, 24 bytes, then 32 x 32 bytes; 1048 in all) is
+  complete in itself, to be sent with the time later: "TRP1", version, switch, the bits of the time, count, checksum (FNV-1a over dwords, `model.trap_sum`), then kind, position, rotation. `tp_store` writes it at each start, new best time,
+  end of a turn and at each hit (`trap_tick`), so a hit trap stays gone when the game is killed in the race. `trap_load` takes it only with the right size, version, checksum, count, kinds and the first player's time; else no traps, and the
+  round goes on (`model.trap_reopen` is the Python mirror). In memory `km_tpfile`, `km_traphead`, `km_traps` must stand in this order (asserted).
+- **The line *Fallen* / *Traps*** top right (user: "würde dann oben rechts noch eine zeile "Fallen\t5" hinzufügen, wo bei spieler 1 nur die fallen gezählt werden, auch spieler 2 sicher bekommt. und bei spieler 2 alle noch vorhandenen"):
+  `trap_hud`, called at the end of `dr_hud`; the entries of `km_traps`, so those of the best try, not those just laid. y 80 below the time to beat (second player), 60 without one (first player); text 1319. The most: three times and the
+  number (user: at most four times, the number on top is fine). `--res 852x480` for a wide picture (1280x720 does not reach the menu).
+- **Statistics:** items used and hits taken count as in every race; a trap laid again has no owner, so it gives no "hit" to anybody.
+- **Test:** `challenge_traps.py`. Ten rounds in one game with 32 traps each: no body more (1 of 127), 1.0 race seconds per second, the game goes on. Traps at the same places to 0.001; each kind hit by the second player once, not there at the next try. `saved`: closed, killed, damaged and old files; `line`: pictures.
+
+## Mix 1 to 64, Maximale Energie and random offers on Zufall (1.14, #45, 2026-12-27, package 6: 494f8c9, 1470aee)
+
+User: "zufall und multiplayer sollte auch die 64 vorlagen ohne namen mit haben", "bei Auswahl soll einfach 1 option "Mix ?" sein, die dann bei auswahl zufällig 1-64 nimmt",
+Maximale Energie "ok hier ohne medaillen", the offers "können ruhig komplett zufällig sein, nicht sich ähnlich". The first version (494f8c9) took Mix and offers from the seed, one seed in four with a Mix; the same day
+the user wanted a setting for the chance, and both new with each stretch (1470aee). Levels, months and Täglich keep their presets, draw and medals (4920 challenges compared, none changed).
+
+- **Numbers**: a Mix is `CH_PRESET_MIX` (64) + its set of `CH_SETS_V1`, so 64..127, named "Mix <set + 1>" (text 1275 `TXT_CH_MIX`). It stands in CH_PRESET, entries (+1), `chal-<seed>-<preset>`, the drivers' times.
+  `CH_SET` (column of the pace tables) = preset ^ 64. 20..63 are no challenge's (own slots of the tuning class): `ch_known` ("below" = yes), else 250 cc. Draw version stays 1; old entries open unchanged.
+- **The row *Vorlage***: `CH_PRESET_ORDER` = the 20 named ones, then one entry for the Mix. `CH_PICK` keeps 64 = "a Mix". The page shows its number at once, never "Mix ?".
+- **When something new is drawn** (`ch_pick_new`: a new stretch, a typed seed, also the same seed typed again): `roll_new` starts `ch_next` from the mixed tick count, then `mix_roll` (the Mix behind the row, `km_mix`) and
+  `offers_roll` (`km_offers`). R on a Mix takes another one; another preset or driver and back keeps it. Memory only: after a start of the game Zufall draws a new stretch anyway.
+- **Mix-Chance** (page 22h item 11 `CH_ITEM_CHANCE`, only with *Drei Angebote*; offers are items 12..14): 0 / 25 / 50 / 75 / 100 %, default 25, stops at both ends. `CH_MIX_SAVE` in settings.dat behind the round of two
+  players: low word the step 0..4, high word `CH_MIX_MAGIC`; `mix_chance` reads it. `CH_CHANCE_CAP` = 0, 1, 2, 3, 3 places may be a Mix, each with the chance (`ch_next & 3 < step`), then all three are shuffled and
+  different. A new value draws new offers and chooses the first. The value names the cap: "25 % (max. 1)" (`mix_caps`, texts 1362..1367).
+- **Measured** in the game, 120000 draws per value, equal to `challenge_roll_offers()`: 0 / 1 / 2 / 3 Mixes at 25 %: 75.0 / 25.0 / 0 / 0; 50 %: 25.3 / 49.7 / 25.0 / 0; 75 %: 1.6 / 13.9 / 42.1 / 42.4; the three places equally often.
+- **Medals**: a Mix has those of its set (all 512 pairs measured for the daily). Maximale Energie has none: column >= `CH_PACE_COLS`. Set 13 (Mix 14) is out on every track, so it never comes.
+- **Known seed on Zufall** (`ch_best_line` -> `known_line`, `seed_known`, `km_kn`): own preset with a time: "Level 2: 00:18:66"; else the fastest time of the seed with another preset, "Level 2, Bremsversagen: 00:18:66"; no
+  time at all: "Level 2: noch keine Zeit". A locked level says nothing (`km_lvopen`, written by `lv_scan`; `lv_which` skips it too). `chl_find` looks for all of them, nothing is drawn but the preset found.
+- **Chosen row** (menu rule 19): `ch_rows_look` before each picture (from `menu_pics`) writes the colours into the texts of the cells; the first cell of the columns is `km_rowcell`. The name is white under the cursor, for the menu
+  tints the selected item. A time without a medal goes with its row; the grey *Gesperrt* stays grey.
+- **Fixed rows grey** (`ch_row_label`, texts 1273 / 1274, `CH_TAB_GREY`).
+- **Names**: `ch_preset_text` (the challenge drawn), `ch_preset_name` (eax = preset), `ch_set_name`. A daily with a set shows its Mix too. The offers' text is 0.6 (was 0.7) on all pages.
+- **Tests**: `challenge_presets.py mix most`, `challenge_offers.py` (part `chance`), `challenge_seeds.py draws2`, `challenge_known.py` (`line`, `ghosts`, `rows`), class `RandomOffers`.
+
+## One place per seed on Gespeicherte (1.14, #45, 2026-12-27, package 6b: 3570d47, ba7d5b1, a76342f)
+
+User: "unter gespeichert sollte man mmN alles (vorlage+fahrer) auswählen können bzw. nix wenn es aus täglich kommt (dadurch halt möglich dass ein seed 1x normal und theoretisch noch 5x über täglich gespeichert ist)."
+
+- **The file did not change its form**: `challenges4.dat` keeps one record per seed + preset, so no conversion and no lost time. `sv_read` (`payload/challenge_saved.py`) reads it whole (`km_svbuf`, grows, `km_svn` records, `km_svp`
+  places) and gives each record a place: random ones of one seed share that of the oldest, each daily one has its own. `CHL_SEL`, `CHL_COUNT`, `CH_SAVED` are places; `km_svrec` is the record of the preset drawn or -1.
+- **The preset shown** (`sv_preset`): the field `pick` (was km/h) of the oldest record, high word `SV_PICK_MAGIC` 4B50h; without it the newest record's with a known preset. Written by the picker, *Speichern* and each new best time (`sv_pick`).
+  `metres` and `start` are written as 0, nothing reads them.
+- **The picker** is item `CHL_ITEM_PRESET` (= `LV_ITEM_LIST`): 20 named, the Mixes with a record by number (`km_svmix`), a new one at the end (`sv_step`, `sv_mixes`, `sv_new`). R on a Mix: another one without a record. The choice does not touch
+  `CH_PICK` of Zufall. The driver is still the one of all tabs.
+- **Races**: a new best time of a saved seed with a preset without a record appends one (`chl_set_best`), from every tab. Zufall and the result say *Gespeichert* with every preset of a saved seed; Level and the months go by the
+  exact record (`sv_saved`), so the time of a month can still be saved.
+- **Speichern with another preset than the one driven**: `ch_save` first saves chal-current's challenge when it is the same seed, else its time would have been out of reach.
+- **Löschen** drops all records of the place (`chl_delete` -> `chl_drop`, newest first), phantoms and drivers' times too; the question says "Alle 4 Vorlagen ..." (text 1372) from two on.
+- **Rows**: "Nr. 77" (text `TXT_CHL_ROW`), columns 132, 258, 396, 680 on Level and Gespeicherte (ba7d5b1). A saved daily one: "200 cc (24.12.26)" (`TXT_CHL_DAY`: preset, day, month, year - 2000), always with the year; the widest, "Bremsversagen (17.01.26)", ends about 24 units before the time (`challenge_places.py year`).
+- **Old files**: written by the game of 1.14-pre282, all entries, times and choices right; `challenges.dat` of 1.13 stays untouched and is not read, as before.
+- **Seed or date** (ba7d5b1; user: "der sollte schon bei der strecke stehen z.b. über dem bild der strecke"): `CH_Y_SEED` 286, `CH_X_SEED` = the middle of the track's picture, on every page. For it the picture went from 292 to 306 and the map from 388 to 399:
+  at the old height the seed would have touched the longest line of values and the head of the list. The seed reaches from 10 to 122 units, its letters begin about 6 below those of the head, so "◀ Vormonat 11/2026 ▶" (package 10) fits above it.
+- **Locked level** (ba7d5b1): "Gesperrt: erst Bronze in Level 12" (`TXT_LV_WHY`, `CH_LEVEL` - 1: the level right before it, which is the rule) in the line of the medal times, drawn by `ch_lines` while `km_lvlock` is set. *Speichern* is a grey label (`TXT_LV_NOSAVE` 1373).
+  The only reason there is: the levels of a month are never locked, and the walkthrough has no text there.
+- **Head of the lists** (a76342f; menu rule 20; user: "orange nur wenn ein rechts/links druck grad diesen picker verändert"): the texts of the choice and the pager always have their arrows ("[", "]"). The pager's colour is written by `ch_rows_look` into
+  its text before each picture: orange with the cursor on a row, else white. The choice of the list needs nothing: the menu draws the item selected orange, arrows too. One group: no arrows, as before.
+- **Medals above every list** (a76342f; user: "kann glaub auch bei den monatlichen (statt "bis 31.12") und gespeichert angezeigt werden"): `ch_counts` (eax gold, ecx silver, edx bronze; esi = menu) draws them at `CH_Y_STATUS`, `LV_X_COUNTS`; from 100 on at `LV_X_COUNTS_WIDE`,
+  32 to the left, only possible on Gespeicherte, where nothing stands there. Levels and months: `km_lvcnt` of `lv_scan`. Gespeicherte: `chl_counts` -> `km_svcnt`, every place with the preset that its row shows, by the same rules as the row (version,
+  preset, a faster time of a level): 3 to 7 ms for 900 entries, for only seeds that are in levels1.dat go through `chl_find`. Gone: "Bis 31.12." (`lv_build_until`, `km_lvlast`, text 1299) and "Noch keine Zeit" of Gespeicherte (the line on Zufall and Täglich stays).
+- **Room for package 10**: in units of 800, German: the choice "◀ Monat 12/2026 ▶" 91 to 281, the medals with three two-digit counts about 302 to 550 (one digit each: 319 to 535), the pager "◀ 17-24 von 24 ▶" from about 583. "Vormonat" is about 25 wider: too close to
+  two-digit counts. Move `LV_X_COUNTS` by up to 16 to the right, or put two blanks in place of three between the medals (`TXT_LV_STATUS`), 10 units.
+- **Tests**: `challenge_places.py` (`head`: arrows by keys and page, the medals against the file, 900 entries).
+
+## One preset per level of a month (1.14, #45, 2026-12-28, package 6c: 9e8a1b2)
+
+The orchestrator proposed one fixed preset in place of three offers, the user: "Ja, eine feste". So the months look and work as the tab's 48 levels: row = track, preset, time in the medal's colour; *Vorlage* grey, Enter on a row goes to *Weiter*.
+
+- **November and December 2026** have what was the first offer of each seed, so times, medals and phantoms stay: `LV_MONTH_SET`, 2 x 24 bytes (`lv_months`), so the months did not need the old table of offers. It can go when nobody can see December 2026 any more (from February 2027 on).
+- **The first offers were spread badly**: November has Federleicht 6 times in 24 and 5 pairs of neighbours with the same preset, December Rakete 4 times and Glatteis twice on Insel; over 240 months the most frequent preset came 4.2 times on average, up to 8.
+- **From January 2027 on** `lv_preset` / `challenge_month_presets()`: random place in `CH_DAY_PRESETS` (15) by `ch_mix(10000000h | month << 5 | k)`, then the next one that the track allows (`CH_PRESET_OUT`), that was not there yet, and that neither the level before nor
+  one on the same track has; when none is left, all count as new. 1200 months: every preset at most twice, 98 % of the months have all 15, never neighbours or the same track twice, all with medals. A change of `CH_DAY_PRESETS` or `CH_PRESET_OUT` changes the months: `test_months_unchanged`.
+- **Numbers**: `challenge_month_slot(month, k)` = ((month & 1) * 24 + k) * 3, as offer 1 had, so files are `month-<1..48>-1.mhk2`. Times and phantoms of the offers 2 and 3 stay on disk: nothing writes over them any more, for no new time has their numbers. At most 96 entries and files, only on PCs that drove
+  1.14-pre builds. The months do not show or count them. While their month is one of the two, Zufall still finds such a time with the same seed and preset, without a name.
+- **Gone**: the offers' row and keys on page 30h, the letters "G S -" (text 1305, `lv_letters`), `LV_KEYS` 72 -> 48 (`km_lvkey`, `km_lvbest`, `km_lvsav`, `km_lvmed` have a place per level).
+
+## Two players on the levels, the row Fallen, the name at the start (1.14, #45, 2026-12-28, package 7: c57e312, ed47270)
+
+User: "alle 96 sind dann über den multiplayer möglich", "also levels bleiben aber zufällig", "max. energie sollte bei zufall und multiplayer auch auswählbar sein", "multiplayer vom layout her nach wie vor gleich wie 1 spieler anordnen",
+"im pause menü bei multiplayer auch anzeigen, welche level grad gespielt wird", "generell am anfang einmalig, wenn man ein level beginnt (nicht mehr bei neustart/wiederholen) die konfig zeigen, also nur z.B. "Level 22\n\nGlatteis"".
+
+- **The stretch of a round:** `tp_new` takes a random one of the 96 (`lv_all`, locked or not), only its seed counts (`lv_of`); the same as now: the next one. `tp_level` looks a level up by the seed (`km_tplevel`, 0 none), so a typed seed
+  and an open round from the file have the name too, and `two-round.dat` did not have to change. `tp_name`: the level's name, else "Herausforderung" (page, pause page, start of the race).
+- **The preset:** `tp_round` draws offers and Mix like Zufall (`ch_pick_new`), *Auswahl* and *Mix-Chance* look the same but are settings of their own (`TP_SET`), the preset and driver are per player (`TP_PICKS`). Zufall uses the same
+  `km_offers` / `km_mix`, so the round keeps copies: `tp_keep` after each change, `tp_draw` puts them back (`TP_KEPT`). A preset 64..127 in the file is a Mix (`ch_known` at `tp_load`). No medals with two players.
+- **Items of page 31h:** 16 driver, 17 reset, 18..20 the offers or the preset and two empty labels, 21 *Auswahl*, 22 *Mix-Chance*, 23 *Fallen* (`TP_ITEM_*`). Up and down go by the places (`grid_target`), onto the offers to the chosen one,
+  from above onto the buttons to *Weiter*.
+- **The row *Fallen*:** row 4 of `ch_row_input` (`CH_ROW_TRAPS`), only the starter before the first race; the second player has a grey label. The setting is in `TP_SET`, default off;
+  `tp_set` copies it into `km_trapon` of the round until its first race.
+- **The settings of the mode** (user, 2026-12-27: an online mode fixes them at the start of a match): one block of 4 bytes in settings.dat behind `CH_MIX_SAVE`, `TP_SET`: *Auswahl* (1 = three offers), chance 0..4, *Fallen*, marker 0x53.
+  `tp_set_get` reads (an impossible value: all defaults), `tp_set` (eax = the block) is the only writer, `tp_set_part` changes one byte. `ch_mode` / `mix_chance` answer from it while `km_tp` is set. Zufall's own stay as they are.
+  Python: `two_player_settings()`.
+- **The name at the start:** every challenge. `ch_start` (eax = page) is the one way into the race from a page (level, daily and Zufall, Gespeicherte, two) and sets `km_chintro` = 2; `ch_intro` in `ch_grid` counts down at each start and restart, at 1 it writes both texts
+  (`km_chintxt`), `race_hud` draws them in phase 1 until the countdown (+13Ch, 4.0 down to 0) is at 1 s: 3 s. y 84 and 118, between the time left at the top and the numbers. **In phase 0** (the camera, the real game waits there for Enter) the game draws no display, so nothing can stand there without a new hook.
+  The test builds skip phase 0 (`prep_fps.py`, 0x407081); its bytes written back live show it.
+- **Top right for the second player** (menu rule 18): the first player's time, then the own best one (`tp_row_first`, `tp_row_second`), then *Fallen*. A missing time is -1.0 = "--:--:--", never a missing row (user, 2026-12-27). Behind the finish line a faster own time stands first; a tie keeps the order.
+  The result page has the time, the one to beat, the own best one, the time left.
+- **`ins` and shifts by cl:** `shl edx,cl` was assembled as `shl edx,1` without an error, and the patch-check cannot see that (listing and bytes agree). Now it is right, another register as the count is an error (`tests/test_asm.py`).
+- **Tests:** `challenge_two.py` levels, traprow, settings, old, intro (new parts). Text ids 1374..1398 are taken; free: 1399 and up.
+
+### For an online mode later (nothing is built)
+
+User (2026-12-27): "später online sollen die multiplayers settings am anfang einmal festgelegt werden zw 2 spielern und danach muss ein spieler eine änderungaanfrage senden um es zu ändern".
+
+- **Settings of a match:** the dword `TP_SET`, sent as a whole and set with `tp_set`, which checks it. Between rounds it may change at any time; an open round keeps its preset and `km_trapon`.
+- **What a round sends:** the seed (`km_tpseed`; the level follows from it, but a level of a month only while both PCs have the same month, so send the level's name or month and number too if it has to show), the preset (`km_tppreset`, 0..18 or 64..127 = Mix 1..64),
+  the draw version (`CH_DRAW_VERSION`) and the patch version, who starts; from each turn the driver and the best time (float, compared by `tp_cents`), the phantom of that run, and the traps (`TRAP_HEAD` + up to 32 entries).
+  `two-round.dat` holds all of it but the phantom and the versions (`TPR_FIELDS`, then the block of the traps).
+- **Not sent:** the offers and the chance's draw; only the starter's PC draws them, the other one gets the preset.
+
+## The week: *Täglich* as a list (1.14-pre301, 658d681, #45, 2026-12-28, package 10)
+
+- **User:** the proposal was answered with "ja, so bauen". 7 days Monday to Sunday and the sum in the 8th row, this week and the last one, missed days until the week ends, only the day itself counts for
+  the streak and *Eine Woche*. The arrows of the picker are always there, "aber orange nur wenn ein rechts/links druck grad diesen picker verändert".
+- **Page 32h** (`PAGE_WK`, `payload/challenge_week.py`), items as on 23h / 30h: rows 0..7, buttons 8..11, tabs 12..15, driver 16, the week 17 (`LV_ITEM_LIST`, two choices, turns over). `list_input(a, "wk", ...)` with the
+  routines `wk_row`, `wk_total`, `wk_over`...; `challenge_rows.py` got `R_LABEL` (the row is a label) and `R_NAME` (its name as a text). Page 22h is only *Zufall* now.
+- **A day to come** is never drawn: "???", grey, no focus. `wk_total` counts only up to today, so the keys stop there.
+- **The file** `data\Phantom\week1.dat`, 128 bytes: `WK_MAGIC`, `CH_DRAW_VERSION`, the Monday on which the last week was shown first, 14 slots (day, best time) at day % 14, a checksum. Damaged or of another
+  draw = empty. `wk_read` takes over a time of today in `DAY4` (`DAILY_ENTRY`) from a build before; the entry of 1.13 (`DAYC`) has another draw and is not taken. Old `daily-<day>.mhk2` files stay, as those of the months do.
+- **What counts:** `ch_grid` writes `km_runday` at each start and restart (UTC day). Best time and phantom: when the challenge's day is in the same week as that day and not later (`wk_open`, `wk_run`). Streak, days with gold,
+  *Eine Woche*: only when both are the same day (`st_challenge`). A made-up day counts as a challenge with its medal. A restart after the week's end counts nowhere, unless the day is saved. A saved day keeps counting under *Gespeicherte*.
+- **Eine Woche:** `st_week` writes `a_week` (the field of `a_beststreak`): the days from Monday to the last one when the streak reaches back to that Monday, else 0. Whoever has the achievement keeps it.
+- **Last week first:** once per week, only when it has a time. After a race over the week's end the way back shows the last week with the day selected, and counts as shown.
+- **Not there:** *Nächstes Level* on *Täglich* (decision of the session).
+- **Level:** the picker says "Vormonat 11/2026" for the month before; the pause page and *Zufall* still say "Monat 11/2026, Level 7".
+- **Tests:** `challenge_week.py`; Python: `challenge_week_*` in `model.py`, class `Week` in `tests/test_challenges.py`. A test sets the day by writing `ch_today` (`L.set_day`), never the PC's clock.
+  The game writes `settings.dat` only when a race starts: a test of an older build must start a second race before it kills the game.
+- **The tabs after a race** stood one over the other in the middle, on every challenge page (since the tabs in the game's style): `ch_return` builds the page before the menu's first frame, so
+  the menu had no scale yet (`MENU_SCALE_X`, 0) and the text renderer still had the race's (`HUD_FONT` +4Ch, +50h). `ch_return` sets both now, as 0x41494F and 0x415B77 do. A page built before the menu's first frame needs that.
+- **English weekdays** have two letters (Mo Tu We ...): with three, the marker « of a selected row touches the track.
+- **1.13** has another challenge page (three buttons, *Täglich* is item 1, *Weiter* item 4): `challenge_week.py old:<build>` knows both.
+
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 
 Built point by point in sub-sessions; a point that is built has its own section. Online is only 2.0.
 
 1. **Six-digit seeds and lengths**: built, section above.
-2. **Preset and driver leave the seed**: built, section above. The seed fixes only the stretch; the player picks one of the 19 presets of `CH_PRESETS` (without Maximale Energie, no own
+2. **Preset and driver leave the seed**: built, section above. The seed fixes only the stretch; the player picks one of the 20 built-in presets or a Mix (package 6; no own
    slots) and one of the 7 drivers. A list entry = seed + preset, with one best time and one phantom; the driver does not split
    entries, but the phantom keeps its own. The daily keeps a fixed driver and tuning for everybody: half the days one of the
-   64 sets, half a preset; the 64 sets exist only there.
+   64 sets, half a preset; the 64 sets are the Mixes of Zufall too (package 6).
 3. **Medals per preset**: built, section above. 20 presets x 8 tracks measured; one medal time per seed + preset, the same for every driver (the daily
    keeps the driver's factor). Evaluate driver x track (Schneemann on Sumpf); bad pairs leave the daily and the offers.
-4. **Free or 3 offers**: built, section above. The offers are presets, computed from the seed, close in pace (about 10 %), never 50 cc, 100 cc, Schnecke
-   or Federgewicht. The sender picks one, the receiver drives the same preset, the driver is open.
+4. **Free or 3 offers**: built, section above. The offers of Zufall are random since package 6, the months have none any more (6c); those of two players too (7).
+   The sender picks one, the receiver drives the same preset, the driver is open.
 5. **Tab "Level"** (first tab): built, section above. 50 fixed levels (seed + preset, driver free, harder with time); at least bronze opens the next,
    no skips; the user re-sorts them after driving, so the order is one simple table and medals belong to seed + preset. Second list:
    30 monthly stretches, all open at once.

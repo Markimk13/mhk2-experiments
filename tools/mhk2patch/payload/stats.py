@@ -4,6 +4,7 @@ the achievements of a race, the popup. The end of a race is in stats_finish, the
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import ins
 
 
 def emit_counters(a):
@@ -150,6 +151,11 @@ def emit_counters(a):
     a.raw("89 57 08", "mov         dword ptr [edi+8],edx")
     a.label("st_streak_done")
     a.raw("C3", "ret")
+
+    # How far "Eine Woche" is on the day eax (challenge_week_days): a_week = the days of this week from Monday on, each driven on its day, 0 with a gap.
+    # From the achievements' own streak. ebx = GameParameters. Keeps all registers.
+    ins(a, f"st_week:; pushad; mov edi,[ebx+{ST['a_lastday']}]; mov ecx,eax; sub ecx,edi; cmp ecx,1; ja st_week_none; call wk_monday; sub edi,eax; jb st_week_none; inc edi; cmp [ebx+{ST['a_streak']}],edi; jae st_week_set",
+        f"st_week_none:; xor edi,edi", f"st_week_set:; mov [ebx+{ST['a_week']}],edi; popad; ret")
 
     # Achievement eax is earned (once): its bit, and the popup queue. ebx = GameParameters,
     # ebp = tune_T. Keeps all registers.

@@ -22,13 +22,13 @@ The page has four tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Ra
 (*Gespeicherte*). The open tab is yellow, the others are grey. The page opens on *Levels*.
 
 1. Choose a tab with ← and →, with *Q* and *E*, or click it. *Levels* shows the [levels](#levels) and the
-   [levels of the month](#levels-of-the-month), *Daily* shows the challenge of the day, *Random* draws
+   [levels of the month](#levels-of-the-month), *Daily* shows the [challenges of the week](#the-week), *Random* draws
    a new challenge.
-2. On *Random*, press ↓ or Enter to go to the rows *Choice* (*Auswahl*), *Preset* (*Vorlage*) and *Driver* (*Fahrer*). Choose
+2. On *Random*, press ↓ or Enter to go to the rows *Preset* (*Vorlage*), *Driver* (*Fahrer*) and *Choice* (*Auswahl*). Choose
    with ← and →, see [Preset and driver](#preset-and-driver). On every tab, Enter on the row *Driver* goes on like ↓.
 3. Read the challenge on the page. Every tab has the same things in the same places. The picture on the left shows the track, the picture on the right shows the driver. The
-   [map](#the-map) shows the stretch. The lines show the tuning values that differ from *250 cc*, the top speed and the medal times. To the
-   right of the driver, small and grey, is the seed or the date of the daily challenge.
+   [map](#the-map) shows the stretch. The lines show the tuning values that differ from *250 cc*, the top speed and the medal times. Above
+   the picture of the track, small and grey, is the seed or the date of the daily challenge.
 4. Press ↓ until *Next* (*Weiter*) is selected. Press Enter to start the race.
 
 The buttons are in the same places on all tabs. A selected button stays selected when you
@@ -40,7 +40,7 @@ class, track, driver and tuning values are back when you leave.
 
 | Tab or button | What it does |
 | --- | --- |
-| *Daily* | Shows the challenge of the day. All players get the same one on the same day, with the same driver and the same tuning values. It changes at midnight UTC (1:00 in Germany in winter, 2:00 in summer). The page shows its date. |
+| *Daily* | Shows the [seven daily challenges of the week](#the-week), with the one of today selected. |
 | *Random* | Draws a new random challenge each time you choose the tab. For another one, go to the next tab and back, or click *Random* again. The page shows its seed. |
 | *Saved list* | Shows the list of your saved challenges. See [Saved challenges](#saved-challenges). |
 | *Enter seed* (*Seed eingeben*) | Opens a page for the seed of a random challenge, see [Challenges with friends](#challenges-with-friends). |
@@ -59,40 +59,93 @@ The small map below the picture of the track shows the whole track. It is the sa
 
 ### Preset and driver
 
-*Random* has three rows below the tabs. Your choices stay until you change them, also after you close the game.
+*Random* has four rows. Your choices stay until you change them, also after you close the game.
 
 | Row | Values | Default | What it does |
 | --- | --- | --- | --- |
-| *Choice* | *All presets* (*Alle Vorlagen*) or *Three offers* (*Drei Angebote*) | *All presets* | Sets how you choose the preset: from all of them, or from [three offers](#three-offers). |
-| *Preset* | 19 of the 20 built-in presets of the [Tuning class](tuning-class.md): all but *Maximum Energy* (*Maximale Energie*) | *250 cc* | Sets the tuning values of your kart. The best time and the phantom belong to the seed and the preset. The same seed with another preset is another challenge. |
+| *Preset* | The 20 built-in presets of the [Tuning class](tuning-class.md), and a [*Mix*](#mix) at the end | *250 cc* | Sets the tuning values of your kart. The best time and the phantom belong to the seed and the preset. The same seed with another preset has its own times. |
 | *Driver* | The seven drivers of the game | Your own driver | Sets who drives. The best time counts for all drivers together. |
+| *Choice* | *All presets* (*Alle Vorlagen*) or *Three offers* (*Drei Angebote*) | *All presets* | Sets how you choose the preset: from all of them, or from [three offers](#three-offers). |
+| *Mix chance* (*Mix-Chance*) | 0, 25, 50, 75 or 100 % | 25 % | Sets how often one of the three offers is a [*Mix*](#mix). It is only there with *Three offers*. |
 
-← and → choose the next value, and so does a click on an arrow. *Preset* has the same order as the page
+← and → choose the next value, and so does a click on an arrow. At the first and the last preset or driver, the row stops. *Preset* has the same order as the page
 *Advanced → Tuning* (*Erweitert → Tuning*). *R* chooses a random value, *Del* (*Entf*) goes back to the default.
 The stretch and its seed stay the same.
 
-*Daily* shows the preset and the driver, but you cannot change them. Of two days in a row, one has a preset. The other
-one has random tuning values: *Preset: none (random values)* (*keine (zufällige Werte)*). The daily challenge never uses the slow presets *50 cc*,
+*Maximum Energy* (*Maximale Energie*) has no medals. It is not on *Daily*, not on *Levels* and not among the three offers. [Two players](#two-players) can choose it.
+
+*Daily* shows the preset and the driver in grey: you cannot change them. Of two days in a row, one has a preset. The other
+one has a [*Mix*](#mix). The daily challenge never uses the slow presets *50 cc*,
 *100 cc*, *Featherweight* (*Federgewicht*) and *Snail* (*Schnecke*). It also skips presets that do not work on its track,
 and it never puts *Snowman* (*Schneemann*) on Swamp (*Sumpf*).
+
+### Mix
+
+*Mix 1* to *Mix 64* are 64 sets of tuning values. Go to the end of the row *Preset* to get one. The page shows
+its number, its values and its medal times.
+
+- **Another one.** Press *R*. The number is random, so it is not the same for a friend who types the same seed.
+- **It stays.** Choose another preset or driver and come back: the same *Mix* is still there. A new stretch has a new one.
+- **Saved.** *Save* keeps the seed and the number of the *Mix*. On *Saved list*, each *Mix* that you saved or drove has its own place in the row *Preset*.
 
 ### Three offers
 
 With *Three offers*, the row *Preset* shows three presets side by side. The chosen one is green. The page shows its
 tuning values, its medal times and your best time.
 
-1. Press ↓ to go from *Choice* to the three offers.
+1. Press ↓ or Enter to go from the tab to the three offers.
 2. Choose one with ← and →, or click it. *R* chooses another one at random, *Del* goes back to the first.
 3. Press ↓ or Enter to go to *Driver*.
 
-- **The same for everybody.** The seed fixes the three offers and their order. Everybody with the same seed sees the same three.
-  A new seed has new offers, and the first one is chosen.
-- **Similar lap times.** The three presets need about the same time for a lap of the track. So each of them is a good choice, but they
-  drive differently.
-- **Presets that are never an offer.** These are the four slow presets and the presets that the daily challenge skips on the
-  track. On Winter, *150 cc* is never an offer.
+- **Random.** The game draws the three offers together with the stretch. They are always different ones. A slow preset can stand beside a very fast one.
+  The seed gives only the stretch: when you or a friend types the seed again, three new offers come.
+- **They stay.** The offers stay until the next stretch, also after a race. The first one is chosen.
+- **The chance of a Mix.** *Mix chance* sets how many of the three can be a [*Mix*](#mix), and how probable each of them is. A new value draws three new offers.
+
+  | *Mix chance* | How many can be a *Mix* | What you get |
+  | --- | --- | --- |
+  | 0 % | none | Always three presets with a name |
+  | 25 % | one | One *Mix* in one of four draws |
+  | 50 % | two | No *Mix* in 25 % of the draws, one in 50 %, two in 25 % |
+  | 75 % | three | No *Mix* in 2 % of the draws, one in 14 %, two in 42 %, three in 42 % |
+  | 100 % | three | Always three *Mixes* |
+
+  The page shows the limit too: *25 % (max. 1)*, *50 % (max. 2)*. A *Mix* can stand at each of the three places.
+- **Presets that are never an offer.** These are *Maximum Energy* and the presets that the daily challenge skips on the track.
 - **The same challenge.** An offer is the same challenge as this preset from *All presets*. Both have the same best time, the same phantom
   and the same place on *Saved list*.
+
+### A seed that you know
+
+*Random* tells you when the seed belongs to an open level, to a level of the month or to a saved challenge. The line above the medal times then has its name:
+
+- **The same preset.** You see the name and your best time in the colour of its medal, for example *Level 2: 00:18:66*. The race has the phantom of that time.
+- **Another preset.** While you have no time with your preset, the line shows the fastest time with another one, for example *Level 2, Brake Failure: 00:18:66*
+  (*Level 2, Bremsversagen: 00:18:66*). Your preset and its medal times do not change.
+- **A saved seed.** The button says *Saved* (*Gespeichert*) with every preset, because all of them belong to it.
+- **No time.** Without any time, you see the name and *no time yet* (*noch keine Zeit*).
+
+A locked level does not show its name here.
+
+## The week
+
+The tab *Daily* lists the challenges of this week, Monday to Sunday. All players get the same one for a day, with the same
+driver and the same tuning values. A new day begins at midnight UTC (1:00 in Germany in winter, 2:00 in summer).
+
+![daily challenges](../screenshots/38-challenge-week.png)
+
+1. Press ↓ or Enter to go from the tab to the choice of the week. Press ↓ again to go to the days. Today is selected.
+2. Choose a day with ↑ and ↓.
+3. Press Enter to go to *Next*. Press Enter again to start the race.
+
+- **The days.** Each row has the date, the track, the preset and your best time in the colour of its medal. A day to come is grey, with *???* for its track and preset.
+- **The sum.** The last row counts the days with a time, for example *5 of 7*, and adds these times. Above the list are your medals of the week.
+- **Missed days.** You can drive the earlier days of this week until the week ends. Such a race has its medal, its best time and its phantom.
+  It counts as a challenge in the [stats](stats.md), but not for the daily streak and not for the achievements *Golden days* (*Goldene Tage*) and *One week* (*Eine Woche*).
+- **Last week.** On the choice of the week (*This week*, *Diese Woche*), press ← or → for *Last week* (*Letzte Woche*). It shows your times, but you cannot
+  drive its days any more. After a new week begins, the tab opens once with the last week when you drove in it.
+- **Keep a day.** Press *Save* to keep a day for longer. You can always drive it on *Saved list*.
+- **A race at midnight.** The race belongs to the day of its challenge. What counts is the moment when you start or restart it.
 
 ## Levels
 
@@ -103,27 +156,25 @@ choice. Levels 1 to 8 have each of the 8 tracks once, and so do the next eight, 
 ![levels](../screenshots/36-challenge-levels.png)
 
 - **Unlocking.** *Level 1* is open. A bronze medal or better opens the next level. You cannot skip a level. A
-  locked level is grey and shows *Locked* (*Gesperrt*). You see its stretch and its medal times, but you cannot start it.
+  locked level is grey and shows *Locked* (*Gesperrt*). You see its stretch and which level needs a bronze medal first, but you cannot start it.
 - **Everything unlocked.** This switch (*Alles freigeschaltet*, on the options page) opens all levels.
-- **The list.** It shows 4 levels at a time, with the track, the preset and your best time in the colour of its medal. The page opens on
-  the next level to do. The line above the list says how far you are and how many medals of each kind you have.
+- **The list.** It shows 8 levels at a time, one for each track: 1-8, 9-16 and so on. Each row has the track, the preset and your best time in the colour of its medal.
+  The page opens on the next level to do. The chosen level is orange, with its track and preset. While you are elsewhere on the page, it is green. Above the list are your medals of each kind.
 - **The next level.** The result page and the pause page have the button *Next level* (*Nächstes Level*). It starts the next level at
   once, with the same driver. While that level is locked, the button is grey. After your first medal on a level, *Challenges* leads back to the page with the next level chosen.
 
-1. Press ↓ or Enter to go from the tab to the choice of the list, and ↓ again to go to the levels.
-2. Choose a level with ↑ and ↓. ← and → jump by 4 levels. With the mouse, use the arrows of *1-4 of 48* at the top right.
+1. Press ↓ or Enter to go from the tab to *Driver*. Press it again for the choice of the list, and ↓ again to go to the levels.
+2. Choose a level with ↑ and ↓. ← and → go to the next 8 levels and stay in the same row. The arrows of *1-8 of 48* above the list do the same with the mouse. They are orange while ← and → work on them.
 3. Press Enter to go to *Next*. Press Enter again to start the race.
 
 ### Levels of the month
 
-On the choice of the list (*Levels 1-48*), press → for the 24 levels of the month (*Month 12/2026*). Press → again for the levels of the
-month before (*Month 11/2026*). They are the same for all players, and all of them are open. Each track comes three times in a month.
+On the choice of the list (*Levels*), press → for the 24 levels of the month (*Month 12/2026*). Press → again for the levels of the
+month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for all players, and all of them are open. Each track comes three times in a month.
 
-- **Three offers.** Each level of a month has the [three offers](#three-offers) of its seed. Press Enter on a level to go to them. Each offer has
-  its own best time, medal and phantom.
-- **The medals.** The three letters behind a level are the medals of its three offers: *G* gold, *S* silver, *B* bronze and *-* none.
-- **The next level.** On the result page and the pause page, the button *Next level* (*Nächstes Level*) starts the next level of the same month at once, with its first offer.
-- **The end of the month.** The line above the list shows the last day, in UTC like the day of the daily challenge. Then 24 new levels come.
+- **The preset.** Each level of a month has one fixed preset, as the 48 levels do. The driver is your choice. A row shows the track, the preset and your best time in the colour of its medal.
+- **The next level.** On the result page and the pause page, the button *Next level* (*Nächstes Level*) starts the next level of the same month at once.
+- **The end of the month.** The levels stay until the last day of the month, in UTC like the day of the daily challenge. Then 24 new levels come.
   The old ones stay for one more month, as the month before, with their times and phantoms. Press *Save* to keep a level for longer: it stays on *Saved list*
   with its time and phantom.
 
@@ -147,16 +198,18 @@ month before (*Month 11/2026*). They are the same for all players, and all of th
   A line with the name of your driver can follow ([The best time of each driver](#the-best-time-of-each-driver)).
 - **The minimap.** It shows the stretch in magenta and the finish in white. The rest of the
   track is grey.
+- **The name at the start.** The countdown shows the name of the challenge and below it the preset, for example *Level 22* and *Black Ice* (*Glatteis*). The names are those of the pause page.
+  They show for 3 seconds and only when you start from a challenge page or with *Next level*, not after a restart. With two players, each player sees them once per round.
 - **The pause page.** It shows the challenge: *Daily challenge* (*Tägliche Herausforderung*) with
   the date and your best time of the day, or *Random challenge* (*Zufällige Herausforderung*)
-  with its seed. A level shows its number (*Level 12*), a level of a month also its month (*Month 12/2026, level 3*). Below are the changed tuning values, the top speed, the track, the stretch, your
+  with its seed. A level shows its number (*Level 12*), a level of a month also its month (*Month 12/2026, level 3*). A saved challenge shows its number (*Saved 3*). A saved level has both names. With two players, it shows the name of the level, the player and the time left. Below are the changed tuning values, the top speed, the track, the stretch, your
   driver, the preset and the medal times.
-- **The kart.** A challenge always uses the tuning class. The random values of a daily challenge are hard but drivable.
+- **The kart.** A challenge always uses the tuning class. The values of a *Mix* are hard but drivable.
   The tuning page would call them *Pushing the limits* (*Am Limit*) or *Right at the limit* (*Hart am Limit*)
   ([Tuning class](tuning-class.md)). That kart is at least as fast as in 150 cc. The switch
   *60 FPS driving physics* (*60-FPS-Fahrphysik*) is on for the race.
 - **The top speed.** The challenge page shows the top speed on a road with full grip. On snow,
-  sand and ice, the kart is slower. The random values of a daily challenge never make the kart crawl on
+  sand and ice, the kart is slower. The values of a *Mix* never make the kart crawl on
   its track.
 - **The power can.** Every challenge race gives you one power can when the race starts. Fire it
   with the power-up key, at the place where it gains the most time. *Repeat Race* (*Rennen wiederholen*) gives
@@ -217,13 +270,13 @@ on Mine (*Bergwerk*).
 Every challenge has a best time and a phantom: your best run of that challenge. The next race
 of the same challenge shows the phantom, with the driver who drove it. When your driver has a slower best time of their own, that run is a second phantom.
 
-- **Daily.** The page shows your best time of the day. The phantom file is
+- **Daily.** The page shows your best times of this week and of the last one. They are in the file `data\Phantom\week1.dat`. The phantom file of a day is
   `data\Phantom\daily-<day>.mhk2`. A new day starts without a time and without a phantom.
 - **Random.** The game keeps your best time and phantom until you finish a race of another challenge or close the game. Press
   *Save* to keep them. Each preset has its own best time and phantom. The phantom file is `data\Phantom\chal-current.mhk2`, and
   `data\Phantom\chal-<seed>-<preset>.mhk2` after you save the challenge.
 - **Levels.** Each level keeps its best time and its phantom: `data\Phantom\level-<seed>-<preset>.mhk2`. The levels of the month use
-  the files `data\Phantom\month-<number>-<offer>.mhk2`, with the numbers 1 to 48 for two months. A new month writes over the files of two months ago.
+  the files `data\Phantom\month-<number>-1.mhk2`, with the numbers 1 to 48 for two months. A new month writes over the files of two months ago.
 - **Normal records.** A challenge never changes your records, your highscore lists or the
   phantoms of your time trials.
 
@@ -242,31 +295,36 @@ Each driver also has a best time of their own in every challenge, except *Daily*
 ## Saved challenges
 
 Press *Save* on the challenge page, or on the result page after a race. The game
-saves the challenge with your best time and its phantom. There is no limit to the number of
+saves the seed with your best time and its phantom. There is no limit to the number of
 saved challenges.
+
+You save a seed only once. After that, all its presets belong to it: when you drive the seed with another preset, on any tab, the game keeps that time and
+phantom too. A saved daily challenge is an entry of its own, with its date.
 
 ![saved challenges](../screenshots/20-challenge-saved.png)
 
-Choose the tab *Saved list* on the challenge page to see them. The newest is at the top.
+Choose the tab *Saved list* on the challenge page to see them. They have numbers: *No. 1* (*Nr. 1*) is the oldest one, and a new one gets the
+next number. On other pages the name is *Saved 1* (*Gespeichert 1*). After you delete one, the numbers behind it go down by one. The page opens on the newest one.
 
-1. Press ↓ or Enter to go from the tab into the list. Press ↑ and ↓ to choose a challenge. ← and → jump by 4 challenges. With the
-   mouse, use the arrows of *1-4 of 10* at the top right. The list shows 4 rows and scrolls when you go past its first or last row.
-2. Read the challenge below the list: its values, medal times and your best time. The pictures
-   show its track and its driver. The challenge keeps the preset you saved it with, and you cannot change it here.
-3. To change the driver, press ↓ after the last challenge, or click an arrow of the row *Driver*. The row is below
-   the list. A daily challenge has its fixed driver.
+1. Press ↓ or Enter on the tab. The rows *Preset* and *Driver* are above the list. Change them with ← and →. A daily challenge has a fixed preset and driver, in grey.
+2. Press ↓ to go to the list. Press ↑ and ↓ to choose a challenge. ← and → go to the next 8 challenges and stay in the same row. In a shorter last
+   group, they go to its last row. The arrows of *1-8 of 10* above the list do the same with the mouse. Beside them are your medals: how many challenges of the list have gold, silver and bronze, each with
+   the preset in its row.
+3. Read the challenge: its values above the list, its medal times below it. The pictures
+   show its track and its driver.
 4. Press Enter on a challenge. The selection moves to *Next*, and the challenge stays chosen.
 5. Press Enter again to start the race, or ← for *Delete* (*Löschen*).
 
-Each row shows the track, the length of the stretch, where it starts and the preset. A daily challenge without a preset
-shows the top speed there. A daily
-challenge has its date in front, for example *28/11* (German: *28.11.*). Your best time stands to the right of
-the row, in the colour of its medal: gold, silver or bronze.
+The row *Preset* has the 20 built-in presets, then each [*Mix*](#mix) that you saved or drove with this seed, then a new *Mix*. *R* on a *Mix* takes another new one. The game keeps your choice
+for each challenge, also after you close it.
+
+Each row shows the number, the track, the preset you chose or drove last, and your best time with it in the colour of its medal: gold, silver or bronze. The chosen row is orange, and green while you are elsewhere on the page. A daily
+challenge has its date behind the preset, for example *200 cc (28/11/26)* (German: *200 cc (28.11.26)*). It can have a *Mix* there too: *Mix 41 (30/11/26)*.
 
 | Button | What it does |
 | --- | --- |
 | *Next* | Starts the race of the chosen challenge. |
-| *Delete* | Deletes the chosen challenge and the phantom of a random one. The game asks first: press *Yes, delete* (*Ja, löschen*) or *Cancel* (*Abbrechen*). |
+| *Delete* | Deletes the chosen challenge with the times and phantoms of all its presets. The phantom of a daily one stays. The game asks first, and says how many presets go: press *Yes, delete* (*Ja, löschen*) or *Cancel* (*Abbrechen*). |
 
 *Enter seed* and *Back* do the same as on the other tabs. While the list is empty, *Next* and
 *Delete* do nothing.
@@ -297,7 +355,7 @@ Then press Enter on *Challenge* (*Herausforderung*).
 
 ![two players](../screenshots/37-two-players.png)
 
-1. The page says who starts. This player chooses one of the [three offers](#three-offers) and a driver.
+1. The page says who starts. This player chooses a [preset and a driver](#preset-and-driver) as on *Random*.
 2. Press Enter on *Next* and drive. For another try, press Enter behind the finish line, or use *Restart* (*Neustart*) on the pause page.
 3. Choose *Done* (*Fertig*) on the result page after your last try.
 4. The other player chooses a driver and presses *Next*. The phantom in the race is the best run of the first player.
@@ -305,11 +363,15 @@ Then press Enter on *Challenge* (*Herausforderung*).
    *Next round* (*Nächste Runde*) draws a new stretch.
    The other player starts that round.
 
+- **The stretch.** Each round takes the stretch of a random level: one of the 48 [levels](#levels), of the [levels of the month](#levels-of-the-month) or of the month before.
+  Locked levels come too. The page and the pause page show its name. Only the stretch comes from the level, the preset is your choice.
+- **The preset.** The rows *Choice* and *Mix chance* work as on *Random*, but two players have their own settings. With *All presets*, *Maximum Energy* and a [*Mix*](#mix) are there too.
+  The second player gets the same preset and cannot change it.
 - **The time.** The time starts with the green light of your first try and then runs without a stop. It also runs on the result pages and in the
   next countdowns. Only the pause page and the loading stop it. The race shows it in the middle at the top. The result pages show it as
   *Time left* (*Restzeit*).
-- **The times to beat.** The top right of the race shows your best time. The second player also sees the time of the other player,
-  for example *Player 1* (*Spieler 1*).
+- **The times to beat.** The top right of the race shows your best time. The second player sees the time of the other player above it,
+  for example *Player 1* (*Spieler 1*), so the faster time is always on top. A time that does not exist yet is *--:--:--*.
 - **The last try.** When the time is up in the race, it shows *Time up* (*Zeit um*). You can finish the try that you are driving, and it
   counts. There is no other try after it. When the time ends in a countdown, your turn ends at once.
 - **Applause or boos.** The first player gets applause for a new best time of this turn. The second player gets it only for a time that beats the
@@ -318,14 +380,19 @@ Then press Enter on *Challenge* (*Herausforderung*).
   has no time, the first finish of the second player ends the round.
 - **Behind the finish line.** *Repeat Race* starts your next try at once. When you have no other try, the
   button is *Done* (*Fertig*) and leads on.
+- **Traps.** The player who starts can switch on the row *Traps* (*Fallen*). It is off by default, and you cannot change it after the first turn has begun. The first player then finds item
+  boxes on the track. They give only items that stay on the road: the black hole, the fake box and the X-field. The next item replaces the power can from the start.
+  The traps of the first player's best try lie at the same places for the second player, and in the later tries of the first player too. Each trap works once per round.
+  The second player has no item boxes, so every box on the road is a fake one. The phantom drives through the traps. The line *Traps* at the top right shows how many the second player
+  gets, and in the second player's turn how many are left. The traps stay when you close the game during a round.
 - **The points.** The better time gets 1 point. With the same time, both players get 1 point. A player without a finished try gets none.
-- **Another stretch.** *New stretch* (*Neue Strecke*) draws another one before the round starts. *Enter seed* takes one that you know.
+- **Another stretch.** *New stretch* (*Neue Strecke*) draws another one before the round starts. *Enter seed* takes one that you know. With the seed of a level, the page shows its name.
 - **Giving up.** A turn that has begun always counts. *Done* on the pause page ends it, also in the middle of a try. Your best time so far counts.
   Without a time, you have none in this round. The second player can also choose *Give up* (*Aufgeben*) before the start.
 - **Closing the game.** This ends the turn in the same way. After the next start of the game, open the page again: the other player is next, or the
   page shows the result and the points.
 - **Reset points** (*Punkte zurücksetzen*). The points go back to 0 : 0 and player 1 starts. The game asks before.
-- **What stays.** The points, the player who starts, the two drivers and a round that has begun stay when you close the game.
+- **What stays.** The points, the player who starts, the preset and the driver of each player, *Choice*, *Mix chance*, *Traps* and a round that has begun stay when you close the game.
 
 These times are not your own best times. They give no medals and do not change the levels, the saved challenges or the daily challenge.
 The [Stats](stats.md) count the driving, for example the distance, but no challenge.
@@ -392,7 +459,7 @@ with *150 cc*, 0.6 seconds with *200 cc*, and 2.6 seconds with *300 cc* and *Roc
 about 2.3 seconds with *150 cc*.
 
 The limit makes 6 % of all stretches with a preset easier, by up to 9 %. They are on Moorhuhn X, Swamp, Mine and Castle, with *50 cc* to
-*250 cc*, *Snail*, *Jupiter* and other slow presets. No medal time became harder. The limit also counts for random tuning values. A daily challenge uses the top speed of its driver:
+*250 cc*, *Snail*, *Jupiter* and other slow presets. No medal time became harder. The limit also counts for each *Mix*. A daily challenge uses the top speed of its driver:
 at full speed, *Kröt* needs 13 % longer than *Moorhuhn* with *150 cc*.
 
 Three pairs needed a closer look, with 10 races each:
@@ -428,15 +495,14 @@ With the remaining pairs, the time over a stretch is 1.8 % off the computer kart
 the middle. Nine stretches in ten are within 6 %.
 
 The daily challenge also skips 8 of the 152 pairs of preset and track. There, the computer karts crawl, or their times change
-much from race to race. The tab *Random* still offers these pairs. The daily challenge skips *Snowman* on Swamp
+much from race to race. On *Random* you can still choose these pairs in the row *Preset*. The daily challenge skips *Snowman* on Swamp
 because a player needed 44 tries for 3 finished runs there, and gold stayed out of reach.
 
-The three offers come from a fixed table with 32 rows for each track. For four rows in five, the slowest of the three presets needs
-at most 10 % more time for a lap than the fastest one. In the other rows it needs up to 15 % more. Otherwise, presets with
-an unusual lap time would never be an offer. Each preset is in 9 to 28 % of the rows of its tracks. *150 cc* on Winter has no two partners
-within 15 %.
+The three offers of *Random* are drawn anew with each stretch. Each preset that is possible on a track comes about equally often. A *Mix* that the daily challenge skips on the track does not come there either.
 
 A level of the month is on a stretch of a day that no calendar reaches. The tracks come in the same order as in the fixed levels, three times in a month.
+The presets are the 15 that the daily challenge has too, without those that do not work on the track. From January 2027 on, each one comes at most twice in a month, never twice in a row and never
+twice on the same track.
 
 The 48 levels use only pairs of preset and track with sure medal times. For each level, computer karts drove over the stretch in recorded
 races. The bronze time is at least 10 % slower than the best of these runs.

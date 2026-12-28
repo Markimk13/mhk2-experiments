@@ -54,7 +54,7 @@ def emit_race_tick(a):
          "race_tick_again:; popad")                                         # as "Rennen wiederholen" of the pause page
     a.jmp(RACE_REPEAT)
     # Two players: the clock. The time is up before the green light: no new try, the turn ends (RACE_LEAVE).
-    near(a, f"race_tick_two:; cmp eax,3; je race_tick_out; cmp eax,2; jae race_tick_add; cmp [ebp+{m('km_tptaken')}],0; je race_tick_out",
+    near(a, f"race_tick_two:; call trap_tick; cmp eax,3; je race_tick_out; cmp eax,2; jae race_tick_add; cmp [ebp+{m('km_tptaken')}],0; je race_tick_out",
          f"race_tick_add:; fld [ebp+{m('km_tptaken')}]; fadd [esp+{FRAME_TIME}]; fstp [ebp+{m('km_tptaken')}]",
          "cmp eax,2; jae race_tick_road; call tp_left; test eax,eax; jne race_tick_out", "race_tick_leave:; popad; mov esi,0x3F800000")
     a.jmp(RACE_LEAVE)
@@ -84,14 +84,23 @@ def emit_race_tick(a):
     near(a, f"race_again:; cmp [ebp+{m('km_tp')}],0; je race_again_yes; cmp [ebp+{m('km_tpwon')}],0; jne race_again_no; call tp_left; test eax,eax; ret",
          "race_again_yes:; test esp,esp; ret", "race_again_no:; xor eax,eax; ret")
 
-    # The race's HUD in a challenge (from st_hud; ecx = its y scale, a float): with two players the time left in the middle at the top, behind the
-    # finish line the button in the middle at the bottom. Keeps every register.
+    # A challenge's race starts or starts again (from ch_grid): the texts of its start, once per ch_start. Keeps every register.
+    near(a, f"ch_intro:; cmp [ebp+{m('km_chintro')}],0; je ch_intro_out; dec [ebp+{m('km_chintro')}]; je ch_intro_out; pushad; call ch_start_name; push eax; push {TXT_CH_START[0]}; lea eax,[ebp+{m('km_chintxt')}]; push eax; call tune_printf; add esp,12",
+         f"sub esp,0x40; mov edx,esp; call ch_preset_text; mov eax,esp; push eax; push {TXT_CH_START[1]}; lea eax,[ebp+{m('km_chintxt', CH_START_SIZE)}]; push eax; call tune_printf; add esp,0x4C; popad", "ch_intro_out:; ret")
+    # eax -> what the challenge drawn is called on the pause page, without its seed or date (km_lvname). Clobbers ecx, edx.
+    near(a, f"ch_start_name:; cmp [ebp+{m('km_tp')}],0; jne tp_name; cmp [ebp+{m(CH_DAY)}],0; jne ch_daily_name; call ch_names; test eax,eax; jne ch_start_name_out; push {TXT_CH_RANDOM_NAME}; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,8; lea eax,[ebp+{m('km_lvname')}]", "ch_start_name_out:; ret")
+    # eax -> the name of the day's challenge, of a saved one with its number (km_lvname). Clobbers ecx, edx.
+    ins(a, f"ch_daily_name:; mov ecx,[ebp+{m(CH_SAVED)}]; inc ecx; push ecx; mov eax,{TXT_CH_DAILY_NAME}; je ch_daily_name_print; mov eax,{TXT_CHL_NAME_DAILY}", f"ch_daily_name_print:; push eax; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,12; lea eax,[ebp+{m('km_lvname')}]; ret")
+
+    # The race's HUD in a challenge (from st_hud; ecx = its y scale, a float): with two players the time left in the middle at the top; at the
+    # start the name and the preset (ch_intro); behind the finish line the button in the middle at the bottom. Keeps every register.
     a.label("race_hud")
     t_active(a)
     near(a, f"je race_hud_out; pushad; sub esp,0x80; mov ebx,ecx; cmp [ebp+{m('km_tp')}],0; je race_hud_button",
          f"call tp_left; test eax,eax; je race_hud_up; call tp_left_ms; push edx; push eax; push {TXT_TP_HUD_LEFT}; lea eax,[esp+12]; push eax; call tune_printf; add esp,16; jmp race_hud_draw",
          f"race_hud_up:; push {TXT_TP_HUD_LAST}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8", f"race_hud_draw:; mov eax,esp; mov edx,[ebp+{m('tp_hud_y')}]; xor ecx,ecx; call race_hud_text",
-         f"race_hud_button:; mov edi,[ebp+{m('km_tprace')}]; test edi,edi; je race_hud_done; cmp [edi+{RACE_PHASE}],4; jne race_hud_done; call race_button; je race_hud_done",
+         f"race_hud_button:; mov edi,[ebp+{m('km_tprace')}]; test edi,edi; je race_hud_done; cmp [ebp+{m('km_chintro')}],1; jne race_hud_road; cmp [edi+{RACE_PHASE}],1; jne race_hud_road; cmp [edi+{RACE_COUNT}],{f32(CH_START_UNTIL)}; jle race_hud_done", *(f"lea eax,[ebp+{m('km_chintxt', CH_START_SIZE * k)}]; xor ecx,ecx; mov edx,{f32(y)}; call race_hud_text" for k, y in enumerate(CH_START_Y)), "jmp race_hud_done",
+         f"race_hud_road:; cmp [edi+{RACE_PHASE}],4; jne race_hud_done; call race_button; je race_hud_done",
          f"cmp [ebp+{m('km_tp')}],0; jne race_hud_single; cmp [ebp+{m('km_racenext')}],0; jne race_hud_pair",
          f"race_hud_single:; mov ecx,{TXT_RACE_AGAIN}; call race_again; jne race_hud_one; mov ecx,{TXT_RACE_DONE}", f"race_hud_one:; xor esi,esi; mov edx,{f32(RACE_BTN_Y)}; call race_hud_btn; jmp race_hud_done", "race_hud_pair:")
     for sel, ((on, off), x) in enumerate(zip(TXT_RACE_PAIR, RACE_PAIR_X)):
