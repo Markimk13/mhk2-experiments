@@ -7,6 +7,7 @@ the race does on "Escape" (race state +148h, menu SetPage 0Ah / 0Bh) and prints 
 page's items. No keys, no focus.
 """
 import os
+import re
 import struct
 import sys
 import time
@@ -47,6 +48,11 @@ def items(g, menu):
         e = begin + i * 0x54
         out.append((struct.unpack("<i", g.read(e, 4))[0], G.O.read_str(g.h, e + 8)))
     return out
+
+
+def lines(g, menu):
+    """The lines of the patch, one label behind all other items: without their tags."""
+    return [re.sub("<[^>]*>", "", x) for x in items(g, menu)[-1][1].split("<br>")]
 
 
 def main():

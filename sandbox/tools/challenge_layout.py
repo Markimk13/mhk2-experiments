@@ -190,13 +190,14 @@ def pause(g):
     with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
         f.write(b"".join(rows))
 
-    def look(what, want, group, item=None):
+    def look(what, want, item=None):
         L.start(g, item)
-        menu, _ = PL.pause(g)
-        its = [C.untag(t) for _, t in PL.items(g, menu)]
+        got = PL.lines(g, PL.pause(g)[0])
         W.shot(g, "p_" + what)
-        got = [t for t in its if group in t]
-        check("%s: '%s' on the pause page" % (what, want), len(got) == 1 and (want in got[0] if want else not any(name.split("%")[0].strip() in t for t in got)), repr(got))
+        shots.append(os.path.join(W.OUT[0], "p_%s.png" % what))
+        preset = g.u32(P.CH_PRESET)                                      # (below 0: the set of the day, ch_preset_text)
+        preset = preset if preset < 1 << 31 else g.u32(P.CH_SET) ^ P.CH_PRESET_MIX
+        check("%s: '%s' and the preset on the pause page" % (what, want), got[0] == "%s, %s %s" % (want, F.w("Vorlage") + ":", F.preset_name(preset)) and len(got) == 3, repr(got))
         g.kill()                                                       # (a new process with the same files)
         time.sleep(1.0)
         g.__init__(C.MOUSE_EXE)
@@ -206,17 +207,18 @@ def pause(g):
     TB.to_tab(g, P.CH_TAB_LEVEL)
     L.to_list(g, 0)
     L.goto(g, 9)
-    look("level", P.level_name(lang, 9) + also % 2, seed(level[0]))
+    look("level", P.level_name(lang, 9) + also % 2)
     TB.to_tab(g, P.CH_TAB_LEVEL)
     L.to_list(g, 1)
     L.goto(g, 24)
-    look("month", P.level_name(lang, month << 8 | 24) + also % 128, seed(stretch[0]))
-    for n, what, want, group in ((1, "saved_level", P.level_name(lang, 9) + also % 2, seed(level[0])), (0, "random", name % 1, seed(100000)), (2, "daily", day % 3 + ": " + F.date_text(L.D.TODAY), F.date_text(L.D.TODAY))):
+    look("month", P.level_name(lang, month << 8 | 24) + also % 128)
+    for n, what, want in ((1, "saved_level", P.level_name(lang, 9) + also % 2), (0, "random", name % 1), (2, "daily", day % 3 + ": " + F.date_text(L.D.TODAY))):
         TB.to_tab(g, P.CH_TAB_LIST)
         TB.to_entry(g, n)
-        look(what, want, group)
+        look(what, want)
     TB.to_tab(g, P.CH_TAB_RANDOM)
-    look("not_saved", "", seed(g.u32(P.CH_SEED0)), P.CH_ITEM_NEXT)
+    look("not_saved", F.w("Seed") + " " + seed(g.u32(P.CH_SEED0)), P.CH_ITEM_NEXT)
+    sheet_file(os.path.join(W.OUT[0], "0_pause.png"), shots, 3)
 
 
 def main():

@@ -215,16 +215,14 @@ TXT_LV_NOSAVE = 1373                                    # "Speichern" of a locke
 TXT_CONF_CHL_ALL, CONF_Y_ALL = 1372, 330                # the question before a seed with several presets goes
 TXT_CH_KNOWN, TXT_CH_KNOWN_NONE, TXT_CH_KNOWN_PRESET = 1368, 1369, 1370       # 1371: the name alone
 TXT_CH_TOP_TWO = 1276           # TXT_CH_TOP with a top speed for each of two players (they may have different drivers)
-TXT_CH_P_PRESET, TXT_CH_P_MEDALS = 1278, 1279        # the pause page: the preset's line, the medals behind it
+# The pause page in a challenge: its name and the preset, of a daily one with the date, of one without a name with the seed; behind the top speed
+# the best time or that there is none; the line of the medals
+TXT_CH_P_NAME, TXT_CH_P_DAILY, TXT_CH_P_SEED, TXT_CH_P_BEST, TXT_CH_P_BEST_NONE, TXT_CH_P_MEDALS = 1278, 157, 159, 158, 207, 1279
 TXT_CH_RETURN = 1285            # the way out of a challenge's race, in place of "Hauptmenü" (pause page, result list)
 TXT_VALUES_NONE = 1286          # a list of tuning values where all are the default
 (TXT_CH_MODE, TXT_CH_TITLE, TXT_CH_RANDOM, TXT_CH_DAILY, TXT_CH_DRAW, TXT_CH_BEST,
  TXT_CH_BEST_NONE) = range(150, 157)
 TXT_CH_CHAR0 = 160              # 160..166: the names of the seven characters (karts.txt order)
-# The pause page in a challenge: the line with the challenge (daily with / without a best time,
-# random with the seed) in place of class and switch, and the track and driver behind the values.
-TXT_CH_P_DAILY, TXT_CH_P_DAILY_NONE, TXT_CH_P_RANDOM = 157, 158, 159
-TXT_CH_P_DRAW = 167
 # The result overlay in a challenge: "Deine Zeit: %s", then (daily) "Bestzeit: %s" or the green
 # "Neue Bestzeit!".
 TXT_CH_R_TIME, TXT_CH_R_BEST, TXT_CH_R_NEW = 168, 169, 170
@@ -517,7 +515,7 @@ TXT_CH_NEXT = 1314               # "Nächstes Level", for a level of the month a
 TXT_CH_NEXT_LOCKED = 1318        # "Nächstes Level", grey
 # The same button on the pause page (0Bh; 0Ah without "Neustart"): in place of the way out, which moves down (added behind the title).
 PAUSE_ITEM_WAY = {0x0A: 5, 0x0B: 6}
-PAUSE_Y_WAY = 490                # its y below a button for the next one
+PAUSE_Y_WAY = 502                # its y below a button for the next one
 # The pause page has read "menu select": mov eax,[esi+148h], the selection it acts on.
 PAUSE_SEL_HOOK, PAUSE_SEL_ORIG = 0x00414BD8, "8B 86 48 01 00 00"
 # The menu's loading picture (fn 0x415E70): the call between its path ([esp]) and the read. The race's one: loading_%02d.bmp, the number
@@ -555,7 +553,6 @@ CH_GHOSTCHAR_HOOK, CH_GHOSTCHAR_ORIG = 0x004099B1, "8B AC 07 EC A9 00 00"
 CH_GHOSTCAR_HOOK, CH_GHOSTCAR_ORIG = 0x00437048, "8B 86 30 03 00 00"
 CH_CAR_NAMES = ("moorhuhn", "lesshuhn", "moorfrosch", "pumpkin", "snowman", "turtle", "hank")
 CH_DAYS_1601_TO_0 = 584694      # days from 1601-01-01 to the civil_from_days epoch (0000-03-01)
-TXT_TOP_PAUSE = (207, 208)      # on the pause page: behind the values (tuning class), below the class line (others)
 # The tab "Level" (1.14, #45; payload/challenge_levels.py, challenge_level_page.py): the 48 levels of CH_LEVELS, the 24 levels of the
 # month and those of the month before, page 30h. Both kinds come in packs of 8, each with the 8 tracks in the order of the game. A level of the month
 # has the stretch of a day that no calendar reaches, month * 32 + 0..23, on the track of its number (challenge_month_seed), and one preset (user,
@@ -628,7 +625,7 @@ TXT_WK_SUM, TXT_WK_DAYS, TXT_WK_TIME, TXT_WK_HIDDEN, TXT_WK_OVER = range(1394, 1
 LV_FILE_MAX = LV_LEVELS + 2 * LV_MONTHLY * LV_MONTH_FILES   # the entries that STR_LV_FILE can have
 TXT_CHL_NAME, TXT_CHL_NAME_ALSO, TXT_CH_DAILY_NAME, TXT_CHL_NAME_DAILY = range(1355, 1359)      # a saved one: its name, the same behind a level's name; the day's, the same saved
 (TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, _, TXT_LV_ROW, TXT_LV_PAGER_ONE, TXT_CHL_CELL,
- TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, _, TXT_LV_PAUSE, TXT_LV_WHY, TXT_LV_NAME, TXT_LV_NAME_MONTH) = range(1295, 1310)
+ TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, _, _, TXT_LV_WHY, TXT_LV_NAME, TXT_LV_NAME_MONTH) = range(1295, 1310)
 # The challenge of two players (1.14, #45; payload/challenge_two.py, challenge_two_page.py) on one PC, one after the other, page 31h. A
 # round: the stretch of a random level (one of the LV_ALL, whatever is locked) or of a typed seed, the same preset for both, TP_LIMIT seconds of driving for each. Its phases (km_tpphase): the starter picks the
 # preset and drives, the other one drives, the result.

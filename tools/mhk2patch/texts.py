@@ -161,7 +161,6 @@ TEXTS = {
         "ch_best": "Deine Bestzeit heute: %s", "ch_best_none": "Heute noch keine Zeit",
         "ch_p_daily": "Tägliche Herausforderung", "ch_p_random": "Zufällige Herausforderung:",
         "ch_p_date": "%02d.%02d.%d", "ch_l_date": "%02d.%02d.%02d", "ch_p_best": "Bestzeit:", "ch_p_best_none": "noch keine Zeit",
-        "ch_p_seed": "Seed %u %03u", "ch_p_track": "Strecke:", "ch_p_from": "%d m ab %d %%", "ch_p_driver": "Fahrer:",
         "ch_r_time": "Deine Zeit: %s", "ch_r_best": "Bestzeit: %s", "ch_r_new": "Neue Bestzeit!",
         "ch_save": "Speichern", "ch_saved": "Gespeichert", "ch_list": "Gespeicherte",
         "conf": ("Herausforderung löschen?", "Vorlage löschen?"),
@@ -551,7 +550,6 @@ TEXTS = {
         "ch_best": "Your best time today: %s", "ch_best_none": "No time yet today",
         "ch_p_daily": "Daily challenge", "ch_p_random": "Random challenge:",
         "ch_p_date": "%02d/%02d/%d", "ch_l_date": "%02d/%02d/%02d", "ch_p_best": "Best time:", "ch_p_best_none": "no time yet",
-        "ch_p_seed": "seed %u %03u", "ch_p_track": "Track:", "ch_p_from": "%d m from %d %%", "ch_p_driver": "Driver:",
         "ch_r_time": "Your time: %s", "ch_r_best": "Best time: %s", "ch_r_new": "New best time!",
         "ch_save": "Save", "ch_saved": "Saved", "ch_list": "Saved list",
         "conf": ("Delete challenge?", "Delete preset?"),
@@ -790,10 +788,8 @@ assert all(len(TEXTS[lang]["presets"]) == len(TUNE_PRESETS) and len(TEXTS[lang][
            and len(TEXTS[lang]["rows"]) == PRESET_VALUES for lang in TEXTS)
 
 
-# A line of less height (the game drops an empty one): the gap on the pause page between the kart and "Gegner"
 # A tab: the open one in the font of the game's headings, the others grey
 TAB_ON, TAB_OFF = "<font %s>%%s</font>" % CH_TAB_FONT, "<color %s>%%s</color>" % CH_TAB_GREY
-PAUSE_GAP = "<scale 0.2><br><color 0 0 0 0>.</color></scale>"
 
 
 # A cell of the page "Fahrer" behind its character's name: at scale 0.7, the menu's arrows inside the scale
@@ -867,7 +863,6 @@ def text_overrides(lang="de", version=None):
     r = t["rows"]
     restart = " " + t["restart"]
     lines = [
-        (222, t["off"]), (223, t["on"]),
         (TXT_OPT_GROUPS[0], title % t["groups"][0]), (TXT_OPT_GROUPS[1], title % t["groups"][1]),
         (TXT_OPT_EMPTY, ""),
         (TXT_OPT_VOLUMES[0], "%d %%"), (TXT_OPT_VOLUMES[1], "%d %%"), (215, t["res_button"]),
@@ -965,17 +960,12 @@ def text_overrides(lang="de", version=None):
     ] + [(TXT_ERW_V_TEMPO + k, value) for k, value in enumerate(t["erw_values"])] + [
         (TXT_ERW_NONE + k, DESC_GREY % text) for k, text in enumerate(t["erw_last"])] + [
         (TXT_CHAMP_OPP_VALUES, "<scale 0.6>%s</scale>"),
-        # (a gap above them, user 2026-12-20)
-        (TXT_PAUSE_LINES[0], PAUSE_GAP + "<scale 0.5><br>%s</scale>"), (TXT_PAUSE_LINES[1], PAUSE_GAP + "<scale 0.6><br>%s</scale>"),
+        (TXT_PAUSE_LINES, "<scale 0.6><br>%s</scale>"),
         (271, "<scale 0.6>%s</scale>" % t["empty"]),
-        (TXT_PAUSE_PLAIN, "<scale 0.6>%s %%s, %s %%s</scale>" % (TXT_GROUP % (t["class"] + ":"),
-                                                                    TXT_GROUP % (t["phys"] + ":"))),
-        *((n, "<scale %s>%s %%s, %s %%s, %s %%s</scale>" % (
-            scale, TXT_GROUP % (t["class"] + ":"), TXT_GROUP % (t["phys"] + ":"), TXT_GROUP % (t["preset"] + ":")))
-          for n, scale in ((TXT_PAUSE_TUNING, 0.6), (TXT_PAUSE_TUNING_CHANGED, 0.48))),
-        (TXT_PAUSE_VALUES, "<scale 0.5>%s</scale>"),
+        (TXT_PAUSE_CLASS, "<scale 0.6>%s %%s</scale>" % (TXT_GROUP % (t["class"] + ":"))), (TXT_PAUSE_PRESET, "<scale 0.6>%s %%s</scale>" % (TXT_GROUP % (t["preset"] + ":"))),
+        (TXT_PAUSE_PHYS, "<scale 0.6>, %s %s</scale>" % (TXT_GROUP % (t["phys"] + ":"), t["off"])),
+        (TXT_PAUSE_TOP, "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_TOP, "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
-        (TXT_TOP_PAUSE[0], "<scale 0.5><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_CH_VALUES, "<scale 0.5>%s</scale>"),
         (TXT_CH_TOP, "<scale 0.5>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_SPEED, "<scale 0.75>%d km/h</scale>"),
@@ -996,8 +986,11 @@ def text_overrides(lang="de", version=None):
         (TXT_CH_KNOWN, "<scale 0.7>%s: %s%s%s</scale>"), (TXT_CH_KNOWN_NONE, "<scale 0.7>%%s: %s</scale>" % t["ch_known_none"]), (TXT_CH_KNOWN_PRESET, "%s, %s"), (TXT_CH_KNOWN_PRESET + 1, "%s"),
         (TXT_CH_OFFER, "<scale 0.6><marker> %s <marker></scale>"), (TXT_CH_OFFER_ON, "<scale 0.6><color 120 230 120 255><marker> %s <marker></color></scale>"),
         (TXT_CH_MIX, t["ch_mix"]), (TXT_CH_TOP_TWO, "<scale 0.5>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_two"])),
-        (TXT_CH_P_PRESET, "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % t["ch_preset"])),
-        (TXT_CH_P_MEDALS, "<scale 0.5>, %s</scale>" % ", ".join(
+        (TXT_CH_P_NAME, "<scale 0.6>%s, %s %%s</scale>" % (TXT_GROUP % "%s", TXT_GROUP % t["ch_preset"])),
+        (TXT_CH_P_DAILY, "<scale 0.6>%s %s, %s %%s</scale>" % (TXT_GROUP % "%s:", t["ch_p_date"], TXT_GROUP % t["ch_preset"])),
+        (TXT_CH_P_SEED, "<scale 0.6>%s, %s %%s</scale>" % (TXT_GROUP % t["ch_seed"], TXT_GROUP % t["ch_preset"])),
+        (TXT_CH_P_BEST, "<scale 0.6>, %s %%s%%s%%s</scale>" % (TXT_GROUP % t["ch_p_best"])), (TXT_CH_P_BEST_NONE, "<scale 0.6>, %s</scale>" % t["ch_p_best_none"]),
+        (TXT_CH_P_MEDALS, "<scale 0.6><br>%s</scale>" % ", ".join(
             "<color %s>%s:</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
         (TXT_CH_BEST_ANY, "<scale 0.7>%s</scale>" % (t["ch_best_any"] % "%s%s%s")),
         (TXT_CH_BEST_ANY_NONE, "<scale 0.7>%s</scale>" % t["ch_best_any_none"]),
@@ -1045,7 +1038,7 @@ def text_overrides(lang="de", version=None):
         # the tabs of Rennmodus: the open one, the other one
         *((base + k, "<marker> %s <marker>" % (look % name)) for base, look in ((TXT_MODE_PLAYERS, TAB_ON), (TXT_MODE_PLAYERS_OFF, TAB_OFF)) for k, name in enumerate(t["mode_players"])),
         *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
-        (TXT_TP_P_HEAD, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % "%s:", t["tp_p_head"])),
+        (TXT_TP_P_HEAD, "<scale 0.6><br>%s, %s</scale>" % (TXT_GROUP % t["tp_p_head"].split(", ")[0], t["tp_p_head"].split(", ")[1])),
         (TXT_TP_NAME, t["ch_mode"]), (TXT_TP_LEVEL, "<scale 0.6>%s</scale>" % (TXT_GROUP % "%s")),
         *((base + k, look % (t["trap_row"], t[name])) for base, look in ((TXT_TRAP_ROW, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % "%s")), (TXT_TRAP_LABEL, "<scale 0.8><color %s>%%s %%s</color></scale>" % CH_TAB_GREY))
           for k, name in enumerate(("off", "on"))),
@@ -1065,8 +1058,8 @@ def text_overrides(lang="de", version=None):
         (TXT_LV_LOCKED, "<color %s>%s</color>" % (CH_TAB_GREY, t["lv_locked"])),
         (TXT_LV_LOCKED_BUTTON, "<color %s>%s</color>" % (BUTTON_GREY, t["lv_locked"])),
         (TXT_LV_WHY, "<scale 0.6>%s</scale>" % t["lv_why"]), (TXT_LV_NOSAVE, "<color %s>%s</color>" % (BUTTON_GREY, t["ch_save"])),
-        # the name of a level (lv_name), on the pause page in front of its seed
-        (TXT_LV_NAME, t["lv_name"]), (TXT_LV_NAME_MONTH, t["lv_name_month"]), (TXT_LV_PAUSE, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % "%s", t["ch_p_seed"])),
+        # the name of a level (lv_name)
+        (TXT_LV_NAME, t["lv_name"]), (TXT_LV_NAME_MONTH, t["lv_name_month"]),
         (TXT_CONF_CHL_ALL, "<scale 0.6>%s</scale>" % t["conf_chl_all"]), (TXT_CHL_EMPTY, "<scale 0.6>%s</scale>" % t["chl_empty"]),
         (TXT_CHL_DELETE, t["delete"]), (TXT_CHL_SEED, t["chl_seed"]),
         (TXT_CHL_SEED_TITLE, title % t["chl_seed_title"]), (TXT_CHL_SEED_PROMPT, t["chl_seed_prompt"]),
@@ -1091,10 +1084,6 @@ def text_overrides(lang="de", version=None):
          for k, unit in enumerate(ACH_UNITS)] + [
     ] + [(TXT_ACH_NAME0 + k, t["ach"][key][0]) for k, (key, _) in enumerate(ACHIEVEMENTS)] + [
         (TXT_ACH_DESC0 + k, t["ach"][key][1]) for k, (key, _) in enumerate(ACHIEVEMENTS)] + [
-        (TXT_CH_P_DAILY, "<scale 0.6>%s %s, %s %%s%%s%%s</scale>" % (
-            TXT_GROUP % "%s:", t["ch_p_date"], TXT_GROUP % t["ch_p_best"])),
-        (TXT_CH_P_DAILY_NONE, "<scale 0.6>%s %s, %s</scale>" % (
-            TXT_GROUP % "%s:", t["ch_p_date"], t["ch_p_best_none"])),
         (TXT_CH_R_TIME, t["ch_r_time"]), (TXT_CH_R_BEST, t["ch_r_best"] % "%s%s%s"),
         (TXT_CH_R_NEW, CH_R_NEW_COLOR % t["ch_r_new"]),
         (TXT_CH_MEDALS, "<scale 0.6>%s</scale>" % "   ".join(
@@ -1108,11 +1097,7 @@ def text_overrides(lang="de", version=None):
         for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))] + [
         (TXT_PAUSE_MUSIC, ""), (TXT_PAUSE_MUSIC + 1, t["volumes"][0] + ": %d %%"),
         (TXT_PAUSE_MUSIC + 2, ""), (TXT_PAUSE_MUSIC + 3, t["volumes"][1] + ": %d %%"),
-        (TXT_CH_P_RANDOM,"<scale 0.6>%s %s</scale>" % (TXT_GROUP % t["ch_p_random"], t["ch_p_seed"])),
-        (TXT_CH_P_DRAW, "<scale 0.5>, %s %%s, %s, %s %%s</scale>" % (
-            TXT_GROUP % t["ch_p_track"], t["ch_p_from"], TXT_GROUP % t["ch_p_driver"])),
     ] + [(TXT_CH_CHAR0 + k, name) for k, name in enumerate(t["chars"])] + [
-        (TXT_TOP_PAUSE[1], "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (276, title % t["rename_title"]),
         (277, t["rename_prompt"]),
         (335, "200 cc"), (336, "250 cc"), (337, t["tuning"]),

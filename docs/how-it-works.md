@@ -825,9 +825,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **HUD.** The lap line (text 100 at 0x419078) becomes text 105 with the metres:
   (length − progress) × path length. The minimap gives each vertex of its track line its colour
   at 0x418C28. A challenge colours the stretch magenta, the finish white and the rest dim.
-- **Pause page.** In a challenge, the pause page gets other lines than in the tuning class:
-  *Tägliche Herausforderung* with the date and the best time of the day, or *Zufällige
-  Herausforderung* with the seed. A level, a saved challenge or both have their names in front of the seed (`ch_names`). Then the changed values, the top speed, the track, the driver, the preset and the medal times. The
+- **Pause page.** In a challenge, `pause_ch` writes the lines. The first one has the name (`ch_names`, `ch_daily_name`, `tp_name`) or the seed, and the preset.
+  The second one has the top speed and the best time (`ch_tags` gives its colour). The third one has the medal times, or the player and the time left. The
   date comes from the day number with H. Hinnant's `civil_from_days` (`challenge_date()` in the
   patcher).
 - **Records and phantoms.** In a challenge, the result pages' "top five" test (0x412A90) says no,
@@ -947,7 +946,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   `1 / (h·(c + k·h))` and `k·dt / (c + k·h)` with a fixed `h` = 1/60 s. This gives the spring
   and the damper of 60 FPS for any `dt`.
 - **Lists of values** (1.14). `values_text_id` writes only the values that differ from the preset *250 cc*, three or four in a line
-  (`VALUES_CH`, `VALUES_PAUSE`, `VALUES_OWN`). Without one, it writes text 1286. `values_list()` in the patcher does the same in Python.
+  (`VALUES_CH`, `VALUES_OWN`). Without one, it writes text 1286. `values_list()` in the patcher does the same in Python.
 - **Top speed on the pause page** (1.11). The top speed model is fitted to runs with the switch
   on. With the switch off, the pause page shows `(km/h · 77 + 50) / 100` in integers, the share
   measured at 200 FPS (`TOP_OFF_PCT`). The tuning pages and the challenge page keep the model's
@@ -1316,8 +1315,10 @@ button are scaled, so their texts carry the tags: then the markers take the row'
 The pause page shows the volumes as one line each (1.11): the headings (texts 131 and 133) are
 empty, and the value texts 132 and 134 carry the names, as in *Lautstärke Musik: 50 %*. The patch
 moves the pause items to the new rows (the y values at 0x413E92 and the three buttons). In a
-championship, `pause_opp` adds the lines under the button *Erweitert* without *Tuning* (`erw_lines`, 1.14) and moves
-the volumes and the buttons 24 units further down for each (`PAUSE_Y_LINE`).
+championship, `pause_opp` adds the lines under the button *Erweitert* without *Tuning* (`erw_lines`, 1.14).
+
+The patch's lines are one label at `PAUSE_Y_HEAD`, all in the same size (`pause_info`, 1.14). There are at most five, and five end above the volumes. So
+the volumes and the buttons have the same places in every mode.
 
 The options menu (1.11) keeps the game's items 0 to 6 and changes their texts: 211 and 216
 (the headings of the music volume and the quality) become the group headings *Ton und Bild* and

@@ -758,15 +758,15 @@ class Tabs(unittest.TestCase):
         self.assertEqual(body(std, c.VALUES_CH), "Standardwerte, ")
         self.assertEqual(body(std, c.VALUES_OWN, "en"), "Default values")
         preset = dict(c.TUNE_PRESETS)
-        self.assertEqual(body(preset["150 cc"], c.VALUES_PAUSE), "Übersetzung 1.30, Motorkraft 100 %")
+        self.assertEqual(body(preset["150 cc"], c.VALUES_OWN), "Übersetzung 1.30, Motorkraft 100 %")
         self.assertEqual(body(preset["Mondfahrt"], c.VALUES_CH, "en"), "Gravity 25 %, ")
-        self.assertEqual(body(preset["Rallye"], c.VALUES_PAUSE),
+        self.assertEqual(body(preset["Rallye"], c.VALUES_OWN),
                          "Übersetzung 1.80, Motorkraft 325 %, Haftung 50 %, Gewicht 75 %,<br>Lenkung 125 %")
         self.assertEqual(body(preset["Schwergewicht"], c.VALUES_CH),
                          "Motorkraft 250 %, Gewicht 250 %, Bremsen 250 %,<br>Anpressdruck 200 %, ")
         for lang in ("de", "en"):
             for name, vals in c.TUNE_PRESETS + tuple(("set", v) for v in c.CH_SETS_V1):
-                for frame, lines in ((c.VALUES_CH, 3), (c.VALUES_PAUSE, 2), (c.VALUES_OWN, 2)):
+                for frame, lines in ((c.VALUES_CH, 3), (c.VALUES_OWN, 2)):
                     text = body(vals, frame, lang)
                     self.assertLess(text.count("<br>"), lines, (name, text))
                     self.assertEqual(text.count("%") + ("." in text), sum(a != b for a, b in zip(vals, std)), (name, text))

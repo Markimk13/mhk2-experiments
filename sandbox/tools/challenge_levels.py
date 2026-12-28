@@ -414,7 +414,7 @@ def race(g, out, again):
         first = S.ghost(g)[0]
         menu, page = PL.pause(g)
         pt = [C.plain(t) for _, t in PL.items(g, menu)]
-        check("... the pause page has its name", any(P.level_name(LANG[0], old[-1]) in t and P.challenge_seed_text(old[2]) in t for t in pt), repr(pt))
+        check("... the pause page has its name", any(P.level_name(LANG[0], old[-1]) in t for t in pt), repr(pt))
         shot(g, out, "race_month_pause")
         press_continue(g, menu, 4 if page == 0x0B else 3)
         T.wait_racing(g)
@@ -442,7 +442,7 @@ def race(g, out, again):
         first = S.ghost(g)[0]
         menu, page = PL.pause(g)
         pt = [C.plain(t) for _, t in PL.items(g, menu)]
-        check("... the pause page has its name", any(P.level_name(LANG[0], month - 1 << 8 | 3) in t and P.challenge_seed_text(old[2]) in t for t in pt), repr(pt))
+        check("... the pause page has its name", any(P.level_name(LANG[0], month - 1 << 8 | 3) in t for t in pt), repr(pt))
         shot(g, out, "race_before_pause")
         press_continue(g, menu, 4 if page == 0x0B else 3)
         T.wait_racing(g)
@@ -474,7 +474,7 @@ def race(g, out, again):
     check("level 1 starts", start(g, P.CHL_ITEM_NEXT))
     menu, page = PL.pause(g)
     pt = [C.plain(t) for _, t in PL.items(g, menu)]
-    check("the pause page names the level", any(("Level 1" in t) and P.challenge_seed_text(seed) in t for t in pt), repr(pt))
+    check("the pause page names the level", any(("Level 1" in t) for t in pt), repr(pt))
     shot(g, out, "race_pause")
     press_continue(g, menu, 4 if page == 0x0B else 3)
     check("the race goes on", T.wait_racing(g))

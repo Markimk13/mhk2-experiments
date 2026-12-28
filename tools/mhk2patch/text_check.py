@@ -110,9 +110,8 @@ def buffer_faults(texts):
     fits(0x200, len(all_values))
     fits(OWN_VALUES_BUF, len(t[TXT_OWN_VALUES] % all_values))
     fits(0x100, *(len(t[n] % (999, 999)) + len(t[TXT_TOP] % 999) for n in TXT_LIMIT + (TXT_LIMIT_LOW, TXT_LIMIT_OVER)))
-    fits(0x100, len(t[TXT_PAUSE_TUNING_CHANGED] % (name20, max(t[TXT_PHYS_OFF], t[TXT_PHYS_OFF + 1], key=len), tune_name)))      # the line at +60h
-    fits(PAUSE_FRAME - 0x180, len(t[TXT_PAUSE_VALUES] % all_values) + len(t[TXT_TOP_PAUSE[0]] % 999) + len(t[TXT_PAUSE_LINES[0]] % "<br>".join(erw_lines[1:])))   # the text at +180h
-    fits(PAUSE_FRAME - 0x180, len(t[TXT_PAUSE_VALUES] % all_values) + len(t[TXT_TOP_PAUSE[0]] % 999) + len(t[TXT_CH_P_DRAW] % (name20, 9999, 100, name20)) + len(t[TXT_CH_P_PRESET] % name20) + len(t[TXT_CH_P_MEDALS] % ((time,) * 3)))
+    pause = PAUSE_FRAME - 0x180                              # the pause page's text at +180h
+    fits(pause, *(len(t[n] % name20) + len(t[TXT_PAUSE_PHYS]) + len(t[TXT_PAUSE_TOP] % 999) + len(t[TXT_PAUSE_LINES] % "<br>".join(erw_lines[1:])) for n in (TXT_PAUSE_CLASS, TXT_PAUSE_PRESET)))
     fits(0x80, *(len(t[TXT_CH_ROW0 + k] % name20) for k in range(2 * CH_ROWS)))
     fits(0x20, len(t[TXT_CH_MIX] % 64))
     fits(0x80, *(len(t[TXT_CH_ROW_MODE] % t[TXT_CH_MODE0 + k]) for k in range(2)))
@@ -128,7 +127,9 @@ def buffer_faults(texts):
     fits(0x200, len(t[TXT_CH_MEDALS] % ((time,) * 3)))
     fits(0x100, *(len(t[n] % time) for n in (TXT_CH_R_NONE, TXT_CH_R_GOLD + 1, TXT_CH_R_GOLD + 2)))
     tags = ("<color %s>" % max(CH_MEDAL_COLORS, key=len), "</color>")      # ch_tags around a best time
-    fits(0x100, len(t[TXT_CH_P_DAILY] % ((t[TXT_CHL_NAME_DAILY] % 99999, 31, 12, 30000) + (tags[0], time, tags[1]))))
+    pause_head = max(len(t[TXT_CH_P_NAME] % ("x" * 64, name20)), len(t[TXT_CH_P_DAILY] % (t[TXT_CHL_NAME_DAILY] % 99999, 31, 12, 30000, name20))) + len(t[TXT_PAUSE_TOP] % 999)
+    fits(pause, pause_head + max(len(t[TXT_CH_P_BEST] % (tags[0], time, tags[1])), len(t[TXT_CH_P_BEST_NONE])) + len(t[TXT_CH_P_MEDALS] % ((time,) * 3)))
+    fits(pause, pause_head + len(t[TXT_TP_P_HEAD] % (1, 9, 59)))
     fits(0x100, *(len(t[n] % (tags[0], time, tags[1])) for n in (TXT_CH_BEST, TXT_CH_R_BEST, TXT_CH_BEST_ANY)))
     row = CHL_ROW_SIZE - 0x40                                 # a record's text of the time; that of the preset has 30h
     fits(0x180, *(len(t[n] % (tags[0], 99999, tags[1])) for n in (TXT_LV_ROW, TXT_CHL_ROW)))
@@ -137,7 +138,6 @@ def buffer_faults(texts):
     fits(0x30, len(t[TXT_CHL_DAY] % (name20, 31, 12, 99)))
     fits(0x40, len(t[TXT_LV_NAME_MONTH] % (12, 2099, 24) + t[TXT_CHL_NAME_ALSO] % 99999))
     fits(0xF0, *(len(t[n].replace("%s", time)) for n in range(TXT_TP_POINTS, TXT_TP_P_HEAD)))
-    fits(0x100, len(t[TXT_TP_P_HEAD]) + 64)                          # (the pause page's line; km_lvname)
     fits(CH_START_SIZE, *(len(t[n]) + 64 for n in TXT_CH_START))
     fits(0x40, len(t[TXT_CH_RANDOM_NAME]))
     fits(0x200, *(len(t[n] % ((-2147483648,) * k)) for n, k in ((TXT_RS_TT, 3), (TXT_RS_RACE, 6))))
@@ -151,7 +151,6 @@ def buffer_faults(texts):
     fits(0x100, *(len(t[TXT_ACH_ROW] % ("255 255 255 255", t[TXT_ACH_NAME0 + k])) for k in range(len(ACHIEVEMENTS))))
     fits(0x200, len(t[TXT_CH_DRAW_SEED].replace("%u", "%d").replace("%03u", "%03d") % (899, 999)))
     fits(0x200, len(t[TXT_CH_DRAW_DATE] % (31, 12, 30000)))
-    fits(PAUSE_FRAME - 0x180, len(t[TXT_PAUSE_PLAIN] % (name20, name20)) + len(t[TXT_TOP_PAUSE[1]] % 999) + len(t[TXT_PAUSE_LINES[1]] % "<br>".join(erw_lines[1:])))   # the text at +180h
     return t.faults
 
 

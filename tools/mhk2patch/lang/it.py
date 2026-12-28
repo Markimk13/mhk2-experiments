@@ -159,7 +159,6 @@ TEXTS = {
     "ch_best": "Il tuo miglior tempo di oggi: %s", "ch_best_none": "Oggi ancora nessun tempo",
     "ch_p_daily": "Sfida del giorno", "ch_p_random": "Sfida casuale:",
     "ch_p_date": "%02d/%02d/%d", "ch_l_date": "%02d/%02d/%02d", "ch_p_best": "Miglior tempo:", "ch_p_best_none": "ancora nessun tempo",
-    "ch_p_seed": "codice %u %03u", "ch_p_track": "Pista:", "ch_p_from": "%d m dal %d %%", "ch_p_driver": "Pilota:",
     "ch_r_time": "Il tuo tempo: %s", "ch_r_best": "Miglior tempo: %s", "ch_r_new": "Nuovo miglior tempo!",
     "ch_save": "Salva", "ch_saved": "Salvata", "ch_list": "Salvate",
     "conf": ("Eliminare la sfida?", "Eliminare il modello?"),

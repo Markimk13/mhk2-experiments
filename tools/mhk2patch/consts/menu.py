@@ -13,7 +13,7 @@ TXT_TUNE_ROW8 = 0xE9       # 233: "Schwerkraft" (row 8)
 TXT_OPP_ROW, TXT_OPP_INFO = 345, 346   # the page "Gegner" (row 9)
 TXT_CHAMP_OPP_VALUES = 319  # the small line under the championship page's button
 TXT_OPP_ROW_STD = 355       # row 9 at its lowest step: "Tempo: Standard"
-TXT_PAUSE_LINES = (317, 318)  # the same lines on the pause page, below the top speed, in the tuning class / in the others
+TXT_PAUSE_LINES = 317         # the same lines on the pause page, below the top speed
 TXT_NEW_ROW, TXT_NEW_INFO = 356, 357   # the second row of "Gegner" (row 10); 350..354 and 358.. are the game's
 TXT_KARTS_ROW, TXT_KARTS_INFO = 789, 790   # the third row of "Gegner" (row 11, issue #16)
 TXT_STARTPOS_ROW = 834                   # the fourth row of "Gegner" (row 12): 834 + its value (0, 1)
@@ -220,7 +220,7 @@ TXT_OWN_DEFAULT = 279      # default name of a slot, "Eigene %d"
 TXT_OWN_SLOT = 268         # "Platz %d: %s"
 TXT_OWN_VALUES = 269       # the values of an own slot, one %s (values_text_id; OWN_VALUES_BUF)
 OWN_VALUES_BUF = 0x180     # buffer for that text
-PAUSE_FRAME = 0x480        # the pause page's stack frame; its values text at +180h (challenge: with track, driver, medals)
+PAUSE_FRAME = 0x480        # the pause page's stack frame; its lines are one text at +180h
 TXT_OWN_EMPTY = 271
 assert TXT_TUNE_PRESET0 + 16 <= TXT_OWN_SLOT and TXT_LIMIT[-1] < TXT_TUNE_PRESET16
 assert TXT_TUNE_PRESET16 + len(TUNE_PRESETS) - 16 <= TXT_HS_PRESET0
@@ -230,15 +230,13 @@ def preset_text_id(n):
     """Text id of the name of built-in preset n."""
     return TXT_TUNE_PRESET0 + n if n < 16 else TXT_TUNE_PRESET16 + n - 16
 assert len(TUNE_ROWS) == 9          # rows 10.. need text ids of their own (TXT_NEW_ROW, TXT_KARTS_ROW)
-TXT_PAUSE_PLAIN, TXT_PAUSE_TUNING = 238, 239     # the pause page's line: class, (preset,) switch
-TXT_PAUSE_TUNING_CHANGED = 1418     # the same, smaller: "Maximale Energie (geändert)" would leave the screen
-TXT_PAUSE_VALUES = 229     # ... and the tuning values below it
+# The pause page's lines: the class, or in the tuning class the preset; the switch, only when it is off; the top speed
+TXT_PAUSE_CLASS, TXT_PAUSE_PRESET, TXT_PAUSE_PHYS, TXT_PAUSE_TOP = 238, 239, 229, 208
 # The lists of tuning values (values_text_id): the text around them, how many of them stand in a line, and whether a comma
 # (behind a full line a new line too) follows for the top speed. Only values other than the default (250 cc) are in them,
 # TXT_VALUES_NONE when there is none (user, 2026-12-24).
 VALUES_PER_LINE, VALUES_MORE = 0x10000, 0x80000000
 VALUES_OWN = TXT_OWN_VALUES | 4 * VALUES_PER_LINE
-VALUES_PAUSE = TXT_PAUSE_VALUES | 4 * VALUES_PER_LINE
 VALUES_CH = TXT_CH_VALUES | 3 * VALUES_PER_LINE | VALUES_MORE
 TXT_CLASS0 = 332           # class names: 332 + class (335..337 are the patch's)
 TXT_OWN_RENAME_TITLE = 276
@@ -287,7 +285,6 @@ MENU_Y_CLASSES = (218, 254, 290, 326, 362, 398)
 MENU_Y_LINE = 442          # separator below the class list
 MENU_Y_HINT = 464          # "win both championships first" hint
 MENU_Y_BACK = 526
-TXT_PHYS_OFF = 0xDE        # 222: "Aus" ("An" is the next id), the switch on the pause page
 TXT_BACK_OPTIONS = 0xD9    # 217: the options menu's own "Zurück"
 # The options menu (patch 1.11, the user asked on 2026-11-28): one white line per setting, under
 # two orange group headings. The stock items stay: 0 heading music (text 211, now the heading

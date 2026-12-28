@@ -1052,18 +1052,18 @@ TROPHY_END_HOOK, TROPHY_END_BACK = 0x004146CC, 0x004146D6     # Menu::SetPage, t
 PAGE_OWN = 0x1E
 PAGE_NAME = 0x13                # the game's name entry page; renames a slot while OWN_FLAG is set
 OWN_Y_SLOT, OWN_Y_VALUES = 130, 184
-# The pause page (0Ah, 0Bh: without / with "Neustart") shows the class, the 60 FPS switch and, in
-# the tuning class, the preset and the values (patch 1.9). Its stock items move down for them.
+# The pause page (0Ah, 0Bh: without / with "Neustart") shows a few lines above its stock items, which move down for them (patch 1.9; shorter since
+# 1.14, user 2026-12-28): what is driven, the top speed, then the medals, who drives, or what is changed in the championship.
 PAUSE_Y_STOCK = (180, 220, 270, 310, 390, 430, 470)   # music, value, effects, value, continue, 430, 470
 # Since the medals (user, 2026-11-27) the two volumes are one white line each: the headings
 # (texts 131, 133) are empty and stand on their value lines, the values (132, 134) carry the name.
-PAUSE_Y_NEW = (262, 262, 298, 298, 370, 410, 450)
-PAUSE_Y_HEAD, PAUSE_Y_VALUES = 111, 144               # the line with class and switch, the values
+PAUSE_Y_NEW = (282, 282, 318, 318, 382, 422, 462)
+PAUSE_Y_HEAD = 121                      # the first line, clear of the logo (its "2" ends at 120)
 TXT_PAUSE_MUSIC = 131      # 131..134: heading and value of the music volume, then of the effects
-# In a championship up to PAUSE_LINES lines follow, "Gegner", "Items" and "Strecke", each only when something is changed
-# there: the volumes and the buttons go this much further down for each (pause_opp).
-PAUSE_Y_LINE, PAUSE_LINES = 24, 3
-assert PAUSE_Y_NEW[-1] + PAUSE_LINES * PAUSE_Y_LINE <= 550
+# All of them have the same size and distance, in one label: two or three, in a championship with changes up to PAUSE_LINES more than two
+# ("Gegner", "Items", "Strecke"). The volumes have their place below five lines in every mode, 20 units between the letters.
+PAUSE_Y_LINE, PAUSE_LINES = 30.5, 3                 # (the font's step at scale 0.6)
+assert PAUSE_Y_HEAD + 25 + (1 + PAUSE_LINES) * PAUSE_Y_LINE + 20 <= PAUSE_Y_NEW[0] + 10
 
 # The word EXPERIMENTS under the 2 of the logo (1.14, user 2026-12-19; since 2026-12-20 parallel to
 # the 2's lower edge), on the main menu and the loading screens only. The texture reader (0x5372C0)

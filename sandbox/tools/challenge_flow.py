@@ -367,35 +367,25 @@ def pause_check(g, out, daily, drawn, start, length):
     for t in texts:
         print("   ", t[:160])
     g.shot(os.path.join(out, "7_pause.png"))
-    head = next((t for t in texts if w("Herausforderung").lower() in t.lower() and t != TEXT[P.TXT_CH_RETURN]), "")
+    got, preset = PL.lines(g, menu), i32(g, P.CH_PRESET)
+    name = preset_name(preset if preset >= 0 else i32(g, P.CH_SET) ^ P.CH_PRESET_MIX)           # (a tuning set of a daily one: its Mix)
+    plain = lambda n, *args: C.untag(TEXT[n] % args if args else TEXT[n])
+    seed = g.u32(P.CH_SEED0)
+    track, st, share, char, values = python_draw(g)
     if daily:
         day = i32(g, P.CH_DAY)
-        best = week_time(day)
-        mmss = "%02d:%02d:%02d" % (int(best) // 60, int(best) % 60, int(best * 100) % 100)
-        check("pause: 'Tägliche Herausforderung', the date and the best time",
-              w("Tägliche Herausforderung") + ":" in head and date_text(day) in head and w("Bestzeit") + ":" in head
-              and mmss[:5] in head, repr(head))
-        check("pause: the best time in gold (the shortened stretch)",
-              "<color %s>%s</color>" % (P.CH_MEDAL_COLORS[0], mmss) in head, repr(head))
+        best = time_text(week_time(day))
+        head = "%s: %s, %s %s" % (w("Tägliche Herausforderung"), date_text(day), w("Vorlage") + ":", name)
+        check("pause: the best time in gold (the shortened stretch)", "<color %s>%s</color>" % (P.CH_MEDAL_COLORS[0], best) in texts[-1], repr(texts[-1]))
+        best = "%s %s" % (w("Bestzeit") + ":", best)
     else:
-        seed = g.u32(P.CH_SEED0)
-        track, st, share, char, values = python_draw(g)
-        check("pause: 'Zufällige Herausforderung' and the seed of the draw",
-              w("Zufällige Herausforderung") + ":" in head and "seed " + P.challenge_seed_text(seed) in head.lower()
-              and (drawn["track"], drawn["char"], drawn["values"]) == (track, char, values), repr(head))
-    preset = i32(g, P.CH_PRESET)
-    name = preset_name(preset if preset >= 0 else i32(g, P.CH_SET) ^ P.CH_PRESET_MIX)           # (a tuning set of a daily one: its Mix)
-    check("pause: no class, the name of the preset (%d)" % preset, not any(w("Klasse") + ":" in t for t in texts)
-          and any("%s:</color> %s<" % (w("Vorlage"), name) in t for t in texts), repr(texts))
+        head = "%s, %s %s" % (plain(P.TXT_CH_DRAW_SEED, seed // 1000, seed % 1000), w("Vorlage") + ":", name)
+        best = plain(P.TXT_CH_P_BEST_NONE)[2:]
+        check("pause: the draw is that of the seed", (drawn["track"], drawn["char"], drawn["values"]) == (track, char, values))
     medals = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
-    vals = next((t for t in texts if w("Gold") + ":" in t), "")
-    check("pause: the three medal times", all(w(n) + ":</color> " + time_text(m) in vals
-                                              for n, m in zip(("Gold", "Silber", "Bronze"), medals)), repr(vals))
-    metres = round(length * P.CH_PATHS[drawn["track"]])
-    line = next((t for t in texts if w("Strecke") + ":" in t), "")
-    check("pause: the values, the top speed, track, metres, start and driver in one label",
-          re.sub("<[^>]*scale[^>]*>", "", model.values_list(drawn["values"], P.VALUES_PAUSE, LANG[0])) in line and w("Top speed") in line and TRACKS[drawn["track"]] in line
-          and "%d %s %d %%" % (metres, w("m ab"), P.challenge_percent(start)) in line and CHARS[drawn["char"]] in line, repr(line))
+    check("pause: the name and the preset, the top speed and the best time, the medal times, nothing else",
+          len(got) == 3 and got[0] == head and got[1].startswith(w("Top speed") + ": ") and got[1].endswith(" km/h, " + best)
+          and got[2] == ", ".join("%s: %s" % (w(n), time_text(m)) for n, m in zip(("Gold", "Silber", "Bronze"), medals)), repr((got, head, best)))
 
 
 def main():

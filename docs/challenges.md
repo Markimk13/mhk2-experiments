@@ -201,10 +201,13 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
   track is grey.
 - **The name at the start.** The countdown shows the name of the challenge and below it the preset, for example *Level 22* and *Black Ice* (*Glatteis*). The names are those of the pause page.
   They show for 3 seconds and only when you start from a challenge page or with *Next level*, not after a restart. With two players, each player sees them once per round.
-- **The pause page.** It shows the challenge: *Daily challenge* (*Tägliche Herausforderung*) with
-  the date and your best time of the day, or *Random challenge* (*Zufällige Herausforderung*)
-  with its seed. A level shows its number (*Level 12*), a level of a month also its month (*Month 12/2026, level 3*). A saved challenge shows its number (*Saved 3*). A saved level has both names. With two players, it shows the name of the level, the player and the time left. Below are the changed tuning values, the top speed, the track, the stretch, your
-  driver, the preset and the medal times.
+- **The pause page.** It has three lines above the volumes:
+  - the name and the preset. The name is *Level 12*, *Month 12/2026, level 3*, *Saved 3*, or *Daily challenge* (*Tägliche Herausforderung*) with the date. A saved
+    level has both names. A random challenge that you did not save shows its seed instead,
+  - the top speed and your best time in the colour of its medal,
+  - the medal times.
+
+  With two players, the third line shows who drives and the time left. There is no best time then.
 - **The kart.** A challenge always uses the tuning class. The values of a *Mix* are hard but drivable.
   The tuning page would call them *Pushing the limits* (*Am Limit*) or *Right at the limit* (*Hart am Limit*)
   ([Tuning class](tuning-class.md)). That kart is at least as fast as in 150 cc. The switch

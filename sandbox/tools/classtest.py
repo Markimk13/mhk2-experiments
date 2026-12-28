@@ -1874,32 +1874,28 @@ def scenario_tttune():
 
 
 def scenario_pause():
-    note("== pause: the pause page shows the class, the 60 FPS switch, the tuning values and, with opponents, 'Gegner'")
+    note("== pause: the pause page shows the class or the preset, the switch only when it is off, the top speed and, with opponents, 'Gegner'")
     import pause_look as PL
     orange = "<color 255 170 0 255>%s</color>"
     # the volumes are one line each since the medals (their headings are empty)
     stock = ["", "Lautst\xe4rke Musik: 0 %", "", "Lautst\xe4rke Effekte: 0 %",
              "Rennen fortsetzen", "Neustart", "Rennen beenden", "<font 30px_redoutline>Pause</font>"]
 
-    def head(*pairs):
-        return "<scale 0.6>%s</scale>" % ", ".join("%s %s" % (orange % (k + ":"), v) for k, v in pairs)
+    def head(cls, name=None, phys=True):       # the class, or in the tuning class the preset; the switch only when it is off
+        return ("<scale 0.6>%s %s</scale>" % (orange % ("Vorlage:" if name else "Klasse:"), name or cls)
+                + ("" if phys else "<scale 0.6>, %s Aus</scale>" % (orange % "60-FPS-Fahrphysik:")))
 
-    def top(values, char, scale, sep, phys=True):   # the top speed behind the values or below the class line
+    def top(values, char, phys=True):
         kmh = _patcher().top_kmh_pause(values, char, phys)  # with the switch off: at 200 FPS (1.11)
-        return "<scale %s>%s%s ca. %d km/h</scale>" % (scale, sep, orange % "Top speed:", kmh)
+        return "<scale 0.6><br>%s ca. %d km/h</scale>" % (orange % "Top speed:", kmh)
 
-    def values(v):
-        return P.values_list(v[:8], P.VALUES_PAUSE)
-
-    def gegner(scale, tempo, new):             # behind the top speed, when something is changed (more: items_pause_look.py)
-        from mhk2patch.texts import PAUSE_GAP
+    def gegner(tempo, new):                    # behind the top speed, when something is changed (more: items_pause_look.py)
         line = opp_line(tempo, new)
-        return line and PAUSE_GAP + "<scale %s><br>%s %s</scale>" % (scale, orange % "Gegner:", line)
+        return line and "<scale 0.6><br>%s %s</scale>" % (orange % "Gegner:", line)
 
-    cases = (("250 cc, switch off", 4, None, False, [head(("Klasse", "250 cc"), ("60-FPS-Fahrphysik", "Aus"))
-                                                       + top(p9(4), 0, "0.6", "<br>", False)]),
-             ("150 cc, snowman", 2, None, False, [head(("Klasse", "150 cc"), ("60-FPS-Fahrphysik", "Aus"))
-                                                    + top(p9(2), 4, "0.6", "<br>", False)]),
+    cases = (("250 cc, switch off", 4, None, False, [head("250 cc", phys=False) + top(p9(4), 0, False)]),
+             ("250 cc, switch on", 4, None, True, [head("250 cc") + top(p9(4), 0)]),
+             ("150 cc, snowman", 2, None, False, [head("150 cc", phys=False) + top(p9(2), 4, False)]),
              ("tuning, 'Mondrakete', switch on", 5, p9([n for n, _ in TUNE_PRESETS].index("Mondrakete")), True, None),
              ("tuning, values of own slot 3 'Meins'", 5, (210, 325, 150, 75, 250, 125, 300, 175, -30), True, None),
              ("tuning, values that match nothing", 5, (290, 1000, 25, 400, 25, 50, 0, 25, -100), False, None))
@@ -1923,9 +1919,8 @@ def scenario_pause():
             its = PL.items(g, menu)
             if want is None:
                 name = next((n for n, v in TUNE_PRESETS if v == tuple(tune[:8])),
-                            "Meins" if "own slot" in what else "Ungespeichert")
-                want = [head(("Klasse", "Tuning"), ("60-FPS-Fahrphysik", "An" if phys else "Aus"), ("Vorlage", name)),
-                        values(tune) + top(tune, char, "0.5", "<br>", phys)]
+                            "Meins" if "own slot" in what else "50 cc (ge\xe4ndert)")      # (the save has no preset copied: 0, the first one)
+                want = [head(None, name, phys) + top(tune, char, phys)]
             check("page 0Bh: the stock items, then the new lines", (page, [t for _, t in its]), (0x0B, stock + want))
             check("the new lines are labels; 'Rennen fortsetzen' is still selected",
                   ([k for k, _ in its[len(stock):]], struct.unpack("<i", g.read(menu + 0x148, 4))[0]), ([0] * len(want), 4))
@@ -1951,11 +1946,8 @@ def scenario_pause():
             menu, page = PL.pause(g)
             texts = [t for _, t in PL.items(g, menu)]
             vals = p9(cls) if cls < 5 else TUNE_DEFAULT
-            if cls < 5:
-                want = (head(("Klasse", "150 cc"), ("60-FPS-Fahrphysik", "Aus")) + top(vals, 0, "0.6", "<br>", False)
-                        + gegner("0.6", OPP_STD if tempo is None else tempo, new))
-            else:
-                want = values(vals) + top(vals, 0, "0.5", "<br>", False) + gegner("0.5", tempo, new)
+            preset = next(n for n, v in TUNE_PRESETS if v == tuple(vals[:8]))
+            want = head("150 cc", None if cls < 5 else preset, False) + top(vals, 0, False) + gegner(OPP_STD if tempo is None else tempo, new)
             check("%s: the last line is 'Gegner' when it is changed" % what, texts[-1], want)
             if cls == 5:
                 g.shot(os.path.join(SHOTS, "pause_gegner.png"))

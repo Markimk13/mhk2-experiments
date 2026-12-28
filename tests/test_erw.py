@@ -8,7 +8,7 @@ import helpers  # noqa: F401 - puts tools on sys.path
 import mhk2patch.consts as K
 from mhk2patch.model import (changes_chars, changes_items, changes_tune, erw_line, erw_parts, erw_row, erw_width,
                              erw_wrap, preset_steps, var_save)
-from mhk2patch.texts import PAUSE_GAP, text_overrides
+from mhk2patch.texts import text_overrides
 
 
 class Erw(unittest.TestCase):
@@ -84,11 +84,10 @@ class Erw(unittest.TestCase):
             self.assertLessEqual(len(line(["ganz hinten"], [K.ITEMS_CHANGED], "250 cc", custom=False)), K.CHAMP_LINES)
 
     def test_pause(self):
-        """The same lines on the pause page: a gap above them, the volumes and buttons lower for each."""
+        """The same lines on the pause page, below the top speed and in its size."""
         for lang in ("de", "en"):
             t = dict(text_overrides(lang))
-            for k, scale in zip(K.TXT_PAUSE_LINES, ("0.5", "0.6")):
-                self.assertEqual(t[k] % "x", PAUSE_GAP + "<scale %s><br>x</scale>" % scale)
+            self.assertEqual(t[K.TXT_PAUSE_LINES] % "x", "<scale 0.6><br>x</scale>")
         self.assertEqual(K.PAUSE_LINES, K.CHAMP_LINES - 1)            # (without "Tuning")
 
     def test_wrap(self):

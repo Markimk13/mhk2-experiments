@@ -159,7 +159,6 @@ TEXTS = {
     "ch_best": "Din bästa tid i dag: %s", "ch_best_none": "Ingen tid i dag än",
     "ch_p_daily": "Dagens utmaning", "ch_p_random": "Slumpad utmaning:",
     "ch_p_date": "%02d/%02d/%d", "ch_l_date": "%02d/%02d/%02d", "ch_p_best": "Bästa tid:", "ch_p_best_none": "ingen tid än",
-    "ch_p_seed": "kod %u %03u", "ch_p_track": "Bana:", "ch_p_from": "%d m från %d %%", "ch_p_driver": "Förare:",
     "ch_r_time": "Din tid: %s", "ch_r_best": "Bästa tid: %s", "ch_r_new": "Ny bästa tid!",
     "ch_save": "Spara", "ch_saved": "Sparad", "ch_list": "Sparade",
     "conf": ("Ta bort utmaningen?", "Ta bort mallen?"),

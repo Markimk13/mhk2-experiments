@@ -167,7 +167,7 @@ versions stay.
   Riesen*. *Gegner*, *Items* and *Strecke* have a line only when you changed something there. Without a change,
   the text is *Keine eigenen Einstellungen*. When your changes do not count for the highscore lists of own settings, such as
   only *Startplatz*, a grey line says *Zählt in den Bestenlisten als Standard*. The pause page of a championship shows
-  the same lines without the grey one, below a gap. The tab says what its preset does. For your own presets, it lists what differs from the
+  the same lines without the grey one. The tab says what its preset does. For your own presets, it lists what differs from the
   game, the largest change first: *Ohne Hank; Pumpkin: Größe 200 %, Tempo 150 %*. For changed values, the
   row names the preset you started from, such as *Riesen (geändert)*, and the text lists only your changes. The lines under the button and
   on the pause page use the same name.
@@ -323,9 +323,12 @@ versions stay.
 - **Challenges:** a small map of the track shows the stretch, its start and its finish. It is in place of the text with the length and
   the start. *Vorlage* (preset) goes through the presets in the order of the tuning page.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#how-to-use-it)
-- **Tuning values:** the challenge pages, the pause page and the tuning page list only the values that differ from *250 cc*. A
+- **Tuning values:** the challenge pages and the tuning page list only the values that differ from *250 cc*. A
   preset without such a value shows *Standardwerte* (default values).
-  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Tuning class](docs/tuning-class.md#the-pause-page)
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
+- **Pause page:** it is shorter and has the same order in every mode: the class or the preset, the top speed, then the medal times or the changed settings
+  of a championship. The tuning values, the track and the driver are gone, and *60-FPS-Fahrphysik* shows only when it is off. A challenge has the name
+  that you see at the start of the race, or its seed. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Tuning class](docs/tuning-class.md#the-pause-page)
 - **Challenges:** the length of a stretch changes on every track now. Before, *Fabrik* (factory) always had 882 m, and
   now it has 504 to 882 m. *Täglich* has another track every day. ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44))
   → [Challenges](docs/challenges.md#the-race)

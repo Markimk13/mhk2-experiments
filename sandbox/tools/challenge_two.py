@@ -556,7 +556,7 @@ def clock(g):
     a = left(g)
     time.sleep(3.0)
     check("the pause takes no time", left(g) == a, "%.2f %.2f" % (a, left(g)))
-    check("the pause page: 'Fertig', the restart is there", its[6][1] == text(P.TXT_TP_END) and its[5][0] == 1 and any(text(P.TXT_TP_P_HEAD, F.TEXT[P.TXT_TP_NAME], 1, *ms(a)) == t for _, t in its), repr(its))
+    check("the pause page: 'Fertig', the restart is there", its[6][1] == text(P.TXT_TP_END) and its[5][0] == 1 and PL.lines(g, menu)[2:] == [C.untag(text(P.TXT_TP_P_HEAD, 1, *ms(a)).split("<br>")[1])], repr(its))
     begin(g, lambda: pause_press(g, menu, 5))
     check("a restart: the clock went on", P.TP_LIMIT / 2 < left(g) < a - 1.0, "%.2f after %.2f" % (left(g), a))
     throttle(g, 1.0)
