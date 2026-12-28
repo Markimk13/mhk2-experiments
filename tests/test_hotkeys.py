@@ -59,7 +59,7 @@ class Hotkeys(unittest.TestCase):
         # each case has its text: only the keys that act, and what Entf brings back; nothing when neither does
         for lang, r, words in (("de", "R: Zufall", ("Entf: Standard", "Entf: wie Vorlage", "Entf: wie gespeichert")),
                                ("en", "R: Random", ("Del: Default", "Del: as in preset", "Del: as saved"))):
-            texts = dict(text_overrides(lang, lines_only=True))
+            texts = dict(text_overrides(lang))
             got = [re.sub("<[^>]*>", "", texts[K.TXT_HOT0 + k]) for k in range(8)]
             self.assertEqual(got[0::2], ["", *words])
             self.assertEqual(got[1::2], [r, *(r + ", " + w for w in words)])

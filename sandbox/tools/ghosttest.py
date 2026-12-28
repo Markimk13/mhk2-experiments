@@ -33,6 +33,7 @@ import harness as H
 import optest as O
 import ghostlib as G
 import gameslot
+import gametexts
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # This process's own game folder: game, or game2, game3, ... when another test holds game
@@ -63,7 +64,7 @@ def note(text):
 def restore(tour=True):
     """Put the sandbox's phantom folder and settings.dat back to their pristine copies. tour: with the
     walkthrough (1.14) complete, so that a test finds every setting open in any class and no page of it
-    comes in between; False: the save as it is (tour_test.py)."""
+    comes in between; False: the save as it is (tour_test.py). The game's language is that of the tests (gametexts.py)."""
     gameslot.claim_dir(GAME)                      # (already ours: GAME was claimed at import)
     if os.path.isdir(PH):
         shutil.rmtree(PH)
@@ -74,6 +75,7 @@ def restore(tour=True):
         os.remove(p)
     if tour:
         tour_complete(os.path.join(GAME, "settings.dat"))
+    gametexts.set_language(os.path.join(GAME, "settings.dat"), gametexts.language(GAME))
     apply_switches(os.path.join(GAME, "settings.dat"))
 
 
@@ -438,23 +440,23 @@ def scenario_options():
         g.page(1)
         items = g.menu_items()
         note("   %r" % (items,))
-        # items 0..6 as in the stock game, 7 "Alles freigeschaltet" (patch 1.10), 8 the switch,
-        # 9 "V1.1-Daten" (1.11), 10 "Nach Updates suchen" (1.12), 11 "Zurück", 12..19 the names
-        # (1.12: two columns), 20 the page title
-        check("21 items, switch at 8, 'Zurück' at 11, its name at 17",
-              (len(items), items[8][0], items[11][1], items[17][1].endswith("60-FPS-Fahrphysik")),
-              (21, 3, "Zurück", True))
         sys.path.insert(0, os.path.join(ROOT, "..", "tools"))
         import patch_200cc as P
+        # items 0..6 as in the stock game, then the patch's rows (OPTIONS_ITEM_...), "Zurück", the names
+        # (1.12: two columns), the page title
+        phys, name = P.OPTIONS_ITEM_PHYS, P.OPTIONS_ITEM_NAMES + P.OPTIONS_NAMED.index(P.OPTIONS_ITEM_PHYS)
+        check("the number of items, the switch, 'Zurück', the switch's name",
+              (len(items), items[phys][0], items[P.OPTIONS_ITEM_BACK][1], items[name][1].endswith("60-FPS-Fahrphysik")),
+              (P.OPTIONS_ITEM_NAMES + len(P.OPTIONS_NAMED) + 1, 3, "Zurück", True))
         # on unless the bytes are "OFF" (1.14): the fixture save has none of the two markers
-        check("fixture save: on", (g.u32(g.gp + 0x4C) >> 8 != P.PHYS_OFF_MAGIC, items[8][1]), (True, "An"))
-        g.write(g.menu + 0x148, struct.pack("<i", 8))
+        check("fixture save: on", (g.u32(g.gp + 0x4C) >> 8 != P.PHYS_OFF_MAGIC, items[phys][1]), (True, "An"))
+        g.write(g.menu + 0x148, struct.pack("<i", phys))
         for want, text in ((P.PHYS_OFF_MAGIC, "Aus"), (P.PHYS_MAGIC, "An")):
             time.sleep(0.2)
             g.write(O.MENU_INJ + 4 * O.KEYS["select"], struct.pack("<f", 1.0))
             time.sleep(0.5)
             check("select -> %06X" % want, g.u32(g.gp + 0x4C) >> 8, want)
-            check("text follows", g.menu_items()[8][1], text)
+            check("text follows", g.menu_items()[phys][1], text)
     finally:
         g.kill()
 

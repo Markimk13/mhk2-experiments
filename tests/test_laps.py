@@ -41,11 +41,11 @@ class Laps(unittest.TestCase):
         self.assertFalse(model.ach_hundred(4, 1, 50, 100, laps=2))
 
     def test_texts(self):
-        for lang, name, short in (("de", "Runden", "Runden 5"), ("en", "Laps", "laps 5")):
-            t = dict(text_overrides(lang, lines_only=True))
+        for lang, name, short, lap in (("de", "Runden", "Runden 5", "Runde"), ("en", "Laps", "laps 5", "Lap")):
+            t = dict(text_overrides(lang))
             self.assertEqual((t[K.TXT_LAPS_ROW] % 5, t[K.TXT_ERW_V_LAPS] % 5), (name + ": 5", short))
             self.assertEqual([t.get(K.TXT_HUD_LAPS + n, "") % 1 if n != 3 else None for n in range(1, 6)],
-                             ["<scale 0.75>Runde 1/%d</scale>" % n if n != 3 else None for n in range(1, 6)])
+                             ["<scale 0.75>%s 1/%d</scale>" % (lap, n) if n != 3 else None for n in range(1, 6)])
             self.assertNotIn(K.TXT_HUD_LAPS + 3, t)                 # three laps: the game's own text 100
 
     def test_achievements_from_one_lap(self):

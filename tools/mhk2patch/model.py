@@ -484,7 +484,7 @@ def limit_line(values, lang="de", char=0):
     """The line the tuning pages show for the eight values (with its tags, and the top speed for the
     character), as the game prints it."""
     level, risk, push = tune_limit(values)
-    texts = dict(text_overrides(lang, "x", lines_only=True))
+    texts = dict(text_overrides(lang, "x"))
     tid = (TXT_LIMIT_OVER if risk >= LIMIT_RISK_MAX else TXT_LIMIT_LOW if push < LIMIT_PUSH_MIN
            else TXT_LIMIT[level - 1])
     return texts[tid] % (max(0, push), max(0, risk)) + texts[TXT_TOP] % top_kmh(values, char)
@@ -841,7 +841,7 @@ def chg_only(texts, kind, alive, before, count, names):
 
 def values_list(vals, frame, lang="de"):
     """A list of tuning values (values_text_id; frame: VALUES_...): those that are not the default, in the text around them."""
-    texts = dict(text_overrides(lang, "1.14", lines_only=True))
+    texts = dict(text_overrides(lang, "1.14"))
     std = TUNE_PRESETS[TUNE_PRESET_DEFAULT][1]
     parts = [texts[TXT_CHG_TUNE0 + k] % (v if k else divmod(v, 100)) for k, v in enumerate(vals) if v != std[k]]
     per_line, more = frame >> 16 & 0x7FFF, frame >= VALUES_MORE

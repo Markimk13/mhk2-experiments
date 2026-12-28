@@ -35,7 +35,6 @@ import ctypes
 import hashlib
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -48,6 +47,7 @@ import challenge_tabs as TB
 import challenge_flow as F
 import classtest as C
 import doc_shots as D
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import harness as H
@@ -1545,9 +1545,7 @@ def main():
         open(C.MOUSE_EXE, "wb").write(data)
     if words == ["prep"]:
         return
-    csv = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(csv, csv + ".bak_two")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), csv)
+    kept_texts = gametexts.install(build, T.GAME)
     try:
         for part in words or PARTS:
             print("== " + part)
@@ -1567,8 +1565,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(csv + ".bak_two", csv)
-        os.remove(csv + ".bak_two")
+        gametexts.restore(kept_texts)
         T.restore()
         for f in os.listdir(T.PH):
             if f.startswith(("daily-", "chal-", "two-", "level-")):

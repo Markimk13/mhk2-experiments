@@ -145,10 +145,10 @@ class Tour(unittest.TestCase):
 
     def test_texts(self):
         for lang in TEXTS:
-            t = dict(text_overrides(lang, lines_only=True))
+            t = dict(text_overrides(lang))
             for k in range(K.TXT_TOUR_TITLE0, K.TXT_ERW_V_BOX + 1):
                 self.assertIn(k, t, (lang, k))
-                self.assertNotIn(";", t[k], (lang, k))                  # text-20.csv splits at ";"
+                self.assertNotIn(";", t[k], (lang, k))                  # a text file splits at ";"
                 self.assertNotIn("*", t[k], (lang, k))
             for k in range(K.TOUR_PAGES):
                 lines = re.sub("<(?!br)[^>]*>", "", t[K.TXT_TOUR_TEXT0 + k]).split("<br>")

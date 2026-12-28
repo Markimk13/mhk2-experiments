@@ -16,7 +16,7 @@ usage: hotkeys_test.py <out dir> [rows] [presets] [figuren] [items] [vars[item]]
   same    the same on the edit pages (sametune, samefigl, sameitml: one of them), for a base that is built-in, own, gone; Entf on
           every value, Entf on a button and "Zurücksetzen" bring the same values
   hintv   the hint on the variants and the strengths
-  look    pictures of every page with the hint (MHK2_GAME=game_en with an English text-20.csv for the English ones)"""
+  look    pictures of every page with the hint (MHK2_GAME=game_en for the English ones)"""
 import os
 import re
 import struct
@@ -30,6 +30,7 @@ for _p in (os.environ.get("MHK2_TOOLS"), _here, os.path.join(os.getcwd(), "sandb
         break
 
 import classtest as C   # noqa: E402
+import gametexts   # noqa: E402
 import own_slots as S   # noqa: E402
 import mhk2patch.consts as Q   # noqa: E402
 from mhk2patch import model as M   # noqa: E402
@@ -673,7 +674,7 @@ def test_look(out):
 
 
 HINTS = {c: {b: tuple(S.clean(x) for x in (w["hot_r"], w[b])) for b in ("hot_std", "hot_preset", "hot_saved")}
-         for c, w in ((c, {k: TX.TEXTS[c][k] for k in ("hot_r", "hot_std", "hot_preset", "hot_saved")}) for c in ("de", "en"))}["en" if "en" in os.path.basename(C.GAME) else "de"]
+         for c, w in ((c, {k: TX.TEXTS[c][k] for k in ("hot_r", "hot_std", "hot_preset", "hot_saved")}) for c in ("de", "en"))}[gametexts.language(C.GAME)]
 WORDS = {"std": HINTS["hot_std"][1], "preset": HINTS["hot_preset"][1], "saved": HINTS["hot_saved"][1]}
 WORD_R = HINTS["hot_std"][0]
 

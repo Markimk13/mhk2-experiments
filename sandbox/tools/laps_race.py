@@ -7,7 +7,6 @@ usage: laps_race.py <build dir> <out dir> <laps>[:<mode>[:<karts>[:<races>[:<fir
   --off: the walkthrough has not opened the resets: three laps"""
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -15,6 +14,7 @@ import time
 
 TOOLS = os.environ.get("MHK2_TOOLS") or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
+import gametexts
 import kart_size_test as K  # noqa: E402
 import stats_test as S  # noqa: E402
 import e2e_race as E  # noqa: E402
@@ -165,9 +165,7 @@ data = open(os.path.join(build, "MHK2-XXL.exe"), "rb").read()
 os.environ["E2E_PLANNERS"] = "%X" % (P.IMAGE_BASE + next(r for n, r, *_ in PE(bytearray(data)).sections() if n.rstrip(b"\0") == P.KART_SECTION))
 exe = os.path.join(T.GAME, "laps_test.exe")
 subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"], check=True, stdout=subprocess.DEVNULL)
-texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-keep = open(texts, "rb").read()
-shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+kept_texts = gametexts.install(build, T.GAME)
 g = None
 try:
     T.restore(tour=not OFF)
@@ -178,6 +176,6 @@ finally:
     if g:
         g.kill()
     T.restore()
-    open(texts, "wb").write(keep)
+    gametexts.restore(kept_texts)
 fails += E.problems
 print("RESULT", "FAIL %s" % fails if fails else "ok")

@@ -11,7 +11,7 @@ usage: erw_page.py <out dir> [plain] [draws] [tuning] [steps] [desc] [desc2] [fu
   desc    the tabs' text as the model says it: every preset, "Geändert", own ones, off, the walkthrough; pictures
   fuzz    random settings and variants (SEED): the lists of changed values as the model has them
   look    pictures only: long names, every item selected
-MHK2_GAME=game_en (with an English text-20.csv) for the English pages."""
+MHK2_GAME=game_en for the English pages."""
 import os
 import struct
 import sys

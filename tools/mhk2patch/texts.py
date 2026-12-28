@@ -1,12 +1,12 @@
-"""The patch's own texts, German and English, and the contents of text-20.csv."""
+"""The patch's own texts, German and English (the game's own ones: game_texts.py, which writes the language files)."""
 from .consts import *
+from .text_check import buffer_faults
 from .version import PATCH_VERSION
 
-# The patch's texts in German (the game's language) and English. Only these texts change; the
-# rest of the menus comes from the game's own text.csv. Both go into text-20.csv, the file the
-# German game reads; --lang picks one. Each language has the same keys.
+# The patch's texts in German and English. Each language has the same keys. "language": the row's name, the language's own name.
 TEXTS = {
     "de": {
+        "language": ("Sprache", "Deutsch"),
         "phys": "60-FPS-Fahrphysik", "off": "Aus", "on": "An", "tuning": "Tuning",
         "unlock_all": "Alles freigeschaltet",
         "v11": "V1.1-Daten", "v11_builtin": "An (Spieldaten)", "restart": "(Neustart)", "res": "Auflösung", "res_button": "Wählen",
@@ -32,7 +32,7 @@ TEXTS = {
         "opp_tab": "Wie viele Karts fahren gegen dich, wo startest du, und wie schnell sind die Gegner?",
         "items_tab": "Wie schnell kommt eine Item-Box wieder, und wie stark sind die Items?",
         "reset_tab": "Wie viele Runden hat ein Rennen,<br>und wie lange wartet ein Kart, bis es wieder auf der Strecke steht?",
-        "laps": "Runden", "laps_short": "Runden %d", "laps_info": "Wie viele Runden hat ein Rennen einer Meisterschaft?"
+        "lap_times": ("Runde", "Gesamt"), "laps": "Runden", "laps_short": "Runden %d", "laps_info": "Wie viele Runden hat ein Rennen einer Meisterschaft?"
                                        "<br>3: wie im Spiel.",
         "reset_infos": ("Wie lange wartet ein Kart nach einem Sturz ins Wasser oder"
                         "<br>in die Tiefe, bis es wieder auf der Strecke steht?<br>Standard: wie im Spiel, je nach Fahrer 1.1 bis 1.4 s.",
@@ -136,6 +136,7 @@ TEXTS = {
                 "<br>musst Du zuerst beide Meisterschaften gewinnen!",
         "unlock": "Du hast die %s Meisterschaft<br>in der %scc-Klasse freigeschaltet!",
         "first": "erste", "second": "zweite",
+        "class_unlocked": "Du hast die Klasse %s cc freigeschaltet!",
         "tuning_unlocked": "Du hast die Tuning-Klasse freigeschaltet!",
         "ach_hidden": ("?", "Ein versteckter Erfolg. Er erscheint,<br>wenn Du die Einstellung dafür freischaltest."),
         "erw_last": ("Keine eigenen Einstellungen", "Zählt in den Bestenlisten als Standard"),
@@ -393,6 +394,7 @@ TEXTS = {
                  "<br>100 %: wie im Spiel. Wenig: weite Sprünge"),
     },
     "en": {
+        "language": ("Language", "English"),
         "phys": "60 FPS driving physics", "off": "Off", "on": "On", "tuning": "Tuning",
         "unlock_all": "Everything unlocked",
         "v11": "V1.1 data", "v11_builtin": "On (game data)", "restart": "(restart)", "res": "Resolution", "res_button": "Choose",
@@ -421,7 +423,7 @@ TEXTS = {
         "opp_tab": "How many karts race against you, where do you start, and how fast are the opponents?",
         "items_tab": "How quickly does an item box come back, and how strong are the items?",
         "reset_tab": "How many laps does a race have,<br>and how long does a kart wait until it is back on the road?",
-        "laps": "Laps", "laps_short": "laps %d", "laps_info": "How many laps does a race of a championship have?"
+        "lap_times": ("Lap", "Total"), "laps": "Laps", "laps_short": "laps %d", "laps_info": "How many laps does a race of a championship have?"
                                      "<br>3: as in the game.",
         "reset_infos": ("How long does a kart that fell into water or off the track"
                         "<br>wait until it is back on the road?<br>Default: as in the game, 1.1 to 1.4 s, depending on the driver.",
@@ -519,10 +521,11 @@ TEXTS = {
         "slot": "Slot", "empty": "(empty)",
         "delete": "Delete", "rename_title": "Rename preset",
         "rename_prompt": "New name for slot %d:<br>(leave empty for the default name)",
-        "hint": "Before you can choose a higher engine class,"
+        "hint": "Before you can choose a higher power class,"
                 "<br>you have to win both championships first!",
         "unlock": "You have unlocked the %s championship<br>in the %scc class!",
         "first": "first", "second": "second",
+        "class_unlocked": "You have unlocked the %s cc class!",
         "tuning_unlocked": "You have unlocked the tuning class!",
         "ach_hidden": ("?", "A hidden achievement. It appears<br>when you unlock the setting for it."),
         "erw_last": ("No custom settings", "Counts as default in the highscore lists"),
@@ -851,9 +854,8 @@ def level_name(lang, level):
     return t["lv_name_month"] % (month % 12 + 1, month // 12, level & 255) if month else t["lv_name"] % level
 
 
-def text_overrides(lang="de", version=None, lines_only=False):
-    """The contents of text-20.csv in one language; version = the patch version on the main menu.
-    lines_only: the (id, text) pairs instead."""
+def text_overrides(lang="de", version=None):
+    """The patch's texts in one language as (id, text) pairs; version = the patch version on the main menu."""
     t = TEXTS[lang]
     title = "<font 30px_redoutline>%s</font>"
     row = dict(zip(range(TXT_TUNE_ROW0, TXT_TUNE_ROW0 + 7), t["rows"][:7]))
@@ -872,9 +874,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_V11_OFF + 2, t["off"] + restart), (TXT_V11_OFF + 3, t["on"] + restart),
         (TXT_V11_BUILTIN, "<color 150 150 150 255>%s</color>" % t["v11_builtin"]),
         (TXT_UPD_ON, t["on"]), (TXT_UPD_ON + 1, t["off"]),
-    ] + [(TXT_OPT_NAMES + k + 8 * sel, "<halign right>" + (TXT_GROUP % name if sel else name))
+        (TXT_LANG_NAME, t["language"][1]),
+    ] + [(TXT_OPT_NAMES + k + len(OPTIONS_NAMED) * sel, "<halign right>" + (TXT_GROUP % name if sel else name))
          for sel in (0, 1)
-         for k, name in enumerate(t["opt_volumes"] + (t["res"], t["quality"], t["unlock_all"], t["phys"], t["v11"], t["upd"]))] + [
+         for k, name in enumerate(t["opt_volumes"] + (t["res"], t["quality"], t["language"][0], t["unlock_all"], t["phys"], t["v11"], t["upd"]))] + [
         (TXT_UPD_BUTTON, "<scale 0.7><marker> <color 120 255 120 255>%s</color> <marker></scale>" % t["upd_button"]),
         (240, title % t["tuning"]),
         (TXT_TUNE_ROW0, r[0] + ": %d.%02d"),
@@ -885,10 +888,10 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_RESET_INFO0 + k, "<scale 0.6>%s</scale>" % (DESC_GREY % text)) for k, text in enumerate(t["reset_infos"])] + [
         (TXT_ERW_V_RESET0 + k, text) for k, text in enumerate(t["reset_short"])] + [
         (TXT_LAPS_ROW, t["laps"] + ": %d"), (TXT_LAPS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["laps_info"])), (TXT_ERW_V_LAPS, t["laps_short"]),
-        # the game's own texts 100 and 361 for other numbers of laps: German in both languages, as they are
-        (TXT_LAPS_LINE, "Runde %d: %s"), (TXT_LAPS_LINE_SMALL, "<scale 0.8>Runde %d: %s</scale>"),
-        (TXT_LAPS_ALL_SMALL, "<scale 0.8>Gesamt: %s</scale>")] + [
-        (TXT_HUD_LAPS + n, "<scale 0.75>Runde %%d/%d</scale>" % n) for n in range(1, LAPS_MAX + 1) if n != LAPS_STD
+        # the game's own texts 100 and 361 for other numbers of laps
+        (TXT_LAPS_LINE, t["lap_times"][0] + " %d: %s"), (TXT_LAPS_LINE_SMALL, "<scale 0.8>%s %%d: %%s</scale>" % t["lap_times"][0]),
+        (TXT_LAPS_ALL_SMALL, "<scale 0.8>%s: %%s</scale>" % t["lap_times"][1])] + [
+        (TXT_HUD_LAPS + n, "<scale 0.75>%s %%d/%d</scale>" % (t["lap_times"][0], n)) for n in range(1, LAPS_MAX + 1) if n != LAPS_STD
     ] + [(TXT_LIMIT[n], "<scale 0.6><color %s>%s</color> <color %s>(%s)</color></scale>"
           % (color, text, LIMIT_GREY, t["points"])) for n, (color, text) in enumerate(zip(LIMIT_COLORS, t["limit"]))] + [
         (TXT_LIMIT_LOW, "<scale 0.6><color %s>%s</color></scale>" % (LIMIT_GREY, t["points_low"] % LIMIT_PUSH_MIN)),
@@ -1244,96 +1247,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert [n for n, _ in lines if 400 <= n < 500] == [TXT_TRACK0 + 1]
     assert not [n for n, _ in lines if n in STOCK_TEXT_IDS - STOCK_TEXT_OVERRIDES], "a stock text id"
     assert len({n for n, _ in lines}) == len(lines)
-    # the longest values lines must fit their buffers
-    longest = dict(lines)
-    widest = (400, 1000, 400, 400, 400, 200, 800, 300)
-    kw = max(str(KARTS_MAX - 1), t["random"], key=len)      # the karts (kart_text): a number or "Zufall"
-    assert len(kw) < 16                                      # km_kstr
-    list_names = [longest[TXT_FIGL_NAME0 + e] for e in range(FIGL_N)] + [longest[TXT_ITML_NAME0 + e] for e in range(ITML_N)]
-    assert max(map(len, list_names)) < 0x20                 # figl_name's and itml_name's buffers; an own name: 15
-    assert len(longest[TXT_EDIT_CHANGED] % max(list_names, key=len)) < 0x5C          # edit_title_text's frame
-    assert len(longest[TXT_EDIT_CHANGED_SMALL] % max(list_names, key=len)) < 0x5C
-    assert all(name_width(n) <= NAME_WIDE for n in list_names)
-    assert all(len(longest[n] % ("x" * 15)) < 0x100 for n in (TXT_FIGL_INFO0 + FIGL_N, TXT_ITML_INFO0 + ITML_N))
-    # the lines of "Erweitert": a name of each list (20h bytes each; an own name: 15 characters)
-    tune_names = [longest[preset_text_id(k)] for k in range(len(TUNE_PRESETS))]
-    assert max(map(len, tune_names + [t["pick_changed"]])) < 0x20
-    resets = [longest[TXT_ERW_V_LAPS] % LAPS_MAX] + [longest[TXT_ERW_V_RESET0 + k] % (longest[TXT_ITEMS_SECS + 1] % (9, 5)) for k in range(len(RESET_ROWS))]
-    assert max(len(v) for v in t["reset_vals"]) < 0x20
-    erw_opp = max([", ".join((longest[TXT_ERW_V_TEMPO] % -100, longest[TXT_ERW_V_NEW] % 49, longest[TXT_ERW_V_KARTS] % kw,
-                              longest[TXT_ERW_V_START])),
-                   ", ".join((longest[TXT_ERW_V_KARTS] % kw, longest[TXT_ERW_V_START], max(list_names, key=len)))], key=len)
-    erw_items = max([", ".join((longest[TXT_ERW_V_SPECIAL] % 100,
-                                longest[TXT_ERW_V_BOX] % (longest[TXT_ITEMS_SECS + 1] % (4, 5)))),
-                     longest[TXT_ERW_V_BOX] % (longest[TXT_ITEMS_SECS + 1] % (4, 5)) + ", " + max(list_names, key=len)], key=len)
-    assert len(erw_opp) + 5 < OPP_TEXT_BUF and len(erw_items) + 5 < OPP_TEXT_BUF      # (erw_add writes 4 bytes)
-    erw_lines = [longest[TXT_ERW_PART0 + k] % part
-                 for k, part in enumerate((max(tune_names + ["x" * 15], key=len), erw_opp, erw_items))] + [longest[TXT_ERW_PART_RESET] % ", ".join(resets)]
-    assert len(", ".join(resets)) + 5 < OPP_TEXT_BUF
-    assert max(len(longest[n]) for n in (TXT_OPP_TAB, TXT_ITEMS_TAB)) < OPP_TEXT_BUF      # (erw_row_*)
-    # a small name: in the lists (0A0h bytes), in its row (tune_text_named: 60h; the row itself 80h)
-    assert len(longest[TXT_PICK_SMALL + 1] % ("x" * 0x1F)) < 0xA0 and len(longest[TXT_ROW_NAME_SMALL] % ("x" * 0x1F)) < 0x60
-    assert max(len(longest[n] % (longest[TXT_ROW_NAME_SMALL] % ("x" * 0x1F))) for n in (TXT_TUNE_PRESET, TXT_PERCHAR_ROW + 1, TXT_PERITEM_ROW + 1)) < 0x80
-    erw_last = max((longest[n] for n in (TXT_ERW_NONE, TXT_ERW_NO_COUNT)), key=len)       # (never with "Strecke")
-    assert all(len(longest[TXT_CHAMP_OPP_VALUES] % "<br>".join(lines)) < CHAMP_LINE_BUF for lines in (erw_lines, erw_lines[:3] + [erw_last]))
-    # "Riesen (geändert)" (figl_row_name and so on: 20h bytes), a changed value (chg_fact: 40h)
-    assert all(len(longest[TXT_CHG_CHANGED] % n) < 0x20 for n in list_names + tune_names)
-    assert all(len(longest[n]) + 10 < 0x40 for n in range(TXT_CHG_TUNE0, TXT_CHG_LAST + 1))
-    # a row of "Fahrer" (tune_text: the name into 20h bytes, the row into 40h)
-    assert max(len(n) for n in t["chars"]) < 0x20
-    name = max(t["chars"], key=len)
-    assert len(longest[TXT_CHAR_TEMPO] % (name, -100)) < 0x40
-    assert len(longest[TXT_CHAR_SIZE] % (name, SIZE_ROW[1])) < 0x40 and len(t["size_du_name"]) < 0x20
-    assert all(len(longest[n] % name) < 0x40 for n in (TXT_CHAR_TEMPO_STD, TXT_CHAR_TEMPO_AUTO, TXT_CHAR_SMART, TXT_CHAR_SMART + 1,
-                                                          TXT_CHAR_STR_SAME))
-    # the lists of tuning values (values_text_id), all eight in one
-    all_values = "<br>".join(longest[TXT_CHG_TUNE0 + k].replace("%d.%02d", "4.00%%") % (() if not k else widest[k]) for k in range(PRESET_VALUES)).replace("4.00%", "4.00") + ",<br>"
-    assert len(all_values) < 0x200 and len(longest[TXT_OWN_VALUES] % all_values) < OWN_VALUES_BUF
-    assert all(len(longest[n] % (999, 999)) + len(longest[TXT_TOP] % 999) < 0x100
-               for n in TXT_LIMIT + (TXT_LIMIT_LOW, TXT_LIMIT_OVER))
-    assert (len(longest[TXT_PAUSE_VALUES] % all_values) + len(longest[TXT_TOP_PAUSE[0]] % 999)
-            + len(longest[TXT_PAUSE_LINES[0]] % "<br>".join(erw_lines[1:]))
-            < PAUSE_FRAME - 0x180)   # the text at +180h
-    assert (len(longest[TXT_PAUSE_VALUES] % all_values) + len(longest[TXT_TOP_PAUSE[0]] % 999)
-            + len(longest[TXT_CH_P_DRAW] % ("x" * 0x1F, 9999, 100, "x" * 0x1F))
-            + len(longest[TXT_CH_P_PRESET] % ("x" * 0x1F)) + len(longest[TXT_CH_P_MEDALS] % (("99:99:99",) * 3)) < PAUSE_FRAME - 0x180)
-    assert all(len(longest[TXT_CH_ROW0 + k] % ("x" * 0x1F)) < 0x80 for k in range(2 * CH_ROWS)) and len(longest[TXT_CH_MIX] % 64) < 0x20
-    assert all(len(longest[TXT_CH_ROW_MODE] % longest[TXT_CH_MODE0 + k]) < 0x80 and len(longest[TXT_CH_MODE0 + k]) < 0x40 for k in range(2))
-    assert all(len(longest[k] % ("x" * 0x1F)) < 0x80 for k in (TXT_CH_OFFER, TXT_CH_OFFER_ON))
-    assert all(len(longest[TXT_CH_ROW_CHANCE] % longest[TXT_CH_CHANCE0 + k]) < 0x80 and len(longest[TXT_CH_CHANCE0 + k]) < 0x40 for k in range(CH_CHANCES))
-    known = 64 + 2 + 0x1F                                                    # (km_lvname, ", ", a preset: known_line)
-    assert known < 0xA0 and len(longest[TXT_CH_KNOWN]) + known + len("<color 255 255 255 255>99:99:99</color>") < 0x180 and len(longest[TXT_CH_KNOWN_NONE]) + known < 0x180
-    assert len(longest[TXT_CH_VALUES] % all_values) + max(len(longest[TXT_CH_TOP] % 999), len(longest[TXT_CH_TOP_TWO] % (999, 999))) < 0x200
-    assert len(longest[TXT_CH_MEDALS] % (("99:99:99",) * 3)) < 0x200
-    assert all(len(longest[n] % "99:99:99") < 0x100 for n in (TXT_CH_R_NONE, TXT_CH_R_GOLD + 1, TXT_CH_R_GOLD + 2))
-    tags = ("<color %s>" % max(CH_MEDAL_COLORS, key=len), "</color>")      # ch_tags around a best time
-    assert len(longest[TXT_CH_P_DAILY] % ((longest[TXT_CHL_NAME_DAILY] % 99999, 31, 12, 30000) + (tags[0], "99:99:99", tags[1]))) < 0x100
-    assert all(len(longest[n] % (tags[0], "99:99:99", tags[1])) < 0x100 for n in (TXT_CH_BEST, TXT_CH_R_BEST, TXT_CH_BEST_ANY))
-    row = CHL_ROW_SIZE - 0x40                                 # a record's text of the time; that of the preset has 30h
-    assert all(len(longest[n] % (tags[0], 99999, tags[1])) < 0x180 for n in (TXT_LV_ROW, TXT_CHL_ROW)) and len(longest[TXT_CHL_CELL]) + len(tags[0]) + len(tags[1]) + row < 0x180
-    assert len(longest[TXT_CHL_TIME] % (tags[0], "99:99:99", tags[1])) < row
-    assert len(longest[TXT_CHL_DAY] % ("x" * 0x1F, 31, 12, 99)) < 0x30
-    assert len(longest[TXT_LV_NAME_MONTH] % (12, 2099, 24) + longest[TXT_CHL_NAME_ALSO] % 99999) < 64
-    assert all(len(longest[n].replace("%s", "99:99:99")) < 0xF0 for n in range(TXT_TP_POINTS, TXT_TP_P_HEAD))
-    assert len(longest[TXT_TP_P_HEAD]) + 64 < 0x100                          # (the pause page's line; km_lvname)
-    assert all(len(longest[n]) + 64 < CH_START_SIZE for n in TXT_CH_START) and len(longest[TXT_CH_RANDOM_NAME]) < 64
     assert sorted(t["ach"]) == sorted(ACH)
-    assert all(len(longest[n] % ((-2147483648,) * k)) < 0x200 for n, k in ((TXT_RS_TT, 3), (TXT_RS_RACE, 6)))
-    big = 99999999
-    assert len(longest[TXT_ST_L1] % ((big,) * 5 + ("x" * 0x1F,) + (big,) * 3)) < ST_TEXT_BUF
-    assert all(len(longest[n] % ((big,) * k)) < ST_TEXT_BUF for n, k in ((TXT_ST_L2, 9), (TXT_ST_L3, 6)))
-    assert len(longest[TXT_ACH_DESCF] % max((longest[TXT_ACH_DESC0 + k] for k in range(len(ACHIEVEMENTS))), key=len)) < 0x100
-    names = ", ".join(longest[preset_text_id(k)] for k in PRESETS_OWN)
-    assert len(names) < ACH_NAMES_SIZE and len(longest[TXT_ACH_PRESETS] % (99, names)) < ACH_FRAME_TEXT
-    assert all(len(longest[TXT_ACH_ROW] % ("255 255 255 255", longest[TXT_ACH_NAME0 + k])) < 0x100
-               for k in range(len(ACHIEVEMENTS)))
-    assert len(longest[TXT_CH_DRAW_SEED].replace("%u", "%d").replace("%03u", "%03d") % (899, 999)) < 0x200
-    assert len(longest[TXT_CH_DRAW_DATE] % (31, 12, 30000)) < 0x200
-    assert (len(longest[TXT_PAUSE_PLAIN] % ("x" * 0x1F, "x" * 0x1F)) + len(longest[TXT_TOP_PAUSE[1]] % 999)
-            + len(longest[TXT_PAUSE_LINES[1]] % "<br>".join(erw_lines[1:]))
-            < PAUSE_FRAME - 0x180)   # the text at +180h
-    if lines_only:
-        return lines
-    return ("# Moorhuhn Kart 2 - 200 cc / 250 cc / tuning mod. The game merges this file over text.csv.\r\n"
-            + "".join("%d;%s\r\n" % line for line in lines))
-
+    assert not buffer_faults(dict(lines)), buffer_faults(dict(lines))
+    return lines

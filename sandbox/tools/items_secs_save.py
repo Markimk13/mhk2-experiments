@@ -13,6 +13,7 @@ TOOLS = os.environ.get("MHK2_TOOLS") or os.path.join(os.getcwd(), "sandbox", "to
 if not os.path.exists(os.path.join(TOOLS, "classtest.py")):
     TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
+import gametexts
 import classtest as C
 from mhk2patch import model
 P = C.P
@@ -51,10 +52,8 @@ os.makedirs(out, exist_ok=True)
 exe = os.path.join(C.GAME, "secs_old.exe")
 subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                check=True, stdout=subprocess.DEVNULL)
-TEXTS = os.path.join(C.GAME, "data", "MK2", "text-20.csv")
-new_texts = open(TEXTS, "rb").read()
 C.restore()
-open(TEXTS, "wb").write(open(os.path.join(build, "data", "MK2", "text-20.csv"), "rb").read())      # (the old exe needs its own texts)
+kept_texts = gametexts.install(build, C.GAME)      # (the old exe needs its own texts)
 g = None
 try:
     g = C.G.Game(exe)
@@ -73,7 +72,7 @@ try:
 finally:
     if g:
         g.kill()
-    open(TEXTS, "wb").write(new_texts)
+    gametexts.restore(kept_texts)
 d = open(os.path.join(C.GAME, "settings.dat"), "rb").read()
 mark = struct.unpack_from("<I", d, P.ITEMS3_MARK - 4)[0]
 check(mark in (P.ITEMS4_OLD, P.ITEMS5_OLD), "the old build's save has the marker %s" % struct.pack("<I", mark).decode())

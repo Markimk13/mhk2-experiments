@@ -6,14 +6,14 @@ The sandbox is the folder sandbox of the repository. Git keeps tools\ (these scr
 (the phantom folder and settings.dat every test scenario starts from). Everything else is
 ignored by git; this script makes what the tools need:
 
-  ..\output\                      MHK2-XXL.exe and data\MK2\text-20.csv, built by tools\patch_200cc.py
+  ..\output\                      MHK2-XXL.exe and data\MK2\text-de.csv, text-en.csv, built by tools\patch_200cc.py
   work\MHK2-XXL.orig.exe          the original exe (original_exe in local.json), hash checked
   work\disasm.txt, disasm.pickle  dumpbin's listing and the index dis.py works on
                                   (needs Visual Studio's dumpbin.exe; skipped if it is not found)
   work\cfg\, work\txt\            karts.txt, config.txt, text.csv taken out of mhk2-00.dat
   game\data\mhk2-00.dat           the game's data file (144 MB; game_data in local.json)
   game\data\Phantom, settings.dat from fixtures\
-  game\data\MK2\text-20.csv       from output\
+  game\data\MK2\text-*.csv        from output\
   game\*.exe                      the unattended test builds, from output\MHK2-XXL.exe and the original
   builds\, runs\, shots\          empty folders for patcher builds to check, test results, pictures
 
@@ -31,6 +31,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import gametexts                                              # noqa: E402
 import paths                                                  # noqa: E402
 
 ROOT = paths.SANDBOX                                          # sandbox
@@ -116,9 +117,9 @@ def game_folder(builds):
         shutil.rmtree(phantom)
     shutil.copytree(os.path.join(FIXTURES, "Phantom"), phantom)
     shutil.copyfile(os.path.join(FIXTURES, "settings.dat"), os.path.join(GAME, "settings.dat"))
-    shutil.copyfile(os.path.join(OUTPUT, "data", "MK2", "text-20.csv"), os.path.join(GAME, "data", "MK2", "text-20.csv"))
-    step("game\\data\\Phantom and game\\settings.dat (fixtures), text-20.csv (output)")
-    rebuilt = [os.path.join("data", "mhk2-00.dat"), os.path.join("data", "MK2", "text-20.csv")]
+    gametexts.install(OUTPUT, GAME)
+    step("game\\data\\Phantom and game\\settings.dat (fixtures), the text files (output)")
+    rebuilt = [os.path.join("data", "mhk2-00.dat"), *(os.path.join("data", "MK2", os.path.basename(f)) for f in gametexts.files(OUTPUT))]
     if builds:
         sources = {"patched": os.path.join(OUTPUT, "MHK2-XXL.exe"), "original": ORIGINAL}
         prep = os.path.join(HERE, "prep_class5.py")

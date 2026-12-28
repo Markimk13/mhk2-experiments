@@ -17,7 +17,6 @@ usage: karts_check.py <build dir> <out dir> <karts> [--track N] [--seconds S] [-
 """
 import argparse
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -26,6 +25,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import gametexts
 import harness as H
 import ghosttest as T
 from karts_probe import pid_of
@@ -162,10 +162,7 @@ def main():
     exe = os.path.join(T.GAME, name)
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(a.build, "MHK2-XXL.exe"), exe],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    keep = texts + ".keep_kchk"
-    shutil.copyfile(texts, keep)
-    shutil.copyfile(os.path.join(a.build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(a.build, T.GAME)
     rec = None
     release_claims()
     try:
@@ -240,8 +237,7 @@ def main():
         stop.set()
         race.wait()
     finally:
-        shutil.copyfile(keep, texts)
-        os.remove(keep)
+        gametexts.restore(kept_texts)
     phys_t = [t for t, l in stamps if "RwPhysics::Init" in l]
     done_t = [t for t, l in stamps if "GameMK2::Init done" in l]
     kart_t = [t for t, l in stamps if "loading Clump" in l and "Karts" in l and "_LOD" not in l]

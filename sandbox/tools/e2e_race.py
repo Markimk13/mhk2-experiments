@@ -35,6 +35,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools"))
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import harness as H
@@ -416,10 +417,7 @@ def main():
     if a.cap != "0":
         cmd.append(a.cap)
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    keep = texts + ".keep_e2e"
-    shutil.copyfile(texts, keep)
-    shutil.copyfile(os.path.join(a.build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(a.build, T.GAME)
     g = None
     try:
         if not a.keep:
@@ -450,7 +448,7 @@ def main():
     finally:
         if g is not None:
             g.kill()
-        shutil.move(keep, texts)
+        gametexts.restore(kept_texts)
     print("\n%d problem(s)" % len(problems))
     for p in problems:
         print("  -", p)

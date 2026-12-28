@@ -289,14 +289,14 @@ def emit_rows_refresh(a):
     a.raw("61", "popad")
     a.jmp(PAGE_UPDATE_MAIN)
 
-    # The names of the settings page (labels 12..19). esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
+    # The names of the settings page (labels OPTIONS_ITEM_NAMES on). esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("opt_names")
     a.raw("81 EC 00 01 00 00", "sub         esp,100h")
     for k, item in enumerate(OPTIONS_NAMED):
         a.raw("B8 " + _le(TXT_OPT_NAMES + k), "mov         eax,%s" % _imm(TXT_OPT_NAMES + k))
         a.raw("83 BE 48 01 00 00 %02X" % item, "cmp         dword ptr [esi+00000148h],%s" % _imm(item))
         a.jcc_short("jne", "opt_names_%d" % k)
-        a.raw("83 C0 08", "add         eax,8")
+        ins(a, f"add eax,{len(OPTIONS_NAMED)}")
         a.label("opt_names_%d" % k)
         a.raw("50", "push        eax")
         a.raw("8D 44 24 04", "lea         eax,[esp+4]")

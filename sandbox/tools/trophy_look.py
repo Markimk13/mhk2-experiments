@@ -7,7 +7,7 @@ usage: trophy_look.py <build dir> <out dir> [case ...]
 A case is <labels>:<message>[:<name>]: 3:two = three achievement labels and the two-line unlock
 message of Meisterschaft 2 in 250 cc (championship id 2); 1:one = one label and the game's
 one-line message of the 100 cc class (50 cc, championship id 3; text 584 made one line
-in the test folder's text-20.csv: the game's own messages all have two); 2:none = no
+in the test folder's text file: the game's own messages all have two); 2:none = no
 unlock (250 cc, Meisterschaft 2 already open); 0:two = no label (Meister already earned).
 Default: 1:none 1:two 2:two 3:two 4:two 4:none.
 Each case: a picture <out>/<name or trophy_<lang>_<labels>_<message>>.png and the items (type,
@@ -15,7 +15,6 @@ y, text). The labels are *Meister <class>* (earned by the trophy page itself) pl
 queued popups (ST_POP_Q). <build dir>: a patcher output (German or English texts).
 """
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -27,6 +26,7 @@ if not os.path.exists(os.path.join(HERE, "ghostlib.py")):
 sys.path.insert(0, HERE)
 import challenge_flow as F
 import classtest as C
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import optest as O
@@ -77,14 +77,12 @@ def main():
     exe = os.path.join(T.GAME, "tl_test.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_tl")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
-    lang = "en" if b"You have unlocked" in open(texts, "rb").read() else "de"
+    kept_texts = gametexts.install(build, T.GAME)
+    lang = gametexts.language(T.GAME)
     if any(c.split(":")[1] == "one" for c in cases):    # every message of the game has two lines:
-        one = b"Du hast die 100cc-Klasse freigeschaltet!" if lang == "de" else b"You have unlocked the 100cc class!"
-        with open(texts, "ab") as f:                        # text 584 (stock, in the .dat) as one line
-            f.write(b"584;" + one + b"\r\n")
+        path = gametexts.path_of(T.GAME, lang)             # text 584 as one line (only in a language that is not the data's: MHK2_LANG=en)
+        lines = open(path, "rb").read().split(b"\r\n")
+        open(path, "wb").write(b"\r\n".join(line.replace(b"<br>", b" ") if line.startswith(b"584;") else line for line in lines))
     T.restore()
     g = G.Game(exe)
     try:
@@ -94,8 +92,7 @@ def main():
     finally:
         g.kill()
         time.sleep(1.0)
-        shutil.copyfile(texts + ".bak_tl", texts)
-        os.remove(texts + ".bak_tl")
+        gametexts.restore(kept_texts)
         T.restore()
 
 

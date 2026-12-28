@@ -8,11 +8,10 @@ and a picture <out>/m<mode>_p<places>.png, before it the HUD at HUD_SHOTS second
 finish. ch:g / ch:s / ch:b / ch:n: a short challenge whose medal times give gold, silver, bronze
 or none; pictures of the HUD after the finish (the medal message, 1.13). MHK2_GAME=game_en for the
 English game data. <build dir> is a patcher output; the tool makes a test
-build of it (prep_class5.py) and puts the build's text-20.csv into the sandbox game while it runs.
+build of it (prep_class5.py) and puts the build's text files into the sandbox game while it runs.
 """
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -21,6 +20,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import challenge_flow as F
+import gametexts
 import ghostlib as G
 import ghosttest as T
 
@@ -110,9 +110,7 @@ def main():
     exe = os.path.join(T.GAME, "rl_test.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_rl")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     T.restore()
     try:
         for spec in runs:
@@ -127,8 +125,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(texts + ".bak_rl", texts)
-        os.remove(texts + ".bak_rl")
+        gametexts.restore(kept_texts)
         T.restore()
 
 

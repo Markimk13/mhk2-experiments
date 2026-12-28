@@ -4,11 +4,10 @@ usage: geo_build.py
 
 geo_driver.asm -> asm2py.py -> tools\mhk2patch\geo_driver.py (table GEO_DRIVER) -> builds\geo\MHK2-XXL.exe,
 dumpbin check (verify_listing.py, must be 0 mismatches), then geo60.exe (60 FPS cap) and
-geo200.exe (the game's 200 FPS) in game, game2 and game3, with the build's text file (it carries
+geo200.exe (the game's 200 FPS) in game, game2 and game3, with the build's text files (they carry
 the version shown in the menu). Refuses while a test game runs.
 """
 import os
-import shutil
 import subprocess
 import sys
 
@@ -28,6 +27,7 @@ def run(*args, **kw):
 def main():
     sys.path.insert(0, HERE)
     import gameslot
+    import gametexts
     import paths
     if any(not g["real"] for g in gameslot.games()):
         raise SystemExit("a test game runs (its exe may be one of the builds)")
@@ -49,7 +49,7 @@ def main():
         print("\n".join(check[:-1]))
         raise SystemExit("listing mismatches")
     for g in ("game", "game2", "game3"):
-        shutil.copyfile(os.path.join(OUT, "data", "MK2", "text-20.csv"), os.path.join(SANDBOX, g, "data", "MK2", "text-20.csv"))
+        gametexts.install(OUT, os.path.join(SANDBOX, g))
         for name, extra in (("geo60.exe", ["60"]), ("geo200.exe", [])):
             run(sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(OUT, "MHK2-XXL.exe"), os.path.join(SANDBOX, g, name), *extra)
     print("test builds geo60.exe / geo200.exe in game, game2, game3")

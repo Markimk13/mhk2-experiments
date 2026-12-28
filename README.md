@@ -30,12 +30,13 @@ It also has a few switches for convenience:
 > Dazu kleine Schalter für die Bequemlichkeit: *60-FPS-Fahrphysik*, *Alles freigeschaltet*,
 > *V1.1-Daten* (die Streckendaten des Updates V1.1 liegen im ZIP) und *Nach Updates suchen*
 > (der Knopf *Update auf … verfügbar* im Hauptmenü).
-> Installation: das ZIP `…-de.zip` aus den [Releases](../../releases) in den Spielordner
+> Installation: das ZIP `mhk2-patch-….zip` aus den [Releases](../../releases) in den Spielordner
 > entpacken. Vorher `MHK2-XXL.exe` sichern. Alle Klassen öffnet der Schalter
 > *Einstellungen → Alles freigeschaltet*. Der Patch ist für die deutsche V1.0 von der
 > *10 Jahre Moorhuhn*-CD. Andere exe-Versionen: siehe
 > [Other versions of the exe](docs/building.md#other-versions-of-the-exe).
-> Die Beschreibung unten ist auf Englisch. Die Menüs im Spiel sind deutsch.
+> Die Sprache des ganzen Spiels (Deutsch oder Englisch) wählt *Einstellungen → Sprache*.
+> Die Beschreibung unten ist auf Englisch.
 
 ## Install
 
@@ -51,25 +52,23 @@ You need an installed **Moorhuhn Kart 2 XXL**. The patch does not contain the ga
 | File | What it is |
 | --- | --- |
 | `MHK2-XXL.exe` | The patched game |
-| `data\MK2\text-20.csv` | The new menu texts. Without this file, the new menu items show `**TEXT*NOT*FOUND***`. |
+| `data\MK2\text-de.csv`, `data\MK2\text-en.csv` | All texts of the game and of the patch, in German and in English. Without `text-en.csv`, menu items can show `**TEXT*NOT*FOUND***`. |
 | `data\mhk2-01.dat` | The track data of the official V1.1 update. The game uses it only with the switch *V1.1 data* on. |
 | `tools\patch_200cc.py`, `tools\mhk2patch\` | The patcher, for the [commands](#commands-build-the-exe-unlock-the-classes) below. It needs Python 3. The script needs the folder `mhk2patch` next to it. |
 | `recordings\race_recorder.pyw` | The [race recorder](docs/recording.md), with `race_recorder.py` and `procaudio.py`. It needs Python 3. Your recordings go into the same folder. |
 
-The patched game needs only three files:
+The patched game needs only four files:
 
 - `MHK2-XXL.exe` from the zip,
-- `data\MK2\text-20.csv` from the zip,
-- `data\mhk2-00.dat` from your game (144 MB). It holds the tracks, the karts and the game's own
-  texts.
+- `data\MK2\text-de.csv` and `data\MK2\text-en.csv` from the zip,
+- `data\mhk2-00.dat` from your game (144 MB). It holds the tracks, the karts and the sounds.
 
 `data\mhk2-01.dat` is optional. It comes from the official V1.1 update of the game, and the zip
 has a copy. The game reads it only with the switch *V1.1 data* on.
 
-There are two zips with the same game file:
-
-- `…-de.zip` has the new menu texts in German, for the German game.
-- `…-en.zip` has the new menu texts in English, for the English game.
+**Language.** One zip is for the German and the English game. At the first start, the game takes
+the language of Windows: German, or else English. *Settings → Language* (*Einstellungen → Sprache*)
+changes it at any time. More: [Languages](docs/translating.md).
 
 The screenshots and the menu names in these documents are English. Each page gives the
 German menu name the first time that it uses a name.
@@ -77,7 +76,8 @@ German menu name the first time that it uses a name.
 **Version numbers.** A release has two numbers, for example 1.10. A test build between two
 releases has the number of the next release and `-pre`, for example 1.10-pre8.
 
-**Update from an earlier version of the patch.** Unpack the new zip in the same way. Your save
+**Update from an earlier version of the patch.** Unpack the new zip in the same way. The
+game no longer reads the old `data\MK2\text-20.csv`, so you can delete it. Your save
 file `settings.dat` keeps your records, phantoms, tuning values and own presets. More about
 old saves: [Changelog](CHANGELOG.md).
 
@@ -93,7 +93,7 @@ py tools\patch_200cc.py "<original MHK2-XXL.exe>" out
 ```
 
 The command needs [Python 3](https://www.python.org/downloads/).
-It writes `out\MHK2-XXL.exe` and `out\data\MK2\text-20.csv`. Copy both into the game folder.
+It writes `out\MHK2-XXL.exe` and the text files in `out\data\MK2`. Copy the content of `out` into the game folder.
 More: [Building it yourself](docs/building.md#building-it-yourself).
 
 You do not need any commands to play. The switch *Everything unlocked* in the settings
@@ -241,6 +241,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Stats and achievements](docs/stats.md) | The page *Stats*: race time, distance, wins, medals; the 39 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
 | [60 FPS physics switch](docs/60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
 | [Race recorder](docs/recording.md) | The window that records your races as video with sound, and the data of every kart; how to report a problem with a recording |
+| [Languages](docs/translating.md) | How to choose the language of the game, and how to translate it into a new one |
 | [Good to know](docs/good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, where to report problems |
 | [Changelog](CHANGELOG.md) | What changed in each version |
 

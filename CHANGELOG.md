@@ -187,6 +187,9 @@ versions stay.
   *Zufall* again for another one. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
 - **Main menu and loading screens:** the logo has the word *Experiments* under its 2, at the same
   slant as the lower edge of the 2. The logo of the other menu pages stays as it was.
+- **Settings:** the new row *Sprache* sets the language of all texts, German or English, at once. The game's own texts
+  change too, so the German and the English game have no mix of languages, and there is one zip for both. You can
+  add a language with a text file of your own. → [Languages](docs/translating.md)
 
 ### Changed
 
@@ -522,6 +525,9 @@ versions stay.
   (0x23F0), eight slots of 90 bytes for each list, with the marker `LOT8` (0x2A20). A save of 1.14-pre
   without it: the values of the single *Eigene* become the own preset *Eigene 1*, once, in both lists.
   *Tempo* of the *Lenkrakete* of the own presets of *Items* is apart, a word per slot at 0xA568.
+- Texts: `text-de.csv` and `text-en.csv` in `data\MK2` replace `text-20.csv`, and the game reads no numbered text file. The patcher's
+  option `--lang` is gone. The new option `--check-text FILE` checks the file of a language. `settings.dat` holds the
+  language at 0x2BE4, with the marker `LG`. → [How it works](docs/how-it-works.md#texts)
 
 ## 1.13
 

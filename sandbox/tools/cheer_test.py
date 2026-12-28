@@ -16,7 +16,6 @@ flag +14h, its 3D place +3Ch), CHEER_SKIP.
 """
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -27,6 +26,7 @@ if not os.path.exists(os.path.join(HERE, "ghostlib.py")):          # run from ou
     HERE = os.path.join(os.getcwd(), "sandbox", "tools")
 sys.path.insert(0, HERE)
 import challenge_flow as F
+import gametexts
 import ghostlib as G
 import ghosttest as T
 
@@ -151,16 +151,13 @@ def main():
     exe = os.path.join(T.GAME, "cheer_test.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_cheer")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     T.restore()
     try:
         race(exe, out)
         trophy(exe, out)
     finally:
-        shutil.copyfile(texts + ".bak_cheer", texts)
-        os.remove(texts + ".bak_cheer")
+        gametexts.restore(kept_texts)
         T.restore()
     bad = [n for n, ok in F.results if not ok]
     print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))

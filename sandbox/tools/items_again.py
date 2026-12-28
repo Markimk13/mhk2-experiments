@@ -19,6 +19,7 @@ for _p in (os.environ.get("MHK2_TOOLS"), _here, os.path.join(os.getcwd(), "sandb
         sys.path.insert(0, _p)
         break
 import classtest as C          # noqa: E402
+import gametexts
 import own_slots as O          # noqa: E402
 from mhk2patch import model    # noqa: E402
 
@@ -39,10 +40,8 @@ def as_new(cells):
     return out
 
 
-def write_old(exe, texts, case):
-    path = os.path.join(C.GAME, "data", "MK2", "text-20.csv")
-    new = open(path, "rb").read()
-    open(path, "wb").write(texts)                        # (the old exe needs its own texts)
+def write_old(exe, build, case):
+    kept = gametexts.install(build, C.GAME)              # (the old exe needs its own texts)
     try:
         g = O.start("itml", exe)
         try:
@@ -65,7 +64,7 @@ def write_old(exe, texts, case):
         finally:
             g.kill()
     finally:
-        open(path, "wb").write(new)
+        gametexts.restore(kept)
     return state
 
 
@@ -90,10 +89,9 @@ def main(build, out, cases):
     exe = os.path.join(C.GAME, "again_old.exe")
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"),
                     os.path.join(build, "MHK2-XXL.exe"), exe, "60"], check=True, stdout=subprocess.DEVNULL)
-    texts = open(os.path.join(build, "data", "MK2", "text-20.csv"), "rb").read()
     path = os.path.join(C.GAME, "settings.dat")
     for case in cases:
-        entry, old = write_old(exe, texts, case)
+        entry, old = write_old(exe, build, case)
         mark = struct.unpack_from("<I", open(path, "rb").read(), P.ITEMS3_MARK - 4)[0]
         print("== %s: the old save has the marker %s, entry %d" % (case, struct.pack("<I", mark).decode(), entry), flush=True)
         slot = as_new(old)

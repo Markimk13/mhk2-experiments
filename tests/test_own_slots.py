@@ -123,7 +123,7 @@ class Names(unittest.TestCase):
 
     def test_texts(self):
         for lang in ("de", "en"):
-            t = dict(text_overrides(lang, lines_only=True))
+            t = dict(text_overrides(lang))
             for k in (0, 1):
                 small = t[TXT_PICK_SMALL + k]                       # in the middle of the row's height
                 self.assertIn(t[(TXT_PICK, TXT_PICK_ON)[k]].replace("0.6", "0.38"), small)

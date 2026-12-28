@@ -2,10 +2,10 @@
 championship page (each only when something is changed there), there with a grey last line (TXT_ERW_NONE..): checks of the texts and places, pictures.
 Belongs in sandbox/tools/.
 
-usage: items_pause_look.py <build dir> <out dir> [--lang de|en] [step ...]
+usage: items_pause_look.py <build dir> <out dir> [step ...]
 
-<build dir>: a patcher output (with --lang en: built with it). The tool makes a test build of it
-(prep_class5.py) in a free game folder and puts the build's text-20.csv there for the run. Steps
+<build dir>: a patcher output (MHK2_LANG=en: English). The tool makes a test build of it
+(prep_class5.py) in a free game folder and puts the build's text files there for the run. Steps
 (one race each; no argument: all but doc), in which the page is built anew for each set of values
 (`cases`: no line, one, two, three, the longest ones, "Pro Fahrer" / "Pro Item" on):
 
@@ -19,7 +19,6 @@ usage: items_pause_look.py <build dir> <out dir> [--lang de|en] [step ...]
            track 4, 20 computer karts and "Riesen", "Starke Items" with 1 s; MHK2_GAME=game_en and an English build for the docs
 """
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -30,6 +29,7 @@ if not os.path.exists(os.path.join(TOOLS, "classtest.py")):
     TOOLS = os.path.join(os.getcwd(), "sandbox", "tools")
 sys.path.insert(0, TOOLS)
 import classtest as C      # noqa: E402
+import gametexts
 import pause_look as PL    # noqa: E402
 
 P, G, T = C.P, C.G, C.T
@@ -248,26 +248,19 @@ def run(exe, t, out, step):
 
 def main():
     a = sys.argv[1:]
-    lang = "de"
-    if "--lang" in a:
-        k = a.index("--lang")
-        lang = a[k + 1]
-        del a[k:k + 2]
+    lang = gametexts.language(T.GAME)
     build, out, steps = a[0], a[1], a[2:] or ["class", "tuning", "two", "off", "locked", "champ"]
     os.makedirs(out, exist_ok=True)
     exe = os.path.join(T.GAME, "ipl_test.exe")
     subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_ipl")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
-    t = dict(P.text_overrides(lang, lines_only=True))
+    kept_texts = gametexts.install(build, T.GAME)
+    t = dict(P.text_overrides(lang))
     try:
         for step in steps:
             run(exe, t, out, step)
     finally:
-        shutil.copyfile(texts + ".bak_ipl", texts)
-        os.remove(texts + ".bak_ipl")
+        gametexts.restore(kept_texts)
         T.restore()
     bad = [w for w, ok in results if not ok]
     print("%d checks, %d failed%s" % (len(results), len(bad), (": " + "; ".join(bad)) if bad else ""))

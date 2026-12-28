@@ -18,7 +18,6 @@ race:   the race with each of the three: the kart's values. One seed and preset 
 """
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -31,6 +30,7 @@ import challenge_presets as CP
 import challenge_tabs as TB
 import classtest as C
 import doc_shots as D
+import gametexts
 import ghostlib as G
 import ghosttest as T
 
@@ -445,9 +445,7 @@ def main():
                    check=True, stdout=subprocess.DEVNULL)
     F.labels(build)
     NAMES.update({k: CP.preset_name(build, k) for k in (*range(P.CH_N_NAMED), *range(MIX, MIX + P.CH_SET_COUNT))})
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_offers")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
 
     def clean():
         T.restore()
@@ -470,8 +468,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(texts + ".bak_offers", texts)
-        os.remove(texts + ".bak_offers")
+        gametexts.restore(kept_texts)
         clean()
     bad = [n for n, ok in F.results if not ok]
     print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))

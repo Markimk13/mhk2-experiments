@@ -9,7 +9,6 @@ the same as after a fall from the track. Checks: the animation 20 was seen, "cra
 RT_FLAGS has RT_CRASH, and the finish does not give "Fehlerfrei".
 """
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -18,6 +17,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import challenge_flow as F
+import gametexts
 import ghostlib as G
 import ghosttest as T
 
@@ -60,9 +60,7 @@ def main():
     exe = os.path.join(T.GAME, "st_test.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_cr")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     T.restore()
     g = G.Game(exe)
     try:
@@ -70,8 +68,7 @@ def main():
     finally:
         g.kill()
         time.sleep(1.0)
-        shutil.copyfile(texts + ".bak_cr", texts)
-        os.remove(texts + ".bak_cr")
+        gametexts.restore(kept_texts)
         T.restore()
     bad = [n for n, ok in F.results if not ok]
     print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))

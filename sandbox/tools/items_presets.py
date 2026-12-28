@@ -2,7 +2,7 @@
 (sandbox; belongs in sandbox/tools/).
 
 usage: items_presets.py <out dir> look | save[:<entry>...] | race:<entry>[:karts=20][:secs=60] ...
-(MHK2_GAME=game_en, with the build's ghost_new.exe and an English text-20.csv, for the English pages;
+(MHK2_GAME=game_en, with the build's ghost_new.exe, for the English pages;
 E2E_PLANNERS: the hex address the patcher prints as "planners at", default 8D9000)
 
   look   the list with the cursor on each entry of the columns "Stärke" and "Fallen" (Enter: its values, the cursor, the

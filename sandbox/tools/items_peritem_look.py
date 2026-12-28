@@ -1,7 +1,6 @@
 """Pictures and checks of "Pro Item" (#43 point 3) without a race: the page "Items" off and on, the
 list of entries, the grid of the settings per item, back to the championship page. Belongs in
-sandbox/tools/. MHK2_GAME=game_en (with the build's ghost_new.exe and an English
-text-20.csv) for the English pages. usage: items_peritem_look.py <out dir>
+sandbox/tools/. MHK2_GAME=game_en (with the build's ghost_new.exe) for the English pages. usage: items_peritem_look.py <out dir>
 
 1. Page "Items" (28h) with "Pro Item" off: a picture; "right" on "Pro Item" (item 1): the page
    anew with the button "Items" in place of "Spezial-Items", the cursor still on item 1.

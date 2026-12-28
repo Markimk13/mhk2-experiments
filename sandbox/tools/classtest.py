@@ -819,27 +819,27 @@ def scenario_unlockall():
         note("   %r" % (its,))
         phys_txt = "Aus" if g.u32(g.gp + 0x4C) >> 8 == 0x46464F else "An"   # on unless "OFF" (1.14)
         check("options page (1.11): two orange headings, one white line per setting, 'Zurück' last",
-              [(typ, t) for typ, _, t in its[:12]],
+              [(typ, t) for typ, _, t in its[:13]],
               [(0, "Ton und Bild"), (3, "Musik: 0 %"), (0, ""), (3, "Effekte: 0 %"),
-               (1, "Auflösung: Wählen"), (0, "Spiel"), (3, "Qualität: Hoch"),
+               (1, "Auflösung: Wählen"), (0, "Spiel"), (3, "Qualität: Hoch"), (3, "Sprache: Deutsch"),
                (3, "Alles freigeschaltet: Aus"), (3, "60-FPS-Fahrphysik: " + phys_txt), (3, "V1.1-Daten: Aus"),
                (3, "Nach Updates suchen: An"), (1, "Zurück")])
-        check("row positions", [y for _, y, _ in its[:12]], [112, 148, 148, 182, 216, 300, 250, 336, 370, 404, 438, 490])
+        check("row positions", [y for _, y, _ in its[:13]], [112, 148, 148, 182, 216, 300, 250, 336, 370, 404, 438, 472, 524])
         g.shot(os.path.join(SHOTS, "unlock_options_off.png"))
 
         phys0 = g.u32(g.gp + 0x4C)
-        options_key(g, 7, "select")
-        check("select switches it on", (unlock_on(g), items(g)[7][2]), (True, "Alles freigeschaltet: An"))
+        options_key(g, P.OPTIONS_ITEM_UNLOCK, "select")
+        check("select switches it on", (unlock_on(g), items(g)[P.OPTIONS_ITEM_UNLOCK][2]), (True, "Alles freigeschaltet: An"))
         check("... and leaves the physics switch alone", g.u32(g.gp + 0x4C), phys0)
-        options_key(g, 7, "left")
-        check("left switches it off", (unlock_on(g), items(g)[7][2]), (False, "Alles freigeschaltet: Aus"))
-        options_key(g, 7, "right")
-        check("right switches it on", (unlock_on(g), items(g)[7][2]), (True, "Alles freigeschaltet: An"))
+        options_key(g, P.OPTIONS_ITEM_UNLOCK, "left")
+        check("left switches it off", (unlock_on(g), items(g)[P.OPTIONS_ITEM_UNLOCK][2]), (False, "Alles freigeschaltet: Aus"))
+        options_key(g, P.OPTIONS_ITEM_UNLOCK, "right")
+        check("right switches it on", (unlock_on(g), items(g)[P.OPTIONS_ITEM_UNLOCK][2]), (True, "Alles freigeschaltet: An"))
         g.shot(os.path.join(SHOTS, "unlock_options_on.png"))
-        options_key(g, 8, "select")
+        options_key(g, P.OPTIONS_ITEM_PHYS, "select")
         check("the physics switch still flips on its own", (g.u32(g.gp + 0x4C) != phys0, unlock_on(g)), (True, True))
-        check("... with its text", items(g)[8][2], "60-FPS-Fahrphysik: " + ("An" if phys_txt == "Aus" else "Aus"))
-        options_key(g, 8, "select")
+        check("... with its text", items(g)[P.OPTIONS_ITEM_PHYS][2], "60-FPS-Fahrphysik: " + ("An" if phys_txt == "Aus" else "Aus"))
+        options_key(g, P.OPTIONS_ITEM_PHYS, "select")
         on = lambda v: v >> 8 != 0x46464F                  # on unless "OFF" (1.14): no marker and "60F" are both on
         check("... and back", (on(g.u32(g.gp + 0x4C)), g.u32(g.gp + 0x4C) & 0xFF), (on(phys0), phys0 & 0xFF))
 
@@ -883,7 +883,7 @@ def scenario_unlockall():
         check("after a restart the switch is on", unlock_on(g))
         g.page(1)
         time.sleep(0.5)
-        check("... and the options page says so", items(g)[7][2], "Alles freigeschaltet: An")
+        check("... and the options page says so", items(g)[P.OPTIONS_ITEM_UNLOCK][2], "Alles freigeschaltet: An")
         check("... and every class is a button", class_rows(g), ["button"] * 6)
         g.page(0)
     finally:
@@ -928,12 +928,12 @@ def scenario_v11_builtin():
               (v11_on(g), archive_count(g), v11_loaded(g)), (False, 2, True))
         g.page(1)
         time.sleep(0.5)
-        it = items(g)[9]
+        it = items(g)[P.OPTIONS_ITEM_V11]
         check("the options line: a label 'An (Spieldaten)', grey", (it[0], "An (Spieldaten)" in it[2], "<color 150 150 150 255>" in it[2]),
               (0, True, True))
         for key in ("select", "left", "right"):
-            options_key(g, 9, key)
-            check("%s: nothing switches" % key, (v11_on(g), "An (Spieldaten)" in items(g)[9][2]), (False, True))
+            options_key(g, P.OPTIONS_ITEM_V11, key)
+            check("%s: nothing switches" % key, (v11_on(g), "An (Spieldaten)" in items(g)[P.OPTIONS_ITEM_V11][2]), (False, True))
         g.shot(os.path.join(SHOTS, "v11_builtin.png"))
         g.page(0)
         time.sleep(0.3)
@@ -961,13 +961,13 @@ def scenario_v11():
             check("the fixture's save: the switch off, mhk2-01.dat not mounted", (v11_on(g), v11_loaded(g)), (False, False))
             g.page(1)
             time.sleep(0.5)
-            check("the options page says 'Aus'", items(g)[9][2], "V1.1-Daten: Aus")
-            options_key(g, 9, "select")
-            check("select: on, after a restart", (v11_on(g), items(g)[9][2]), (True, "V1.1-Daten: An" + restart))
-            options_key(g, 9, "left")
-            check("left: off again, no hint", (v11_on(g), items(g)[9][2]), (False, "V1.1-Daten: Aus"))
-            options_key(g, 9, "right")
-            check("right: on", (v11_on(g), items(g)[9][2]), (True, "V1.1-Daten: An" + restart))
+            check("the options page says 'Aus'", items(g)[P.OPTIONS_ITEM_V11][2], "V1.1-Daten: Aus")
+            options_key(g, P.OPTIONS_ITEM_V11, "select")
+            check("select: on, after a restart", (v11_on(g), items(g)[P.OPTIONS_ITEM_V11][2]), (True, "V1.1-Daten: An" + restart))
+            options_key(g, P.OPTIONS_ITEM_V11, "left")
+            check("left: off again, no hint", (v11_on(g), items(g)[P.OPTIONS_ITEM_V11][2]), (False, "V1.1-Daten: Aus"))
+            options_key(g, P.OPTIONS_ITEM_V11, "right")
+            check("right: on", (v11_on(g), items(g)[P.OPTIONS_ITEM_V11][2]), (True, "V1.1-Daten: An" + restart))
             g.shot(os.path.join(SHOTS, "v11_options_on.png"))
             g.start_time_trial(0, 0)       # leaving the menu writes settings.dat
             time.sleep(1.0)
@@ -980,11 +980,11 @@ def scenario_v11():
             check("after a restart mhk2-01.dat is mounted (phantoms say V1.1)", (v11_on(g), v11_loaded(g)), (True, True))
             g.page(1)
             time.sleep(0.5)
-            check("... and the options page says 'An' without the hint", items(g)[9][2], "V1.1-Daten: An")
-            options_key(g, 9, "select")
-            check("off: the hint, the data stay until the restart", (items(g)[9][2], v11_loaded(g)),
+            check("... and the options page says 'An' without the hint", items(g)[P.OPTIONS_ITEM_V11][2], "V1.1-Daten: An")
+            options_key(g, P.OPTIONS_ITEM_V11, "select")
+            check("off: the hint, the data stay until the restart", (items(g)[P.OPTIONS_ITEM_V11][2], v11_loaded(g)),
                   ("V1.1-Daten: Aus" + restart, True))
-            options_key(g, 9, "select")
+            options_key(g, P.OPTIONS_ITEM_V11, "select")
             g.page(0)
             time.sleep(0.3)
         finally:
@@ -1158,7 +1158,7 @@ def erw_row_chars(g):
     """The row of "Gegner" on the page "Erweitert" with "Pro Fahrer" on: what the preset does or
     the changed values (model.erw_row)."""
     from mhk2patch import model
-    texts = dict(P.text_overrides("de", lines_only=True))
+    texts = dict(P.text_overrides("de"))
     entry = gp_i32(g, P.CHARS_PRESET_VALUE)
     base = gp_i32(g, P.FIGL_LAST) if not entry and 0 < gp_i32(g, P.FIGL_LAST) < P.FIGL_N else P.CHARS_STD
     values = [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * k) for k in range(P.CHARS_PRESET_ROWS)]
@@ -2592,14 +2592,14 @@ def scenario_update():
         check("no button without a newer release", [t for _, _, t in stock if t.startswith("Update")], [])
         g.page(1)
         time.sleep(0.5)
-        check("options page: the switch is on in the fixture's save", items(g)[10][1:], (438, "Nach Updates suchen: An"))
-        options_key(g, 10, "select")
-        check("select: off, the marker in the save", (items(g)[10][2], g.u32(g.gp + UPD_MARK)),
+        check("options page: the switch is on in the fixture's save", items(g)[P.OPTIONS_ITEM_UPD][1:], (472, "Nach Updates suchen: An"))
+        options_key(g, P.OPTIONS_ITEM_UPD, "select")
+        check("select: off, the marker in the save", (items(g)[P.OPTIONS_ITEM_UPD][2], g.u32(g.gp + UPD_MARK)),
               ("Nach Updates suchen: Aus", UPD_OFF_MAGIC))
-        options_key(g, 10, "left")
-        check("left: on again", (items(g)[10][2], g.u32(g.gp + UPD_MARK)), ("Nach Updates suchen: An", 0))
-        options_key(g, 11, "select")
-        check("'Zurück' is item 11 and leaves the page", g.menu_state(), 0)
+        options_key(g, P.OPTIONS_ITEM_UPD, "left")
+        check("left: on again", (items(g)[P.OPTIONS_ITEM_UPD][2], g.u32(g.gp + UPD_MARK)), ("Nach Updates suchen: An", 0))
+        options_key(g, P.OPTIONS_ITEM_BACK, "select")
+        check("'Zurück' leaves the page", g.menu_state(), 0)
 
         note("-- a newer release, faked: the button comes while the main menu is open")
         counter = upd_stub(g)
@@ -2655,7 +2655,7 @@ def scenario_update():
         check("switched off in the save: no request (state 5)", upd_state(g), 5)
         g.page(1)
         time.sleep(0.5)
-        options_key(g, 10, "select")
+        options_key(g, P.OPTIONS_ITEM_UPD, "select")
         g.page(0)
         time.sleep(0.5)
         t0 = time.time()

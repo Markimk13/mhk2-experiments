@@ -292,19 +292,20 @@ TXT_BACK_OPTIONS = 0xD9    # 217: the options menu's own "Zurück"
 # two orange group headings. The stock items stay: 0 heading music (text 211, now the heading
 # "Ton und Bild"), 1 its value (212, now "Musik: %d %%"), 2 heading effects (213, now empty),
 # 3 its value (214), 4 "Auflösung wählen", 5 heading quality (216, now the heading "Spiel"),
-# 6 its value (218..220, now "Qualität: ..."). The patch adds 7 "Alles freigeschaltet",
-# 8 "60-FPS-Fahrphysik", 9 "V1.1-Daten" and 10 "Zurück".
+# 6 its value (218..220, now "Qualität: ..."). The patch adds behind them (OPTIONS_ITEM_...)
+# "Sprache" (1.14), "Alles freigeschaltet", "60-FPS-Fahrphysik", "V1.1-Daten", "Nach Updates suchen" and "Zurück".
 OPTIONS_Y_STOCK = (160, 200, 250, 290, 350, 410, 450)
 OPTIONS_Y = (112, 148, 148, 182, 216, 300, 250)
-OPTIONS_Y_SWITCHES = (336, 370, 404, 438)
-OPTIONS_Y_BACK = 490
-OPTIONS_ITEM_UNLOCK, OPTIONS_ITEM_PHYS, OPTIONS_ITEM_V11, OPTIONS_ITEM_UPD, OPTIONS_ITEM_BACK = 7, 8, 9, 10, 11
+OPTIONS_Y_SWITCHES = (336, 370, 404, 438, 472)
+OPTIONS_Y_BACK = 524
+OPTIONS_ITEM_LANG, OPTIONS_ITEM_UNLOCK, OPTIONS_ITEM_PHYS, OPTIONS_ITEM_V11, OPTIONS_ITEM_UPD, OPTIONS_ITEM_BACK = range(7, 13)
 # Two columns (1.12): the items show the values only, centred at 400 + OPTIONS_X_VALUES; labels
-# behind "Zurück" (items 12..19) the names, right-aligned up to 800 + OPTIONS_X_NAMES
+# behind "Zurück" (OPTIONS_ITEM_NAMES on) the names, right-aligned up to 800 + OPTIONS_X_NAMES
 OPTIONS_X_NAMES, OPTIONS_X_VALUES = -410.0, 155.0   # wider than the tuning pages: "60 FPS driving physics", "An (Neustart)"
-OPTIONS_NAMED = (1, 3, 4, 6, OPTIONS_ITEM_UNLOCK, OPTIONS_ITEM_PHYS, OPTIONS_ITEM_V11, OPTIONS_ITEM_UPD)
+OPTIONS_NAMED = (1, 3, 4, 6, OPTIONS_ITEM_LANG, OPTIONS_ITEM_UNLOCK, OPTIONS_ITEM_PHYS, OPTIONS_ITEM_V11, OPTIONS_ITEM_UPD)
 OPTIONS_ITEM_NAMES = OPTIONS_ITEM_BACK + 1
-TXT_OPT_NAMES = 701                 # 701..708 the names, 709..716 the same in orange (selected)
+TXT_LANG_NAME = 1399                # the name of the file's language in that language: "Deutsch"
+TXT_OPT_NAMES = 1400                # a name per row of OPTIONS_NAMED, then the same in orange (selected)
 TXT_OPT_GROUPS = (211, 216)        # "Ton und Bild", "Spiel"
 TXT_OPT_EMPTY = 213
 TXT_OPT_VOLUMES = (212, 214)
@@ -562,6 +563,9 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             *TRAP_MEM,                    # ... the traps of the first player (consts/traps.py)
             ("km_lrt", 4),                # how long left or right is held (float, s)
             ("km_lrrate", 4),             # the rate of left and right in this frame (float, s)
+            ("km_lang", 4), ("km_langcode", 4),   # the language of the texts, its two letters as a text (payload/language.py)
+            ("km_langpass", 4), ("km_langkeep", 4),       # the pass of the loader; 1: the game's data is in this language
+            ("km_langwin", 4), ("km_langpath", 0x40),     # the language of Windows (0: not asked yet); a file's name
             ("km_steps", 4))              # the steps of the next change of a value (0 = 1; tune_step, vars_change)
 assert CHARS <= 8                   # km_clist
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127

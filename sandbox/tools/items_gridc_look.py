@@ -2,7 +2,7 @@
 "Anteil", "Spezial" and a button "Stärken" per item, the line under it, the details page of one item
 and of "Alle Items", the edits of the key-press table counted key by key, the mouse. Belongs in
 sandbox/tools/. Needs ghost_new.exe and ghost_mouse.exe (prep_class5.py, --mouse) of the
-build in the game folder; MHK2_GAME=game_en with an English text-20.csv for the English pages.
+build in the game folder; MHK2_GAME=game_en for the English pages.
 usage: items_gridc_look.py <out dir>
 
 1. "Standard", "Bearbeiten": the grid (2Ah); a picture. Edit 3, "every strength 200 %, the shares

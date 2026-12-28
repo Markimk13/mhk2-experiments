@@ -10,6 +10,7 @@ from .extras import *
 from .game import *
 from .traps import *
 from .menu import *
+from .language import *
 
 import types as _types
 

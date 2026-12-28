@@ -5,7 +5,7 @@ usage: challenge_tabs.py <build dir> <out dir>
 
 <build dir>: a patcher output (German or English texts; the checks read no words). The tool makes a
 test build of it with the simulated mouse (prep_class5.py --mouse) in a free game folder, puts the
-build's text-20.csv there, writes the list of saved challenges of doc_shots.py, and restores the
+build's text files there, writes the list of saved challenges of doc_shots.py, and restores the
 fixtures before and after.
 
 Steps (pictures in <out dir>):
@@ -34,7 +34,6 @@ Steps (pictures in <out dir>):
 Only some steps: challenge_tabs.py <build dir> <out dir> stay|pages|empty (step 7, not in the run without a word)|enter|enter0
 """
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -45,6 +44,7 @@ sys.path.insert(0, HERE)
 import challenge_flow as F
 import classtest as C
 import doc_shots as D
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import optest as O
@@ -645,9 +645,7 @@ def main():
     exe = C.MOUSE_EXE
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"),
                     os.path.join(build, "MHK2-XXL.exe"), exe, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_tabs")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     T.restore()
     with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
         for e in () if what in ("empty", "enter0") else D.SAVED:
@@ -658,8 +656,7 @@ def main():
     finally:
         g.kill()
         time.sleep(1.0)
-        shutil.copyfile(texts + ".bak_tabs", texts)
-        os.remove(texts + ".bak_tabs")
+        gametexts.restore(kept_texts)
         T.restore()
         for f in os.listdir(T.PH):
             if f.startswith("daily-") or f.startswith("chal-"):

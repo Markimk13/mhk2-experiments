@@ -44,7 +44,7 @@ Phantom karts (ghosts) work without a helper program:
 
 usage:
     patch_200cc.py <original MHK2-XXL.exe> <output dir> [--factor F] [--pull P] [--factor-250 F] [--pull-250 P]
-                                                         [--lang de|en] [--listing FILE] [--hs-version-all]
+                                                         [--listing FILE] [--hs-version-all]
                                                          (--hs-version-all: test builds, every highscore list shows the version)
     patch_200cc.py --unlock <settings.dat>      (open 50 cc to 250 cc with both championships)
     patch_200cc.py --unlock-tuning <settings.dat>   (the same and the tuning class)
@@ -53,11 +53,11 @@ usage:
     patch_200cc.py --v11-data on|off <settings.dat>    (same as the menu switch "V1.1-Daten")
     patch_200cc.py --player-name NAME <settings.dat>   (name for new phantoms, max 12 characters)
     patch_200cc.py --debug-hud on|off <settings.dat>   (debug display in the race; no menu has it)
+    patch_200cc.py --check-text FILE            (is the text file of a language complete and right?)
 
-The output dir receives the patched MHK2-XXL.exe and data/MK2/text-20.csv
-(text overrides; the game merges text-NN.csv on top of its text.csv), in German or,
-with --lang en, in English (only the patch's own texts; the rest stays German).
-Copy both into the game folder. Nothing is written next to the original exe.
+The output dir receives the patched MHK2-XXL.exe and a file with every text of the game
+per language, data/MK2/text-de.csv and text-en.csv (the settings page of the game picks one).
+Copy them into the game folder. Nothing is written next to the original exe.
 """
 import argparse
 import math
@@ -71,6 +71,8 @@ from mhk2patch.consts import *    # noqa: F401,F403
 from mhk2patch.consts.presets import _PRESET_NO    # noqa: F401
 from mhk2patch.consts.extras import _ADD_EDI, _PICK, _PUSH_EDI, _PUSH_ESI    # noqa: F401
 from mhk2patch.texts import *    # noqa: F401,F403
+from mhk2patch.game_texts import *    # noqa: F401,F403
+from mhk2patch.text_check import *    # noqa: F401,F403
 from mhk2patch.model import *    # noqa: F401,F403
 from mhk2patch.model import _draw_set, _f32    # noqa: F401
 from mhk2patch.asm import *    # noqa: F401,F403
@@ -96,8 +98,7 @@ def main():
                     help="200 cc pull: thrust and traction limit, 1 = like 150 cc (default %(default)s)")
     ap.add_argument("--pull-250", type=float, default=PULL_250, dest="pull_250",
                     help="250 cc pull (default %(default)s)")
-    ap.add_argument("--lang", choices=sorted(TEXTS), default="de",
-                    help="language of the patch's own menu texts in text-20.csv (default %(default)s)")
+    ap.add_argument("--check-text", metavar="FILE", help="check the text file of a language (docs/translating.md) and exit")
     ap.add_argument("--listing", help="write the assembled payload + patch list to this file")
     ap.add_argument("--unlock", metavar="SETTINGS.DAT",
                     help="open 50 cc to 250 cc with both championships in a settings.dat and exit")
@@ -118,6 +119,11 @@ def main():
     ap.add_argument("--player-name", nargs=2, metavar=("NAME", "SETTINGS.DAT"),
                     help="set the name written into new phantom files and exit")
     args = ap.parse_args()
+    if args.check_text:
+        with open(args.check_text, "rb") as f:
+            faults = file_faults(f.read(), text_file("en").encode("cp1252"))
+        print("\n".join(faults) or "no faults")
+        raise SystemExit(1 if faults else 0)
     if args.unlock or args.unlock_tuning:
         unlock(args.unlock or args.unlock_tuning, tuning=bool(args.unlock_tuning))
         return
@@ -154,11 +160,12 @@ def main():
     patched, listing, patches = patch_exe(args.exe, factors, pulls, version, hsv_all=args.hs_version_all, crash_log=args.crash_log)
     os.makedirs(os.path.join(args.outdir, "data", "MK2"), exist_ok=True)
     exe_out = os.path.join(args.outdir, "MHK2-XXL.exe")
-    txt_out = os.path.join(args.outdir, "data", "MK2", "text-20.csv")
     if os.path.abspath(exe_out) == os.path.abspath(args.exe):
         raise SystemExit("refusing to overwrite the original exe - choose another output directory")
     open(exe_out, "wb").write(patched)
-    open(txt_out, "wb").write(text_overrides(args.lang, version).encode("cp1252"))
+    text_files = [os.path.join(args.outdir, "data", "MK2", text_name(lang)) for lang in TEXTS]
+    for lang, path in zip(TEXTS, text_files):
+        open(path, "wb").write(text_file(lang, version).encode("cp1252"))
     if args.listing:
         with open(args.listing, "w", encoding="utf-8") as f:
             for va, text in listing:
@@ -168,7 +175,7 @@ def main():
                 f.write("%08X: %-32s -> %-32s ; %s\n" % (va, orig.hex(" "), new.hex(" "), what))
     print("wrote %s (version %s, %d site patches, %d listing lines, class factors %g / %g, pull %g / %g)"
           % (exe_out, version, len(patches), len(listing), factors[0], factors[1], pulls[0], pulls[1]))
-    print("wrote %s" % txt_out)
+    print("wrote %s" % ", ".join(text_files))
     print("planners at %08X (E2E_PLANNERS)" % patch_exe.labels["km_planners"])
 
 

@@ -85,7 +85,7 @@ class Race(unittest.TestCase):
 class Texts(unittest.TestCase):
     def test_texts(self):
         for lang, std, now, key in (("de", "Standard", "sofort", "Reset-Taste"), ("en", "default", "at once", "Reset key")):
-            t = dict(text_overrides(lang, lines_only=True))
+            t = dict(text_overrides(lang))
             self.assertEqual([model.reset_text(t, v) for v in (-5, 0, 5, 10, 15, 100)], [std, now, "0.5 s", "1 s", "1.5 s", "10 s"])
             self.assertEqual(t[K.TXT_RESET_ROW0 + 2] % model.reset_text(t, 15), key + ": 1.5 s")
             for k in range(3):

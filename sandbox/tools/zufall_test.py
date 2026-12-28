@@ -7,7 +7,7 @@ gravity; "Fahrer": the size of every kart; "Items": every strength of ITEM_FX). 
 list before and after the draws. Belongs in sandbox/tools/.
 
 usage: zufall_test.py <out dir> [tuning] [figl] [itml]   (default: all three)
-MHK2_GAME=game_en (with the build's ghost_new.exe and an English text-20.csv) for the English
+MHK2_GAME=game_en (with the build's ghost_new.exe) for the English
 pages. E2E_PLANNERS (hex) = the km_* memory of the build (patch_200cc.py prints "planners at ...")."""
 import os
 import re
@@ -22,6 +22,7 @@ for _p in (os.environ.get("MHK2_TOOLS"), _here, os.path.join(os.getcwd(), "sandb
         break
 
 import classtest as C   # noqa: E402
+import gametexts   # noqa: E402
 import kart_size_test as K   # noqa: E402
 from mhk2patch import model   # noqa: E402
 
@@ -41,8 +42,8 @@ def check(what, cond, detail=""):
 
 def lines():
     from mhk2patch.texts import text_overrides
-    lang = "en" if "en" in os.path.basename(C.GAME) else "de"
-    return {k: C.plain(v) for k, v in text_overrides(lang, lines_only=True)}
+    lang = gametexts.language(C.GAME)
+    return {k: C.plain(v) for k, v in text_overrides(lang)}
 
 
 def raw_texts(g):

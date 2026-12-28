@@ -2,8 +2,8 @@
 
 usage: challenge_saved.py <build dir> <out dir>
 
-<build dir>: a patcher output (MHK2-XXL.exe, data\\MK2\\text-20.csv), German or English. The tool makes a test build
-of it (prep_class5.py) in a free game folder, puts the build's text-20.csv there for the run,
+<build dir>: a patcher output (MHK2-XXL.exe, data\\MK2\\text-de.csv, ...). The tool makes a test build
+of it (prep_class5.py) in a free game folder, puts the build's text files there for the run,
 and restores the fixtures before and after.
 
 Steps (pictures in <out dir>):
@@ -40,6 +40,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import challenge_flow as F
 import classtest as C
+import gametexts
 import optest as O
 import ghostlib as G
 import ghosttest as T
@@ -281,8 +282,7 @@ def run(g, out, build):
         g.write(m + 0x174, struct.pack("<i", len(raw)))
         press(g, 0, wait=1.0)
 
-    csv = open(os.path.join(build, "data", "MK2", "text-20.csv"), encoding="cp1252").read()
-    bad = re.sub(r"<[^>]*>", "", re.search(r"^%d;(.*)$" % P.TXT_CHL_SEED_BAD, csv, re.M).group(1))
+    bad = re.sub(r"<[^>]*>", "", gametexts.read(build)[P.TXT_CHL_SEED_BAD])
     for k, raw in enumerate((b"99999", b"099999", b"900000", b"34172", b"3417200", b"34 172", b"4294967295", b"999999999999999")):
         type_seed(raw)
         check("'%s' is no seed: still the name page, the text kept, the prompt says so" % raw.decode(),
@@ -317,9 +317,7 @@ def main():
     exe = os.path.join(T.GAME, "ch_saved.exe")
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_saved")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     T.restore()
     g = G.Game(exe)
     try:
@@ -327,8 +325,7 @@ def main():
     finally:
         g.kill()
         time.sleep(1.0)
-        shutil.copyfile(texts + ".bak_saved", texts)
-        os.remove(texts + ".bak_saved")
+        gametexts.restore(kept_texts)
         T.restore()
     bad = [n for n, ok in F.results if not ok]
     print("%d checks, %d failed%s" % (len(F.results), len(bad), (": " + ", ".join(bad)) if bad else ""))

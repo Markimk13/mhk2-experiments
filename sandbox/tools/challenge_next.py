@@ -31,6 +31,7 @@ import challenge_presets as S
 import challenge_tabs as TB
 import classtest as C
 import doc_shots as D
+import gametexts
 import ghostlib as G
 import ghosttest as T
 import pause_look as PL
@@ -767,9 +768,7 @@ def main():
     L.LAB.update(F.labels(build))
     check("the button's text", F.TEXT[P.TXT_CH_NEXT] == {"de": "Nächstes Level", "en": "Next level"}[F.LANG[0]] and F.TEXT[P.TXT_CH_NEXT] in F.TEXT[P.TXT_CH_NEXT_LOCKED], F.TEXT[P.TXT_CH_NEXT])
     subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
-    game_texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(game_texts, game_texts + ".bak_next")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), game_texts)
+    kept_texts = gametexts.install(build, T.GAME)
     try:
         for part in sys.argv[3:] or ("level", "last", "month", "saved", "others", "mouse", "pause", "pause_saved", "saving", *(p for p in PARTS if p.startswith("finish"))):
             T.restore(tour=True)
@@ -785,8 +784,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(game_texts + ".bak_next", game_texts)
-        os.remove(game_texts + ".bak_next")
+        gametexts.restore(kept_texts)
         T.restore()
         for f in os.listdir(T.PH):
             if f.startswith(("daily-", "chal-", "level-", "month-")):

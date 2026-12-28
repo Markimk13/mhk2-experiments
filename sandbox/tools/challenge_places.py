@@ -35,6 +35,7 @@ import challenge_presets as CP
 import challenge_saved as CS
 import challenge_tabs as TB
 import classtest as C
+import gametexts
 import ghostlib as G
 import ghosttest as T
 
@@ -232,7 +233,7 @@ def year(g, out):
     for d, s, p, _, _ in year_entries():
         k = P.challenge_day_tuning(d, P.challenge_draw(s, d)[0])[1]
         day, month, y = P.challenge_date(d)
-        want.append("%s (%s)" % (CP.preset_name(sys.argv[1], p if p >= 0 else MIX + k), ("%02d/%02d/%02d" if sys.argv[1].endswith("_en") else "%02d.%02d.%02d") % (day, month, y % 100)))
+        want.append("%s (%s)" % (CP.preset_name(sys.argv[1], p if p >= 0 else MIX + k), ("%02d/%02d/%02d" if gametexts.language(T.GAME) == "en" else "%02d.%02d.%02d") % (day, month, y % 100)))
     got = rows(g)
     check("the preset, then the day with its year", [r[1] for r in got] == want, "%r, wanted %r" % (got, want))
     check("every row has its time", all(r[2] for r in got), repr(got))
@@ -622,18 +623,16 @@ def many(g, out):
 
 def old_game(build, fn):
     """fn(g) in the test game of another build, on the files as they are."""
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    keep = open(texts, "rb").read()
     exe = os.path.join(T.GAME, "ch_old.exe")
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"], check=True, stdout=subprocess.DEVNULL)
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
     g = G.Game(exe)
     try:
         fn(g)
     finally:
         g.kill()
         time.sleep(1.0)
-        open(texts, "wb").write(keep)
+        gametexts.restore(kept_texts)
         os.remove(exe)
 
 
@@ -729,9 +728,7 @@ def main():
     L.LAB.update(F.labels(build))
     NO = re.sub(r"%s", "", re.sub(r"<[^>]*>", "", F.TEXT[P.TXT_CHL_ROW].split("<color 0 0 0 0>")[0])).strip()
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
-    texts = os.path.join(T.GAME, "data", "MK2", "text-20.csv")
-    shutil.copyfile(texts, texts + ".bak_places")
-    shutil.copyfile(os.path.join(build, "data", "MK2", "text-20.csv"), texts)
+    kept_texts = gametexts.install(build, T.GAME)
 
     def new_game():
         g = G.Game(C.MOUSE_EXE)
@@ -753,8 +750,7 @@ def main():
                 g.kill()
                 time.sleep(1.0)
     finally:
-        shutil.copyfile(texts + ".bak_places", texts)
-        os.remove(texts + ".bak_places")
+        gametexts.restore(kept_texts)
         T.restore()
         for f in os.listdir(T.PH):
             if f.startswith(("level-", "month-", "chal")):

@@ -45,7 +45,7 @@ class TimeTrial(unittest.TestCase):
         self.assertLessEqual(last, 346)                             # (the last of the game's rows is at 345)
         self.assertEqual([c - 1 for c in C.HS_ORDER if 5 < c < C.HS_OTHER and c - 1 not in C.HS_PRESETS], [])
         for lang in ("de", "en"):
-            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            texts = dict(text_overrides(lang, "1.14"))
             self.assertNotEqual(texts[C.TXT_HS_VIEW], texts[C.TXT_HS_VIEW + 1])
 
     @unittest.skipUnless(EXE, "no original exe on this PC (sandbox/local.json)")
@@ -74,7 +74,7 @@ class TimeTrial(unittest.TestCase):
 class Line(unittest.TestCase):
     def test_texts(self):
         for lang in ("de", "en"):
-            texts = dict(text_overrides(lang, "1.14", lines_only=True))
+            texts = dict(text_overrides(lang, "1.14"))
             rows = [texts[C.TXT_DR_HUD + k] for k in range(C.CHARS)]
             self.assertEqual(len(set(rows)), C.CHARS)
             for row in rows:
