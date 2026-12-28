@@ -47,7 +47,7 @@ def main():
             sec += s
             for k, v in o.items():
                 al.setdefault(k, []).extend(v)
-        al = {k: v for k, v in al.items() if len(v) > 2}
+        al = {k: v for k, v in al.items() if len(v) > 1}
         med = {k: S.median(v) for k, v in al.items()}
         q = [(med[k], S.stdev(v), 1.48 * S.median(abs(t - med[k]) for t in v), sum(t > 1.5 * med[k] for t in v) / len(v), len(v) * 60 / sec) for k, v in al.items()]
         m = [S.median(c) for c in zip(*q)]

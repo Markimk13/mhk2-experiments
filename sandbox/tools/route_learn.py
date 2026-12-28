@@ -115,7 +115,7 @@ def main():
     ap.add_argument("--most", type=int, default=8)
     ap.add_argument("--exe", default="geo200.exe")
     ap.add_argument("--found")
-    ap.add_argument("--start", help="begin with the routes of this .inc file (its routes of the track) instead of route_find.py's ways")
+    ap.add_argument("--start", help="begin with the routes of this .inc file (its routes of the track) instead of route_find.py's ways, and look for no others")
     ap.add_argument("--improved", type=int, default=6)
     ap.add_argument("--karts", type=int, default=7)
     ap.add_argument("--after", type=float, default=20, help="passes that began before this race time do not count (the crowd of the start)")
@@ -130,7 +130,8 @@ def main():
         for q in RB.decode(RB.read_inc(a.start)):
             if q["track"] == a.track:
                 q["name"] = "t%d-%.3f" % (a.track, q["entry"])
-                q["end"] -= 5                           # rounding made the way a little shorter
+                while size(q) == 1 << 20 and q["end"] > 20:
+                    q["end"] -= 5                       # rounding made the way a little shorter, a long one more
                 ways.append(dict(name=q["name"], guess=0, variants=[dict(q, label="start")], best=None))
     elif a.found:
         found = json.load(open(a.found))
@@ -201,7 +202,7 @@ def main():
             w["variants"] = [v for v in w["variants"] if size(v) < 1 << 20]
             keep.append(w)
         ways = keep
-        if fresh and rnd < a.rounds - 1:                # something is in the way there: look for other ways round it
+        if fresh and rnd < a.rounds - 1 and not a.start:                # something is in the way there: look for other ways round it
             blocked += fresh
             print("  in the way: " + ", ".join("(%.0f %.0f %.0f)" % c for c in fresh), flush=True)
             for w in RF.find(a.track, 2.5, 0.0, blocked)[1]:

@@ -2,8 +2,8 @@ r"""What the routes of the computer karts (geo_driver.asm, "Routes") did in runs
 
 usage: route_report.py <run.csv> ... [--routes geo_routes.inc] [--each] [--after 20]
 
-Per route: tries and how they ended (done = the kart reached the route's end), the time from the route's entry to its
-end point for the tries and for the karts that passed on the road, resets (a jump of more than 8 units in a frame) on the
+Per route: tries and how they ended (done = the kart reached the route's end), the time from the route's entry to a
+point 40 units behind its end for the tries and for the karts that passed on the road, resets (a jump of more than 8 units in a frame) on the
 way and hits by items (state 10, 24). The gain is the difference of the medians; the mean counts the failed ones too.
 """
 import csv, math, os, statistics as S, sys
@@ -29,7 +29,9 @@ def passes(rows, routes, track):
     for n, q in enumerate(routes, 1):
         if q["track"] != track:
             continue
-        end = q["points"][int(q["end"] // 5)][:3]
+        # the clock stops 40 units behind the route's end, on the road again: a kart that falls just before the end does not
+        # count as quick, it has to come there after its reset
+        end = q["points"][min(len(q["points"]) - 1, int((q["end"] + 40) // 5))][:3]
         i = 1
         while i < len(rows):
             a, b = rows[i - 1], rows[i]
@@ -65,7 +67,7 @@ def passes(rows, routes, track):
             if other and not tried:
                 i = max(j, i + 1)
                 continue
-            out.append(dict(i0=i, i1=j, route=n, tried=tried, done=tried and last >= q["end"] - 6, t0=b[0], dt=(best[1] - b[0]) if best else 45.0, resets=resets,
+            out.append(dict(i0=i, i1=j, route=n, tried=tried, done=tried and last >= q["end"] - 1.5, t0=b[0], dt=(best[1] - b[0]) if best else 45.0, resets=resets,
                             hits=len(hits), last=last, v0=b[9], why=why))
             i = max(j, i + 1)
     return out

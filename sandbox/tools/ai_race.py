@@ -279,6 +279,26 @@ def main():
         print("computer karts: look %s, corner %s, steer %s" % (a.ai_look, a.ai_corner, a.ai_steer), flush=True)
     phys = [H.u32(h, c + 0x44) for c in cars]
     frames = [H.u32(h, pc + 0x30) for pc in phys]
+    if os.path.basename(exe).startswith("geo200nc"):    # prep_nocontact.py: the karts' physics objects, contacts between these are dropped
+        import prep_nocontact as NC
+        cand = []
+        for pc in phys:                                # the pointers in its physics struct whose +24h is the world of all of them
+            d = struct.unpack("<192I", H.read(h, pc, 768))
+            cand.append({off * 4: x for off, x in enumerate(d) if 0x10000 < x < 0x7FFF0000 and x % 4 == 0})
+        good = []
+        for off in cand[0]:
+            ps = [c.get(off) for c in cand]
+            if None in ps or len(set(ps)) != len(ps):
+                continue
+            try:
+                worlds = {H.u32(h, x + 0x24) for x in ps}
+            except Exception:
+                continue
+            if len(worlds) == 1 and min(worlds) > 0x10000:
+                good.append((off, ps))
+        print("no contact: the karts' objects at physics +%s" % ", +".join("%Xh" % o for o, _ in good), flush=True)
+        assert good, "the karts' physics objects were not found"
+        r.write(NC.TABLE, struct.pack("<%dI" % len(cars), *good[0][1]) + bytes(4))
     mass = [f32(h, c + 0x60) for c in cars]
     knum = [H.u32(h, c + 0x304) for c in cars]
     ctls = [H.u32(h, c + 0x1F4) for c in cars]
