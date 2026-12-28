@@ -1048,7 +1048,6 @@ def text_overrides(lang="de", version=None, lines_only=False):
         (TXT_LV_STATUS, "<scale 0.5>%s</scale>" % "   ".join("<color %s>%s %%d</color>" % (c, medal) for c, medal in zip(CH_MEDAL_COLORS, t["medals"]))),
         (TXT_LV_LOCKED, "<color %s>%s</color>" % (CH_TAB_GREY, t["lv_locked"])),
         (TXT_LV_LOCKED_BUTTON, "<color %s>%s</color>" % (CH_TAB_GREY, t["lv_locked"])),
-        (TXT_LV_MEDALS, "%s%s%s %s%s%s %s%s%s"),
         (TXT_LV_WHY, "<scale 0.6>%s</scale>" % t["lv_why"]), (TXT_LV_NOSAVE, "<color %s>%s</color>" % (CH_TAB_GREY, t["ch_save"])),
         # the name of a level (lv_name), on the pause page in front of its seed
         (TXT_LV_NAME, t["lv_name"]), (TXT_LV_NAME_MONTH, t["lv_name_month"]), (TXT_LV_PAUSE, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % "%s", t["ch_p_seed"])),
@@ -1307,7 +1306,7 @@ def text_overrides(lang="de", version=None, lines_only=False):
     assert all(len(longest[n] % (tags[0], "99:99:99", tags[1])) < 0x100 for n in (TXT_CH_BEST, TXT_CH_R_BEST, TXT_CH_BEST_ANY))
     row = CHL_ROW_SIZE - 0x40                                 # a record's text of the time; that of the preset has 30h
     assert all(len(longest[n] % (tags[0], 99999, tags[1])) < 0x180 for n in (TXT_LV_ROW, TXT_CHL_ROW)) and len(longest[TXT_CHL_CELL]) + len(tags[0]) + len(tags[1]) + row < 0x180
-    assert len(longest[TXT_CHL_TIME] % (tags[0], "99:99:99", tags[1])) < row and len(longest[TXT_LV_MEDALS] % ((tags[0], "B", tags[1]) * 3)) < row
+    assert len(longest[TXT_CHL_TIME] % (tags[0], "99:99:99", tags[1])) < row
     assert len(longest[TXT_CHL_DAY] % ("x" * 0x1F, 31, 12, 99)) < 0x30
     assert len(longest[TXT_LV_NAME_MONTH] % (12, 2099, 24) + longest[TXT_CHL_NAME_ALSO] % 99999) < 64
     assert all(len(longest[n].replace("%s", "99:99:99")) < 0xF0 for n in range(TXT_TP_POINTS, TXT_TP_P_HEAD + 1))       # (100h: the pause page's line)

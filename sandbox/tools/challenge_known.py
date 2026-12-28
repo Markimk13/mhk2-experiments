@@ -55,9 +55,9 @@ def color_of(medal):
 def files():
     L.put_file(SAVED_AT, [L.entry(0, s, p, 0, best_of(s, p, m), c) for s, p, m, c in OWN])
     rows = [L.level_entry(k, 1 + k % 3, k % 7) for k in range(6)]
-    for month, k, offer, medal in ((MONTH, 2, 1, 3), (MONTH, 2, 2, 1), (MONTH - 1, 4, 0, 4)):
-        s, p = L.month_key(month, k, offer)
-        rows.append(L.entry(P.LV_MONTH_BIT | month, s, p, L.slot(month, k, offer), best_of(s, p, medal), 3))
+    for month, k, medal in ((MONTH, 2, 1), (MONTH - 1, 4, 4)):
+        s, p = L.month_key(month, k)
+        rows.append(L.entry(P.LV_MONTH_BIT | month, s, p, L.slot(month, k), best_of(s, p, medal), 3))
     L.put_file(L.FILE, rows)
 
 
@@ -125,13 +125,13 @@ def line(g, out):
             seed_with(seed, p)
             expect(g, "level %d is locked: nothing of it" % (k + 1), seed, p, None, 0, 0, 0, "locked" if k == 7 else None, out)
     # the months
-    for month, k, offer, medal in ((MONTH, 2, 2, 1), (MONTH - 1, 4, 0, 4)):
-        seed, preset = L.month_key(month, k, offer)
+    for month, k, medal in ((MONTH, 2, 1), (MONTH - 1, 4, 4)):
+        seed, preset = L.month_key(month, k)
         name = level(month << 8 | k + 1)
         seed_with(seed, preset)
-        expect(g, "a stretch of a month, its offer", seed, preset, name, preset, medal, best_of(seed, preset, medal), "month_%d" % offer, out)
+        expect(g, "a stretch of a month", seed, preset, name, preset, medal, best_of(seed, preset, medal), "month_%d" % k, out)
         seed_with(seed, 19)
-        expect(g, "... with another preset: the fastest", seed, 19, name, preset, medal, best_of(seed, preset, medal), "month_%d_other" % offer, out) if month == MONTH - 1 else None
+        expect(g, "... with another preset: the fastest", seed, 19, name, preset, medal, best_of(seed, preset, medal), "month_%d_other" % k, out) if month == MONTH - 1 else None
     # saved ones
     seed_with(402917, 9)
     expect(g, "a saved one with its preset", 402917, 9, saved(2), 9, 3, best_of(402917, 9, 3), "saved", out)
@@ -157,8 +157,8 @@ def line(g, out):
 
 def ghosts(g, out):
     shutil.copyfile(os.path.join(T.PH, os.listdir(T.PH)[0]), os.path.join(T.PH, "level-%d-%d.mhk2" % L.KEYS[1]))
-    seed, preset = L.month_key(MONTH, 2, 2)
-    shutil.copyfile(os.path.join(T.PH, "level-%d-%d.mhk2" % L.KEYS[1]), os.path.join(T.PH, L.month_file(MONTH, 2, 2)))
+    seed, preset = L.month_key(MONTH, 2)
+    shutil.copyfile(os.path.join(T.PH, "level-%d-%d.mhk2" % L.KEYS[1]), os.path.join(T.PH, L.month_file(MONTH, 2)))
     for what, s, p, char in (("level 2", *L.KEYS[1], 1), ("a stretch of the month", seed, preset, 3)):
         TB.to_tab(g, P.CH_TAB_RANDOM)
         CP.choose(g, p, 5)
@@ -236,7 +236,7 @@ def rows(g, out):
     for k in (3, 1, 2):
         move(180.0, (P.CH_Y_ROW0 + k * P.CH_Y_ROW_STEP + 8) * 0.88)
         time.sleep(0.25)
-        sel = C.sel(g)
+        sel = next((s for s in (C.sel(g) for _ in range(50)) if s >= 0), -1)         # (while the mouse moves, each frame begins with none selected)
         cur = g.u32(P.CHL_SEL) - g.u32(P.CHL_TOP)
         one(g, "the mouse over row %d (item %d)" % (k, sel), cur, sel == cur, medal_at("saved", cur))
     off()

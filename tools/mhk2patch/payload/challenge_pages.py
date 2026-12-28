@@ -762,17 +762,17 @@ def emit_rows(a):
 
 
 def emit_offers(a):
-    """The three offers of Zufall (offers_roll) and its Mix (mix_roll), those of a month's level and of two players (ch_offers), the offers'
+    """The three offers of Zufall (offers_roll) and its Mix (mix_roll), those of two players (ch_offers), the offers'
     buttons (ch_offer_row) and their input (ch_offer_input). In Python: challenge_roll_offers(), challenge_roll_mix(), challenge_offers()."""
     # eax = 1: Zufall shows the offers, 0: all presets. ebx = GameParameters. Clobbers nothing else.
     ins(a, f"ch_mode:; xor eax,eax; cmp [ebx+{CH_MODE}],{CH_MODE_OFFERS}; jne ch_mode_out; inc eax", "ch_mode_out:; ret")
 
-    # eax = a seed: eax -> its three offers as a level of a month or as a round of two players, one byte each. ebp = tune_T. Clobbers ecx, edx.
+    # eax = a seed: eax -> its three offers as a round of two players, one byte each. ebp = tune_T. Clobbers ecx, edx.
     ins(a, f"ch_offers:; push eax; or eax,{CH_OFFER_KEY}; call ch_mix; and eax,{CH_OFFER_ROWS - 1}; lea eax,[eax+eax*2]; pop ecx; push eax; mov eax,ecx",
         f"xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx; dec eax; and eax,7; imul eax,eax,{CH_OFFER_ROWS * CH_N_OFFERS}; pop ecx; add eax,ecx",
         f"lea eax,[ebp+eax+{at(a, 'ch_offer_tab')}]; ret")
     # eax -> the offers of the seed drawn, for the page that shows it. Clobbers ecx, edx.
-    ins(a, f"ch_offers_here:; mov eax,[ebp+{at(a, CH_SEED0)}]; cmp [ebp+{at(a, 'km_tp')}],0; jne ch_offers; cmp [ebp+{at(a, CH_LEVEL)}],{1 << LV_MONTH_ID}; jae ch_offers; lea eax,[ebp+{at(a, 'km_offers')}]; ret")
+    ins(a, f"ch_offers_here:; mov eax,[ebp+{at(a, CH_SEED0)}]; cmp [ebp+{at(a, 'km_tp')}],0; jne ch_offers; lea eax,[ebp+{at(a, 'km_offers')}]; ret")
     # eax = the chance of a Mix, 0..4 (CH_MIX_SAVE). ebx = GameParameters. Clobbers nothing else.
     ins(a, f"mix_chance:; mov eax,[ebx+{CH_MIX_SAVE}]; xor eax,{CH_MIX_MAGIC << 16}; cmp eax,{CH_CHANCES}; jb mix_chance_out; mov eax,{CH_CHANCE_DEFAULT}", "mix_chance_out:; ret")
     # ch_next begins anew, from the tick count and what it began with before. Clobbers eax, ecx, edx.

@@ -561,13 +561,21 @@ CH_DAYS_1601_TO_0 = 584694      # days from 1601-01-01 to the civil_from_days ep
 TXT_TOP_PAUSE = (207, 208)      # on the pause page: behind the values (tuning class), below the class line (others)
 # The tab "Level" (1.14, #45; payload/challenge_levels.py, challenge_level_page.py): the 48 levels of CH_LEVELS, the 24 levels of the
 # month and those of the month before, page 30h. Both kinds come in packs of 8, each with the 8 tracks in the order of the game. A level of the month
-# has the stretch of a day that no calendar reaches, month * 32 + 0..23, on the track of its number (challenge_month_seed).
+# has the stretch of a day that no calendar reaches, month * 32 + 0..23, on the track of its number (challenge_month_seed), and one preset (user,
+# 2026-12-28; before, the three offers of its seed: LV_MONTH_FILES numbers per level, of which only the first is used now).
 PAGE_LV = 0x30
 LV_LEVELS, LV_MONTHLY = 48, 24
 LV_LISTS = 3                                            # km_lvlist: 0 the levels, 1 this month, 2 the month before
 LV_ALL = LV_LEVELS + 2 * LV_MONTHLY                     # all of them, in this order (lv_all, challenge_level_id)
 LV_MONTH_ID = 8                                         # CH_LEVEL: from this bit on the month (challenge_month)
-LV_KEYS = max(LV_LEVELS, LV_MONTHLY * CH_N_OFFERS)      # seed and preset: what has a best time of its own
+LV_KEYS = max(LV_LEVELS, LV_MONTHLY)                    # the levels of the longest list
+LV_MONTH_FILES = 3
+# The presets of a month (challenge_month_presets, lv_preset): those of CH_DAY_PRESETS that the track allows, each one again only when all others were there.
+# Part of the draw. The months from LV_MONTH_FIRST on that LV_MONTH_SET lists have what the first offer of each seed was, so the times stayed.
+LV_PRESET_KEY, LV_MONTH_FIRST = 0x10000000, 2026 * 12 + 10
+LV_MONTH_SET = ((15, 4, 2, 2, 12, 12, 6, 17, 2, 15, 5, 5, 15, 9, 7, 12, 4, 10, 13, 7, 12, 12, 12, 9),
+                (5, 9, 8, 13, 17, 5, 3, 5, 9, 6, 8, 2, 12, 3, 12, 15, 7, 4, 15, 17, 4, 5, 18, 4))
+assert all(len(month) == LV_MONTHLY for month in LV_MONTH_SET)
 LV_KEY_SHIFT = 20                                       # a key: seed | preset << 20
 LV_LOCKED = 4                                           # km_lvmed: 0..3 the medal (3 gold), 4 a locked level
 # The best times: entries like those of challenges4.dat (CHL_FIELDS). Their day is 0 for a level and LV_MONTH_BIT | month for a level of
@@ -604,14 +612,14 @@ PH2_DOT_HOOK, PH2_DOT_ORIG = 0x00433FD2, "8A 48 54 84 C9"           # the phanto
 PH2_CAR_HOOK, PH2_CAR_ORIG, PH2_CAR_BACK = 0x00409A8B, "33 F6 8D 49 00", 0x00409A90    # behind the phantom's car
 PHANTOM_CAR_MAKE = 0x00409910                           # ... where the game makes it
 DR_ROW = 80.0                                           # its height (with gold HUD_ROW_BEST)
-LV_ITEM_LIST = CHL_ITEM_DRIVER + 1                      # behind the items of the list page: the choice of the list, the pager, the offers
+LV_ITEM_LIST = CHL_ITEM_DRIVER + 1                      # behind the items of the list page: the choice of the list, the pager; the offers of two players
 LV_ITEM_PAGER, LV_ITEM_OFFER0 = LV_ITEM_LIST + 1, LV_ITEM_LIST + 2
 CHL_ITEM_PRESET = LV_ITEM_LIST                          # Gespeicherte has the row of the preset there
 LV_X_LIST, LV_X_COUNTS, LV_X_COUNTS_WIDE, LV_X_PAGER = -215.0, 26.0, -6.0, 262.0       # the head of a list: its choice, the medals (with 100 or more, only on Gespeicherte), the pager
-LV_FILE_MAX = LV_LEVELS + 2 * LV_MONTHLY * CH_N_OFFERS   # the entries that STR_LV_FILE can have
+LV_FILE_MAX = LV_LEVELS + 2 * LV_MONTHLY * LV_MONTH_FILES   # the entries that STR_LV_FILE can have
 TXT_CHL_NAME, TXT_CHL_NAME_ALSO, TXT_CH_DAILY_NAME, TXT_CHL_NAME_DAILY = range(1355, 1359)      # a saved one: its name, the same behind a level's name; the day's, the same saved
 (TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, _, TXT_LV_ROW, TXT_LV_PAGER_ONE, TXT_CHL_CELL,
- TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, TXT_LV_MEDALS, TXT_LV_PAUSE, TXT_LV_WHY, TXT_LV_NAME, TXT_LV_NAME_MONTH) = range(1295, 1310)
+ TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, _, TXT_LV_PAUSE, TXT_LV_WHY, TXT_LV_NAME, TXT_LV_NAME_MONTH) = range(1295, 1310)
 # The challenge of two players (1.14, #45; payload/challenge_two.py, challenge_two_page.py) on one PC, one after the other, page 31h. A
 # round: the same stretch and preset for both, TP_LIMIT seconds of driving for each. Its phases (km_tpphase): the starter picks the
 # preset and drives, the other one drives, the result.

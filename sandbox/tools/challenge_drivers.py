@@ -275,9 +275,9 @@ def month(g):
     L.open_level(g)
     no = km(g, "km_lvnow") & 0xFFFFFF
     old = no - 2
-    seed, preset = L.month_key(old, 0, 0)
-    keep = L.month_key(no - 1, 0, 0)
-    entries = [L.entry(P.LV_MONTH_BIT | m, *key, L.slot(m, 0, 0), 9.5, 3) for m, key in ((old, (seed, preset)), (no - 1, keep))]
+    seed, preset = L.month_key(old, 0)
+    keep = L.month_key(no - 1, 0)
+    entries = [L.entry(P.LV_MONTH_BIT | m, *key, L.slot(m, 0), 9.5, 3) for m, key in ((old, (seed, preset)), (no - 1, keep))]
     L.put_file(L.FILE, entries)
     L.put_file(STORE, [L.entry(0, s, p, 0, 9.5 + c / 10, c) for s, p in ((seed, preset), keep) for c in (3, 6)])
     src = os.path.join(T.PH, "phantom-3-01.mhk2")
@@ -286,7 +286,7 @@ def month(g):
             fake(src, "driver-%d-%d-%d.mhk2" % (s, p, c), c, 9.5 + c / 10)
     n = len(consistent("two months"))
     L.to_list(g, 1)
-    now = L.month_key(no, 0, 0)
+    now = L.month_key(no, 0)
     L.goto(g, 1)
     a, b = three(g, "month")
     have = consistent("this month")

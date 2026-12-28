@@ -265,7 +265,7 @@ versions stay.
   them. A locked level says which level needs bronze first. The driver is your choice.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
 - **Challenges:** the tab *Level* also has 24 *levels of the month*: the same for all players, new ones every month, all open.
-  Each has three offers of a preset, with a best time and a medal for each. The levels of the month before stay open too, in their own list.
+  Each has a fixed preset, as the other levels do. The levels of the month before stay open too, in their own list.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels-of-the-month)
 - **Race mode:** *Rennmodus* (race mode) has two tabs at the top: *1 Spieler* and *2 Spieler* (1 or 2 players). The page shows only the
   buttons of the open tab. ← and →, *Q* and *E* or a click switch the tab.

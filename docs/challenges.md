@@ -152,10 +152,8 @@ choice. Levels 1 to 8 have each of the 8 tracks once, and so do the next eight, 
 On the choice of the list (*Levels*), press → for the 24 levels of the month (*Month 12/2026*). Press → again for the levels of the
 month before (*Month 11/2026*). They are the same for all players, and all of them are open. Each track comes three times in a month.
 
-- **Three offers.** Each level of a month has three presets to choose from. They need about the same time for a lap. Press Enter on a level to go to them. Each offer has
-  its own best time, medal and phantom.
-- **The medals.** The three letters behind a level are the medals of its three offers: *G* gold, *S* silver, *B* bronze and *-* none.
-- **The next level.** On the result page and the pause page, the button *Next level* (*Nächstes Level*) starts the next level of the same month at once, with its first offer.
+- **The preset.** Each level of a month has one fixed preset, as the 48 levels do. The driver is your choice. A row shows the track, the preset and your best time in the colour of its medal.
+- **The next level.** On the result page and the pause page, the button *Next level* (*Nächstes Level*) starts the next level of the same month at once.
 - **The end of the month.** The levels stay until the last day of the month, in UTC like the day of the daily challenge. Then 24 new levels come.
   The old ones stay for one more month, as the month before, with their times and phantoms. Press *Save* to keep a level for longer: it stays on *Saved list*
   with its time and phantom.
@@ -256,7 +254,7 @@ of the same challenge shows the phantom, with the driver who drove it. When your
   *Save* to keep them. Each preset has its own best time and phantom. The phantom file is `data\Phantom\chal-current.mhk2`, and
   `data\Phantom\chal-<seed>-<preset>.mhk2` after you save the challenge.
 - **Levels.** Each level keeps its best time and its phantom: `data\Phantom\level-<seed>-<preset>.mhk2`. The levels of the month use
-  the files `data\Phantom\month-<number>-<offer>.mhk2`, with the numbers 1 to 48 for two months. A new month writes over the files of two months ago.
+  the files `data\Phantom\month-<number>-1.mhk2`, with the numbers 1 to 48 for two months. A new month writes over the files of two months ago.
 - **Normal records.** A challenge never changes your records, your highscore lists or the
   phantoms of your time trials.
 
@@ -471,12 +469,14 @@ because a player needed 44 tries for 3 finished runs there, and gold stayed out 
 
 The three offers of *Random* are drawn anew with each stretch. Each preset that is possible on a track comes about equally often. A *Mix* that the daily challenge skips on the track does not come there either.
 
-The three offers of a level of the month, and of a round of two players, come from a fixed table with 32 rows for each track. For four rows in five, the slowest of the three presets needs
+The three offers of a round of two players come from a fixed table with 32 rows for each track. For four rows in five, the slowest of the three presets needs
 at most 10 % more time for a lap than the fastest one. In the other rows it needs up to 15 % more. Otherwise, presets with
 an unusual lap time would never be an offer. Each preset is in 9 to 28 % of the rows of its tracks. *150 cc* on Winter has no two partners
 within 15 %.
 
 A level of the month is on a stretch of a day that no calendar reaches. The tracks come in the same order as in the fixed levels, three times in a month.
+The presets are the 15 that the daily challenge has too, without those that do not work on the track. From January 2027 on, each one comes at most twice in a month, never twice in a row and never
+twice on the same track.
 
 The 48 levels use only pairs of preset and track with sure medal times. For each level, computer karts drove over the stretch in recorded
 races. The bronze time is at least 10 % slower than the best of these runs.

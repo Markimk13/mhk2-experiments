@@ -53,7 +53,7 @@ def fixture():
 def offers():
     rnd = random.Random(45)
     seeds = sorted({t * 100000 + rnd.randrange(100000) for t in range(1, 9) for _ in range(50)} | {t * 100000 + r for t in range(1, 9) for r in (0, 99999)})
-    about = "The three presets (numbers in TUNE_PRESETS) that a seed offers as a level of a month or a round of two players, draw version 1. Written by draw_snapshot.py offers."
+    about = "The three presets (numbers in TUNE_PRESETS) that a seed offers as a round of two players, draw version 1. Written by draw_snapshot.py offers."
     with open(os.path.join(HERE, "..", "..", "tests", "fixtures", "challenge_offers_v1.json"), "w") as f:
         json.dump({"about": about, "offers": {s: list(p.challenge_offers(s)) for s in seeds}}, f, separators=(",", ":"))
     print("wrote the offers of %d seeds to tests/fixtures/challenge_offers_v1.json" % len(seeds))

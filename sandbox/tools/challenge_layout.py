@@ -184,7 +184,7 @@ def pause(g):
     TB.to_tab(g, P.CH_TAB_LEVEL)
     L.to_list(g, 1)
     month = L.km(g, "km_lvmonth")
-    level, stretch = P.CH_LEVEL_KEYS[8], L.month_key(month, 23, 0)
+    level, stretch = P.CH_LEVEL_KEYS[8], L.month_key(month, 23)
     rows = [L.entry(0, 100000 + k, 0, 0, 0.0) for k in range(128)]
     rows[1], rows[2], rows[127] = L.entry(0, *level, 0, 25.0), L.D.entry(None, 1), L.entry(0, *stretch, 0, 0.0)
     with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:

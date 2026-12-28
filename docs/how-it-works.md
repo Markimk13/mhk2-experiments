@@ -653,22 +653,24 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   The name has white in place of orange, for the menu tints the selected item itself. The arrows of the pager get their colour there too: orange while the cursor is on a row, because left and right change the group then.
 - **The medals above a list** (1.14). `ch_counts` draws three numbers. For the levels they come from `lv_scan` (`km_lvcnt`), for *Gespeicherte* from `chl_counts` (`km_svcnt`): each row with
   the preset it shows, over the whole list. It takes the times from the entries in memory. Only a seed that is in `levels1.dat` too goes through `chl_find`, for a faster time there. So 900 entries take about 6 ms.
-- **Three offers of a month and of two players** (1.14). `ch_offers_here` takes these for a level of a month and for two players. `ch_offers` turns a seed into the address of its three presets. The table `CH_OFFERS` has 32 rows of three presets
+- **Three offers of two players** (1.14). `ch_offers_here` takes these for two players. `ch_offers` turns a seed into the address of its three presets. The table `CH_OFFERS` has 32 rows of three presets
   for each track. The row is `ch_mix(seed | 20000000h) & 31`. The table is a part of the draw: a new measurement of the lap times
   does not change it. `challenge_offers()` in the patcher does the same in Python. The mode is `CH_MODE` in the save (`ch_mode`). The save does not
   hold the offer chosen: `ch_offer_cur` finds `CH_PRESET` in the offers of the seed. Another seed or a change of the
   mode sets `CH_PRESET` again (`ch_pick_preset`): to the first offer, or to the preset in `CH_PICK`. The row of the mode is item 10 of page 22h, the chance of a Mix item 11, the
   offers are the buttons 12 to 14 (`ch_offer_row`, `ch_offer_input`). Item 8 is an empty label then. `ch_offer_row` takes any seed and keeps its
-  first item in `km_choff`, so the page of the levels uses it too.
+  first item in `km_choff`, so the page of two players uses it too.
 - **Levels** (1.14). `CH_LEVELS` in `consts/levels.py` is the table: a seed and a preset per line, in the order of the levels. `lv_levels` in the
   exe holds both in one dword (the preset from bit 20). Level k (0 to 23) of a month is on track k mod 8 + 1, and the other five digits
   of its seed are those of the day month * 32 + k, with month = year * 12 + month − 1 (UTC, `lv_now`). No real day has such a number.
+  Its preset comes from `lv_preset`: the random place `ch_mix(10000000h | month << 5 | k) % 15` in the list of the daily challenge (`CH_DAY_PRESETS`), then the next preset that the track allows and that was not in the month yet. When all were there, it starts again,
+  but not with the preset of the level before or of the same track. November and December 2026 have a table (`LV_MONTH_SET`) with the first of the three offers that their levels had before. `challenge_month_presets()` in the patcher does the same in Python.
   `CH_LEVEL` (0x8851FC) says what is drawn: 0 no level, 1 to 48 the level, or month << 8 | 1 to 24. `lv_id` turns a row into this number, `lv_of`
   gives its seed and preset, `lv_name` its name for the pause page.
 - **The times of the levels** (1.14). `data\Phantom\levels1.dat` has the entries of the list file. The day is 0 for a level and C0000000h | month for
-  a level of a month. In place of the track stands the number of the phantom file: ((month & 1) * 24 + k) * 3 + offer. `lv_put` writes a new best time and
+  a level of a month. In place of the track stands the number of the phantom file: ((month & 1) * 24 + k) * 3. (Until 1.14-pre295, a level of a month had three offers, and + 1 and + 2 were the other two. No new time gets these numbers now.) `lv_put` writes a new best time and
   copies the phantom. So a month and the month before have their own numbers. A new time takes the entry and the file with the same number, which is two
-  months old or older, and there are never more than 144 of each. `lv_find` runs
+  months old or older, and there are never more than 48 of each. `lv_find` runs
   at the end of `chl_find` and takes the faster one of both files. `km_lvsrc` then says that the phantom is a level's file (`ch_phantom_src`).
 - **The best time of each driver** (1.14, `payload/challenge_drivers.py`). `data\Phantom\drivers1.dat` has entries of the same kind, with the day 0: one per seed,
   preset and driver. `dr_load` runs at the end of `chl_find` and reads the times of the challenge drawn into `km_drv`. `dr_run` runs at the finish before
@@ -681,14 +683,14 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   4 locked). A level is open when it is the first, has a medal, or the one before has a medal. A challenge of another tab only changes an entry that is
   there. So a typed seed never opens a level. `challenge_levels_open()` in the patcher is the same rule in Python.
 - **The page of the levels** (page 30h, `lv_build`, `lv_update`). Its items 0 to 16 are those of page 23h. 17 is the choice of the list, 18 the pager
-  for the mouse, 19 to 21 the offers of a level of the month. For a level, 19 is its preset, a label.
+  for the mouse, 19 is the preset, a label.
 - **One layout for all challenge pages** (1.14). The heights are one set of constants in `consts/challenges.py`: the tabs `CH_Y_TABS`, the preset or the offers
   `CH_Y_PRESET`, the driver `CH_Y_DRIVER`, the values `CH_Y_VALUES`, the head of the list `CH_Y_HEAD`, the seed or the date
   above the track's picture (`CH_Y_SEED`, `CH_X_SEED`), the medals of the list `CH_Y_STATUS`, the rows `CH_Y_ROW0` and the medals `CH_Y_MEDALS`. The pages with a list have the least room, so they set them.
   `ch_lines` draws the seed, values and medals for every page. For a locked level (`km_lvlock`), the reason stands in place of the medals (`TXT_LV_WHY`). `ch_best_line` adds the best time (`CH_Y_BEST`) on the pages without a list. A preset or driver that the player cannot change is a label (`ch_row_label`).
 - **Keys of both lists** (1.14). `list_input` in `payload/challenge_list_keys.py` writes the same input for the pages 23h and 30h: up and down by one
   entry, left and right by `CHL_ROWS` (8). The list shows fixed groups of 8. A jump keeps the row and goes to the last row of a shorter group.
-  It stops at the first and the last group, only two groups turn over (`ch_group`, `challenge_group()` in the patcher). From top to bottom: the tab, the offers, the driver, the head of the list, the rows, the buttons.
+  It stops at the first and the last group, only two groups turn over (`ch_group`, `challenge_group()` in the patcher). From top to bottom: the tab, the preset (only on *Gespeicherte*), the driver, the head of the list, the rows, the buttons.
 - **Rows of both lists** (1.14, `payload/challenge_rows.py`). Each page fills one record per row in `km_rows`: the name, the track, the preset, the time and a colour
   tag. `ch_rows` makes the rows from them. An item is the name with 30 letters of no opacity behind it (`CHL_ROW_FILL`), so the mouse finds the whole row. The other columns are
   labels. The row chosen has the green tag. `ch_rows_look` turns it to white while the row is selected, because the menu's orange would darken it.

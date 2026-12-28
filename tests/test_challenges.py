@@ -13,7 +13,7 @@ from mhk2patch import model
 from mhk2patch.consts import (CH_CHANCE_CAP, CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_FLAT_MARGIN, CH_FLAT_START, CH_LENGTHS, CH_PAIR_OUT,
                               CH_PATHS, CH_SEED_COUNT,
                               CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, CH_N_PRESETS, CH_PACE_OWN, CH_PACE_PRESET, CH_PRESET_OUT,
-                              CH_PRESETS, CH_PRESET_MIX, CH_SETS_V1, LV_MONTH_BIT, TUNE_PRESETS)
+                              CH_PRESETS, CH_PRESET_MIX, CH_PRESET_OUT, CH_SETS_V1, LV_MONTH_BIT, TUNE_PRESETS)
 
 DAY0 = 155492                       # 2026-09-21
 
@@ -349,7 +349,7 @@ if __name__ == "__main__":
 
 
 LEVELS_CRC = 0xC2656D19                    # zlib.crc32(repr(CH_LEVELS).encode()): change it together with the table
-MONTHS_CRC = 0x2C59EE0C                    # ... of the stretches of 2026-12 to 2028-11: they are the same for everybody, so never change them
+MONTHS_CRC = 0xDF9451E6                    # ... of the stretches of 2026-12 to 2028-11: they are the same for everybody, so never change them
 
 
 class Levels(unittest.TestCase):
@@ -393,8 +393,8 @@ class Levels(unittest.TestCase):
         self.assertEqual(got, LEVELS_CRC, "the levels have changed: if you meant it, set LEVELS_CRC = 0x%08X" % got)
 
     def test_months(self):
-        """Months of 100 years: 24 different stretches in packs of 8 with the tracks in the order of the game, none of the month before again;
-        each has three offers with medals."""
+        """Months of 100 years: 24 different stretches in packs of 8 with the tracks in the order of the game, none of the month before again.
+        Their presets: at most twice each, never twice in a row, never twice on a track, all with medals."""
         last = set()
         for month in range(2026 * 12, 2126 * 12):
             seeds = [model.challenge_month_seed(month, k) for k in range(24)]
@@ -404,10 +404,19 @@ class Levels(unittest.TestCase):
             self.assertEqual(tracks, list(range(1, 9)) * 3, month)
             self.assertFalse(last & set(seeds), month)
             last = set(seeds)
-            for s in seeds:
-                offers = model.challenge_offers(s)
-                self.assertEqual(len(set(offers)), 3, s)
-                self.assertTrue(all(model.challenge_medals(s, 0, p)[0] > 0 for p in offers), s)
+            presets = model.challenge_month_presets(month)
+            self.assertEqual(len(presets), 24)
+            self.assertTrue(all(model.challenge_medals(s, 0, p)[0] > 0 for s, p in zip(seeds, presets)), month)
+            if month >= 2027 * 12:
+                self.assertLessEqual(max(map(presets.count, presets)), 2, month)
+                self.assertTrue(all(a != b for a, b in zip(presets, presets[1:])), month)
+                self.assertEqual(len(set(zip(tracks, presets))), 24, month)
+                self.assertFalse(any(CH_PRESET_OUT[t - 1] >> p & 1 for t, p in zip(tracks, presets)), month)
+
+    def test_months_of_2026(self):
+        """November and December 2026 have what the first of three offers was before 1.14-pre296, so their times stay."""
+        for month in (2026 * 12 + 10, 2026 * 12 + 11):
+            self.assertEqual(model.challenge_month_presets(month), tuple(model.challenge_offers(model.challenge_month_seed(month, k))[0] for k in range(24)))
 
     def test_month_of_a_day(self):
         import datetime
@@ -422,16 +431,16 @@ class Levels(unittest.TestCase):
 
     def test_months_unchanged(self):
         import zlib
-        raw = [(model.challenge_month_seed(m, k), model.challenge_offers(model.challenge_month_seed(m, k))) for m in range(2026 * 12 + 11, 2028 * 12 + 11) for k in range(24)]
+        raw = [(model.challenge_month_seed(m, k), model.challenge_month_presets(m)[k]) for m in range(2026 * 12 + 11, 2028 * 12 + 11) for k in range(24)]
         self.assertEqual(zlib.crc32(repr(raw).encode()), MONTHS_CRC, "the levels of the months have changed")
 
     def test_month_file(self):
         """The numbers of the phantom files: two months in a row never share one, all fit "month-%02d-%d". A new time takes the entry with
         its number only, so this month and the one before keep theirs, also over the year's end, a skipped month and a clock set back."""
         import random
-        slots = lambda m: {model.challenge_month_slot(m, k, o) for k in range(24) for o in range(3)}
+        slots = lambda m: {model.challenge_month_slot(m, k) for k in range(24)}
         for m in range(2026 * 12, 2028 * 12):
-            self.assertEqual((len(slots(m)), slots(m) & slots(m + 1), slots(m) | slots(m + 1)), (72, set(), set(range(144))))
+            self.assertEqual((len(slots(m)), slots(m) & slots(m + 1), slots(m) | slots(m + 1)), (24, set(), set(range(0, 144, 3))))
         rnd, dec = random.Random(3), 2026 * 12 + 11
         # the file of 1.14-pre266: a level, 90 entries of December with another bit
         rows = [(0, 110478, 3, 0)] + [(0x80000000 | dec, 100000 + n, 3, n) for n in range(90)]
@@ -439,10 +448,10 @@ class Levels(unittest.TestCase):
         want = {}
         for now in months:
             for _ in range(60):
-                m, k, o = now - rnd.randrange(2), rnd.randrange(24), rnd.randrange(3)
+                m, k = now - rnd.randrange(2), rnd.randrange(24)
                 seed = model.challenge_month_seed(m, k)
-                row = (LV_MONTH_BIT | m, seed, model.challenge_offers(seed)[o], model.challenge_month_slot(m, k, o))
-                at = model.challenge_month_entry(rows, m, k, o)
+                row = (LV_MONTH_BIT | m, seed, model.challenge_month_presets(m)[k], model.challenge_month_slot(m, k))
+                at = model.challenge_month_entry(rows, m, k)
                 if at is None:
                     rows.append(row)
                 else:
@@ -455,7 +464,7 @@ class Levels(unittest.TestCase):
                 self.assertIn(r, rows)
             new = [r[3] for r in rows if r[0] >= LV_MONTH_BIT]
             self.assertEqual(len(new), len(set(new)))
-            self.assertLessEqual(len(rows), 1 + 90 + 144)
+            self.assertLessEqual(len(rows), 1 + 90 + 48)
             self.assertEqual(rows[0], (0, 110478, 3, 0))
 
     def test_all_levels(self):
@@ -468,8 +477,7 @@ class Levels(unittest.TestCase):
         self.assertEqual((ids[0], ids[47], ids[48], ids[71], ids[72], ids[95]), (1, 48, jan << 8 | 1, jan << 8 | 24, jan - 1 << 8 | 1, jan - 1 << 8 | 24))
         of = [model.challenge_level_of(i) for i in ids]
         self.assertEqual([seed // 100000 for seed, _ in of], list(range(1, 9)) * 12)
-        self.assertEqual([len(p) for _, p in of], [1] * 48 + [3] * 48)
-        self.assertTrue(all(model.challenge_medals(seed, 0, p)[0] > 0 for seed, presets in of for p in presets))
+        self.assertTrue(all(model.challenge_medals(seed, 0, preset)[0] > 0 for seed, preset in of))
         self.assertEqual([level_name("de", ids[k]) for k in (6, 54, 78)], ["Level 7", "Monat 1/2027, Level 7", "Monat 12/2026, Level 7"])
         self.assertEqual([level_name("en", ids[k]) for k in (6, 78)], ["Level 7", "Month 12/2026, level 7"])
 

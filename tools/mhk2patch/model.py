@@ -78,7 +78,7 @@ def challenge_stretch(seed):
 
 
 def challenge_offers(seed):
-    """The three presets of a level of a month or of a round of two players, in the order of the page (mirrors ch_offers)."""
+    """The three presets of a round of two players, in the order of the page (mirrors ch_offers)."""
     return CH_OFFERS[seed // CH_TRACK_SEEDS - 1 & 7][challenge_mix(seed | CH_OFFER_KEY) % CH_OFFER_ROWS]
 
 
@@ -272,18 +272,38 @@ def challenge_month_seed(month, k):
     return (k % 8 + 1) * CH_TRACK_SEEDS + (month * 32 + k) * CH_DAY_MUL % CH_TRACK_SEEDS
 
 
-def challenge_month_slot(month, k, offer):
-    """The number of the phantom file of an offer of level k of a month (mirrors lv_want), 0..143: month-<slot // 3 + 1>-<offer + 1>."""
-    return ((month & 1) * LV_MONTHLY + k) * CH_N_OFFERS + offer
+def challenge_month_presets(month):
+    """The presets of the 24 levels of a month (mirrors lv_preset): a place in CH_DAY_PRESETS per level, then the next one that the track allows, that was not there
+    yet, and that neither the level before nor one on the same track has. When none is left, all count as new."""
+    if 0 <= month - LV_MONTH_FIRST < len(LV_MONTH_SET):
+        return LV_MONTH_SET[month - LV_MONTH_FIRST]
+    out, used = [], 0
+    for k in range(LV_MONTHLY):
+        first = challenge_mix(month << 5 | k | LV_PRESET_KEY) % len(CH_DAY_PRESETS)
+        around = {out[k - back] for back in (1, 8, 16) if k >= back}
+        while True:
+            free = [p for n in range(len(CH_DAY_PRESETS)) for p in [CH_DAY_PRESETS[(first + n) % len(CH_DAY_PRESETS)]]
+                    if not (CH_PRESET_OUT[k & 7] | used) >> p & 1 and p not in around]
+            if free:
+                break
+            used = 0
+        out.append(free[0])
+        used |= 1 << free[0]
+    return tuple(out)
 
 
-def challenge_month_entry(rows, month, k, offer):
+def challenge_month_slot(month, k):
+    """The number of the phantom file of level k of a month (mirrors lv_want), 0..141: month-<slot // 3 + 1>-1."""
+    return ((month & 1) * LV_MONTHLY + k) * LV_MONTH_FILES
+
+
+def challenge_month_entry(rows, month, k):
     """Where a new time of a month's level goes in levels1.dat (mirrors lv_match): the index of its entry, of the one whose number it takes, or
     None for a new entry at the end. rows: (day, seed, preset, slot, ...) per entry."""
     seed = challenge_month_seed(month, k)
-    key = (LV_MONTH_BIT | month, seed, challenge_offers(seed)[offer])
+    key = (LV_MONTH_BIT | month, seed, challenge_month_presets(month)[k])
     have = [n for n, r in enumerate(rows) if tuple(r[:3]) == key]
-    same = [n for n, r in enumerate(rows) if r[0] & 0x80000000 and r[3] == challenge_month_slot(month, k, offer)]
+    same = [n for n, r in enumerate(rows) if r[0] & 0x80000000 and r[3] == challenge_month_slot(month, k)]
     return have[0] if have else same[-1] if same else None
 
 
@@ -309,12 +329,11 @@ def challenge_group(place, count, step):
 
 
 def challenge_level_of(level):
-    """(seed, presets) of an id (mirrors lv_of): one preset for a level, the three offers for one of a month."""
+    """(seed, preset) of an id (mirrors lv_of)."""
     if level < 1 << LV_MONTH_ID:
-        seed, preset = CH_LEVEL_KEYS[level - 1]
-        return seed, (preset,)
-    seed = challenge_month_seed(level >> LV_MONTH_ID, (level & 255) - 1)
-    return seed, tuple(challenge_offers(seed))
+        return CH_LEVEL_KEYS[level - 1]
+    month, k = level >> LV_MONTH_ID, (level & 255) - 1
+    return challenge_month_seed(month, k), challenge_month_presets(month)[k]
 
 
 def challenge_levels_open(medals, all_open=False):

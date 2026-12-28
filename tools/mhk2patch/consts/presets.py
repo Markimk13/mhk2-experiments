@@ -214,7 +214,7 @@ CH_PRESET_OUT = (0x00100, 0x10100, 0x00000, 0x00100, 0x00400, 0x10100, 0x00000, 
 # finished, the best 21.00 s, the best pieces together 18.8 s, gold 16.80 s). No factor of the medals helps: the computer karts
 # do not see it, their Schneemann is among the fastest there, as everywhere (the drivers' factors differ by 1 to 2 % between tracks).
 CH_CHAR_OUT = (0, 0, 0, 0, 0, 0, 0, 1 << 4)
-# The three presets of a level of a month and of a round of two players (Zufall draws its own, offers_roll): per track 32 rows of three presets, in the order of the page (challenge_offers).
+# The three presets of a round of two players (Zufall draws its own, offers_roll): per track 32 rows of three presets, in the order of the page (challenge_offers).
 # A frozen table and part of the draw: everybody sees the same three, also after a new measurement of the pace. Made by
 # offer_tables.py from CH_PACE_PRESET: the slowest of the three takes at most 10 % longer for a lap than the fastest, up to 15 %
 # only for a preset that would come up in fewer than three trios; at most one step of the cc ladder, and not both Rakete and
