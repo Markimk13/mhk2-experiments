@@ -210,7 +210,7 @@ def emit_two_race(a):
     a.jmp(CH_LIST_END)
 
     # The lines of both result pages (from ch_result_lines, inside its pushad; ebx = GameParameters, esi = menu): the time of this try,
-    # for the second player the time to beat, the best one of the turn, the time left. edi = the y of the next one.   frame: +0 a std::string, +40h the text
+    # for the second player the time to beat, the best one of the turn (with its traps), the time left. edi = the y of the next one.   frame: +0 a std::string, +40h the text
     ins(a, f"tp_result_lines:; sub esp,0x140; mov edi,{TP_R_Y[0]}")
     lines = ((TXT_TP_R_TIME, f"mov eax,[ebx+{PHANTOM_RUN + 0x58}]"), (TXT_TP_R_BEAT, "call tp_beat"), (TXT_TP_R_BEST, "call tp_own"), (TXT_TP_R_LEFT, ""))
     for k, (text_id, get) in enumerate(lines):
@@ -226,4 +226,8 @@ def emit_two_race(a):
         a.call(ADD_LABEL)
         ins(a, f"add edi,{TP_R_Y[1] - TP_R_Y[0]}")
         a.label(f"tp_result_none{k}")
+        if text_id == TXT_TP_R_BEST:                 # the first player's new one: how many traps it leaves (in place of the time to beat, which only the second player has)
+            near(a, "lea edx,[esp+0x40]; call traps_set; je tp_result_traps; push edi; lea eax,[esp+0x44]; push eax; mov ecx,esi")
+            a.call(ADD_LABEL)
+            ins(a, f"add edi,{TP_R_Y[1] - TP_R_Y[0]}", "tp_result_traps:")
     ins(a, "add esp,0x140; popad; ret")

@@ -373,10 +373,11 @@ Then press Enter on *Challenge* (*Herausforderung*).
    *Next round* (*Nächste Runde*) draws a new stretch.
    The other player starts that round.
 
+The grey line above the buttons sums up the [rules](#the-rules).
+
 - **The stretch.** Each round takes the stretch of a random level: one of the 48 [levels](#levels), of the [levels of the month](#levels-of-the-month) or of the month before.
   Locked levels come too. The page and the pause page show its name. Only the stretch comes from the level, the preset is your choice.
-- **The preset.** The rows *Choice* and *Mix chance* work as on *Random*, but two players have their own settings. With *All presets*, *Maximum Energy* and a [*Mix*](#mix) are there too.
-  The second player gets the same preset and cannot change it.
+- **The preset.** You choose it from all presets or from three offers, see [the rules](#the-rules). The second player gets the same preset and cannot change it.
 - **The time.** The time starts with the green light of your first try and then runs without a stop. It also runs on the result pages and in the
   next countdowns. Only the pause page and the loading stop it. The race shows it in the middle at the top. The result pages show it as
   *Time left* (*Restzeit*).
@@ -390,10 +391,11 @@ Then press Enter on *Challenge* (*Herausforderung*).
   has no time, the first finish of the second player ends the round.
 - **Behind the finish line.** *Repeat Race* starts your next try at once. When you have no other try, the
   button is *Done* (*Fertig*) and leads on.
-- **Traps.** The player who starts can switch on the row *Traps* (*Fallen*). It is off by default, and you cannot change it after the first turn has begun. The first player then finds item
+- **Traps.** Switch them on in [the rules](#the-rules), they are off by default. The first player then finds item
   boxes on the track. They give only items that stay on the road: the black hole, the fake box and the X-field. The next item replaces the power can from the start.
   The traps of the first player's best try lie at the same places for the second player, and in the later tries of the first player too. Each trap works once per round.
-  The second player has no item boxes, so every box on the road is a fake one. The phantom drives through the traps. The line *Traps* at the top right shows how many the second player
+  The second player has no item boxes, so every box on the road is a fake one. The phantom drives through the traps.
+  When the first player drives a new best time, *3 traps set* (*3 Fallen gesetzt*) shows behind the finish line and on the result page. The line *Traps* at the top right shows how many the second player
   gets, and in the second player's turn how many are left. The traps stay when you close the game during a round.
 - **The points.** The better time gets 1 point. With the same time, both players get 1 point. A player without a finished try gets none.
 - **Another stretch.** *New stretch* (*Neue Strecke*) draws another one before the round starts. *Enter seed* takes one that you know. With the seed of a level, the page shows its name.
@@ -401,11 +403,23 @@ Then press Enter on *Challenge* (*Herausforderung*).
   Without a time, you have none in this round. The second player can also choose *Give up* (*Aufgeben*) before the start.
 - **Closing the game.** This ends the turn in the same way. After the next start of the game, open the page again: the other player is next, or the
   page shows the result and the points.
-- **Reset points** (*Punkte zurücksetzen*). The points go back to 0 : 0 and player 1 starts. The game asks before.
 - **What stays.** The points, the player who starts, the preset and the driver of each player, *Choice*, *Mix chance*, *Traps* and a round that has begun stay when you close the game.
 
-These times are not your own best times. They give no medals and do not change the levels, the saved challenges or the daily challenge.
+The times of two players are not your own best times. They give no medals and do not change the levels, the saved challenges or the daily challenge.
 The [Stats](stats.md) count the driving, for example the distance, but no challenge.
+
+### The rules
+
+The button *Rules* (*Regeln*) opens a page with the settings of two players:
+
+![the rules of two players](../screenshots/39-two-rules.png)
+
+- *Choice* (*Auswahl*) and *Mix chance* (*Mix-Chance*) work as on *Random*, but two players have their own settings. With *All presets*, *Maximum Energy* and a [*Mix*](#mix)
+  are there too. *Mix chance* counts only for *Three offers*.
+- *Traps* (*Fallen*) let the first player set traps for the second one.
+- *Reset points* (*Punkte zurücksetzen*) sets the points back to 0 : 0, and player 1 starts. The game asks before. This does not work between the two turns.
+
+You can change the rules until the first player starts to drive. Then they are grey until the next round.
 
 ## Good to know
 

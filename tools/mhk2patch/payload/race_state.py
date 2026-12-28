@@ -100,7 +100,7 @@ def emit_race_tick(a):
          f"call tp_left; test eax,eax; je race_hud_up; call tp_left_ms; push edx; push eax; push {TXT_TP_HUD_LEFT}; lea eax,[esp+12]; push eax; call tune_printf; add esp,16; jmp race_hud_draw",
          f"race_hud_up:; push {TXT_TP_HUD_LAST}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8", f"race_hud_draw:; mov eax,esp; mov edx,[ebp+{m('tp_hud_y')}]; xor ecx,ecx; call race_hud_text",
          f"race_hud_button:; mov edi,[ebp+{m('km_tprace')}]; test edi,edi; je race_hud_done; cmp [ebp+{m('km_chintro')}],1; jne race_hud_road; cmp [edi+{RACE_PHASE}],1; jne race_hud_road; cmp [edi+{RACE_COUNT}],{f32(CH_START_UNTIL)}; jle race_hud_done", *(f"lea eax,[ebp+{m('km_chintxt', CH_START_SIZE * k)}]; xor ecx,ecx; mov edx,{f32(y)}; call race_hud_text" for k, y in enumerate(CH_START_Y)), "jmp race_hud_done",
-         f"race_hud_road:; cmp [edi+{RACE_PHASE}],4; jne race_hud_done; call race_button; je race_hud_done",
+         f"race_hud_road:; cmp [edi+{RACE_PHASE}],4; jne race_hud_done; mov edx,esp; call traps_set; je race_hud_wait; mov eax,esp; push edi; xor ecx,ecx; mov edx,{f32(TRAPS_SET_Y)}; call race_hud_text; pop edi", "race_hud_wait:; call race_button; je race_hud_done",
          f"cmp [ebp+{m('km_tp')}],0; jne race_hud_single; cmp [ebp+{m('km_racenext')}],0; jne race_hud_pair",
          f"race_hud_single:; mov ecx,{TXT_RACE_AGAIN}; call race_again; jne race_hud_one; mov ecx,{TXT_RACE_DONE}", f"race_hud_one:; xor esi,esi; mov edx,{f32(RACE_BTN_Y)}; call race_hud_btn; jmp race_hud_done", "race_hud_pair:")
     for sel, ((on, off), x) in enumerate(zip(TXT_RACE_PAIR, RACE_PAIR_X)):

@@ -86,6 +86,10 @@ def pages(g):
     press(g, CONF_NO, wait=0.5)
     W.fresh(g, (3, 2), chance=0)                                        # (no Mix: TUNE_PRESETS below)
     shot(g, "7_zwei_spieler_start", best=False)
+    W.rules(g)
+    W.shot(g, "7_regeln")
+    shots.append(os.path.join(W.OUT[0], "7_regeln.png"))
+    W.home(g)
     W.turn_of(g, 0.0, 2)
     shot(g, "8_zwei_spieler_wechsel", best=False)
     W.turn_of(g, 1.0, 5)
@@ -96,8 +100,8 @@ def pages(g):
     if W.turn(g) >= 0:                                                 # ... and one when both had the same
         char = W.km(g, "km_tpchar", 0)
         g.write(W.fld("km_tpchar", 1), struct.pack("<I", char))
-        press(g, P.TP_ITEM_RESET, wait=0.5)
-        press(g, CONF_NO, wait=0.5)
+        W.rules(g)                                                     # (the page is built anew)
+        W.home(g)
         one = [C.untag(t) for t in W.texts(g) if C.untag(F.TEXT[P.TXT_CH_TOP]).split("%")[0] in C.untag(t)]
         check("... one with the same driver", one and " / " not in one[0], repr(one))
     g.write(g.menu + 0x148, struct.pack("<i", W.BACK))

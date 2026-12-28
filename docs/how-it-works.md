@@ -704,7 +704,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The level of a round** (1.14). `tp_new` takes a random one of the 96 numbers of `lv_all` and only the seed from `lv_of`, and the next one when that is the stretch of now. `tp_level` finds the level of a seed again (`km_tplevel`,
   0: none), so a typed seed and an open round from the file have it too. `tp_name` gives the name for the page, the pause page and the start of the race.
 - **The preset of a round** (1.14). `tp_round` draws the offers and the Mix as *Zufall* does (`ch_pick_new`). `tp_keep` copies the preset, the offers and the Mix into the round's own fields after each change, and
-  `tp_draw` copies them back, because *Zufall* uses the same ones. The rows of the page are those of *Zufall* (`ch_row_input`).
+  `tp_draw` copies them back, because *Zufall* uses the same ones. The offers and the driver are those of *Zufall* (`ch_row_input`).
+- **The page *Regeln*** (1.14, page 33h, `payload/challenge_rules_page.py`). It has the settings of two players and the reset of the points. Its rows are those of *Zufall* too. After the first phase
+  they are grey labels (`ch_row_label`). The page of two players has one line about them, one text for each mode and state of the traps (`TXT_TP_SUM`).
 - **The settings of two players** (1.14). *Auswahl*, *Mix-Chance* and *Fallen* are one block of 4 bytes in the save (`TP_SET`), apart from those of *Zufall* and from the round. `tp_set_get` reads it, and only `tp_set` writes it.
   A block with an impossible value gives the defaults (`two_player_settings()` in the patcher is the same rule in Python). `ch_mode` and `mix_chance` take their value from it while `km_tp` is set.
   *Fallen* also goes into `km_trapon` until the first race of the round. From then on the round keeps its own, also in its file.
@@ -721,7 +723,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The traps of the first player** (1.14, `payload/traps.py`). The game makes no item boxes while the race mode is 0 (time trial, challenge). A hook in its object factory (0x40EA9A, `trap_boxes`)
   allows them in the race of the first player. `trap_item` replaces the item that the game draws with one of the three that lie on the road. When the first player has a new best time, `trap_store` keeps the kind,
   place and rotation of up to 32 of them in memory. `trap_tick` makes them again in the first frame of every later try. It drops a trap when its object is gone or no longer armed. The phantom touches none: the game's
-  hit tests skip it. `trap_hud` writes the number of traps below the times. The traps, their number, the option and a checksum stand in `two-round.dat` behind the best time they belong to, written together with it at each new best time and each
+  hit tests skip it. `trap_hud` writes the number of traps below the times. `traps_set` makes the text *3 Fallen gesetzt* for `race_hud` (phase 4) and for the result
+  pages, after a new best time only. The traps, their number, the option and a checksum stand in `two-round.dat` behind the best time they belong to, written together with it at each new best time and each
   hit. A block that is missing, damaged or of another time counts as no traps; the round goes on.
 - **An open round** (1.14). A turn that has begun counts. `tp_return` ends it after every way out of the race and after *Aufgeben*. `tp_store` writes the
   round to `data\Phantom\two-round.dat` (13 dwords, `TPR_FIELDS`) at each start of a race, after a better time and at the end of a turn. `tp_load`

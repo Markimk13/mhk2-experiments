@@ -153,6 +153,8 @@ TEXTS = {
     "tp_conf": ("Nollställa poängen?", "Ställningen blir 0 : 0 igen.<br>Spelare 1 börjar nästa omgång."), "tp_end": "Klart",
     "tp_hud": ("%d:%02d", "Tiden är ute"), "trap_hud": "Fällor", "race_again": "Kör loppet igen",
     "tp_r": ("Din tid: %s", "Din bästa tid: %s", "Tid kvar: %d:%02d", "Din tid är ute", "Att slå: %s"),
+    "tp_sum": ("Alla mallar, %s", "Tre förslag, mix %%d %%%%, %s"), "tp_sum_traps": ("fällor av", "fällor på"), "traps_set": ("%d fälla utlagd", "%d fällor utlagda"),
+    "tr_title": "Regler", "tr_fixed": "Går att ändra före nästa omgång",
     "trap_row": "Fällor:", "tp_p_head": "Spelare %d, tid kvar %d:%02d",
     "ch_mode": "Utmaning", "ch_return": "Utmaningar", "values_none": "Standardvärden", "duel": "Duell", "ch_random": "Slump", "ch_daily": "Dagens",
     "ch_draw": "Bana: %s, %d m från %d %%",

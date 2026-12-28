@@ -153,6 +153,8 @@ TEXTS = {
     "tp_conf": ("¿Poner los puntos a cero?", "El marcador vuelve a 0 : 0.<br>El jugador 1 empieza la próxima ronda."), "tp_end": "Listo",
     "tp_hud": ("%d:%02d", "Se acabó"), "trap_hud": "Trampas", "race_again": "Repetir carrera",
     "tp_r": ("Tu tiempo: %s", "Tu mejor tiempo: %s", "Tiempo restante: %d:%02d", "Se acabó tu tiempo", "A superar: %s"),
+    "tp_sum": ("Todas las plantillas, %s", "Tres ofertas, mezcla %%d %%%%, %s"), "tp_sum_traps": ("trampas no", "trampas sí"), "traps_set": ("%d trampa puesta", "%d trampas puestas"),
+    "tr_title": "Reglas", "tr_fixed": "Se puede cambiar antes de la próxima ronda",
     "trap_row": "Trampas:", "tp_p_head": "Jugador %d, tiempo restante %d:%02d",
     "ch_mode": "Desafío", "ch_return": "Desafíos", "values_none": "Valores normales", "duel": "Duelo", "ch_random": "Al azar", "ch_daily": "Diario",
     "ch_draw": "Pista: %s, %d m desde el %d %%",

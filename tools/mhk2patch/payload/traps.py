@@ -86,6 +86,9 @@ def emit_trap_file(a):
     head = lambda name: f"[ebp+{at(a, 'km_traphead', 4 * TRAP_HEAD.index(name))}]"
     # ecx = how many traps the round has. Clobbers eax.
     near(a, f"trap_count:; xor ecx,ecx; xor eax,eax", f"trap_count_next:; cmp [ebp+eax+{m('km_traps')}],1; sbb ecx,-1; add eax,{TRAP_SIZE}; cmp eax,{TRAPS_N * TRAP_SIZE}; jb trap_count_next; ret")
+    # edx -> the text "3 Fallen gesetzt" when the try just driven is the first player's new best time and leaves traps, else "equal". Clobbers eax, ecx.
+    near(a, f"traps_set:; call trap_first; je traps_set_out; cmp [ebp+{m(CH_NEWBEST)}],0; je traps_set_out; call trap_count; test ecx,ecx; je traps_set_out",
+         f"mov eax,{TXT_TRAPS_SET}; cmp ecx,1; je traps_set_print; inc eax", "traps_set_print:; push ecx; push eax; push edx; call tune_printf; add esp,12; test esp,esp", "traps_set_out:; ret")
     # eax = the checksum of the block, 0 in its place. Clobbers ecx.
     near(a, f"trap_sum:; mov {head('sum')},0; mov eax,{TRAP_SUM_START}; xor ecx,ecx",
          f"trap_sum_next:; xor eax,[ebp+ecx*4+{m('km_traphead')}]; imul eax,eax,{TRAP_SUM_MUL}; inc ecx; cmp ecx,{TRAP_BLOCK // 4}; jb trap_sum_next; ret")

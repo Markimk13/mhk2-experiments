@@ -153,6 +153,8 @@ TEXTS = {
     "tp_conf": ("Remettre les points à zéro ?", "Le score revient à 0 : 0.<br>Le joueur 1 commence la prochaine manche."), "tp_end": "Terminer",
     "tp_hud": ("%d:%02d", "Temps écoulé"), "trap_hud": "Pièges", "race_again": "Refaire la course",
     "tp_r": ("Ton temps : %s", "Ton meilleur temps : %s", "Temps restant : %d:%02d", "Ton temps est écoulé", "À battre : %s"),
+    "tp_sum": ("Tous les modèles, %s", "Trois propositions, mix %%d %%%%, %s"), "tp_sum_traps": ("sans pièges", "avec pièges"), "traps_set": ("%d piège posé", "%d pièges posés"),
+    "tr_title": "Règles", "tr_fixed": "Modifiable avant la prochaine manche",
     "trap_row": "Pièges :", "tp_p_head": "Joueur %d, temps restant %d:%02d",
     "ch_mode": "Défi", "ch_return": "Défis", "values_none": "Valeurs par défaut", "duel": "Duel", "ch_random": "Hasard", "ch_daily": "Du jour",
     "ch_draw": "Circuit : %s, %d m depuis %d %%",

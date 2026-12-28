@@ -697,7 +697,8 @@ def emit_rows(a):
         "ch_row_add_any:; push edi; push edx; sub esp,0xC0; mov edi,eax; lea edx,[esp+0x80]; test edi,edi; jne ch_row_add_other; call ch_preset_text; jmp ch_row_add_text",
         f"ch_row_add_other:; cmp edi,{CH_ROW_MODE}; jb ch_row_add_driver; jne ch_row_add_chance; call ch_mode; add eax,{TXT_CH_MODE0}; push {TXT_CH_ROW_MODE}; jmp ch_row_add_choice",
         f"ch_row_add_chance:; call mix_chance; add eax,{TXT_CH_CHANCE0}; push {TXT_CH_ROW_CHANCE}",
-        "ch_row_add_choice:; push eax; push edx; call tune_printf; add esp,8; pop eax; lea ecx,[esp+0x80]; push ecx; jmp ch_row_add_print",
+        "ch_row_add_choice:; push eax; push edx; call tune_printf; add esp,8; pop eax; lea ecx,[esp+0x80]; push ecx; cmp [esp+0xCC],0; je. ch_row_add_print",
+        f"mov ecx,{TXT_TR_MODE}; cmp eax,{TXT_CH_ROW_MODE}; je ch_row_add_fixed; mov ecx,{TXT_TR_CHANCE}", "ch_row_add_fixed:; mov eax,ecx; jmp ch_row_add_print",
         f"ch_row_add_driver:; mov eax,[ebx+0x58]; add eax,{TXT_CH_CHAR0}; push eax; push edx; call tune_printf; add esp,8",
         f"ch_row_add_text:; lea eax,[esp+0x80]; push eax; lea eax,[edi+{TXT_CH_ROW0}]; cmp [esp+0xCC],0; je ch_row_add_print; add eax,{CH_ROWS}",
         f"ch_row_add_print:; push eax; lea eax,[esp+8]; push eax; call tune_printf; add esp,12",
@@ -711,7 +712,7 @@ def emit_rows(a):
     # goes to the next preset or driver, at the ends of the list nothing happens (menu rule 16), R takes another one at random (with a Mix
     # another Mix), Entf "250 cc" or the player's own
     # driver; Enter on the driver is for the page (as "down"), wherever the mouse rests. In the row of the choice all of them take the other one, Entf all presets; the chance of a Mix
-    # goes from end to end, and a new one draws new offers. Row 4 (CH_ROW_TRAPS) is "Fallen" on the page of two players, off or on.
+    # goes from end to end, and a new one draws new offers. Row 4 (CH_ROW_TRAPS) is "Fallen" on the page "Regeln" of two players, off or on.
     # Then the challenge is drawn again with it. "equal": nothing pressed; else the page has to be built anew.
     # Clobbers eax, ecx, edx.
     # On Gespeicherte the preset is one of the entry's: its row begins with the driven ones, the best first (sv_step).

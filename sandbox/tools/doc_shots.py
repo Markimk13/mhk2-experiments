@@ -199,6 +199,9 @@ def challenge_page(g, out, driver=3, preset=5):
     g.write(g.menu + 0x148, struct.pack("<i", P.CHL_ITEM_NEXT))
     time.sleep(0.5)
     g.shot(os.path.join(out, "37-two-players.png"))
+    CT.rules(g)                                                           # 39-two-rules.png: its page "Regeln"
+    time.sleep(0.5)
+    g.shot(os.path.join(out, "39-two-rules.png"))
 
 
 def day_time(day, medal):

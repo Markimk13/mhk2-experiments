@@ -293,8 +293,11 @@ versions stay.
 - **Challenges:** each round for two players takes the stretch of a random level: one of the 48 levels or of the levels of this month and the month before, also a
   locked one. The player who starts chooses the preset as on *Zufall*, from all of them or from three offers. The page and the pause page show the name of the level.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
-- **Challenges:** in a challenge for two players, the first player can set traps for the second one. Switch on the new row *Fallen* (traps). The first player then finds
-  item boxes that give only the black hole, the fake box and the X-field, and what lies on the road at the end of the best try is there for the second player.
+- **Challenges:** the settings of two players are on a page of their own, *Regeln* (rules): *Auswahl* (choice), *Mix-Chance* (Mix chance), *Fallen* (traps) and *Punkte zurücksetzen* (reset points).
+  One grey line on the page of two players sums them up. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-rules)
+- **Challenges:** in a challenge for two players, the first player can set traps for the second one. Switch on *Fallen* (traps) under *Regeln*. The first player then finds
+  item boxes that give only the black hole, the fake box and the X-field, and what lies on the road at the end of the best try is there for the second player:
+  *3 Fallen gesetzt* (3 traps set).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** in a challenge for two players, the second player sees the time of the first one above *Bestzeit* (best time) at the top right, so the faster time is on top.
   A missing time shows as *--:--:--*. *Auswahl* (choice) and *Mix-Chance* (Mix chance) of two players are settings of their own, apart from those of *Zufall* (random).

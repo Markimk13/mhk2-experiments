@@ -18,6 +18,7 @@ Karts are not steered: a box is put onto the kart, and it is set down with set_k
 """
 import collections
 import os
+import re
 import struct
 import sys
 import time
@@ -159,6 +160,7 @@ def lay_run(g, plan=(), wait=0.0):
     """A try on full throttle that lays these (seconds of the race, kind), to the result list: (time, the traps at the finish)."""
     time.sleep(wait)
     t1 = g.race_time()
+    best = CT.kf(g, "km_tptime", CT.turn(g)) if km(g, "km_tpphase") == P.TP_FIRST else -1.0
     CT.throttle(g, 1.0)
     for t, kind in plan:
         t0 = time.time()
@@ -167,8 +169,17 @@ def lay_run(g, plan=(), wait=0.0):
         S.fire(g, g.car(), kind)
     run = CT.cross(g)
     at_finish = on_road(g)
+    set_ = sum(1 for h in held(g) if h) if best == 0.0 or run < best else 0
+    if PICTURE:                                                          # behind the finish line
+        time.sleep(0.3)
+        shot(g, PICTURE + "_line")
     ok, _ = CT.F.finish_state(g)
     check("the result pages", ok)
+    want = CT.says(P.TXT_TRAPS_SET + (set_ > 1), set_)                   # how many are set: with a new best time of the first player only
+    said = [CT.C.untag(t) for _, t in CT.PL.items(g, g.overlay())]
+    check("the result page: %s" % (repr(want) if set_ else "no line about the traps"), (want in said) if set_ else not any(re.fullmatch(CT.says(P.TXT_TRAPS_SET + k).replace("%d", r"\d+"), t) for k in (0, 1) for t in said), repr(said))
+    if PICTURE:
+        shot(g, PICTURE + "_result")
     g.select(0)
     time.sleep(0.8)
     return run, at_finish
@@ -201,12 +212,16 @@ def hits(g, secs):
     return gone, anims
 
 
+PICTURE = ""                                                             # lay_run takes pictures with this name
 PLAN = [(0.0, P.PU_FAKE), (0.4, P.PU_HOLE), (0.8, P.PU_XFIELD)]
 
 
 def lay_part(g):
+    global PICTURE
     new_round(g)
+    PICTURE = "lay_three"
     run, end = lay_run(g, PLAN, 0.4)
+    PICTURE = ""
     check("three traps laid; the round has them", same(held(g), end) and len(end) == 3, show(held(g)))
     CT.again(g)
     check("the next try: they lie there again", same(on_road(g), end), show(on_road(g)))
@@ -221,7 +236,9 @@ def lay_part(g):
     restart(g)
     check("broken off on the pause page: these again", same(on_road(g), left) and same(held(g), left), show(on_road(g)))
     CT.set_time(g, 0, 60.0)
+    PICTURE = "lay_one"
     run, end = lay_run(g, [(0.0, P.PU_XFIELD)], 0.6)
+    PICTURE = ""
     check("a new best time: its own trap, not the ones before", len(held(g)) and [h[0] for h in held(g) if h] == [P.PU_XFIELD], show(held(g)))
     CT.again(g)
     check("... on the road too", same(on_road(g), held(g)), show(on_road(g)))

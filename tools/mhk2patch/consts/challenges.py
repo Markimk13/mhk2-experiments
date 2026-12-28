@@ -200,7 +200,7 @@ CH_ITEM_MODE = CH_ITEM_ROW0 + CH_ROW_MODE
 # ... and with the offers a fourth one below it, "Mix-Chance" (CH_MIX_SAVE); ch_row_add's number of the row: 3.
 CH_ROW_CHANCE = 3
 CH_ITEM_CHANCE = CH_ITEM_ROW0 + CH_ROW_CHANCE
-CH_ROW_TRAPS = 4                # "Fallen", only for ch_row_input and only on the page of two players (TP_ITEM_TRAPS)
+CH_ROW_TRAPS = 4                # "Fallen", only for ch_row_input and only on the page "Regeln" of two players (TR_ITEM_TRAPS)
 CH_ITEM_OFFER0 = CH_ITEM_CHANCE + 1
 CH_N_OFFERS = 3
 CH_ITEM_OFFER_END = CH_ITEM_OFFER0 + CH_N_OFFERS
@@ -658,18 +658,20 @@ TPR_MAGIC = 0x31525054                                  # "TPR1"
 TPR_WAITS, TPR_TURN, TPR_NONE = range(3)                # the second player has not begun; a turn runs, or is over but not booked; no round
 OPEN_EXISTING, OPEN_ALWAYS = 3, 4
 FTOL = 0x0056055C                                       # st0 -> eax, cut (what TIME_TEXT cuts the hundredths with)
-# Its items: 0..3 the points, what comes next, two lines (the times of both, or the rule); CHL_ITEM_* as on the other pages; the button of the reset; then the rows
-# above it: the three offers, or the preset and two empty labels; "Auswahl", "Mix-Chance", "Fallen".
-TP_ITEM_RESET = CHL_ITEM_DRIVER + 1
-TP_ITEM_OFFER0 = TP_ITEM_RESET + 1
-TP_ITEM_MODE = TP_ITEM_OFFER0 + CH_N_OFFERS
-TP_ITEM_CHANCE, TP_ITEM_TRAPS = TP_ITEM_MODE + 1, TP_ITEM_MODE + 2
+# Its items: 0..3 the points, what comes next, two lines (the times of both); CHL_ITEM_* as on the other pages; the button "Regeln"; then the three
+# offers, or the preset and two empty labels.
+TP_ITEM_RULES = CHL_ITEM_DRIVER + 1
+TP_ITEM_OFFER0 = TP_ITEM_RULES + 1
+# The page "Regeln" (payload/challenge_rules_page.py), 33h: "Auswahl", "Mix-Chance", "Fallen" (in the order of CH_ROW_MODE..), the reset, two lines, "Zurück".
+PAGE_TR = 0x33
+TR_ITEM_MODE, TR_ITEM_CHANCE, TR_ITEM_TRAPS, TR_ITEM_RESET, _, _, TR_ITEM_BACK = range(7)
+TR_Y_ROWS, TR_Y_RESET = (190, 226, 262), 322
+TR_Y_INFO, TR_Y_FIXED = 396, 424
 # The middle button beside "Seed eingeben" ("Neue Strecke") and without it ("Aufgeben"), "Nächste Runde": a little beside CH_X_BOTTOM,
 # so that these longer texts stay clear of their neighbours and of the edge
 TP_X_NEW, TP_X_GIVEUP, TP_X_ROUND = 28.0, CH_X_BOTTOM[1], 225.0
-# The rows as on Zufall (CH_Y_CHOICE, CH_Y_CHANCE), in the other phases the times in their place; below them the points
-TP_Y_TIMES, TP_Y_TRAPS = (CH_Y_CHOICE, CH_Y_CHANCE), 346
-TP_Y_POINTS, TP_Y_STATUS, TP_Y_RESET, TP_Y_RULE = 378, 412, 442, 476
+# The same places in every phase: the points, who is next or has won, the times; one line about the rules above the buttons
+TP_Y_POINTS, TP_Y_STATUS, TP_Y_TIMES, TP_Y_RULES = 308, 350, (386, 414), 474
 # The clock: from the first green light of a turn on every frame counts (race_tick, in the race update behind its pause branch: no pause, no
 # loading), over the finish, the result pages and a restart. A countdown (or the camera before it) that still runs when the time is up
 # ends the turn as "Fertig" does (the race state's way out). A try of the second
@@ -701,10 +703,15 @@ TP_R_Y = (210, 255, 300, 345)                           # the result, line by li
  _) = range(1320, 1346)                                  # (1345: TXT_RACE_PAIR)
 TXT_TP_NAME, TXT_TP_LEVEL = 1374, 1375                  # what a round is called that is no level; the level's name on the page
 TXT_TRAP_ROW, TXT_TRAP_LABEL = 1376, 1378               # "Fallen": the row off, on; the label off, on
+# The page "Regeln": its button and title, the reset that is off, why nothing can be changed, "Auswahl" and "Mix-Chance" as labels; the line on the page of
+# two players: all presets with "Fallen" off, on, three offers with them off, on; how many traps a new best time leaves: one, more.
+TXT_TR_BUTTON, TXT_TR_TITLE, TXT_TR_RESET_OFF, TXT_TR_FIXED, TXT_TR_MODE, TXT_TR_CHANCE, TXT_TP_SUM = range(1418, 1425)
+TXT_TRAPS_SET = 1428
+TRAPS_SET_Y = CH_START_Y0 = 84.0                        # behind the finish line, below the time left (units of 800 x 600, times the HUD's y scale)
 # At the start of a challenge its name and its preset (race_hud), once: not after a restart (km_chintro). In the countdown until RACE_COUNT has
 # CH_START_UNTIL s left, so 3 s, between the line at the top and its numbers (y 150..290). The game shows no such texts before the countdown.
 TXT_CH_RANDOM_NAME, TXT_CH_START = 1380, (1381, 1382)
-CH_START_Y, CH_START_UNTIL, CH_START_SIZE = (84.0, 118.0), 1.0, 0x80
+CH_START_Y, CH_START_UNTIL, CH_START_SIZE = (CH_START_Y0, 118.0), 1.0, 0x80
 RACE_COUNT = 0x13C                                      # of the race state (float): 10.0 before the countdown, which goes from 4.0 to 0
 TXT_TP_HUD_BEAT = 1312                                  # 1312, 1313: the time to beat of player 1, 2
 TXT_RACE_AGAIN = 1317                                   # "Rennen wiederholen" behind the finish line (TXT_RACE_DONE: "Fertig")

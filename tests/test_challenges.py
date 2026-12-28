@@ -572,13 +572,12 @@ class TwoPlayers(unittest.TestCase):
         self.assertGreaterEqual(c.TP_SAVE, c.CH_MODE + 4)
         self.assertEqual((c.CH_MIX_SAVE, c.TP_SET), (c.TP_PICKS + 8, c.TP_PICKS + 12))
         self.assertLessEqual(c.TP_SET + 4, c.DAILY_ENTRY + 0xB4)
-        self.assertEqual((c.TP_ITEM_RESET, c.TP_ITEM_OFFER0, c.TP_ITEM_MODE, c.TP_ITEM_CHANCE, c.TP_ITEM_TRAPS), tuple(c.CHL_ITEM_DRIVER + n for n in (1, 2, 5, 6, 7)))
-        self.assertEqual([c.TP_ITEM_MODE - c.CH_ROW_MODE + row for row in (c.CH_ROW_CHANCE, c.CH_ROW_TRAPS)], [c.TP_ITEM_CHANCE, c.TP_ITEM_TRAPS])    # (ch_row_input's numbers)
-        # the rows of Zufall in their places, "Fallen" below them, then what only two players have; the last line is small
-        self.assertEqual(c.TP_Y_TIMES, (c.CH_Y_CHOICE, c.CH_Y_CHANCE))
-        ys = (*c.TP_Y_TIMES, c.TP_Y_TRAPS, c.TP_Y_POINTS, c.TP_Y_STATUS, c.TP_Y_RESET, c.TP_Y_RULE, c.CH_Y_BOTTOM)
-        self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)
-        self.assertGreaterEqual(c.CH_Y_CHOICE - c.CH_Y_HEAD, 22)
+        self.assertEqual((c.TP_ITEM_RULES, c.TP_ITEM_OFFER0), tuple(c.CHL_ITEM_DRIVER + n for n in (1, 2)))
+        # "Regeln": the rows in the order of ch_row_input's numbers
+        self.assertEqual([c.TR_ITEM_MODE - c.CH_ROW_MODE + row for row in (c.CH_ROW_MODE, c.CH_ROW_CHANCE, c.CH_ROW_TRAPS)], [c.TR_ITEM_MODE, c.TR_ITEM_CHANCE, c.TR_ITEM_TRAPS])
+        # both pages have room between their lines
+        for ys in ((c.CH_Y_HEAD, c.TP_Y_POINTS, c.TP_Y_STATUS, *c.TP_Y_TIMES, c.TP_Y_RULES, c.CH_Y_BOTTOM), (*c.TR_Y_ROWS, c.TR_Y_RESET, c.TR_Y_INFO, c.TR_Y_FIXED, c.MENU_Y_BACK)):
+            self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)
         # the points stand on one line with the names, larger than them
         from mhk2patch.texts import text_overrides
         for lang in ("de", "en"):
@@ -632,6 +631,12 @@ class TwoPlayers(unittest.TestCase):
             for k, name in enumerate((t["off"], t["on"])):
                 self.assertIn(name, texts[c.TXT_TRAP_ROW + k])
                 self.assertIn("%s %s</color>" % (t["trap_row"], name), texts[c.TXT_TRAP_LABEL + k])
+            # the line about the rules: all presets, three offers with the chance of a Mix, each without and with traps
+            lines = [texts[c.TXT_TP_SUM + k] for k in range(4)]
+            self.assertEqual([line.count("%d") for line in lines], [0, 0, 1, 1])
+            self.assertEqual(len(set(lines)), 4)
+            self.assertIn("25 %", lines[3] % 25)
+            self.assertEqual([texts[c.TXT_TRAPS_SET + k].count("%d") for k in (0, 1)], [1, 1])
 
     def test_race_mode_page(self):
         from mhk2patch import consts as c
@@ -859,7 +864,7 @@ class Tabs(unittest.TestCase):
         for name in ("Level", "Gespeicherte"):
             self.assertIn("call ch_pager", pages[name])
             self.assertRegex(pages[name], "call ch_rows.*(?s:.*)call ch_row_cells")
-        self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_RESET", "TP_Y_TIMES", "TP_Y_TRAPS", "TP_Y_RULE"})
+        self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_TIMES", "TP_Y_RULES"})
         # glyphs: a 0.8 text about 22 units high, a 0.6 row 17, a line of the values 19 (three of them)
         ys = [c.CH_Y_TABS, c.CH_Y_PRESET, c.CH_Y_DRIVER, c.CH_Y_VALUES]
         self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)

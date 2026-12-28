@@ -153,6 +153,8 @@ TEXTS = {
     "tp_conf": ("Azzerare i punti?", "Il punteggio torna a 0 : 0.<br>Il giocatore 1 comincia il prossimo turno."), "tp_end": "Fine",
     "tp_hud": ("%d:%02d", "Tempo scaduto"), "trap_hud": "Trappole", "race_again": "Ripeti la gara",
     "tp_r": ("Il tuo tempo: %s", "Il tuo miglior tempo: %s", "Tempo rimasto: %d:%02d", "Il tuo tempo è scaduto", "Da battere: %s"),
+    "tp_sum": ("Tutti i modelli, %s", "Tre proposte, mix %%d %%%%, %s"), "tp_sum_traps": ("trappole no", "trappole sì"), "traps_set": ("%d trappola piazzata", "%d trappole piazzate"),
+    "tr_title": "Regole", "tr_fixed": "Si può cambiare prima del prossimo turno",
     "trap_row": "Trappole:", "tp_p_head": "Giocatore %d, tempo rimasto %d:%02d",
     "ch_mode": "Sfida", "ch_return": "Sfide", "values_none": "Valori predefiniti", "duel": "Duello", "ch_random": "A caso", "ch_daily": "Del giorno",
     "ch_draw": "Pista: %s, %d m dal %d %%",
