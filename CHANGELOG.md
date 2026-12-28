@@ -30,9 +30,7 @@ versions stay.
   on the new row *Pro Fahrer* on the page *Gegner* with →, then set the values on the new page
   *Fahrer* (Enter on the row). Copies of a driver drive with its
   values. With *Pro Fahrer* on, the rows *Tempo* and *Verbesserte Gegner* of *Gegner* are hidden;
-  with it off (the default) they count for all. The line under the button *Gegner* then shows
-  the range of *Tempo* of your opponents and how many of them drive improved, such as *Tempo
-  30 - 80 %, Computer-Karts 6, verbesserte Fahrer 2 (pro Fahrer)*.
+  with it off (the default) they count for all.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Computer karts:** the page *Fahrer* has a new column *An*. With *Pro Fahrer* on, the
   computer karts have only the drivers that are on, your own driver too; copies of them
@@ -47,7 +45,7 @@ versions stay.
   except *Standard* drives with *Verbessert* on for all drivers. Enter chooses one, and
   *Bearbeiten* shows its values. You can save 8 presets of your own there, with names, as in the
   tuning class. The row and the line under *Erweitert* show the preset, such as
-  *Pro Fahrer: Profis* and *Computer-Karts 49, Profis*.
+  *Gegner: Karts 20, Profis*.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Opponents](docs/opponents.md#per-driver)
 - **Computer karts:** the preset *Gleich schnell* of *Fahrer* sets the *Tempo* of each
   driver at the start of every race, for the class or the tuning values of that race. Each
@@ -120,7 +118,8 @@ versions stay.
   in % for *Alle Items*. With more *Reichweite*, the *Lenkrakete* is larger too, and hits from as far as you see it.
   With *Treffer* above 100 %, a hit kart sits burned on the road for longer,
   or stays away for longer in the *Wurfloch*. Below 100 %, the *Wurfloch*'s sound comes sooner too,
-  while the kart still falls. The page says how long 100 % is. The line under the
+  while the kart still falls. The page says how long 100 % is. When a kart falls into the water during a hit, or an
+  item hits it during the fall, the longer time counts. The line under the
   button and the pause page of a championship show changed settings, such as *Neue Box 1 s, Starke Items*.
   The settings count in championships, and values other than the game's put the result into the
   lists of own settings.
@@ -273,7 +272,7 @@ versions stay.
 - **Achievements:** *Eine Woche* (one week) needs every daily challenge of one week, Monday to Sunday, each on its own day. If you have it, you keep it.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Stats](docs/stats.md#the-achievements)
 - **Race mode:** *Rennmodus* (race mode) has two tabs at the top: *1 Spieler* and *2 Spieler* (1 or 2 players). The page shows only the
-  buttons of the open tab. ← and →, *Q* and *E* or a click switch the tab.
+  buttons of the open tab. ← and →, *Q* and *E* or a click switch the tab. *Zurück* is right below these buttons now.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#where-to-find-it)
 - **Challenges:** with *2 Spieler*, *Herausforderung* (challenge) is for two players on one PC, one after the other. Each has 1:30 minutes in one
   go for the same stretch, and the best time wins a point, which stays in the save. The round ends as soon as the second player beats the first one.
@@ -349,8 +348,6 @@ versions stay.
 - **Computer karts:** the rows with two values on the pages *Gegner* and *Fahrer* (*Startplatz*,
   *Verbessert*) switch back and forth with the same arrow key, as the game's own
   switches do. Before, they stopped at the second value.
-- **Computer karts:** the line under the button *Gegner* says *verbesserte Fahrer* instead of
-  *verbessert*, because the number counts drivers, not karts.
 - **Computer karts:** improved computer karts (*Verbesserte Gegner*) that hold no power-up
   steer through an item box near their line. In a row of boxes, each kart has its own box, so
   karts that arrive together spread over the row instead of all driving into the same box or

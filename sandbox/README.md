@@ -90,6 +90,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 ### Game data
 
 - `datlist.py`
+- `box_groups.py` (the item boxes of each track in groups, for the patcher's `BOX_GROUPS`)
 - `datextract.py` (the `mhk2-NN.dat` archives)
 - `mhk2crypt.py` (cipher of the `.txt` files inside)
 - `settings_dump.py`
@@ -233,6 +234,10 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `item_touch.py <build dir> <Groesse> <0|1 special> <kart size> [fps]`: how far a Fakebox and an X-Feld still come
   between the first touch of the drawn outlines and the hit, from five sides (late +, early -).
 - `turbo_flip.py` (*Formel 1* and a Turbodose per *Schub*, from a standstill or `START` units/s: flips, nose, speeds; `ITEM=2` the Blaulicht, `SPEC=1` special)
+- `wheelie.py <out.jsonl> <run> ...` (front wheels in the air at a standing start, per class or tuning values)
+- `item_speed.py <build dir> [fps cap]` (#42, how fast the items fly per class), `rocket_trace.py <build dir> <class>` (the path of one Lenkrakete, frame by frame)
+- `hole_throw.py <build dir> [classes]` (how far a Wurfloch thrown forward flies), `hole_selfhit.py <build dir>` (whether it hits its own kart)
+- `hole_box_test.py <build dir> <out dir> [km base hex] [parts: hole boxes]` (the Wurfloch's speed, and how the improved karts steer to item boxes)
 - `ball_look.py` (the drawn Glibberkugel per *Größe*: pictures and its height above the body)
 - `ball_touch.py <build dir> [Größe ...]` (a kart drives into a lying Glibberkugel: its sphere's radius, hit or the nearest, how far the kart pushed it)
 - `xfield_back.py` (a kart set back while an X-Feld still brakes it: how many set-backs, how long in animation 20; `SHOT=<folder>` for a picture)
@@ -315,6 +320,10 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `race_recorder.py` (since 2026-12-05 public in `tools\race_recorder.py`, in the release zip with its window `tools\race_recorder.pyw` and `tools\procaudio.py`, which the zip and `deploy_build.py` put into `recordings\` of the game folder, where they record into their own folder: `video\`, `data\`, `recorder.json`; the sandbox's `race_recorder.py` only calls it with the out dir `runs\user`, and `--merge` is off there, so the separate video, sound and .json files stay for `video_scenes.py` and `cut_video.py`. It records the user's own races read-only, next to the running game: every kart, every frame, AI controller outputs, since 2026-11-27 also the ground under each wheel, wheel contacts and loads, the up and forward axes, and the track's surface table in the race's .json; since 2026-12-02 the race phase, laps and active power-up of every kart and, for player 1, the stats' counters of the race with the race clock of the last crash, power-up and hit; into `runs\user`; `--video` also films the game window with ffmpeg into `runs\user\video`, races synced to the millisecond; `--audio` records only the game's sound into a separate .m4a there, via `procaudio.py`; `merge_av.py` puts it under the video without re-encoding, `--fix` makes an .m4a of a killed recorder seekable)
 - `ai_offtrack.py` (where computer karts were reset onto the track)
 - `race_compare.py` (the player against the computer karts along the lap)
+- `flip_report.py <race.csv> [...] [--player]` (wheelies and flips of the computer karts per speed band), `flip_causes.py` (the state before each flip)
+- `thr_batch.py <out dir> <name>:<ai_race args> [...]` (races for the computer karts' throttle sense, `ai_thr`, resumable), `thr_summary.py <batch dir>` (its variants side by side), `thr_params.py` (module: reads and writes the values in a running game)
+- `karts_check.py <build dir> <out dir> <karts>` (#16, one race with many karts: load time, the physics world's table, the engine sound), `karts_probe.py` (watches a race while it loads), `karts_mem.py`, `karts_world.py` (read the cars' physics objects and the physics world), `karts_summary.py <recording.csv>` (one line per kart)
+- `runout_check.py <race csv> <ai_race.py output>` (how far each kart drives on after the finish)
 - `ai_batch_summary.py` (resets, speed and standing time per setting of a batch)
 - `item_rate.py` (how often the computer karts fire power-ups, and how long they stand frozen after hits)
 - `geo_build.py` (geometric driver: `geo_driver.asm` -> `asm2py.py` -> patcher -> dumpbin check -> geo60.exe / geo200.exe)
@@ -408,6 +417,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `pace_reach.py <pace dirs> [--tables]` (is every gold of the presets in reach: against the flat top speed and the karts' best pieces; `--tables` prints `CH_PACE_REACH`)
 - `pace_spans.py <column>:<track> <pace dirs> [--span A-B] [--own]` (one pair from many races: the clean parts against whole passes, so where the karts fall or get stuck; a passage counted as a whole; how well one race foretells another; the line for `CH_PACE_OWN`)
 - `medal_limit.py [--month YYYY-MM] [--days N]` (what the medals' full-throttle limit, `CH_FLAT_MARGIN`, changes: the 48 levels, a month's levels, every preset on every track, the daily challenges per driver; how close gold is to such a run; no game)
+- `ch_can_check.py <out dir>` (whether one of the 64 tuning sets of the challenges blows up the physics with a Powerdose)
 - `can_model.py [--tables]` (a full-throttle run with one Turbodose from the force model, what it saves per preset; `--tables` prints `CH_FLAT_START`; no game)
 - `can_gain.py <can races> <pace dirs>` (what one Turbodose saves the computer karts, from `stretch_pace.py --cans 5` against the races without. With slow presets the learned driver lifts, 150 cc reaches 198 km/h where a player reaches 220: so the medals use the force model)
 - `pace_passes.py <pace dirs>` (every preset's golds against the best unbroken pass of a computer kart over the same stretch, per pair and for the fastest golds)
@@ -458,6 +468,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 ### Video
 
 - `cut_video.py` (cuts a gameplay recording into a short clip with ffmpeg: scenes and labels from a text file, crops to the game picture, CAS sharpening, two-pass encode under GitHub's 10 MB; work files in `video\`; example scene list `cut_video_example.txt`)
+- `opp_ahead.py [run prefix]` (scenes for a clip: a computer kart ahead of the player in a curve or a jump)
 - `video_scenes.py` (the race recorder's races at their times in an OBS recording; 1-second contact sheets for picking scene limits)
 
 They are working tools: small, made for one job, some superseded by later ones. The scripts

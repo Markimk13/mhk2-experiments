@@ -236,7 +236,7 @@ TEXTS = {
         "ch_r_medals": ("Goldmedaille!", "Silbermedaille!", "Bronzemedaille!"),
         "ch_r_none": "Keine Medaille",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank"),
-        "new_row": "Verbesserte Gegner", "new_short": "verbesserte Fahrer", "karts_row": "Computer-Karts",
+        "new_row": "Verbesserte Gegner", "karts_row": "Computer-Karts",
         "items": "Items", "item_respawn": "Neue Box", "item_special": "Spezial-Items",
         "item_respawn_info": "Wie schnell kommt eine Item-Box wieder,<br>nachdem ein Kart sie genommen hat?"
                              "<br>3 s: wie im Spiel.",
@@ -622,7 +622,7 @@ TEXTS = {
         "ch_r_medals": ("Gold medal!", "Silver medal!", "Bronze medal!"),
         "ch_r_none": "No medal",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"),
-        "new_row": "Improved opponents", "new_short": "improved drivers", "karts_row": "Computer karts",
+        "new_row": "Improved opponents", "karts_row": "Computer karts",
         "items": "Items", "item_respawn": "Box respawn", "item_special": "Special items",
         "item_respawn_info": "How soon does an item box come back<br>after a kart took it?"
                              "<br>3 s: as in the game.",
