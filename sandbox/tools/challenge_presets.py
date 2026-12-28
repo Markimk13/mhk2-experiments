@@ -436,16 +436,18 @@ def race(g, out, build):
           and abs(entry(lst, 0)[2] - t1) < 1e-4 and abs(entry(lst, 1)[2] - t2) < 1e-4 and G.phantom_info(phantom(b))["char"] == 4 and G.phantom_info(phantom(a))["char"] == 0,
           repr([entry(lst, k) for k in (0, 1)]))
     leave(g)
-    # the first preset again, from the list, with another driver
+    # both presets from the list: the tab opened shows the one driven best (two golds: the first of the usual order), not the one driven last.
+    # Whether the preset driven stays on the way back to the list: challenge_places.py, part stay
     TB.to_tab(g, P.CH_TAB_LIST)
-    is_drawn(g, "one place, the preset driven last", b, 4, SEED)
-    check("... one place", g.u32(P.CHL_COUNT) == 1)
+    medal = lambda preset, t: next((3 - k for k, m in enumerate(P.challenge_medals(SEED, 0, preset)) if t <= m + 0.005), 0)
+    first = P.challenge_saved_order({a: medal(a, t1), b: medal(b, t2)}, [], None)[0]
+    is_drawn(g, "one place, the preset driven best", first, 4, SEED)
+    check("... one place; it is not the one driven last", g.u32(P.CHL_COUNT) == 1 and first == a, repr((g.u32(P.CHL_COUNT), first)))
     TB.put(g, P.CHL_ITEM_PRESET)
-    for _ in range(30):
-        if drawn(g)[0] == a:
-            break
-        side(g, "right" if P.CH_PRESET_ORDER.index(drawn(g)[0]) < P.CH_PRESET_ORDER.index(a) else "left")
-    is_drawn(g, "the other one", a, 4, SEED)
+    side(g, "right")
+    is_drawn(g, "right: the other one driven", b, 4, SEED)
+    side(g, "left")
+    is_drawn(g, "left: the first one again", a, 4, SEED)
     g.shot(os.path.join(out, "race_two_entries.png"))
     TB.put(g, P.CHL_ITEM_DRIVER)
     side(g, "right")

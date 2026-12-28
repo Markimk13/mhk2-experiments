@@ -1,6 +1,6 @@
 """One place per seed on Gespeicherte, with every preset (patch 1.14, issue #45), in a sandbox game (no keyboard, focus or mouse of the user).
 
-usage: challenge_places.py <build dir> <out dir> [list] [keys] [mouse] [race] [zufall] [delete] [many] [year] [head] [old:<build dir of 1.14-pre282>] [release:<build dir of 1.13>]
+usage: challenge_places.py <build dir> <out dir> [list] [keys] [mouse] [race] [stay] [zufall] [delete] [many] [year] [head] [old:<build dir of 1.14-pre282>] [release:<build dir of 1.13>]
        (all without an old build, about 6 minutes)
 
 <build dir>: a build of the working tree, German or English. Pictures in <out dir>.
@@ -11,6 +11,8 @@ list:    a file with several presets of one seed: a place per seed, numbered by 
 keys:    the tab, the preset, the driver, the rows, up and down; R and Entf; a daily one is fixed and grey.
 mouse:   the arrows of the row of the preset.
 race:    a race with a preset that the entry does not have: its time and phantom are kept with the entry; the way back; a new Mix gets its number in the picker.
+stay:    a preset that is not the best one of its entry, raced: it is still chosen on the way back from the pause page, the result page, after "Rennen wiederholen" (result page
+         and behind the finish line), with a time, without one and as a new Mix; "Nächstes Level" and back, or the tab opened anew: the best one.
 zufall:  a saved seed on Zufall says "Gespeichert" with every preset, a race with another preset is kept; "Speichern" after a run with another preset keeps both.
 delete:  a seed in the middle goes with all its presets, files and drivers' times, the question says how many; the others stay.
 many:    600 entries of 300 seeds: the page, a step and the deletion are quick, every row is right.
@@ -31,6 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import challenge_flow as F
 import challenge_levels as L
+import challenge_next as N
 import challenge_offers as CO
 import challenge_presets as CP
 import challenge_saved as CS
@@ -39,6 +42,7 @@ import classtest as C
 import gametexts
 import ghostlib as G
 import ghosttest as T
+from challenge_back import by_pause
 
 P, check, press, i32, f32 = F.P, F.check, F.press, F.i32, F.f32
 FILE = os.path.join(T.GAME, P.STR_CHL_FILE)
@@ -269,6 +273,87 @@ def year(g, out):
     check("the preset, then the day with its year", [r[1] for r in got] == want, "%r, wanted %r" % (got, want))
     check("every row has its time", all(r[2] for r in got), repr(got))
     L.shot(g, out, "year")
+
+
+def stay(g, out):
+    top = best(A)
+
+    def back(way, p, seconds):
+        """The way back has led to the list by itself: the entry of A is selected, with the preset p."""
+        check("%s: the list, the first entry" % way, (g.menu_state(), g.u32(P.CHL_SEL)) == (P.PAGE_CHL, 0), "%02X %d" % (g.menu_state(), g.u32(P.CHL_SEL)))
+        check("... %s is not the best one (%s)" % (CP.name_of(p), CP.name_of(top)), best(A) == top != p)
+        shown(g, way, A, p, seconds, 0)
+
+    def race_with(p):
+        go_row(g, 0)
+        go_preset(g, p)
+        CP.start(g, P.CHL_ITEM_NEXT)
+        CP.go(g)
+
+    def pause_out(way):
+        by_pause(g, out, "stay_" + way, True)
+
+    def result_out():
+        g.select(0)
+        time.sleep(0.8)
+        F.leave(g)
+
+    open_list(g)
+    go_row(g, 0)
+    shown(g, "the entry selected: the best one", A, top, A7, 0)
+    race_with(4)
+    pause_out("pause")
+    back("the pause page", 4, A4)
+    race_with(4)
+    L.drive(g, "no medal, slower than its time", P.challenge_medals(A, 0, 4)[2] + 1)
+    result_out()
+    back("the result page", 4, A4)
+    L.shot(g, out, "stay_result")
+    race_with(4)
+    N.over(g, "a faster time, still bronze", P.challenge_medals(A, 0, 4)[1] + 0.3)
+    N.pair(g)
+    N.repeat(g)
+    CP.go(g)
+    now = next(x[3] for x in recs() if x[:3] == (0, A, 4))
+    check("its time is kept", now < A4 and medal_of(A, 4, now) == 1, repr(now))
+    pause_out("line_repeat")
+    back("'Rennen wiederholen' behind the finish line, then the pause page", 4, now)
+    race_with(4)
+    N.over(g, "again", P.challenge_medals(A, 0, 4)[2] + 1)
+    g.select(0)
+    time.sleep(0.8)
+    CP.again(g)
+    CP.go(g)
+    pause_out("result_repeat")
+    back("'Rennen wiederholen' of the result page, then the pause page", 4, now)
+    race_with(12)
+    pause_out("undriven")
+    back("a preset without a time, the pause page", 12, 0.0)
+    for _ in range(90):
+        p = i32(g, P.CH_PRESET)
+        if step(g, "right") == p:
+            break
+    check("a new Mix", p >= MIX and p not in [x[2] for x in recs()], CP.name_of(p))
+    CP.start(g, P.CHL_ITEM_NEXT)
+    CP.go(g)
+    pause_out("mix")
+    back("a new Mix, the pause page", p, 0.0)
+    # from here on the entry is selected anew
+    race_with(4)
+    N.over(g, "again", P.challenge_medals(A, 0, 4)[2] + 1)
+    N.pair(g)
+    N.go_next(g, "'Nächstes Level'")
+    pause_out("next")
+    check("'Nächstes Level', the pause page: the second entry", (g.menu_state(), g.u32(P.CHL_SEL)) == (P.PAGE_CHL, 1), "%02X %d" % (g.menu_state(), g.u32(P.CHL_SEL)))
+    go_row(g, 0)
+    shown(g, "back to the first one: the best preset", A, top, A7, 0)
+    race_with(4)
+    pause_out("again")
+    back("the pause page", 4, now)
+    TB.to_tab(g, P.CH_TAB_LEVEL)
+    open_list(g)
+    go_row(g, 0)
+    shown(g, "the tab opened anew: the best preset", A, top, A7, 0)
 
 
 def files(part):
@@ -776,7 +861,7 @@ def main():
         g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
         return g
     try:
-        for part in sys.argv[3:] or ("list", "keys", "mouse", "race", "zufall", "delete", "many", "year", "head"):
+        for part in sys.argv[3:] or ("list", "keys", "mouse", "race", "stay", "zufall", "delete", "many", "year", "head"):
             print("==", part, flush=True)
             part, _, arg = part.partition(":")
             T.restore(tour=True)
