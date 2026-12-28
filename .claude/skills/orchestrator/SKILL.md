@@ -55,7 +55,10 @@ it with `set_session_title` when the skill starts, if the title doesn't have it 
   Small part: a unit test that reports new unused constants and texts in every test run (to be built in the cleanup
   after the challenges packages). The large one is read only, with a report to the user; what it finds
   is cleaned up in a commit of its own: changes that do not belong to a commit's purpose, code, texts and tools
-  nobody needs any more, notes that no longer fit the code, the same thing built in two ways.
+  nobody needs any more, notes that no longer fit the code, the same thing built in two ways (the list in
+  `.claude/rules/menu-rules.md` too: unified where it makes sense, user 2026-12-28).
+- **Who decides** (user, 2026-12-28): the rule in `CLAUDE.md` ("What does not change the game is Claude's decision"). So the
+  user gets no question about code, tests, tools or notes, only a line on what changed.
 
 ## Before the first brief
 

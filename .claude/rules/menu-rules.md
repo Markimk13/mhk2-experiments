@@ -51,10 +51,18 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
     the group. Decided 2026-12-28 (CH, "The best preset on Gespeicherte").
 24. A changed preset is named "<preset> (geändert)" wherever its name stands: tab, line under *Erweitert*, pause page, result pages. Only
     values without a known base, or with the game's as the base, say *Geändert*. Decided 2026-12-28.
+25. The pause page has the same order in every mode: name (a challenge: as at the start of the race, or its seed), class or preset; *Top speed*; then
+    what the mode adds (best time and medals, who drives, *Gegner* / *Items* / *Strecke* when changed). Two or three lines, five at most. No tuning
+    values, no track, no driver; *60-FPS-Fahrphysik* only when it is off. Decided 2026-12-28 (CH, "The pause page is short").
+26. The settings of two players are on the page *Regeln*, their page only sums them up in one grey line. Decided 2026-12-28 ("neue seite regeln
+    für 2 spieler ist ne gute idee").
+27. A button that cannot be used now stays in its place, grey (rule 17) and without focus. It is missing only where the mode or the preset
+    can never have it (*Umbenennen* with a built-in preset, *Nächstes Level* on *Zufall*, what the walkthrough has not opened). Decided
+    2026-12-28 ("nur dort button sichtbar und grau, wenn es in dem modus/vorlage sie überhaupt geben kann").
 
 ## Built in more than one way
 
-Only a list (user, 2026-12-27: "ja, erstmal nur auflisten"). Unify one when its code is changed anyway, not on its own.
+The next health check (skill orchestrator) unifies them where it makes sense (user, 2026-12-28), or earlier when the code is changed anyway.
 State of commit 39b14f6:
 
 | Thing | Variants | Nearest to a shared one |

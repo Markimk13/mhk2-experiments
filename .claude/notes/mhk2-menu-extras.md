@@ -993,8 +993,8 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   list of settings), the buttons *Fahrer: Riesen* / *Items: Chaos* (no other setting), the challenges (no preset).
 - Positions: a window picture of 688 x 528 shows the 800 x 600 units at 0.86 / 0.88. A button's letters go from
   y + 8 to y + 35, a small line's from y + 5 to y + 21; a line of scale 0.6 is 27 high, of 0.5 25.
-- The gap on the pause page between *Top speed* and *Gegner*: a line of scale 0.2 with an invisible dot
-  (`PAUSE_GAP`). The volumes and the buttons go `PAUSE_Y_LINE` (24) further down for each line, 0 to 3 of them (test: `items_pause_look.py`).
+- The pause page has no gap between *Top speed* and *Gegner* any more, and its volumes and buttons do not move (2026-12-28, menu rule 25;
+  test: `items_pause_look.py`).
 - *Zufall* (until 1.14-pre172 *Alles Zufall*, for all tabs at once): the lists' own draws (`tune_random`, `random_preset`); since 2026-12-21 (user: "should also
   draw the Gegner/Item settings that are not in presets (except the ProFigure/Item switch itself)") the rows
   *Computer-Karts*, *Startplatz*, *Tempo*, *Verbesserte Gegner*, *Neue Box* and *Spezial-Items* too, each a value of
@@ -1062,8 +1062,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   fewer. Values of a character that is off or an item with share 0 are not listed.
 - **The base:** the game's values; for *Geändert* the built-in preset it started from, named "Riesen (geändert)"
   (`figl_row_name`, `itml_row_name`, `tune_row_name`), since 2026-12-28 also in the lines on the championship page, on the pause page
-  and the result pages. With *Standard* as the base it is only *Geändert*. The pause page has a smaller line for it
-  (`TXT_PAUSE_TUNING_CHANGED`, scale 0.48 in place of 0.6): "Maximale Energie (geändert)" would leave the screen. `text_check.py` checks the buffers with the longest names.
+  and the result pages. With *Standard* as the base it is only *Geändert*. `text_check.py` checks the buffers with the longest names.
 - Items' shares are shown as the part of the draw in %, "gleich oft", "nach Platz" (all 0).
 - Tests: `tests/test_erw.py`, `erw_page.py fuzz` (SEED: 60 random settings with variants, game against model; three
   seeds ok).

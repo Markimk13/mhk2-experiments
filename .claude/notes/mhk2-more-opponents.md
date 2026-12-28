@@ -622,7 +622,7 @@ user 2026-12-22: "können die reset zeiten ein eigenes tab sein?"), in every cla
   like a set-back without a drop, 1 to 5 s after the kart was set down.
 - Championship page: on the line of *Gegner*, behind it "Reset: Wasser 2 s" (`TXT_ERW_PART_RESET`; a fourth line has no room under
   the tracks). Pause page: a line *Reset* below *Gegner*, only when one is changed
-  (`resets_text`; the buttons go `PAUSE_Y_LINE` further down for each line there).
+  (`resets_text`).
 - Measured 2026-12-22: key 0.5 / 1.5 / 3 s: 0.52 / 1.50 / 3.00 s (two players too); border 0.5 / 2 s: 0.50 / 1.98 s; water 0.5 / 2 / 5 s: 0.50 / 1.98 / as set;
   time trial with 5 s set: 1.27 s (the game's 1.28).
 - `combos_phantom.py` says FAIL on Insel since a time trial's falls are 1.27 s, not 5 s: too few samples in the falls for its 99 % limit
