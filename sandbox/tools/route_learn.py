@@ -1,6 +1,7 @@
-r"""Learns the shortcuts of a track without a recording of a player (issue #41, point 9: a trial).
+r"""Learns the shortcuts of a track without a recording of a player (issue #47: a trial).
 
-usage: route_learn.py <track> <out dir> [--rounds 3] [--cls 4] [--seconds 90] [--folders game,game2,game3] [--most 8] [--exe geo200.exe] [--found found.json] [--improved 6] [--karts 7]
+usage: route_learn.py <track> <out dir> [--rounds 3] [--cls 4] [--seconds 90] [--folders game,game2,game3] [--most 8] [--exe geo200.exe] [--found found.json] [--improved 6] [--karts 7] [--after 20] [--flat]
+Without the karts in each other's way: --exe geo200nc.exe (prep_nocontact.py) --karts 50 --improved 49 --after 5 --flat
 
 Round 0: route_find.py's ways as routes (route_find.to_route), every kart takes one with chance 1/2, so the others show the
 time on the road. Later rounds: per way that a kart got through, three variants with one entry: the best one so far, the
@@ -31,6 +32,8 @@ def races(out, tag, track, inc, a):
         f = os.path.join(out, "%s_g%d_t%d.csv" % (tag, g, track))
         cmd = [sys.executable, os.path.join(HERE, "ai_race.py"), exe, f, "--seconds", str(a.seconds), "--cls", str(a.cls), "--track", str(track),
                "--improved", str(a.improved), "--physics60", "--char", str((g + int(tag[1]) * 2) % 7), "--routes", "255", "--routes-file", inc]
+        if a.flat:
+            cmd += ["--ai-flat", "1.0"]                 # every kart at full strength, no rubber band
         if a.karts != 7:
             cmd += ["--karts", str(a.karts)]
         ps.append(subprocess.Popen(cmd, stdout=open(f[:-4] + ".txt", "w"), stderr=subprocess.STDOUT))
@@ -40,7 +43,7 @@ def races(out, tag, track, inc, a):
     return [f for f in csvs if os.path.exists(f)]
 
 
-def tries(csvs, inc, track):
+def tries(csvs, inc, track, after):
     """-> per route number (tries, passes on the road); a try has its rows' points"""
     routes = RB.decode(RB.read_inc(inc))
     out = {n: ([], []) for n in range(1, len(routes) + 1)}
@@ -48,7 +51,7 @@ def tries(csvs, inc, track):
         for k, rows in RR.karts(f).items():
             if k:
                 for p in RR.passes(rows, routes, track):
-                    if p["t0"] < 20:                    # the crowd of the start says little about the way
+                    if p["t0"] < after:                    # the crowd of the start says little about the way
                         continue
                     if p["tried"] and not p["done"]:    # where it ended: the last place on the way
                         on = [r for r in rows[p["i0"]:p["i1"]] if r[5] == p["route"]]
@@ -115,6 +118,8 @@ def main():
     ap.add_argument("--start", help="begin with the routes of this .inc file (its routes of the track) instead of route_find.py's ways")
     ap.add_argument("--improved", type=int, default=6)
     ap.add_argument("--karts", type=int, default=7)
+    ap.add_argument("--after", type=float, default=20, help="passes that began before this race time do not count (the crowd of the start)")
+    ap.add_argument("--flat", action="store_true")
     ap.add_argument("--least", type=float, default=0.3)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -161,7 +166,7 @@ def main():
                 continue
             inc = os.path.join(a.out, "r%d_%d.inc" % (rnd, b))
             RB.write_inc(inc, [v for _, v in rs])
-            res = tries(races(a.out, "r%d_%d" % (rnd, b), a.track, inc, a), inc, a.track)
+            res = tries(races(a.out, "r%d_%d" % (rnd, b), a.track, inc, a), inc, a.track, a.after)
             for n, (w, v) in enumerate(rs, 1):
                 T, R = res[n]
                 fresh += walls(T, ln)
