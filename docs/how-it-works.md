@@ -736,7 +736,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   right show the other player's time and the own best time (`tp_row_first`, `tp_row_second`, hook at 0x4195D2).
   A missing time is -1.0, which the game writes as `--:--:--`. When the own time is faster, behind the finish line, it stands first.
 - **The name at the start** (1.14, every challenge). `ch_start` starts every race of a challenge from its page and sets `km_chintro` to 2. `ch_intro`, called with the grid of each start and restart, counts it down.
-  At 1 it writes the name (`ch_start_name`) and the preset into `km_chintxt`, and `race_hud` draws both until the countdown ([state + 13Ch], from 4.0 down) is at 1 s. The game draws no display while the camera waits before the countdown.
+  At 1 it writes the name (`ch_start_name`) and the preset into `km_chintxt`, and `race_hud` draws both through the whole countdown (phase 1, 4 s), so they go when the *GO* comes. The game draws no display while the camera waits before the countdown.
 - **The finish of a race of two** (1.14). `ch_finish` calls `tp_finish`. It compares the time with the best one of the turn, or in the second turn with the
   other player's. A faster time gives the game's car state 3 with the sound `RACE_finish`, any other one state 4 with `RACE_failure`. The game has no animation for state 4.
   In the second turn a faster time also sets `km_tpwon`. Then `race_tick` takes the way out of the race after the wait, in place of the result pages.

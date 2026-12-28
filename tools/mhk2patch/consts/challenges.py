@@ -710,11 +710,10 @@ TXT_TRAP_ROW, TXT_TRAP_LABEL = 1376, 1378               # "Fallen": the row off,
 TXT_TR_BUTTON, TXT_TR_TITLE, TXT_TR_RESET_OFF, TXT_TR_FIXED, TXT_TR_MODE, TXT_TR_CHANCE, TXT_TP_SUM = range(1418, 1425)
 TXT_TRAPS_SET = 1428
 TRAPS_SET_Y = CH_START_Y0 = 84.0                        # behind the finish line, below the time left (units of 800 x 600, times the HUD's y scale)
-# At the start of a challenge its name and its preset (race_hud), once: not after a restart (km_chintro). In the countdown until RACE_COUNT has
-# CH_START_UNTIL s left, so 3 s, between the line at the top and its numbers (y 150..290). The game shows no such texts before the countdown.
+# At the start of a challenge its name and its preset (race_hud), once: not after a restart (km_chintro). Through the whole countdown
+# (4 s; RACE_PHASE 1), between the line at the top and its numbers (y 150..290), gone with the GO. The game shows no such texts before the countdown.
 TXT_CH_RANDOM_NAME, TXT_CH_START = 1380, (1381, 1382)
-CH_START_Y, CH_START_UNTIL, CH_START_SIZE = (CH_START_Y0, 118.0), 1.0, 0x80
-RACE_COUNT = 0x13C                                      # of the race state (float): 10.0 before the countdown, which goes from 4.0 to 0
+CH_START_Y, CH_START_SIZE = (CH_START_Y0, 118.0), 0x80
 TXT_TP_HUD_BEAT = 1312                                  # 1312, 1313: the time to beat of player 1, 2
 TXT_RACE_AGAIN = 1317                                   # "Rennen wiederholen" behind the finish line (TXT_RACE_DONE: "Fertig")
 TXT_RACE_OFF = (1305, 1306)                              # "Rennen wiederholen" and "Nächstes Level" there, grey: the time is up, or none is open

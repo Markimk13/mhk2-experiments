@@ -200,7 +200,7 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
 - **The minimap.** It shows the stretch in magenta and the finish in white. The rest of the
   track is grey.
 - **The name at the start.** The countdown shows the name of the challenge and below it the preset, for example *Level 22* and *Black Ice* (*Glatteis*). The names are those of the pause page.
-  They show for 3 seconds and only when you start from a challenge page or with *Next level*, not after a restart. With two players, each player sees them once per round.
+  They stay until the *GO*. You see them only when you start from a challenge page or with *Next level*, not after a restart. With two players, each player sees them once per round.
 - **The pause page.** The first two lines are the same in every mode. Below a small gap stands what the challenge adds:
   - the name and the preset. The name is *Level 12*, *Month 12/2026, level 3*, *Saved 3*, or *Daily challenge* (*Tägliche Herausforderung*) with the date. A saved
     level has both names. A random challenge that you did not save shows its seed instead,

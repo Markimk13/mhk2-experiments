@@ -80,6 +80,9 @@ def kf(g, name, k=0):
     return f32(g, fld(name, k))
 
 
+RACE_COUNT = 0x13C                 # of the race state (float): 10.0 before the countdown, which goes from 4.0 to 0
+
+
 def points(g):
     return i32(g, g.gp + P.TP_POINTS), i32(g, g.gp + P.TP_POINTS + 4)
 
@@ -1526,11 +1529,15 @@ def intro(g):
         while g.init_count() == n0 and time.time() - t0 < 90:
             time.sleep(0.05)
         until(g, 1)
-        time.sleep(1.4)
-        shot(g, "intro_" + name)
+        st = g.u32(g.u32(0x5E851C) + 4)
+        while phase_of(g) == 1 and f32(g, st + RACE_COUNT) > 0.8:                 # the last number
+            time.sleep(0.01)
+        g.shot(os.path.join(OUT[0], "intro_%s.png" % name))
+        check("... the picture is of the countdown", phase_of(g) == 1)
         got = [C.untag(g.read(fld("km_chintxt") + P.CH_START_SIZE * k, P.CH_START_SIZE).split(b"\0")[0].decode("cp1252")) for k in (0, 1)]
         on = km(g, "km_chintro")
         wait_go(g)
+        g.shot(os.path.join(OUT[0], "intro_%s_go.png" % name))
         menu, _, its = pause(g, "intro_%s_pause" % name)
         head = " ".join(C.untag(t) for _, t in its)
         seed = "%d %03d" % divmod(g.u32(P.CH_SEED0), 1000)     # a stretch without a name: the pause page has its seed
@@ -1570,7 +1577,7 @@ def series(g):
     until(g, 1)
     st, t0, n = g.u32(g.u32(0x5E851C) + 4), time.time(), 0
     while time.time() - t0 < 6.0:
-        g.shot(os.path.join(OUT[0], "series_%02d_%d_%.2f.png" % (n, phase_of(g), max(f32(g, st + P.RACE_COUNT), 0.0))))
+        g.shot(os.path.join(OUT[0], "series_%02d_%d_%.2f.png" % (n, phase_of(g), max(f32(g, st + RACE_COUNT), 0.0))))
         n += 1
 
 
