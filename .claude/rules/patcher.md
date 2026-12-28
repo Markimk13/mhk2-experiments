@@ -35,7 +35,8 @@ paths:
 | --- | --- |
 | `consts/` | Every constant: addresses in the game, offsets, the patch's fields in `settings.dat` and in memory, text ids, page layouts. Eight modules in this order: `tuning`, `challenges`, `presets`, `levels` (the table of the 48 levels), `extras`, `game`, `traps` (the traps of two players), `menu`. Each can use the modules before it. |
 | `texts.py` | `TEXTS` (German and English) and `text_overrides()`, the patch's texts. A new text goes into both languages and into every file of `lang/`. |
-| `lang/` | One module per further language (`es`, `fr`, `it`, `sv`): `TEXTS` with the keys of `texts.py`, `GAME`, `ROLES`, `END` for `game_texts.py`. A missing text is the English one, and `test_language.py` names it. The rules (terms, how to add a language) are in `lang/__init__.py`. |
+| `lang/` | One module per further language (`es`, `fr`, `it`, `sv`, `ja`): `TEXTS` with the keys of `texts.py`, `GAME`, `ROLES`, `END` for `game_texts.py`. A missing text is the English one, and `test_language.py` names it. The rules (terms, how to add a language) are in `lang/__init__.py`; `ENCODINGS` there names the encoding of a file that is not Windows-1252. |
+| `kana.py`, `kana_glyphs.py`, `OFL.txt` | The bytes of the kana, their pictures (written by `sandbox/tools/kana_font.py --table`, never edit by hand), the font's licence. |
 | `game_texts.py` | The game's own texts in the patch's own words (never the game's wording: public repository) and `text_file()`, the content of a `text-XX.csv` |
 | `text_check.py` | The checks of a language file: the buffers, placeholders, tags, the fonts' characters |
 | `model.py` | What the game computes with the patch's code, in Python: *Am Limit*, the top speed, a challenge's draw and medals. The tests compare the game with these functions. |

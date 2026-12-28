@@ -1,6 +1,6 @@
 ---
 name: mhk2-languages
-description: "The languages (1.14, `payload/language.py`, `game_texts.py`, `text_check.py`): one text file per language with every text, the game's text loader and the patch's three passes, original texts where the data is in the language, the row Sprache and its place in settings.dat, a new save follows Windows, the fonts' characters, how the tests set the language, `language_test.py`"
+description: "The languages (1.14, `payload/language.py`, `game_texts.py`, `text_check.py`): one text file per language with every text, the game's text loader and the patch's three passes, original texts where the data is in the language, the row Sprache and its place in settings.dat, a new save follows Windows, the fonts' characters, how the tests set the language, `language_test.py`, Japanese in kana (`kana.py`, `kana_glyphs.py`, Shift-JIS file, one byte per kana)"
 ---
 
 # Languages (1.14, 2026-12-28)
@@ -33,7 +33,7 @@ einen keinen mix mehr an sprachen gibt und man weitere sprachen unterstützen ka
   unused entry), not 0.
 - The row is item `OPTIONS_ITEM_LANG` (7), the first of the group *Spiel*. The items behind it moved by one: tests use `P.OPTIONS_ITEM_*`.
 - `lang_step`: FindFirstFileA over `text-??.csv`, only two small letters; the next one in the order German, English, then the alphabet of the languages' own names
-  (`lang_key`: text 1399 of each file, lstrcmpiA). Two languages turn over at the ends (left and right
+  (`lang_key`: text 1399 of each file, lstrcmpiA; last the names that start with two bytes >= 0x80, another script: Japanese, a player's Russian). Two languages turn over at the ends (left and right
   both change), from three on the ends stop, Enter goes round.
 
 ## The texts
@@ -61,7 +61,23 @@ einen keinen mix mehr an sprachen gibt und man weitere sprachen unterstützen ka
 - **Letters:** `payload/font_letters.py`. `font_scan` stands in for the scan of the picture (call at 0x48C1B5) and adds the glyphs behind the game's own; `font_pack` (0x48C242)
   packs with the old number for the width of the space, so German and English stay the same. The glyphs come from the player's own game at the start; no file is needed.
 - **Not read by native speakers.** Four independent proofreading passes were done by Claude.
-- **A language with its own font (kana, next step):** change the four path strings (below) by language and leave `font_scan` out for that font.
+
+## Japanese in kana (built 2026-12-28)
+
+- **No further file.** The post-commit hook copies only the exe and `text-??.csv`, so the kana are in the exe: `kana_glyphs.py` (about 50 KB, run lengths, 13 steps
+  without a colour), written by `sandbox/tools/kana_font.py --table` out of Dela Gothic One. `kana_draw` takes the colours from the H of each of the game's fonts.
+- **Licence:** SIL OFL 1.1, no Reserved Font Name. `tools/mhk2patch/OFL.txt` is in git and in the release zip; the first lines of `text-ja.csv` name font and licence.
+- **Bytes:** `text-ja.csv` is Shift-JIS (`lang.ENCODINGS`, `game_texts.text_bytes`). `kana_pack` turns it after the parser into one byte per kana from 0x82 on, 0x80 = ゛, 0x81 = ゜.
+  `äöüÄÖÜßéè` stay free for typed names. Other accented letters in a typed name show as kana while the game is in Japanese; the save is not changed.
+- **A voiced kana** is two bytes and one glyph (`font_find` looks at the next byte); the mark takes back its spacing (`font_width`).
+- **Always loaded:** the kana are in the four menu fonts in every language (the fonts stay when the language changes): texture 1024 x 512, before 512 x 512. They are looked up only with
+  `km_lang == LANG_JA`.
+- **Trap:** `debug.bmp` has the same 111 characters, but is lower. The first build crashed there. `font_scan` takes only pictures of `FONT_HEIGHT` 50.
+- **Texts:** `lang/ja.py`, `*word*` = orange, spaces between words; `languages.filled` adds the space behind 、 and 。. No lone `%`: write パーセント.
+  No native speaker has read them.
+- **Tests:** a string read from the game's memory is in kana bytes: `kana.unpack` (`language_test.shown`). `challenge_two.py`, `items_pause_look.py` and others compare
+  the raw text, so with `MHK2_LANG=ja` they say FAIL at texts; use them only for pictures. `hud_look.py` needs `--exe` of the new build.
+  `text_test.py` needs a sandbox game that runs.
 
 ## More languages (the check on 2026-12-28)
 
@@ -72,12 +88,12 @@ User: "kann die sprachauswahl auch prüfen, ob Französisch, Italienisch, Spanis
   more empty columns; the count must be that of the charset. 0x489EF0 packs the glyphs into a texture that grows as needed. A letter is one byte, 20h to FFh, looked up in
   the charset (0x48A2B0); without a glyph it is left out ("Resolucin"). The path strings: 0x5963A4 white, 0x59633C, 0x596370, 0x596304;
   the countdown font (0x5962CC) has only `321GO!`.
-- **A font of our own:** the archive wins over a loose file of the same name, but under another folder name the game reads loose files, the text one not
+- **A font of our own** (not used: the glyphs are in the exe, see Japanese)**:** the archive wins over a loose file of the same name, but under another folder name the game reads loose files, the text one not
   encrypted. So a font per language is a small change of the path.
 - **Letters with accents:** `font_accents.py` puts all letters of French, Italian, Spanish and Portuguese together from the game's glyphs, in all four colors; Spanish
   checked in the game with its output. For players it has to run in the game or the patcher, because the glyphs are the game's (never in git).
 - **Outside Windows-1252:** the file names its encoding (`# encoding: windows-1250`, `text_check.encoding`); the game skips the line.
-- **Kana:** 118 glyphs with ゛ and ゜ as characters of their own (a negative kerning puts them on the letter), 141 bytes are free beside A-Z, a-z, digits and signs. With a glyph
+- **Kana** (as tried then; built: see Japanese)**:** 118 glyphs with ゛ and ゜ as characters of their own (a negative kerning puts them on the letter), 141 bytes are free beside A-Z, a-z, digits and signs. With a glyph
   for each voiced kana it is 170: too many. 24 short texts were on average 15 % narrower than the English ones. Shown in the game with a Windows font
   (not free: only for the trial). Free ones (SIL OFL): Dela Gothic One, M PLUS Rounded 1c, Mochiy Pop One.
 - **Room:** tight are the rows on the left of *Einstellungen* (about 395 of 800), the tabs *Gegner* and *Strecke* (about 340), the item table (about 293), and the tabs of
