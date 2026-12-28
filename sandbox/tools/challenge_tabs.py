@@ -93,7 +93,10 @@ MOUSE_SET = 0x00460440                      # ... and that of the mouse buttons
 def slot(g, func, ecx, *args):
     g.write(CALL_VA + 4, struct.pack("<II%di" % len(args), ecx, len(args), *args))
     g.write(CALL_VA, struct.pack("<I", func))
+    t0 = time.time()
     while g.u32(CALL_VA):
+        if time.time() - t0 > 30:
+            raise SystemExit("the game's frame loop stands still: the call of %08X waits for 30 s" % func)
         time.sleep(0.001)
     return g.u32(CALL_VA + 0x24)
 
@@ -106,7 +109,10 @@ def real_press(g, what, hold=0.1):
     va = 0x400000 + PC.MOD_RVA + at - PC.MOD_OFF
     g.write(va + 1, struct.pack("<i", PC.INPUT_READ - (va + 5)))
     if what == "mouse":
+        # up first, one frame long: the game never sets the state of the buttons at its start (it holds what lay in that memory), and
+        # without a real mouse over the window the first click was none when "left" happened to be set
         dev = slot(g, P.MOUSE_INSTANCE, 0)
+        slot(g, MOUSE_SET, dev, -1, -1, 0)
         slot(g, MOUSE_SET, dev, -1, -1, 1)
         time.sleep(hold)
         slot(g, MOUSE_SET, dev, -1, -1, 0)

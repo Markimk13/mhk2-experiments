@@ -1187,8 +1187,19 @@ def nav(g, key, item=None):
     return sel(g)
 
 
+def steady(read, t=0.06):
+    """The selection, from read(). While the mouse counts, Menu::Navigate sets it to -1 in every frame before it looks for the item
+    under the mouse (0x411AC5), and a read can fall between the two. So -1 is the answer only when it stays for t (frames of 1/60 s)."""
+    t0 = time.time()
+    while True:
+        n = read()
+        if n != -1 or time.time() - t0 > t:
+            return n
+        time.sleep(0.002)
+
+
 def sel(g):
-    return struct.unpack("<i", g.read(g.menu + 0x148, 4))[0]
+    return steady(lambda: struct.unpack("<i", g.read(g.menu + 0x148, 4))[0])
 
 
 def press(g, key, item=None, arrow=None):
@@ -1753,10 +1764,8 @@ def own_texts(g):
 
 
 def values_text(v):
-    """The values text of the page of own presets (grouped)."""
-    return ("Kart: Übersetzung %d.%02d, Motorkraft %d %%, Haftung %d %%,<br>Gewicht %d %%, Bremsen %d %%, "
-            "Lenkung %d %%, Anpressdruck %d %%<br>Welt: Schwerkraft %d %%"
-            % ((v[0] // 100, v[0] % 100) + tuple(v[1:8])))
+    """The values text of the page of own presets: only what is not the default (1.14)."""
+    return re.sub(r"</?scale[^>]*>", "", P.values_list(v[:8], P.VALUES_OWN))
 
 
 def tune_line(v):
@@ -1880,9 +1889,7 @@ def scenario_pause():
         return "<scale %s>%s%s ca. %d km/h</scale>" % (scale, sep, orange % "Top speed:", kmh)
 
     def values(v):
-        return ("<scale 0.5>\xdcbersetzung %d.%02d, Motorkraft %d %%, Haftung %d %%, Gewicht %d %%,<br>"
-                "Bremsen %d %%, Lenkung %d %%, Anpressdruck %d %%, Schwerkraft %d %%</scale>"
-                % ((v[0] // 100, v[0] % 100) + tuple(v[1:8])))
+        return P.values_list(v[:8], P.VALUES_PAUSE)
 
     def gegner(scale, tempo, new):             # behind the top speed, when something is changed (more: items_pause_look.py)
         from mhk2patch.texts import PAUSE_GAP
@@ -2680,7 +2687,7 @@ def main():
         finally:
             try:
                 if H.alive():
-                    G.k32.TerminateProcess(H.open_proc(0x0001), 0)
+                    H.stop_game()
             except BaseException:
                 pass
     print("%d checks ok, %d failed" % tuple(T.OK), flush=True)

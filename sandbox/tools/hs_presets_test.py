@@ -42,6 +42,7 @@ sys.path.insert(0, HERE)
 import challenge_flow as F
 import gameslot
 import classtest as C
+import harness as H
 import ghostlib as G
 import ghosttest as T
 
@@ -230,7 +231,7 @@ def step5_import(exe):
         time.sleep(2.0)
         check("import: " + what, os.path.exists(target) and open(target, "rb").read() == bytes(raw))
         if p.poll() is None:
-            p.kill()
+            H.kernel32.TerminateProcess(int(p._handle), H.STOP_CODE)
         time.sleep(1.5)
         os.remove(src)
 

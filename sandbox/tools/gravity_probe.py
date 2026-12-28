@@ -79,7 +79,7 @@ def main():
             print("t %.2f  y %.4f  vy %+.4f" % (rt, y, vy), flush=True)
             nxt += 0.25
         time.sleep(0.002)
-    H.kernel32.TerminateProcess(h, 0)
+    H.stop_game()
 
 
 if __name__ == "__main__":
@@ -88,7 +88,7 @@ if __name__ == "__main__":
     except BaseException as e:
         try:
             if H.alive():
-                H.kernel32.TerminateProcess(H.open_proc(0x0001), 0)
+                H.stop_game()
         except Exception:
             pass
         if not isinstance(e, SystemExit) or e.code not in (None, 0):

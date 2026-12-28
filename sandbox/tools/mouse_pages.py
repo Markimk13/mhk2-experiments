@@ -18,6 +18,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import challenge_tabs as TB   # noqa: E402
 import classtest as C   # noqa: E402
 import doc_shots as D   # noqa: E402
 import ghosttest as T   # noqa: E402
@@ -255,11 +256,20 @@ def next_line(items, n, way):
     return n
 
 
+def open_page(g, page):
+    """The page as a player opens it: a tab of the challenges by its name (opened straight, the page would not know that its tab is open)."""
+    tab = {P.PAGE_CH: P.CH_TAB_RANDOM, P.PAGE_CHL: P.CH_TAB_LIST, P.PAGE_LV: P.CH_TAB_LEVEL, P.PAGE_WK: P.CH_TAB_DAILY}.get(page)
+    if tab is None:
+        g.page(page)
+    else:
+        TB.to_tab(g, tab)
+
+
 def ways(g, out, pages, own=False):
     for name, page in OPEN().items():
         if pages and page not in pages:
             continue
-        g.page(page)
+        open_page(g, page)
         time.sleep(0.4)
         items, wrong = places(g), []
         if own and page in EDITS:
@@ -288,7 +298,7 @@ def ways(g, out, pages, own=False):
                 if g.menu_state() != page:                        # (a tab opens its page)
                     if way in ("up", "down"):
                         wrong.append((n, way, "page %X" % g.menu_state()))
-                    g.page(page)
+                    open_page(g, page)
                     time.sleep(0.4)
                     continue
                 now = C.sel(g)

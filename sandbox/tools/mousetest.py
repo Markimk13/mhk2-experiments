@@ -113,7 +113,7 @@ def main():
         check("click on 'Zurück' returns to the main menu", H.u32(h, O.menu_ptr(h) + 0x140), 0)
     O.wr(h, MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
     print("ALL OK" if OK else "FAILURES")
-    H.kernel32.TerminateProcess(H.open_proc(0x0001), 0)
+    H.stop_game()
 
 
 if __name__ == "__main__":
@@ -122,7 +122,7 @@ if __name__ == "__main__":
     except BaseException as e:
         try:
             if H.alive():
-                H.kernel32.TerminateProcess(H.open_proc(0x0001), 0)
+                H.stop_game()
         except Exception:
             pass
         if not isinstance(e, SystemExit) or e.code not in (None, 0):

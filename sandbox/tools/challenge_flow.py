@@ -27,6 +27,7 @@ Steps (pictures in <out dir>):
    the challenge (date and best time / seed) and track and driver behind the values.
 The result overlay (page 0Eh) shows the total only, no lap lines.
 """
+import hashlib
 import json
 import os
 import re
@@ -184,18 +185,30 @@ def open_two(g, wait=0.6):
 
 
 def labels(build):
-    """The routines' and tables' addresses in the working tree's build (labels.json of the build folder; written when it is missing or older than the exe)."""
+    """The routines' and tables' addresses of the build (labels.json in its folder, with the hash of the exe it belongs to; written when it
+    is missing or of another exe). The exe itself is never written here: other tests read it meanwhile. The addresses come from the working
+    tree's patcher, so a build that differs from what it builds now is refused."""
     path = os.path.join(build, "labels.json")
-    if not os.path.exists(path) or os.path.getmtime(path) < os.path.getmtime(os.path.join(build, "MHK2-XXL.exe")):
+    with open(os.path.join(build, "MHK2-XXL.exe"), "rb") as f:
+        exe = f.read()
+    sha = hashlib.sha256(exe).hexdigest()
+    try:
+        lab = json.load(open(path))
+    except (OSError, ValueError):
+        lab = {}
+    if lab.get("sha256") != sha:
         from mhk2patch import pe
         import paths
-        argv, sys.argv = sys.argv, ["patch_200cc.py", paths.original_exe(), build]
-        if "_en" in os.path.basename(os.path.normpath(build)):
-            sys.argv += ["--lang", "en"]
-        P.main()
-        sys.argv = argv
-        json.dump({n: x for n, x in pe.patch_exe.labels.items() if isinstance(x, int)}, open(path, "w"))
-    return json.load(open(path))
+        patched = pe.patch_exe(paths.original_exe(), (pe.FACTOR_200, pe.FACTOR_250), (pe.PULL_200, pe.PULL_250), P.patch_version())[0]
+        if len(patched) != len(exe) or sum(a != b for a, b in zip(patched, exe)) > 8:      # (8: its version number, of a commit before)
+            raise SystemExit("%s is not what the working tree's patcher builds: its addresses are not known. Build it anew." % build)
+        lab = {n: x for n, x in pe.patch_exe.labels.items() if isinstance(x, int)}
+        lab["sha256"] = sha
+        with open("%s.%d" % (path, os.getpid()), "w") as f:
+            json.dump(lab, f)
+        os.replace(f.name, path)                       # whole or not at all: other tests may read it now
+    lab.pop("sha256")
+    return lab
 
 
 def pick(g):

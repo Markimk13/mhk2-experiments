@@ -29,6 +29,19 @@ def set_pidfile(path):
     global PIDFILE
     PIDFILE = path
 
+STOP_CODE = 0x7E57          # the exit code of a game that a test stopped (gameexits.log tells it from one that quit)
+_own = {}                   # pid -> Popen of the games this process started (the open handle keeps Windows from
+                            # giving the pid to another process)
+
+
+def set_own(p):
+    _own[p.pid] = p
+
+
+class GameGone(OSError):
+    """The test game's process has ended; the text says with which exit code."""
+
+
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -90,6 +103,30 @@ def alive():
     kernel32.GetExitCodeProcess(h, ctypes.byref(code))
     kernel32.CloseHandle(h)
     return code.value == 259
+
+
+def exit_text(code):
+    """What an exit code of a test game says."""
+    if code == STOP_CODE:
+        return "stopped by a test"
+    if code == 0:
+        return "quit by itself"
+    if code >= 0xC0000000:
+        return "crashed, exception %08X" % code
+    return "ended with code %d (stopped from outside?)" % code
+
+
+def stop_game():
+    """Stop the test game of this process, only a game that it started itself. Until gameslot.spawn has set it,
+    PIDFILE names the game of the folder game\\, which can belong to another test."""
+    try:
+        p = _own.get(get_pid())
+    except (OSError, ValueError):
+        return False
+    if p is None or p.poll() is not None:
+        return False
+    kernel32.TerminateProcess(int(p._handle), STOP_CODE)
+    return True
 
 
 def windows(pid):
@@ -195,7 +232,11 @@ def read(h, addr, n):
     buf = ctypes.create_string_buffer(n)
     got = ctypes.c_size_t()
     if not kernel32.ReadProcessMemory(h, ctypes.c_void_p(addr), buf, n, ctypes.byref(got)):
-        raise OSError(f"read {addr:#x} failed: {ctypes.get_last_error()}")
+        err = ctypes.get_last_error()
+        code = wt.DWORD()
+        if kernel32.GetExitCodeProcess(h, ctypes.byref(code)) and code.value != 259:
+            raise GameGone(f"read {addr:#x} failed: the game is gone, it {exit_text(code.value)}")
+        raise OSError(f"read {addr:#x} failed: {err} (the game runs: a wrong address)")
     return buf.raw
 
 
@@ -271,7 +312,7 @@ def main():
     elif cmd == "stop":
         if alive():
             h = open_proc(0x0001)
-            kernel32.TerminateProcess(h, 0)
+            kernel32.TerminateProcess(h, STOP_CODE)
             print("terminated")
         else:
             print("not running")

@@ -19,6 +19,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import harness
 import optest
 import paths
 
@@ -67,7 +68,7 @@ def run(folder, exe, marker):
             print("recorder started without the file:", bool(found))
             ok = not found and not os.path.exists(log)
     finally:
-        subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True)
+        harness.stop_game()
         time.sleep(2)
     if marker:
         t0 = time.time()

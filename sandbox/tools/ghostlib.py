@@ -14,6 +14,8 @@ import remote_test as R
 k32 = H.kernel32
 
 NAME_INJ = 0x00884F50
+CALL_VA = 0x00884F60           # the command slot (prep_fps.autonomous)
+ONLY_RETURNS = 0x0045D350      # returns the mouse object
 INJECT = 0x00884F00          # steer, brake, throttle
 PH_RUN, PH_TABLE, PH_SIZE = 0xFB04, 0xAA04, 0x6C
 NAME_OFF, MARK_OFF, MARK = 0x2F10, 0x2F30, 0x454D414E
@@ -165,11 +167,34 @@ class Game:
             time.sleep(0.2)
         return False
 
+    def frames(self, n=1):
+        """Wait until the game has begun n more frames (n calls through the test build's command slot of a function that only returns
+        an object). A fixed time says nothing about them: on a busy PC, or while the game writes a file, one frame can take a second."""
+        for _ in range(n):
+            self.write(CALL_VA, struct.pack("<3I", 0, 0, 0))
+            self.write(CALL_VA, struct.pack("<I", ONLY_RETURNS))
+            t0 = time.time()
+            while self.u32(CALL_VA):
+                if time.time() - t0 > 60:
+                    raise SystemExit("the game's frame loop stands still for 60 s")
+                time.sleep(0.001)
+
+    def pressed(self, at=NAME_INJ, timeout=30):
+        """Wait until the game has read the one-shot key at `at` and has drawn what it did; False: nobody read it."""
+        t0 = time.time()
+        while self.u32(at):
+            if time.time() - t0 > timeout:
+                return False
+            time.sleep(0.005)
+        self.frames(5)
+        return True
+
     def select(self, item=0, tries=5):
         """Press "menu select" on an item of the result pages; returns the page state afterwards.
 
         The selection is written right before the key: while the real mouse moves, the menu
-        clears it every frame.
+        clears it every frame. The next try comes only after the game has read the key and has drawn more frames: a second
+        press after a fixed time fell on the next page of a slow game, on "Rennen wiederholen".
         """
         m = self.overlay()
         before = self.overlay_state()
@@ -184,6 +209,7 @@ class Game:
         for _ in range(tries):
             self.write(m + 0x148, struct.pack("<i", item))
             self.write(NAME_INJ, struct.pack("<f", 1.0))
+            self.pressed()
             time.sleep(0.7)
             if effect():
                 break
@@ -210,7 +236,7 @@ class Game:
 
     def kill(self):
         if H.alive():
-            k32.TerminateProcess(H.open_proc(0x0001), 0)
+            H.stop_game()
         time.sleep(1.5)
 
 

@@ -225,11 +225,17 @@ def test_presets(out):
             mine = L.get(g)
             tap(g, R, wait=0.3)
             check("%s: R over changed values: a preset" % kind, (v(g, L.preset_off) > 0, L.get(g) != mine), (True, True))
-            for _ in range(20):                         # ... and "Geändert" still in the row
-                C.press(g, "left", item)
-                if v(g, L.preset_off) == 0:
+            # ... and "Geändert" still in the row, right behind "Standard": left of every preset R draws but "Standard" itself
+            drawn = v(g, L.preset_off)
+            for _ in range(20):
+                C.press(g, "right" if drawn == L.std else "left", item)
+                if v(g, L.preset_off) == 0 or not v(g, switch):
                     break
-            check("... left comes to the changed ones again", L.get(g), mine)
+            check("... %s of preset %d the changed ones come again" % ("right" if drawn == L.std else "left", drawn), (v(g, L.preset_off), L.get(g)), (0, mine))
+            C.press(g, "left", item)
+            check("... left of them Standard", (v(g, switch) != 0, v(g, L.preset_off)), (True, L.std))
+            C.press(g, "right", item)
+            check("... right of Standard the changed ones", (v(g, L.preset_off), L.get(g)), (0, mine))
             tap(g, DEL, wait=0.3)
             check("%s: Entf on the row: off" % kind, (v(g, switch), C.sel(g), L.get(g) == mine), (0, item, True))
     finally:

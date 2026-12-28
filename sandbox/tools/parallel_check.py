@@ -64,6 +64,20 @@ def rules():
         check("no lock, %d other test games -> wait" % S.MAX_GAMES, verdict([new] * S.MAX_GAMES, False) == "wait")
         check("with lock, a test game runs -> wait", verdict([new], True) == "wait")
         check("with lock, nothing runs -> start", verdict([], True) == "start")
+        # a start that waits for a free place holds the launch mutex at no time: another test with a higher limit may start meanwhile
+        held, during = [], []
+        saved_mutex = S.launch_mutex
+        S.launch_mutex = lambda: type("M", (), {"__enter__": lambda m: held.append(1), "__exit__": lambda m, *e: held.pop()})()
+        S.exe_has_lock = lambda e: False
+        full = [[new] * S.MAX_GAMES] * 4 + [[]] * 2
+        S.games = lambda: full.pop(0) if full else []
+        time.sleep = lambda s: during.append(len(held))
+        try:
+            with S.launch_turn(exe):
+                check("waiting for a free place: %d times, never with the launch mutex; held for the start" % len(during), during == [0] * 4 and len(held) == 1)
+            check("... and given back", not held)
+        finally:
+            S.launch_mutex = saved_mutex
     finally:
         S.games, S.exe_has_lock, S.QUIET, time.sleep = saved
     check("real-game test: path outside the sandboxes counts as the user's",
@@ -116,7 +130,7 @@ def live(n, seconds, name):
     finally:
         for d, p, _ in started:
             if p.poll() is None:
-                p.kill()
+                H.kernel32.TerminateProcess(int(p._handle), H.STOP_CODE)
         time.sleep(1.5)
     check("all stopped", all(p.poll() is not None for _, p, _ in started))
 

@@ -59,7 +59,7 @@ def sel(g, menu, to=None):
     if to is not None:
         g.write(menu + 0x148, struct.pack("<i", to))
         time.sleep(0.06)
-    return struct.unpack("<i", g.read(menu + 0x148, 4))[0]
+    return C.steady(lambda: struct.unpack("<i", g.read(menu + 0x148, 4))[0])
 
 
 def nav(g, menu, key):

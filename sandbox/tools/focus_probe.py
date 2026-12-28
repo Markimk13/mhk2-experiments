@@ -66,7 +66,7 @@ def main():
         last = text[:size].decode("latin-1").strip().splitlines()[-1:] or ["(log empty)"]
         print("   from %.3f s to %.3f s after the start; last log line before it: %r" % (a, b, last[0][:70]))
     if H.alive():
-        H.kernel32.TerminateProcess(H.open_proc(0x0001), 0)
+        H.stop_game()
 
 
 if __name__ == "__main__":

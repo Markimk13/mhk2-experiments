@@ -4,7 +4,7 @@ has not opened. In a test build, no keyboard, focus or mouse. Belongs in sandbox
 
 usage: hidden_rows.py <build dir> <out dir> [part ...]
 
-<build dir>: a patcher output with labels.json (LABELS below writes it when it is missing: the build must be the working tree's).
+<build dir>: a patcher output with labels.json (challenge_flow.labels writes it: the build must be the working tree's).
 Parts (default all):
   opp      races in 150 cc: the hidden rows at 200 % and 6 improved karts; what each computer kart gets (opp_tempo_car, opp_smart)
            and how far they drive in DRIVE s, against the same race with the rows as the game has them, and with "Pro Fahrer" off
@@ -16,7 +16,6 @@ Parts (default all):
   tabs     "Zufall" and "Standardwerte" leave what the walkthrough hides, without a question; "Zufall" the rows "Pro Fahrer" hides
   fuzz     random settings and steps (SEED, ROUNDS): ch_custom as the model says, own settings always have a line, else a grey one
 """
-import json
 import os
 import random
 import struct
@@ -28,6 +27,7 @@ TOOLS = os.environ.get("MHK2_TOOLS") or os.path.dirname(os.path.abspath(__file__
 if not os.path.exists(os.path.join(TOOLS, "classtest.py")):
     TOOLS = os.path.join(os.getcwd(), "sandbox", "tools")
 sys.path.insert(0, TOOLS)
+import challenge_flow as F     # noqa: E402
 import classtest as C          # noqa: E402
 import erw_page as E           # noqa: E402
 import kart_size_test as K     # noqa: E402
@@ -489,23 +489,7 @@ PARTS = ("opp", "items", "cell", "tour", "lists", "win", "tabs", "fuzz")
 def main():
     build, out, parts = sys.argv[1], sys.argv[2], sys.argv[3:] or PARTS
     os.makedirs(out, exist_ok=True)
-    path = os.path.join(build, "labels.json")
-    if not os.path.exists(path):                           # LABELS: the routines' addresses in the working tree's build
-        import mhk2patch.payload as payload
-        from mhk2patch import pe
-        import patch_200cc
-        build_payload = payload.build_payload
-
-        def keep(*a, **k):
-            r = build_payload(*a, **k)
-            json.dump({n: x for n, x in r[2].items() if isinstance(x, int)}, open(path, "w"))
-            return r
-        pe.build_payload = keep
-        import paths
-        argv, sys.argv = sys.argv, ["patch_200cc.py", paths.original_exe(), build]
-        patch_200cc.main()
-        sys.argv = argv
-    LAB.update(json.load(open(path)))
+    LAB.update(F.labels(build))
     subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.NEW_EXE, "60"],
                    check=True, stdout=subprocess.DEVNULL)
     stub_exe()

@@ -48,7 +48,7 @@ CONTAINERS = ("runs", "results", "builds", "work", "shots")
 STAMP = ".cleanup.stamp"
 LOG = "cleanup.log"
 PROTECTED = (
-    "README.md", "tools", "fixtures", "local.json", ".setup.lock", "focusguard.log", "issues", STAMP, LOG,
+    "README.md", "tools", "fixtures", "local.json", ".setup.lock", "focusguard.log", "gameexits.log", "issues", STAMP, LOG,
     "game", "game[0-9]*", "game_en",
     # setup_sandbox.py and the tools that read work/ (dis.py, box_groups.py, build_manager_jar.py, ...)
     "work/MHK2-XXL.orig.exe", "work/disasm.txt", "work/disasm.pickle", "work/cfg", "work/txt",

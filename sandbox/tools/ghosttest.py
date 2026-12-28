@@ -425,7 +425,7 @@ def scenario_import():
         if want and os.path.exists(target):
             check("the copy is identical", data(target) == bytes(d))
         if H.alive():
-            G.k32.TerminateProcess(H.open_proc(0x0001), 0)
+            H.stop_game()
         time.sleep(1.5)
     os.remove(own)
 
@@ -497,7 +497,7 @@ def main():
         finally:
             try:
                 if H.alive():
-                    G.k32.TerminateProcess(H.open_proc(0x0001), 0)
+                    H.stop_game()
             except BaseException:
                 pass
     print("%d checks ok, %d failed" % tuple(OK), flush=True)

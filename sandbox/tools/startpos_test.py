@@ -113,7 +113,7 @@ def run(a, exe):
                   f"prog {first[5]:.4f}; last: prog {rows[-1][5]:.4f} speed {rows[-1][4]:.1f} wraps {rows[-1][7]}")
     finally:
         r.write(INJECT, struct.pack("<3f", 0.0, 0.0, 0.0))
-        H.kernel32.TerminateProcess(h, 0)
+        H.stop_game()
 
 
 if __name__ == "__main__":

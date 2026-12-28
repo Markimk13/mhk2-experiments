@@ -114,7 +114,9 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `gameslot.py` (starts every test game: own game folder, limit, never next to the user's game)
 - `harness.py` (process, memory, screenshots)
 - `optest.py` (start without focus, menu)
-- `focusguard.py` (safety net: asks the game to hand the focus back, should it ever have it; keeps the game window behind the user's windows, `MHK2_WINDOW_FRONT=1` turns that off)
+- `focusguard.py` (safety net: asks the game to hand the focus back, should it ever have it; keeps the game window behind the user's windows, `MHK2_WINDOW_FRONT=1` turns that off). It also
+  writes how each test game ended into `sandbox/gameexits.log`: stopped by a test (exit code 7E57), by itself, or crashed, then with the address, the registers and the return addresses.
+  Windows logs no crash of a test build, so look there. The `log.txt` of a game that no test stopped is kept in `runs/gone/`
 - `zorder_probe.py` (measures whether a test game shows up in front)
 - `remote_test.py` (has the game call its own functions through the test build's command slot; nothing is injected)
 - `ghostlib.py` (time trials, forced finish, result pages, name entry)
@@ -123,6 +125,8 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 
 - `jobs.py` (see the skill game-test)
 - `parallel_check.py` (two test games side by side: start rules, focus, own pid, CPU)
+- `repeat_test.py <run> <n> "<tool.py args>" ...` (runs test commands n times over the game folders and counts the failures per command, and the games that no test stopped; for a flaky test)
+- `start_loop.py <exe> <starts>` (starts a test game again and again: does it always reach its menu?)
 - `ghosttest.py` (phantom karts)
 - `classtest.py` (the update check and its button, 200 cc, 250 cc, tuning class: class menu, records, phantom files, unlock chain, championship highscores, highscore browsers, the tuning page and the edit page with keys and with a simulated mouse, kart values)
 - `focus_probe.py` (how long a test build holds the foreground while it starts)

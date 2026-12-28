@@ -106,7 +106,7 @@ def main():
     out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "zorder_probe.png")
     O.shot(out)
     print("screenshot:", out)
-    p.terminate()
+    H.kernel32.TerminateProcess(int(p._handle), H.STOP_CODE)
 
 
 if __name__ == "__main__":
