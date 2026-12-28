@@ -9,34 +9,38 @@ An entry says: tool and check, what it saw, how often, the suspected cause.
 
 ## Flaky (fails now and then)
 
-- **A test game quits at its start** ("game did not reach the menu" after about 3 s; also `SystemExit`): seen in
-  several tools, among them `tune:fast and light` in `jobs.py` (1 of 15 with six games, 2026-12-27), once in package 4,
-  once in `challenge_next.py saved` (entry 2 -> 3, there in a running game). Windows logs no crash. Cause unknown;
-  it could be a real fault of the game or of the patch, so find the cause before a retry hides it.
-- **`hotkeys_test.py`, R on the preset row of *Fahrer* or *Items***: left afterwards sometimes does not bring back the
-  own values. Twice in one run on 2026-12-26 (package "one layout", eaf8f05), clean in the second run with the same build. Told
-  to the user that night, 0:28, as open: not clear whether the game or the test is at fault. If it is the game, the player's own
-  values are lost for the page, so look at this one early.
-- **`classtest.py tt250`**: "back in the main menu: False", then `read 0xf failed: 299` (the process was gone).
-  Once with three games, 2026-12-27; two runs without it.
-- **`challenge_driver.py`**, a mouse check on *Zufall*: once, then two good runs (2026-12-27).
+None known since 2026-12-28.
 
-- **`challenge_tabs.py`**, "a click on Gespeicherte: the list page": stayed on page 22h, once of two runs (package 5); again once of three runs (package 6b).
-- **`challenge_next.py finish`**, "level 2 -> 3 by a click": the click started no race, once of three runs (package 6c); the parts after it are missing then, so repeat them.
-- **Any test**: do not change the patcher's sources while test games run. The tools take the addresses (`F.labels`) from the current sources, not from the build, so checks fail that have no fault (package 6b).
-- **Any test**: `labels.json` of a build folder counts as fresh by its date. `cp -r` gives the copy a new date, so a stale one is taken and the game can crash
-  (`challenge_two.py rule`, four times, package 7). Copy with `cp -rp`, or delete it after a build.
-- **The test game is gone in the middle** (like the first entry, no crash in the Windows log): `challenge_next.py finish` while the next race loaded, once of four runs,
-  and `challenge_traps.py second` at the result pages, once (both package 7, 2026-12-28).
-- **`challenge_two.py mouse`**, "the mouse on an offer, a click": the offer was not taken, once of three runs (package 5).
-- **`grey_focus.py held`**, "level: a click on it": the mouse on *Gespeichert* selected nothing (-1), once of two runs with six games (package 10).
-- **`challenge_week.py ach`**: hung once at the start with no picture for 5 minutes and was stopped, then three good runs (package 10). Cause unknown.
-- **`e2e_race.py`** with a challenge: the game's computer driver stays stuck on Winter at about 0.91 of the lap, on *Täglich* (28.12.2026) and on *Zufall* 341720 alike (package 10). The tool, not the patch: try another seed.
-- **`mouse_pages.py <out> ways 30`**, "Level (30h): every arrow key goes that way": `(13, 'down', 15)`, every time (package 5). Not the game: with real key presses down
-  from every tab goes to *Fahrer*. The tool opens the page directly, without choosing its tab, and forces the selection onto a tab that is not open.
+**Watch:** a test game that ends without a test stopping it ("game did not reach the menu" after about 3 s, "the process was gone").
+Seen a few times until 2026-12-28 and never again since the exit log exists (242 starts). Two faults of the tools that could do
+it are repaired (below), but none was caught in the act. If it comes back, `sandbox/gameexits.log` says how the game ended: stopped by
+a test (7E57), by itself, or a crash with its address. Look there first, before a retry.
+
+**Limit of a tool:** in a challenge, the game's computer driver that `e2e_race.py` gives player 1 gets stuck or drives backwards (Winter, and
+others, in 3 of 3 challenges tried). Not traced further. The tool cuts the stretch there after 60 s and says so (`NOTE`), because it checks the pages.
 
 ## Outdated (fails every time, the test is behind the patch)
 
-- **`classtest.py`**, 6 checks: the line with the tuning values now leaves out the values at their default
-  ("Standardwerte"), the checks still expect all of them: tuning page, cursor on the presets, own preset, *Geändert*,
-  pause page 0Bh, "the last line is 'Gegner'" (seen 2026-12-27, both with three and with six games).
+None known since 2026-12-28 (`jobs.py classtest`: 19 scenarios, 0 failed).
+
+## Causes found (2026-12-28), so that new tests do not repeat them
+
+- **The first simulated click of a game was lost** (`challenge_tabs`, `challenge_two mouse`, `challenge_next finish`): the game never
+  initialises the buttons of its mouse object ([0x87A154]+4), it holds what lay in that memory. With bit 0 set, the button counted as held. A real
+  mouse overwrites it with its first message, so players do not see it. `real_press` lets go of the button for a frame first.
+  With the bit set by hand: 12 of 12 clicks lost before, 0 of 12 after.
+- **`ghostlib.select` pressed twice** (`tt250`: "back in the main menu: False", then `read 0xf failed: 299`): the second try came 0.7 s after the
+  first, and with a standstill in that moment it fell on the next page, on *Rennen wiederholen*. The race started again and the addresses of the
+  menu were wrong; the game was alive. Now it waits until the game has read the key and has drawn five frames (`Game.pressed`, `Game.frames`).
+  With a forced standstill: 2 of 2 pressed twice before, 0 of 3 after.
+- **`read ... failed: 299` does not mean that the game is gone.** It also comes for a wrong address in a living game. `harness.read` says which.
+- **`F.labels` built the exe again in the build folder** while another test copied it: empty or half files. It never writes the exe now, and
+  `labels.json` holds the exe's hash, so its date does not matter. A build that is not from the current sources is refused ("Build it anew").
+- **Stops by pid file** could hit another test's game (default `game\game.pid`, Windows gives pids again soon). A tool stops only the game it started (`H.stop_game`).
+- **A test that waited for a free place held the launch mutex** (a likely cause of `challenge_week.py ach` "hung with no picture"): one with `MHK2_MAX_GAMES=3` kept
+  every start back. The mutex is taken only for the start itself.
+- **A single read of the selection can be -1** (0.44 % of the reads: `Navigate` clears it and sets it again in each frame while the mouse counts;
+  `grey_focus held`, `challenge_driver`): `C.sel` takes a value that stays the same for 0.06 s.
+- **R on the preset row** (`hotkeys_test`): the test was wrong, no value is ever lost (89 of 89 came back). *Geändert* stands right of *Standard*, and R can draw
+  *Standard* itself (9 of 89); then left never meets it. The test looks on the right side now and checks both ways.
+- **`mouse_pages.py ways`** opened a challenge page without its tab. It opens it by the tab now (`open_page`).

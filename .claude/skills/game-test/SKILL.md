@@ -97,6 +97,10 @@ Also:
 - The game writes `settings.dat` when a race starts, so whatever a test wrote into
   GameParameters stays for the next run. Scenarios call `ghosttest.restore()` first, and a
   script that sets a switch sets it on every run, on or off.
+- A test game is gone or a read fails: look into `sandbox/gameexits.log`, one line per ended game (stopped by a test, by
+  itself, or a crash with its address). Windows logs no crash of a test build.
+- A flaky test: `py sandbox\tools\repeat_test.py <run> <n> "<tool.py args>" ...` repeats commands over the game folders and
+  counts the failures per command (`{out}` and `{game}` in a command are filled in).
 - `focusguard.py` logs into `focusguard.log` whenever a test game had the foreground. An empty
   log means the game never had it. `MHK2_WINDOW_FRONT=1` keeps the test windows in front, to
   watch a test.

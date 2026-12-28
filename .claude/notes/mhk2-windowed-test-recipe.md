@@ -31,6 +31,10 @@ Tooling gotcha: Bash-tool heredocs collapse `\\` to `\`, which corrupted a gener
 
 Trap, found 2026-11-19: the game writes `settings.dat` when a race starts. Whatever a test wrote into GameParameters before that (tuning values, the marker of the 60 FPS physics switch, class, unlock state) is in the sandbox's `settings.dat` afterwards, and the next run starts with it. A batch of 200 FPS races "with the switch off" had it on that way, inherited from a run with `--physics60`. `ai_race.py` therefore writes the switch on every run, on or off; `ghosttest.restore()` puts the pristine `settings.dat` and phantom folder back, and the test scenarios call it first.
 
+How a test game ended (2026-12-28): Windows logs no crash of a test build, neither an event nor a dump (tried with a crash on purpose). The test builds therefore have an exception filter of their own (`prep_fps.py`, `crash_note`: 0x593FC0, the pointers at 0x884FEC); `focusguard.py`, which runs beside every game, reads them and writes one line per game into `sandbox/gameexits.log`: stopped by a test (exit code 7E57), by itself, or crashed with address, registers and return addresses. The `log.txt` of a game that no test stopped is kept in `sandbox/runs/gone/`.
+
+Waiting for the game: count its frames, not seconds (`ghostlib.Game.frames(n)`, `Game.pressed()`). A frame can take a second on a busy PC.
+
 Stopping a batch: a background shell script that is stopped from outside can leave its `sh.exe` running, which then starts the next test game. Give a batch a stop file it checks between runs (`touch <out dir>/stop`), or stop the `sh.exe` processes first, then the Python and game processes it started.
 
 **Why:** exclusive fullscreen rearranges the user's desktop, and focus/keyboard/cursor grabs interrupt their work.

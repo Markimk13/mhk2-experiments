@@ -96,5 +96,5 @@ folders; the game folders themselves hold real records and phantoms.
 - [Public release](.claude/notes/mhk2-public-release.md) – how the project became public (2026-11-22 to 2026-11-26), what never goes in, the game paths in `local.json`, the fixtures, the release zips (German / English texts), privacy checks before a commit.
 - [Notes live in the repo](.claude/notes/mhk2-notes-live-in-repo.md) – why this folder exists and how to keep it current.
 - [Exe physics constants](.claude/notes/exe-physics-constants.md) – gravity, time step and frame limit traced from the exe (older note, with corrections).
-- [Flaky and outdated tests](.claude/notes/mhk2-flaky-tests.md) – tests that fail without a fault in the patch, what was seen, how often; repaired in a session of its own between two packages.
+- [Flaky and outdated tests](.claude/notes/mhk2-flaky-tests.md) – tests that fail without a fault in the patch: what is open, the causes found so far (clicks, waits, stops by pid file), `sandbox/gameexits.log` for a game that is gone.
 - [Sandbox and working tools](sandbox/README.md) – what is in `sandbox/`, how to rebuild it, the scripts, how to check new patcher code.
