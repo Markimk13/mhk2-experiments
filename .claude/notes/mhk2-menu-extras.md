@@ -723,6 +723,9 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   loads no music. `hs_music_on` (retargets 0x421A3A) notes the object in HS_MUSIC; `hs_retry`
   (jump at 0x421A0D) stops it while it is still [0x5E857C] and loads the track music. The test
   sees a new object after the restart (volume 0: not heard).
+- **Crash at a race start (the game's own bug, fixed in 1.14, `music_free`, MUSIC_FREE_SITE 0x488FDD):** the timer thread of the music (0x4890E0,
+  every 100 ms) could fill the buffer that fn 0x488FD0 had just freed (crash at 0x489218). Now the timer is stopped first, then the refill lock is waited for.
+  Test: `music_change_test.py`: the build before crashed at the first start, 2 of 2; with it 24 starts passed.
 - Test: `hs_presets_test.py <build> <out> [look]` (46 checks + 3 in `look`; `HS_LANG=en`).
 
 ## No input from the loading (built 2026-12-06; user: "when opening the game, it already automatically clicks enter once, so the Rennmodus is already opened", 2 of 3 starts, also when started with Enter in Explorer)
