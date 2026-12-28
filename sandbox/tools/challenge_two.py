@@ -1,5 +1,5 @@
 """The challenge of two players (Rennmodus: "2 Spieler", Herausforderung; 1.14, issue #45) in a sandbox game: two players, one after the other. No keyboard, focus or mouse.
-usage: challenge_two.py <build dir> <out dir> [--prepared] [prep] [mode] [look] [keys] [round] [clock] [finish] [done] [rule] [ends] [give] [killed1] [killed2] [save] [reset] [others] [mouse] [levels] [traprow] [settings] [old] [intro] [hud]     (German or English build)
+usage: challenge_two.py <build dir> <out dir> [--prepared] [prep] [mode] [look] [keys] [round] [clock] [finish] [done] [rule] [ends] [give] [killed1] [killed2] [save] [reset] [others] [mouse] [levels] [traprow] [settings] [old] [intro] [series] [hud] [between]     (German or English build)
 
 mode    the tabs "1 Spieler" | "2 Spieler" on Rennmodus: keys, Q / E and mouse, the items of both, the game's own two, the way back.
 look    pictures of the page in every phase, the question, the race, the result pages, the pause page.
@@ -22,6 +22,7 @@ levels  the random level of a round, a typed seed, the offers with each chance o
 traprow the row "Fallen": keys, R, Entf, the next rounds, the game closed.
 settings  the block of the two players' settings: apart from those of Zufall, blocks that cannot be, an open round, the game closed.
 old     files of an open round from builds before the levels.
+between the result pages between the tries: whose turn, the time left, the times, the line below them, with pictures.
 intro   the name and the preset at the start of a challenge, every tab, one player and two.
 hud     pictures of the race's display: both turns with and without the times, a tie, a win, the countdown; --res WxH: another window.
 mouse   the buttons and the offers with the test build's simulated mouse.
@@ -586,6 +587,64 @@ def to_countdown(g):
     check("the loading and the camera take nothing", P.TP_LIMIT - 0.1 < left(g) <= P.TP_LIMIT and phase_of(g) in (0, 1), "%.2f, phase %d" % (left(g), phase_of(g)))
     g.write(P.CH_LEN, struct.pack("<f", 0.012))
     until(g, 1)
+
+
+def shown_time(t):
+    return "%02d:%02d:%02d" % (t // 6000, t // 100 % 60, t % 100)
+
+
+def result_page(g, what, run, line=None):
+    """The result page of a turn: whose it is, the time left, the times from fast to slow, one line (or none)."""
+    who, second, new = turn(g), km(g, "km_tpphase") == P.TP_SECOND, i32(g, P.CH_NEWBEST) == 1
+    own = kf(g, "km_tptime", who)
+    rows = [(says(P.TXT_TP_R_NAME + 3), own)] + [(says(P.TXT_TP_R_NAME + 2 - who), kf(g, "km_tptime", 1 - who))] * second
+    rows = [(says(P.TXT_TP_R_NAME), run)] + sorted(rows, key=lambda r: r[1] or 1e9)
+    for _ in range(3):                                # (the text changes once a second)
+        a = left(g)
+        its = [t for _, t in PL.items(g, g.overlay())]
+        if int(a + 0.99) == int(left(g) + 0.99):
+            break
+    said_ = [C.untag(t) for t in its]
+    want = [says(P.TXT_TP_NEXT, who + 1), says(P.TXT_TP_R_LEFT, *ms(a)) if a > 0 else says(P.TXT_TP_R_OVER)]
+    for name, t in rows:
+        want += [name, shown_time(model.two_player_cents(t)) if t else "--:--:--"]
+    want += [line] if line else []
+    at = said_.index(want[0]) if want[0] in said_ else 0
+    lines = {says(P.TXT_TP_R_NEW)} | {t for t in said_ if t.startswith(says(P.TXT_TP_R_NEW)) or re.fullmatch(says(P.TXT_TP_R_LACK).replace("%d.%02d", r"[0-9.]+"), t)}
+    check("the result page, %s: %s" % (what, " | ".join(want)), said_[at:at + len(want)] == want and (line or not lines & set(said_)), repr(said_))
+    green = text(P.TXT_TP_R_TIME_NEW, shown_time(model.two_player_cents(own)))
+    check("... the best time is %s" % ("green" if new else "white"), (green in its) == new, repr(its))
+
+
+def between(g):
+    """The result pages between the tries, with pictures of each."""
+    def both(name, run, line=None):
+        result_page(g, name + ", the first one", run, line)
+        shot(g, "between_%s_a" % name)
+        g.select(0)
+        time.sleep(0.8)
+        result_page(g, name, run, line)
+        shot(g, "between_" + name)
+    fresh(g)
+    start(g)
+    both("new", drive(g, 0.0, to_list=False), says(P.TXT_TP_R_NEW))
+    begin(g, lambda: g.select(0))
+    both("slower", drive(g, 1.0, to_list=False))
+    begin(g, lambda: g.select(0))
+    run = drive(g, 1.0, to_list=False)
+    g.write(fld("km_tptaken"), struct.pack("<f", P.TP_LIMIT))
+    time.sleep(0.4)
+    both("up", run)
+    out_of_race(g)
+    start(g)
+    set_time(g, 0, 1.0)
+    lack = lambda: says(P.TXT_TP_R_LACK, *divmod(model.two_player_cents(kf(g, "km_tptime", 1)) - model.two_player_cents(1.0), 100))
+    run = drive(g, 0.0, to_list=False)
+    both("second", run, lack())
+    begin(g, lambda: g.select(0))
+    run = drive(g, 1.0, to_list=False)
+    both("second_slower", run, lack())
+    out_of_race(g)
 
 
 def clock(g):
@@ -1629,7 +1688,7 @@ def hud(g):
         shot(g, "hud_second_" + name)
 
 
-PARTS = {"series": series, "mode": mode, "look": look, "keys": keys, "round": rounds, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "levels": levels, "traprow": trap_row, "settings": two_settings, "old": old_round, "intro": intro, "hud": hud}
+PARTS = {"series": series, "between": between, "mode": mode, "look": look, "keys": keys, "round": rounds, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "levels": levels, "traprow": trap_row, "settings": two_settings, "old": old_round, "intro": intro, "hud": hud}
 
 
 def main():

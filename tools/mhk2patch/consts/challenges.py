@@ -698,10 +698,13 @@ REAR_POLL = 0x004032B0
 REAR_CAM_HOOK, REAR_CAM_ORIG, REAR_CAM_BACK, REAR_CAM_SKIP = 0x0040338B, "8B 06 8B 4F 28", 0x00403390, 0x004033CF
 REAR_PLAYER_HOOK, REAR_PLAYER_ORIG, REAR_PLAYER_BACK, REAR_PLAYER_SKIP = 0x0040330F, "55 8D 44 24 24", 0x00403314, 0x00403539
 TP_HUD_Y = 16.0                                         # the time left in the middle at the top (times the HUD's y scale)
-TP_R_Y = (210, 255, 300, 345)                           # the result, line by line: the time, the one to beat (second player), the best one, the time left
+# The result pages of a turn: whose it is and the time left, then the times in two columns (their names from the left edge X_NAME on, the times up to
+# the right edge 800 + X_TIME), TP_R_STEP apart, and one line TP_R_GAP below them
+TP_R_Y_HEAD, TP_R_Y_LEFT, TP_R_Y_ROWS, TP_R_STEP, TP_R_GAP = 138, 172, 220, 34, 10
+TP_R_X_NAME, TP_R_X_TIME = 242.0, -242.0
 (TXT_TP_POINTS, TXT_TP_STARTS, TXT_TP_NEXT, TXT_TP_WINS, TXT_TP_TIE, TXT_TP_NOBODY, TXT_TP_TIME, TXT_TP_TIME_NONE,
  TXT_TP_RULES, TXT_RACE_DONE, TXT_TP_NEW, TXT_TP_GIVEUP, TXT_TP_ROUND, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
- TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, TXT_TP_R_TIME, TXT_TP_R_BEST, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_BEAT, TXT_TP_P_HEAD,
+ TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, _, TXT_TP_R_TIME, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_LACK, TXT_TP_P_HEAD,
  _) = range(1320, 1346)                                  # (1345: TXT_RACE_PAIR)
 TXT_TP_NAME, TXT_TP_LEVEL = 1374, 1375                  # what a round is called that is no level; the level's name on the page
 TXT_TRAP_ROW, TXT_TRAP_LABEL = 1376, 1378               # "Fallen": the row off, on; the label off, on
@@ -709,6 +712,8 @@ TXT_TRAP_ROW, TXT_TRAP_LABEL = 1376, 1378               # "Fallen": the row off,
 # two players: all presets with "Fallen" off, on, three offers with them off, on; how many traps a new best time leaves: one, more.
 TXT_TR_BUTTON, TXT_TR_TITLE, TXT_TR_RESET_OFF, TXT_TR_FIXED, TXT_TR_MODE, TXT_TR_CHANCE, TXT_TP_SUM = range(1418, 1425)
 TXT_TRAPS_SET = 1428
+TXT_TP_R_TIME_NEW, TXT_TP_R_NEW, TXT_TP_R_NEW_TRAPS = range(1430, 1433)         # a new best time: the time, the line, the line with the traps it leaves
+TXT_TP_R_NAME = 1433                                    # the names of the times: this try, player 1, player 2, the best one
 TRAPS_SET_Y = CH_START_Y0 = 84.0                        # behind the finish line, below the time left (units of 800 x 600, times the HUD's y scale)
 # At the start of a challenge its name and its preset (race_hud), once: not after a restart (km_chintro). Through the whole countdown
 # (4 s; RACE_PHASE 1), between the line at the top and its numbers (y 150..290), gone with the GO. The game shows no such texts before the countdown.

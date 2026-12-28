@@ -152,7 +152,7 @@ TEXTS = {
     "tp_new": "Autre tronçon", "tp_giveup": "Abandonner", "tp_round": "Manche suivante", "tp_reset": "Remettre à zéro",
     "tp_conf": ("Remettre les points à zéro ?", "Le score revient à 0 : 0.<br>Le joueur 1 commence la prochaine manche."), "tp_end": "Terminer",
     "tp_hud": ("%d:%02d", "Temps écoulé"), "trap_hud": "Pièges", "race_again": "Refaire la course",
-    "tp_r": ("Ton temps : %s", "Ton meilleur temps : %s", "Temps restant : %d:%02d", "Ton temps est écoulé", "À battre : %s"),
+    "tp_r": ("Temps restant %d:%02d", "Le temps est écoulé", "Il manque %d.%02d s"),
     "tp_sum": ("Tous les modèles, %s", "Trois propositions, mix %%d %%%%, %s"), "tp_sum_traps": ("sans pièges", "avec pièges"), "traps_set": ("%d piège posé", "%d pièges posés"),
     "tr_title": "Règles", "tr_fixed": "Modifiable avant la prochaine manche",
     "trap_row": "Pièges :", "tp_p_head": "Joueur %d, temps restant %d:%02d",

@@ -713,6 +713,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The clock of a turn** (1.14). `race_tick` hooks the update of the race state at 0x406ADA. The paused frames leave before it. It adds the frame time
   to `km_tptaken` from the first green light on (phase [state + 118h] = 2), then also in later countdowns. The game limits a frame to 0.3 s, so loading adds almost nothing.
   A game that is minimized, or not in front in full screen, runs no frames. Then the clock stands. `tp_left` is 90 s minus `km_tptaken`. When nothing is left before the green light, the hook jumps to the game's own way out of the race (0x406A5D). In phase 5, `tp_page_left` writes the time left into the result page once a second.
+- **The result pages of a turn** (1.14). `tp_result_lines` writes them in place of the lines of one player: `TXT_TP_NEXT` and the time left, then the times in two columns
+  (`tp_result_row`: the names `TXT_TP_R_NAME`, as on the race's display, left-aligned, the times right-aligned) and one line. The order of the times is that of the display (`tp_row_won`).
 - **The button behind the finish line** (1.14, every challenge, `payload/race_state.py`). In phase 4 the state waits 4 s ([state + 138h]). `race_hud` draws
   *Rennen wiederholen* then, and `race_tick` reads "menu select" (Enter, Space, the left mouse button). A press jumps to the restart of
   the pause page (0x406A39). The frame of the finish has already booked everything. In the first 0.5 s nothing happens, because Space also fires a power-up.

@@ -154,7 +154,7 @@ TEXTS = {
         "tp_rules": "Jeder hat %d:%02d Minuten am Stück, die beste Zeit zählt",
         "tp_new": "Neue Strecke", "tp_giveup": "Aufgeben", "tp_round": "Nächste Runde", "tp_reset": "Punkte zurücksetzen",
         "tp_conf": ("Punkte zurücksetzen?", "Der Punktestand geht auf 0 : 0.<br>Spieler 1 fängt die nächste Runde an."), "tp_end": "Fertig",
-        "tp_hud": ("%d:%02d", "Zeit um"), "trap_hud": "Fallen", "race_again": "Rennen wiederholen", "tp_r": ("Deine Zeit: %s", "Deine beste Zeit: %s", "Restzeit: %d:%02d", "Deine Zeit ist um", "Zu schlagen: %s"),
+        "tp_hud": ("%d:%02d", "Zeit um"), "trap_hud": "Fallen", "race_again": "Rennen wiederholen", "tp_r": ("Restzeit %d:%02d", "Die Zeit ist um", "Es fehlen %d.%02d s"),
         "tp_sum": ("Alle Vorlagen, %s", "Drei Angebote, Mix %%d %%%%, %s"), "tp_sum_traps": ("Fallen aus", "Fallen an"), "traps_set": ("%d Falle gesetzt", "%d Fallen gesetzt"),
         "tr_title": "Regeln", "tr_fixed": "Änderbar vor dem Start der nächsten Runde",
         "trap_row": "Fallen:", "tp_p_head": "Spieler %d, Restzeit %d:%02d",
@@ -545,7 +545,7 @@ TEXTS = {
         "tp_rules": "%d:%02d minutes in one go for each, the best time counts",
         "tp_new": "New stretch", "tp_giveup": "Give up", "tp_round": "Next round", "tp_reset": "Reset points",
         "tp_conf": ("Reset points?", "The score goes back to 0 : 0.<br>Player 1 starts the next round."), "tp_end": "Done",
-        "tp_hud": ("%d:%02d", "Time up"), "trap_hud": "Traps", "race_again": "Repeat Race", "tp_r": ("Your time: %s", "Your best time: %s", "Time left: %d:%02d", "Your time is up", "To beat: %s"),
+        "tp_hud": ("%d:%02d", "Time up"), "trap_hud": "Traps", "race_again": "Repeat Race", "tp_r": ("Time left %d:%02d", "The time is up", "%d.%02d s behind"),
         "tp_sum": ("All presets, %s", "Three offers, Mix %%d %%%%, %s"), "tp_sum_traps": ("traps off", "traps on"), "traps_set": ("%d trap set", "%d traps set"),
         "tr_title": "Rules", "tr_fixed": "You can change them before the next round starts",
         "trap_row": "Traps:", "tp_p_head": "Player %d, time left %d:%02d",
@@ -861,6 +861,7 @@ def level_name(lang, level):
 
 def text_overrides(lang="de", version=None):
     """The patch's texts in one language as (id, text) pairs; version = the patch version on the main menu."""
+    from .game_texts import game_texts
     t = TEXTS[lang]
     title = "<font 30px_redoutline>%s</font>"
     row = dict(zip(range(TXT_TUNE_ROW0, TXT_TUNE_ROW0 + 7), t["rows"][:7]))
@@ -1047,7 +1048,14 @@ def text_overrides(lang="de", version=None):
         *((n, "<scale 0.8><color %s>%s</color></scale>" % (BUTTON_GREY, t[k])) for n, k in zip(TXT_RACE_OFF, ("race_again", "ch_next"))),
         # the tabs of Rennmodus: the open one, the other one
         *((base + k, "<marker> %s <marker>" % (look % name)) for base, look in ((TXT_MODE_PLAYERS, TAB_ON), (TXT_MODE_PLAYERS_OFF, TAB_OFF)) for k, name in enumerate(t["mode_players"])),
-        *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
+        # the result pages of a turn: the names of the times are those of the race's display, which has them smaller
+        *((TXT_TP_R_NAME + k, "<halign left><scale 0.7><color 255 170 0 255>%s</color></scale></halign>" % name)
+          for k, name in enumerate((game_texts(lang)[102], t["tp_player"] % 1, t["tp_player"] % 2, game_texts(lang)[TXT_HUD_BEST]))),
+        (TXT_TP_R_TIME, "<halign right><scale 0.7>%s</scale></halign>"),
+        (TXT_TP_R_TIME_NEW, "<halign right><scale 0.7>%s</scale></halign>" % CH_R_NEW_COLOR),
+        *((n, "<scale 0.7>%s</scale>" % name) for n, name in zip((TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_LACK), t["tp_r"])),
+        (TXT_TP_R_NEW, CH_R_NEW_COLOR % ("<scale 0.7>%s</scale>" % t["ch_r_new"].strip("¡! "))),
+        (TXT_TP_R_NEW_TRAPS, CH_R_NEW_COLOR % ("<scale 0.7>%s, </scale>%%s" % t["ch_r_new"].strip("¡! "))),        # (TXT_TRAPS_SET has its scale)
         (TXT_TP_P_HEAD, PAUSE_GAP + "<scale 0.6><br>%s, %s</scale>" % (TXT_GROUP % t["tp_p_head"].split(", ")[0], t["tp_p_head"].split(", ")[1])),
         (TXT_TP_NAME, t["ch_mode"]), (TXT_TP_LEVEL, "<scale 0.6>%s</scale>" % (TXT_GROUP % "%s")),
         *((base + k, look % (t["trap_row"], t[name])) for base, look in ((TXT_TRAP_ROW, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % "%s")), (TXT_TRAP_LABEL, "<scale 0.8><color %s>%%s %%s</color></scale>" % CH_TAB_GREY))

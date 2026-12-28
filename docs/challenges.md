@@ -382,6 +382,9 @@ The grey line below the button *Rules* (*Regeln*) sums up the [rules](#the-rules
 - **The time.** The time starts with the green light of your first try and then runs without a stop. It also runs on the result pages and in the
   next countdowns. Only the pause page and the loading stop it. The race shows it in the middle at the top. The result pages show it as
   *Time left* (*Restzeit*).
+- **Between the tries.** The result page says whose turn it is and how much time is left. Below that are the time of the try (*Time*, *Zeit*) and the best one
+  (*Best time*, *Bestzeit*), for the second player the time of the first one too. A new best time is green, with *New best time* (*Neue Bestzeit*) below it.
+  The second player sees how much is missing there, for example *0.97 s behind* (*Es fehlen 0.97 s*).
 - **The times to beat.** The top right of the race shows your best time. The second player sees the time of the other player above it,
   for example *Player 1* (*Spieler 1*), so the faster time is always on top. A time that does not exist yet is *--:--:--*.
 - **The last try.** When the time is up in the race, it shows *Time up* (*Zeit um*). You can finish the try that you are driving, and it
@@ -396,7 +399,7 @@ The grey line below the button *Rules* (*Regeln*) sums up the [rules](#the-rules
   boxes on the track. They give only items that stay on the road: the black hole, the fake box and the X-field. The next item replaces the power can from the start.
   The traps of the first player's best try lie at the same places for the second player, and in the later tries of the first player too. Each trap works once per round.
   The second player has no item boxes, so every box on the road is a fake one. The phantom drives through the traps.
-  When the first player drives a new best time, *3 traps set* (*3 Fallen gesetzt*) shows behind the finish line and on the result page. The line *Traps* at the top right shows how many the second player
+  When the first player drives a new best time, *3 traps set* (*3 Fallen gesetzt*) shows behind the finish line. The result page has it beside *New best time*. The line *Traps* at the top right shows how many the second player
   gets, and in the second player's turn how many are left. The traps stay when you close the game during a round.
 - **The points.** The better time gets 1 point. With the same time, both players get 1 point. A player without a finished try gets none.
 - **Another stretch.** *New stretch* (*Neue Strecke*) draws another one before the round starts. *Enter seed* takes one that you know. With the seed of a level, the page shows its name.

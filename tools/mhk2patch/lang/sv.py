@@ -152,7 +152,7 @@ TEXTS = {
     "tp_new": "Ny sträcka", "tp_giveup": "Ge upp", "tp_round": "Nästa omgång", "tp_reset": "Nollställ poängen",
     "tp_conf": ("Nollställa poängen?", "Ställningen blir 0 : 0 igen.<br>Spelare 1 börjar nästa omgång."), "tp_end": "Klart",
     "tp_hud": ("%d:%02d", "Tiden är ute"), "trap_hud": "Fällor", "race_again": "Kör loppet igen",
-    "tp_r": ("Din tid: %s", "Din bästa tid: %s", "Tid kvar: %d:%02d", "Din tid är ute", "Att slå: %s"),
+    "tp_r": ("Tid kvar %d:%02d", "Tiden är ute", "Det fattas %d.%02d s"),
     "tp_sum": ("Alla mallar, %s", "Tre förslag, mix %%d %%%%, %s"), "tp_sum_traps": ("fällor av", "fällor på"), "traps_set": ("%d fälla utlagd", "%d fällor utlagda"),
     "tr_title": "Regler", "tr_fixed": "Går att ändra före nästa omgång",
     "trap_row": "Fällor:", "tp_p_head": "Spelare %d, tid kvar %d:%02d",

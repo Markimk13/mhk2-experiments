@@ -175,9 +175,9 @@ def lay_run(g, plan=(), wait=0.0):
         shot(g, PICTURE + "_line")
     ok, _ = CT.F.finish_state(g)
     check("the result pages", ok)
-    want = CT.says(P.TXT_TRAPS_SET + (set_ > 1), set_)                   # how many are set: with a new best time of the first player only
+    want = CT.says(P.TXT_TP_R_NEW_TRAPS, CT.says(P.TXT_TRAPS_SET + (set_ > 1), set_))                   # how many are set: with a new best time of the first player only
     said = [CT.C.untag(t) for _, t in CT.PL.items(g, g.overlay())]
-    check("the result page: %s" % (repr(want) if set_ else "no line about the traps"), (want in said) if set_ else not any(re.fullmatch(CT.says(P.TXT_TRAPS_SET + k).replace("%d", r"\d+"), t) for k in (0, 1) for t in said), repr(said))
+    check("the result page: %s" % (repr(want) if set_ else "no line about the traps"), (want in said) if set_ else not any(re.search(CT.says(P.TXT_TRAPS_SET + k).replace("%d", r"\d+"), t) for k in (0, 1) for t in said), repr(said))
     if PICTURE:
         shot(g, PICTURE + "_result")
     g.select(0)
