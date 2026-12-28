@@ -7,8 +7,8 @@ time on the road. Later rounds: per way that a kart got through, three variants 
 same line with other speeds (x 0.85, x 1.2 in turn) and the line of the quickest try itself (what a kart really drove).
 Where several tries of a way ended at the same place beside the road, something the files did not show is there: the place is
 blocked and route_find.py looks again, so the ways of the next round go round it.
-A variant's value is its mean time over ALL its tries (a failed one counts with its real time, at most 45 s) against the
-mean on the road; a way with less than --least s of gain or under half its tries through is dropped at the end of a round
+A variant's value is its mean time over ALL its tries in all rounds (a failed one counts with its real time, at most 45 s)
+against the median on the road, as if two more tries had failed: few lucky tries do not win; a way with less than --least s of gain or under half its tries through is dropped at the end of a round
 with 6 tries or more (after the first round only with under a third of its tries through: other speeds may help). The rest is written as learned_tN.json, a spec for route_build.py, chance 1/3.
 Starts its games through ai_race.py (gameslot), one per folder in --folders at once.
 """
@@ -90,6 +90,10 @@ def same(a, b):
     return max(min(math.dist(p, q) for q in b["pts"]) for p in a["pts"]) < 4
 
 
+def fresh_copy(r):
+    return {k: v for k, v in r.items() if k not in ("dts", "tries", "done", "mean", "gain", "score")}
+
+
 def size(r):
     try:
         return len(RB.encode(r))
@@ -161,21 +165,25 @@ def main():
             for n, (w, v) in enumerate(rs, 1):
                 T, R = res[n]
                 fresh += walls(T, ln)
-                v["tries"], v["done"] = len(T), sum(p["done"] for p in T)
-                v["mean"] = S.mean(p["dt"] for p in T) if T else None
-                v["road"] = S.mean(p["dt"] for p in R) if R else None
-                v["gain"] = v["road"] - v["mean"] if T and R else None
+                v["dts"] = v.get("dts", []) + [p["dt"] for p in T]          # the best one keeps its tries of the rounds before
+                w["road"] = w.get("road", []) + ([p["dt"] for p in R] if v is w["variants"][0] else [])
+                v["tries"], v["done"] = len(v["dts"]), v.get("done", 0) + sum(p["done"] for p in T)
+                v["mean"] = S.mean(v["dts"]) if v["dts"] else None
+                v["road"] = S.median(w["road"]) if w["road"] else None
+                v["gain"] = v["road"] - v["mean"] if v["dts"] and w["road"] else None
+                # what counts: the gain as if two more tries had failed (6 s each), so 3 lucky tries do not beat 15 good ones
+                v["score"] = (v["road"] * (v["tries"] + 2) - sum(v["dts"]) - 2 * (v["road"] + 6)) / (v["tries"] + 2) if v["gain"] is not None else None
                 good = [p for p in T if "pts" in p]
                 v["quick"] = min(good, key=lambda p: p["dt"])["pts"] if good else None
                 print("round %d  %-22s %-9s tries %2d done %2d  mean %s  road %s (%d)  gain %s" % (rnd, w["name"], v["label"], v["tries"], v["done"],
-                      *("%.2f" % x if x is not None else "-" for x in (v["mean"], v["road"])), len(R), "%+.2f" % v["gain"] if v["gain"] is not None else "-"), flush=True)
+                      *("%.2f" % x if x is not None else "-" for x in (v["mean"], v["road"])), len(R), "%+.2f  score %+.2f" % (v["gain"], v["score"]) if v["gain"] is not None else "-"), flush=True)
         keep = []
         for w in ways:
             seen = [v for v in w["variants"] if v.get("gain") is not None]
             if not seen:
                 print("  %s: never tried (or no kart on the road there)" % w["name"])
                 continue
-            best = max(seen, key=lambda v: v["gain"] - (1.0 if v["tries"] < 4 else 0))
+            best = max(seen, key=lambda v: v["score"])
             if best["tries"] >= 6 and (best["gain"] < (a.least if rnd else -1.0) or best["done"] < 0.5 * best["tries"] and best["gain"] < 1.0) and not (rnd == 0 and best["done"] * 3 >= best["tries"]) or not best["done"]:
                 print("  %s: dropped" % w["name"])
                 continue
@@ -183,8 +191,8 @@ def main():
             f = 0.85 if rnd % 2 else 1.2
             w["variants"] = [dict(w["best"], label="best")]
             if best["quick"]:
-                w["variants"].append(dict(of_run(w["best"], best["quick"]), label="driven"))
-            w["variants"].append(dict(w["best"], points=[[x, y, z, max(12, min(90, v * f))] for x, y, z, v in w["best"]["points"]], label="speed%.2f" % f))
+                w["variants"].append(dict(fresh_copy(of_run(w["best"], best["quick"])), label="driven"))
+            w["variants"].append(dict(fresh_copy(w["best"]), points=[[x, y, z, max(12, min(90, v * f))] for x, y, z, v in w["best"]["points"]], label="speed%.2f" % f))
             w["variants"] = [v for v in w["variants"] if size(v) < 1 << 20]
             keep.append(w)
         ways = keep
