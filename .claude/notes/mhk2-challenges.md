@@ -10,8 +10,8 @@ ghosts: a **seed** picks a time trial track, a random start, an end 30..70 % of 
 (about 20 s), random but challenging tuning values and a random character. A player sends the seed
 and their phantom to another player as a challenge. A **daily seed** from the date gives a daily
 challenge (#35, the offline part); only a global ranking of it needs online storage (a free serverless tier would do; the
-server cannot replay a phantom, so a ranking rests on trust). Everything goes into the patch, nothing
-into mhk2_manager (see [[mhk2-user-context]]).
+server cannot replay a phantom, so a ranking rests on trust). Everything goes into the patch
+(see [[mhk2-user-context]]).
 
 My suggestions so far, not decided: measure the length in expected seconds, not in share of the track;
 draw tuning values below the *Am Limit* line and inside the downforce rules ([[mhk2-tuning-class]]);
@@ -41,7 +41,7 @@ force the 60 FPS physics switch ([[mhk2-fps-physics-root-cause]]) and store patc
   pages) then runs as for a lap finish. Not built; records and phantom slots of a challenge must
   stay apart from the normal time trial ones.
 - **Phantoms**: the recording ("phantom record", sample "car" every 0.2 s, 0x432AB3) runs while the
-  car state is 2, from race start, in world positions ([[mhk2-phantom-and-manager-internals]]). A
+  car state is 2, from race start, in world positions ([[mhk2-phantom-internals]]). A
   segment phantom therefore needs no change; the header would carry the seed so that a ghost plays
   only in its own challenge.
 

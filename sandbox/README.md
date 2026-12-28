@@ -87,11 +87,6 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `findptr.py`
 - `showsites.py`
 
-### mhk2_manager
-
-- `build_manager_jar.py` (compiles ..\mhk2_manager for Java 8 and builds its jar in the 2020 layout, into `manager\`)
-- `ManagerCheck.java` (headless check of the manager's phantom code with the new classes, in a scratch folder)
-
 ### Game data
 
 - `datlist.py`

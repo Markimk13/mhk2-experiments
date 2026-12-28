@@ -12,7 +12,7 @@ EXE = helpers.original_exe()
 
 class Store(unittest.TestCase):
     def test_names(self):
-        """No name is one that another tool or the patch takes for something else: mhk2_manager reads every "phantom-" file."""
+        """No name is one that another tool or the patch takes for something else ("phantom-": the tracks' phantoms)."""
         names = [C.STR_DR_FILE, C.STR_DR_FMT % (800000, 19, 6), C.STR_DR_CUR % 6]
         self.assertEqual(len(set(names)), 3)
         for name in names:
@@ -30,7 +30,7 @@ class Store(unittest.TestCase):
 
 class TimeTrial(unittest.TestCase):
     def test_names(self):
-        """A file per class or preset, track and driver; mhk2_manager reads every "phantom-" file."""
+        """A file per class or preset, track and driver; none begins with "phantom-", the prefix of the tracks' phantoms."""
         names = [C.TT_OWN_FMT % (c, t, d) for c in range(1, 7) for t in range(1, 9) for d in range(C.CHARS)]
         names += [C.TT_OWN_PRESET_FMT % (s, t, d) for s in C.PH_SLUGS for t in range(1, 9) for d in range(C.CHARS)]
         self.assertEqual(len(set(names)), len(names))

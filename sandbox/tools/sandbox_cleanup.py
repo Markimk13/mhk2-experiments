@@ -25,8 +25,8 @@ so a run that a test only just started stays.
 
 Never deleted, whatever its age (PROTECTED): the scripts and fixtures (in git), local.json, the
 game folders (game, game2, ..., game_en), the issue snapshot, what setup_sandbox.py builds into
-work/ and the other files the tools read from there (the disassembly, the track texts l01..l08,
-the manager jar), the job timings in runs/ and the builds folders tools keep their state in.
+work/ and the other files the tools read from there (the disassembly, the track texts l01..l08),
+the job timings in runs/ and the builds folders tools keep their state in.
 
 Deleted files are gone (no recycle bin). A file in use (an open video, a running game) stays and
 goes the next time. Nothing is deleted when the settings are not readable; the script says why.
@@ -50,10 +50,10 @@ LOG = "cleanup.log"
 PROTECTED = (
     "README.md", "tools", "fixtures", "local.json", ".setup.lock", "focusguard.log", "issues", STAMP, LOG,
     "game", "game[0-9]*", "game_en",
-    # setup_sandbox.py and the tools that read work/ (dis.py, box_groups.py, build_manager_jar.py, ...)
+    # setup_sandbox.py and the tools that read work/ (dis.py, box_groups.py, ...)
     "work/MHK2-XXL.orig.exe", "work/disasm.txt", "work/disasm.pickle", "work/cfg", "work/txt",
-    "work/l0[1-8]", "work/l0[1-8]v11", "work/track_l[1-8].txt", "work/mhk2_manager.jar", "work/classes",
-    "work/sources.txt", "work/spl",                    # track_line.py: the road edges
+    "work/l0[1-8]", "work/l0[1-8]v11", "work/track_l[1-8].txt",
+    "work/spl",                                        # track_line.py: the road edges
     "work/chdraw",                                     # draw_snapshot.py: the snapshot it checks
     "runs/jobtimes.json",                              # jobs.py: how long each job took
     "builds/identical", "builds/geo", "builds/contact_host",

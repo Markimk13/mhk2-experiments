@@ -1,7 +1,7 @@
 > **Corrections (2026-11-18).** This note is from the first reverse-engineering pass (July 2026) and
 > is kept as it was written. Three things in it turned out differently:
 >
-> - The frame cap is not applied by `mhk2_manager.jar`. The game only limits itself to 200 FPS; a
+> - No launcher applies the frame cap. The game only limits itself to 200 FPS; a
 >   60 FPS cap comes from outside the game (driver, limiter tool, monitor sync).
 > - The physics does take a `1/60` reference: `RwPhysics::Update` (0x469060) runs
 >   `round(dt * 60)` sub-steps (at least one), so frames longer than 1/60 s are subdivided and
@@ -23,8 +23,8 @@ transcribed — the binary itself is copyrighted and stays out of the repo.
 The install ships as `Moorhuhn Kart 2 FPS 60` and `... FPS 200` (on the user's PC), but the two
 `MHK2-XXL.exe` files are **byte-identical** (same MD5). The install trees
 differ only in save data (championship/phantom ghosts, highscores,
-`settings.dat`). So the frame-rate is **not** a compiled-in difference — the
-`mhk2_manager.jar` launcher applies an external cap. The timestep behaviour is
+`settings.dat`). So the frame-rate is **not** a compiled-in difference — an
+external cap applies. The timestep behaviour is
 therefore entirely inside the shared exe.
 
 ## World gravity = 19.62 (along −Y, Y-up)

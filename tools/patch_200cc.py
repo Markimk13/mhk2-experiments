@@ -39,8 +39,8 @@ Phantom karts (ghosts) work without a helper program:
     skips every phantom file that carries its own machine id)
   * a time trial run that beats the phantom of its track and class replaces it
   * new phantom files say "V1.1" when the V1.1 data (mhk2-01.dat) is loaded
-  * they carry the name typed for the highscore, in the place where
-    mhk2_manager keeps it, and the highscore lists show that name
+  * they carry the name typed for the highscore, and the highscore
+    lists show that name
 
 usage:
     patch_200cc.py <original MHK2-XXL.exe> <output dir> [--factor F] [--pull P] [--factor-250 F] [--pull-250 P]

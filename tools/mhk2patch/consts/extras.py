@@ -981,7 +981,7 @@ HS_USED = ({c * 64 + t for c in range(3) for t in range(8)} | {0x160 - (c << 6) 
            | {(e - 0x234) // 0xB4 for e in range(LIST_BASE, LIST_END, 0xB4)} | set(HS_VNAMES))
 assert all(b + t < 192 and b + t not in HS_USED for b in HS_BASES for t in range(8)) and len(set(HS_BASES)) == len(HS_BASES)
 # The phantoms of these presets (1.13, #7): data\Phantom\phantom-6-<slug>-<track>.mhk2, header class 5
-# (mhk2_manager knows classes 0..5 only), bytes 5, 6 = "P" and the preset (for the import). The
+# (the tuning class), bytes 5, 6 = "P" and the preset (for the import). The
 # menu init reads their headers into the phantom table at the rows of the lists.
 PH_SLUGS = ("rakete", "formel1", "rallye", "glatteis", "bremsversagen", "schwergewicht", "federgewicht",
             "federleicht", "300cc", "schnecke", "wahnsinn", "mondfahrt", "mondrakete", "jupiter", "maxenergie")

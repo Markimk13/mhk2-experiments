@@ -17,7 +17,7 @@
 | [Stats and achievements](stats.md) | The page *Stats*: race time, distance, wins, medals; the 39 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
 | [60 FPS physics switch](60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
 | [Race recorder](recording.md) | The window that records your races as video with sound, and the data of every kart; how to report a problem with a recording |
-| [Good to know](good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, mhk2_manager, where to report problems |
+| [Good to know](good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, where to report problems |
 | [Changelog](../CHANGELOG.md) | What changed in each version |
 
 **For developers**

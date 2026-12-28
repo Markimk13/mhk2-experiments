@@ -551,8 +551,8 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   *Erfolge zurücksetzen*. Before, `rec_bits` had one bit per class x 8 + track - 1, so the first
   record of *Maximale Energie* on Moorhuhn X counted after an older record of another preset
   there (user 2026-12-06). `st_init` carries the old bits of classes 0..4 over and drops the
-  tuning class's): the 24 original phantoms of the game and imported ones are not "own", and the
-  manager stamps a developer id into own phantoms, so the machine id could not tell.
+  tuning class's): the 24 original phantoms of the game and imported ones are not "own", and an
+  own phantom can carry a developer id (files from outside the game), so the machine id could not tell.
 - **Bits and conversion**: ACHIEVEMENTS is the bit order of a save again, free to change, with
   `ACH_V12` (the 35 bits of 1.12) and `ach_remap` (one byte per new bit: its old bit or FFh).
   `st_init` converts when a_mark is not `ACH3`: from no marker it copies ST_A_COPY first (a 1.12

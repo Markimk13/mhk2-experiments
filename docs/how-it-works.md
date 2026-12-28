@@ -914,13 +914,13 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Phantoms of the presets** (1.13, issue #7). The phantom headers in `settings.dat` use the
   rows of the highscore lists (`hs_row`, at race start and in the patch's own code), so each
   preset from *Rakete* to *Maximale Energie* has its own phantom on each track. Its file is
-  `phantom-6-<name>-NN.mhk2`. The header keeps class 5, because `mhk2_manager` knows only classes
-  0 to 5. Bytes 5 and 6 mark the preset (`P` and its number). The menu init reads the headers of
+  `phantom-6-<name>-NN.mhk2`. The header keeps class 5, the class of the
+  tuning class. Bytes 5 and 6 mark the preset (`P` and its number). The menu init reads the headers of
   the files with 15 more passes of eight tracks. At race start and restart, the ghost's file
   name changes to the preset's file. The best run goes to that file, and the import sends a
   marked file to it.
 - **The best run of each driver** (1.14, `payload/driver_trial.py`). The file `own-<class>-<track>-<driver>.mhk2`, or `own-6-<preset>-<track>-<driver>.mhk2`, is a copy of
-  the driver's fastest run. The names do not begin with `phantom-`, because `mhk2_manager` lists every file that does. `tt_run` writes it at the finish, before the best run goes to the
+  the driver's fastest run. The names do not begin with `phantom-`, the prefix of the tracks' own phantoms. `tt_run` writes it at the finish, before the best run goes to the
   track's file. When a run beats the phantom of another driver, that phantom first goes to its driver's file, if it is the player's own run: the header has
   the id of this PC, or the player's name. `tt_load` reads the time from the header at the race start, for the second phantom (`dr_own`). The race does not
   show this time.
@@ -950,8 +950,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   driving physics* on or off. Recorder and replay both run one game frame behind the race
   clock, so a phantom played at another frame rate than it was recorded is off by about 0.02 s
   (200 FPS and 60 FPS).
-- **Name.** The name goes into bytes 8 to 19 of every new phantom file. `mhk2_manager` keeps its
-  player name there too.
+- **Name.** The name goes into bytes 8 to 19 of every new phantom file.
 - **Data version.** At startup, the patch finds the data version from the size of
   `data\mk2\level01\objects\collision_border.dff` (29 772 bytes in V1.1). It looks the file up
   the way the game does, the newest `mhk2-NN.dat` first.
