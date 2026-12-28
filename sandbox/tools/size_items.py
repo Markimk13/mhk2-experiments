@@ -9,6 +9,7 @@ player 1. Prints the distance per size; the game's reach at 100 %
 is 1.0 for both, the patch takes it times the size."""
 import os, struct, subprocess, sys, time
 TOOLS = os.environ["MHK2_TOOLS"]; sys.path.insert(0, TOOLS)
+import classtest as C
 import kart_size_test as K
 import stats_test as S
 G, T, f32 = K.G, K.T, K.f32
@@ -18,7 +19,7 @@ build, outdir = argv[0], argv[1]
 sizes = [int(x) for x in argv[2].split(",")] if len(argv) > 2 else [100, 50, 200]
 track = int(argv[3]) if len(argv) > 3 else 3
 os.makedirs(outdir, exist_ok=True)
-os.environ["E2E_PLANNERS"] = "8D2000"
+os.environ["E2E_PLANNERS"] = "%X" % C.km_field("km_planners", os.path.join(build, "MHK2-XXL.exe"))
 exe = os.path.join(T.GAME, "ks_test.exe")
 subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"], check=True, stdout=subprocess.DEVNULL)
 T.restore()

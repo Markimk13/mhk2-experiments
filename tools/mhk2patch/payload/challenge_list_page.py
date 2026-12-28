@@ -5,7 +5,7 @@ from ..asm import _imm, _le
 from ..consts import *
 from .challenge_levels import near
 from .challenge_list_keys import list_input
-from .challenge_rows import FRAME, REC, R_NUM, R_PRESET, R_TAG, R_TIME, R_TRACK, TEXT, add_text
+from .challenge_rows import FRAME, REC, R_LABEL, R_NUM, R_PRESET, R_TAG, R_TIME, R_TRACK, add_text
 from .common import *
 from .items_list import f32
 from .ops import at, ins
@@ -14,54 +14,14 @@ from .ops import at, ins
 def emit_list_page(a):
     """The list page of the saved challenges (chl_build) and what it uses: an entry is drawn
     (chl_load), "Speichern" / "Gespeichert" (ch_save_text), a label from the text file (tune_label)."""
-    # Draws the entry CHL_SEL of the list page (the oldest first, as in the file): its day, its seed, its version, its preset, CH_SAVED and
+    # Draws the saved challenge CHL_SEL of the list page (the oldest first): its day, its seed, its version, its preset (sv_preset), CH_SAVED and
     # CH_BEST. ebx = GameParameters, ebp = tune_T. Keeps all registers.
-    a.label("chl_load")
-    a.raw("60", "pushad")
-    a.call("lv_off")
-    a.call("chl_open")
-    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
-    a.jcc_near("je", "chl_load_done")
-    a.raw("8B F0", "mov         esi,eax")
-    a.call("chl_count")
-    a.raw("8B F8", "mov         edi,eax")
-    t_mem(a, "8B", 1, CHL_SEL, "mov         ecx,dword ptr %s")
-    a.raw("3B CF", "cmp         ecx,edi")
-    a.jcc_short("jae", "chl_load_close")
-    a.raw("8B C6", "mov         eax,esi")
-    a.call("chl_seek")
-    a.raw("83 EC 20", "sub         esp,20h")
-    a.raw("8B C6", "mov         eax,esi")
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("chl_read")
-    a.raw("8B 04 24", "mov         eax,dword ptr [esp]")
-    t_mem(a, "89", 0, CH_DAY, "mov         dword ptr %s,eax")
-    a.raw("0F B6 44 24 1D", "movzx       eax,byte ptr [esp+1Dh]")          # the entry's draw version
-    t_mem(a, "89", 0, CH_VER, "mov         dword ptr %s,eax")
-    ins(a, f"movzx eax,byte [esp+0x1E]; dec eax; mov [ebp+{at(a, CH_PRESET)}],eax")
-    a.call("ch_arm")
-    a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")
-    a.call("ch_draw")
-    a.call("chl_find")
-    a.raw("83 C4 20", "add         esp,20h")
-    a.label("chl_load_close")
-    a.raw("8B C6", "mov         eax,esi")
-    a.call("chl_close")
-    a.label("chl_load_done")
-    a.raw("61", "popad")
-    a.raw("C3", "ret")
+    ins(a, f"chl_load:; pushad; call lv_off; call sv_read; mov eax,[ebp+{at(a, CHL_SEL)}]; call sv_head; test eax,eax; je chl_load_done; mov esi,eax; mov eax,[esi]; mov [ebp+{at(a, CH_DAY)}],eax",
+        f"movzx eax,byte [esi+0x1D]; mov [ebp+{at(a, CH_VER)}],eax; mov eax,[ebp+{at(a, CHL_SEL)}]; call sv_preset; mov [ebp+{at(a, CH_PRESET)}],eax; call ch_arm; mov eax,[esi+4]; call ch_draw; call chl_find; mov [ebp+{at(a, 'km_mix')}],0; call sv_mixes", "chl_load_done:; popad; ret")
 
-    # Item ecx of the page (esi = menu) says "Speichern" or, once the challenge is saved,
+    # Item ecx of the page (esi = menu) says "Speichern" or, once the challenge is saved (sv_saved),
     # "Gespeichert", a label then. ebp = tune_T. Keeps all registers.
-    a.label("ch_save_text")
-    a.raw("60", "pushad")
-    ins(a, f"imul eax,ecx,{MENU_ITEM_SIZE}; add eax,[esi+0x134]; mov [eax],1; cmp [ebp+{at(a, CH_SAVED)}],0; jl ch_save_type; mov [eax],0", "ch_save_type:")
-    a.raw("8B F9", "mov         edi,ecx")
-    a.raw("B8 " + _le(TXT_CH_SAVE), "mov         eax,%s" % _imm(TXT_CH_SAVE))
-    disp = tdisp(a, CH_SAVED)
-    a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
-    a.jcc_short("jl", "ch_save_text_set")
-    a.raw("B8 " + _le(TXT_CH_SAVED), "mov         eax,%s" % _imm(TXT_CH_SAVED))
+    ins(a, f"ch_save_text:; pushad; mov edi,ecx; imul ecx,ecx,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; mov [ecx],1; call sv_saved; mov eax,{TXT_CH_SAVE}; js ch_save_text_set; mov [ecx],0; mov eax,{TXT_CH_SAVED}")
     a.label("ch_save_text_set")
     a.raw("83 EC 1C", "sub         esp,1Ch")
     a.raw("8B D4", "mov         edx,esp")
@@ -91,41 +51,41 @@ def emit_list_page(a):
 
     # The list page (ecx = menu): CHL_ROWS rows from CHL_TOP (challenge_rows: buttons, empty labels behind the last entry), "Seed eingeben",
     # "Löschen", "Weiter", "Zurück", the tab row, the row of the driver, the pager, the preset, then the lines of the challenge drawn (the selected
-    # one), the other columns of the rows and the title. The frame of challenge_rows, from 40h on: the handle, the number of entries, the seed, the
-    # day and the preset drawn before; +60h a preset's name, from ENTRY on an entry. For the colour of its best time an entry is drawn (ch_draw only
-    # computes), and the challenge drawn before is drawn again after the rows.
+    # one), the other columns of the rows and the title. The frame of challenge_rows, from 40h on: the place, the number of places, the seed, the
+    # day and the preset drawn before; +60h a preset's name, from ENTRY on the day, the seed and the preset of the row. For its best time and its colour each one is drawn (ch_draw, chl_find),
+    # and the challenge drawn before is drawn again after the rows.
     m = lambda name, off=0: at(a, name, off)
-    HANDLE, COUNT, SEED, DAY, PRE, WHAT = 0x40, 0x44, 0x48, 0x4C, 0x50, 0x60
+    PLACE, COUNT, SEED, DAY, PRE, WHAT = 0x40, 0x44, 0x48, 0x4C, 0x50, 0x60
     ENTRY = FRAME
-    e = lambda field: ENTRY + 4 * CHL_FIELDS.index(field)
+    e = lambda field: ENTRY + 4 * ("day", "seed", "preset").index(field)
+    best = f"[ebp+{m(CH_BEST)}]"
     day, preset = f"[ebp+{m(CH_DAY)}]", f"[ebp+{m(CH_PRESET)}]"
     ins(a, "chl_build:; pushad; mov esi,ecx; call tune_base")
     t_mov(a, "ebx", GP_POINTER)
     ins(a, "lea ecx,[esi+0x130]")
     a.call(ITEMS_CLEAR)
-    near(a, f"sub esp,{FRAME + CHL_ENTRY}; mov [esp+{COUNT}],0; call chl_open; mov [esp+{HANDLE}],eax; cmp eax,-1; je chl_build_rows; call chl_count; mov [esp+{COUNT}],eax",
-         f"chl_build_rows:; mov eax,[ebp+{m(CH_SEED0)}]; mov [esp+{SEED}],eax; mov eax,{day}; mov [esp+{DAY}],eax; mov eax,{preset}; mov [esp+{PRE}],eax; mov eax,[esp+{COUNT}]; mov [ebp+{m(CHL_COUNT)}],eax; xor edi,edi",
-         f"chl_build_row:; call ch_row_at; mov [esp+{REC}],edx; mov [edx+{R_NUM}],0; mov ecx,[ebp+{m(CHL_TOP)}]; add ecx,edi; cmp ecx,[esp+{COUNT}]; jae chl_build_next",
-         f"lea eax,[ecx+1]; mov [edx+{R_NUM}],eax; mov byte [edx+{R_TIME}],0; xor eax,eax; cmp ecx,[ebp+{m(CHL_SEL)}]; jne chl_build_tag; lea eax,[ebp+{m('lv_tag_on')}]", f"chl_build_tag:; mov [edx+{R_TAG}],eax",
-         f"mov eax,[esp+{HANDLE}]; call chl_seek; mov eax,[esp+{HANDLE}]; lea edx,[esp+{ENTRY}]; call chl_read; mov edx,[esp+{REC}]; mov eax,[esp+{e('track')}]; mov [edx+{R_TRACK}],eax",
-         # an entry with a preset that no challenge has (an older or damaged file) is drawn with 250 cc: its row says so, without its time
-         f"movzx eax,byte [esp+{e('char') + 2}]; dec eax; cmp eax,{CH_N_PRESETS}; jb chl_build_known; test eax,eax; jns chl_build_other; cmp [esp+{e('day')}],0; jne chl_build_known",
-         f"chl_build_other:; mov byte [esp+{e('char') + 2}],{TUNE_PRESET_DEFAULT + 1}; mov [esp+{e('best')}],0", f"chl_build_known:; cmp [esp+{e('best')}],0; je chl_build_preset; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_preset",
-         f"mov eax,[esp+{e('day')}]; mov {day},eax; movzx eax,byte [esp+{e('char') + 2}]; dec eax; mov {preset},eax; mov eax,[esp+{e('seed')}]; call ch_draw; lea eax,[esp+{e('best')}]; call ch_tags; mov ecx,eax; mov eax,[esp+{e('best')}]; call ch_row_time",
-         # the preset's name, with a tuning set the top speed; of a daily one behind its day
-         f"chl_build_preset:; mov edx,[esp+{REC}]; add edx,{R_PRESET}; cmp [esp+{e('day')}],0; je chl_build_name; lea edx,[esp+{WHAT}]", f"chl_build_name:; movzx eax,byte [esp+{e('char') + 2}]; dec eax; js chl_build_kmh; call tune_preset_name; jmp chl_build_day",
-         f"chl_build_kmh:; push [esp+{e('kmh')}]; push {TXT_CHL_KMH}; push edx; call tune_printf; add esp,12",
-         f"chl_build_day:; mov eax,[esp+{e('day')}]; test eax,eax; je chl_build_next; call ch_date; lea edx,[esp+{WHAT}]; push edx; push ecx; push eax; push {TXT_CHL_DAY}; mov edx,[esp+{REC + 16}]; add edx,{R_PRESET}; push edx; call tune_printf; add esp,20",
-         f"chl_build_next:; inc edi; cmp edi,{CHL_ROWS}; jb chl_build_row; mov eax,[esp+{HANDLE}]; cmp eax,-1; je chl_build_names; call chl_close; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_names",
-         f"mov eax,[esp+{DAY}]; mov {day},eax; mov eax,[esp+{PRE}]; mov {preset},eax; mov eax,[esp+{SEED}]; call ch_draw", f"chl_build_names:; mov eax,{TXT_CHL_ROW}; call ch_rows")
+    near(a, f"sub esp,{FRAME + CHL_ENTRY}; call sv_read; mov eax,[ebp+{m('km_svp')}]; mov [esp+{COUNT}],eax; mov [ebp+{m(CHL_COUNT)}],eax",
+         f"mov eax,[ebp+{m(CH_SEED0)}]; mov [esp+{SEED}],eax; mov eax,{day}; mov [esp+{DAY}],eax; mov eax,{preset}; mov [esp+{PRE}],eax; xor edi,edi",
+         f"chl_build_row:; call ch_row_at; mov [esp+{REC}],edx; mov [edx+{R_NUM}],0; mov ecx,[ebp+{m(CHL_TOP)}]; add ecx,edi; mov [esp+{PLACE}],ecx; cmp ecx,[esp+{COUNT}]; jae chl_build_next",
+         f"lea eax,[ecx+1]; mov [edx+{R_NUM}],eax; mov byte [edx+{R_TIME}],0; mov [edx+{R_LABEL}],0; xor eax,eax; cmp ecx,[ebp+{m(CHL_SEL)}]; jne chl_build_tag; lea eax,[ebp+{m('lv_tag_on')}]", f"chl_build_tag:; mov [edx+{R_TAG}],eax",
+         f"mov eax,ecx; call sv_head; mov ecx,[eax]; mov [esp+{e('day')}],ecx; mov ecx,[eax+4]; mov [esp+{e('seed')}],ecx; mov edx,[esp+{REC}]; mov ecx,[eax+{CHL_E_TRACK}]; mov [edx+{R_TRACK}],ecx; mov eax,[esp+{PLACE}]; call sv_preset; mov [esp+{e('preset')}],eax",
+         # one with a preset that no challenge has (an older or damaged file) is drawn with 250 cc: its row says so, without its time
+         f"call ch_known; jb chl_build_known; test eax,eax; jns chl_build_other; cmp [esp+{e('day')}],0; jne chl_build_known",
+         f"chl_build_other:; mov [esp+{e('preset')}],{TUNE_PRESET_DEFAULT}; jmp chl_build_preset", f"chl_build_known:; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_preset",
+         f"mov eax,[esp+{e('day')}]; mov {day},eax; mov eax,[esp+{e('preset')}]; mov {preset},eax; mov eax,[esp+{e('seed')}]; call ch_draw; call chl_find; cmp {best},0; je chl_build_preset; lea eax,[ebp+{m(CH_BEST)}]; call ch_tags; mov ecx,eax; mov eax,{best}; call ch_row_time",
+         # the preset's name; of a daily one with its day behind it, always with the year (2000 to 2099)
+         f"chl_build_preset:; mov edx,[esp+{REC}]; add edx,{R_PRESET}; cmp [esp+{e('day')}],0; je chl_build_name; lea edx,[esp+{WHAT}]", f"chl_build_name:; mov eax,[esp+{e('preset')}]; test eax,eax; js chl_build_set; call ch_preset_name; jmp chl_build_day", "chl_build_set:; call ch_set_name",
+         f"chl_build_day:; mov eax,[esp+{e('day')}]; test eax,eax; je chl_build_next; call ch_date; sub edx,2000; push edx; push ecx; push eax; lea edx,[esp+{WHAT + 12}]; push edx; push {TXT_CHL_DAY}; mov edx,[esp+{REC + 20}]; add edx,{R_PRESET}; push edx; call tune_printf; add esp,24",
+         f"chl_build_next:; inc edi; cmp edi,{CHL_ROWS}; jb chl_build_row; cmp [esp+{COUNT}],0; je chl_build_names; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_names",
+         f"call chl_counts; mov eax,[esp+{DAY}]; mov {day},eax; mov eax,[esp+{PRE}]; mov {preset},eax; mov eax,[esp+{SEED}]; call ch_draw; call chl_find", f"chl_build_names:; mov eax,{TXT_CHL_ROW}; call ch_rows")
     for k, text_id in enumerate((TXT_CHL_SEED, TXT_CHL_DELETE, TXT_NEXT)):                  # items CHL_ROWS..
         ins(a, f"mov eax,{text_id}; mov edx,{CH_Y_BOTTOM}; call tune_button; mov eax,{f32(CH_X_BOTTOM[k])}; call st_last_x")
     near(a, f"mov eax,{TXT_BACK}; mov edx,{CH_Y_BACK}; call tune_button; mov eax,{CH_TAB_LIST}; call ch_tabs; cmp [esp+{COUNT}],0; jne chl_build_have")
     add_text(a, TXT_CHL_EMPTY, [], CH_Y_ROW0)                                  # no entry at all
     ch_select(a, CHL_ITEM_SEED)
-    # CHL_ITEM_DRIVER, an empty label (where Level has the choice of its list), LV_ITEM_PAGER, the preset
-    near(a, "jmp chl_build_title", f"chl_build_have:; mov eax,1; mov edx,{CH_Y_DRIVER}; call ch_row_add; mov eax,{TXT_OPT_EMPTY}; mov edx,{CH_Y_HEAD}; call tune_label",
-         f"mov eax,[ebp+{m(CHL_TOP)}]; mov ecx,[esp+{COUNT}]; call ch_pager; xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_label; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_cells; call ch_lines", "chl_build_cells:; call ch_row_cells")
+    # CHL_ITEM_DRIVER, CHL_ITEM_PRESET (where Level has the choice of its list), LV_ITEM_PAGER
+    near(a, "jmp chl_build_title", f"chl_build_have:; mov eax,1; mov edx,{CH_Y_DRIVER}; call ch_row_add; xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_add",
+         f"mov eax,[ebp+{m(CHL_TOP)}]; mov ecx,[esp+{COUNT}]; call ch_pager; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_cells; mov eax,[ebp+{m('km_svcnt', 12)}]; mov ecx,[ebp+{m('km_svcnt', 8)}]; mov edx,[ebp+{m('km_svcnt', 4)}]; call ch_counts; call ch_lines", "chl_build_cells:; call ch_row_cells")
     ch_select(a, CHL_ITEM_NEXT)                        # as on the other pages; whoever opens it may choose another item
     ins(a, f"chl_build_title:; mov eax,{TXT_CH_TITLE}; call tune_title; mov eax,{PAGE_CHL}; call tab_place; call hot_hint; add esp,{FRAME + CHL_ENTRY}; popad; ret 4")
 
@@ -134,16 +94,16 @@ def emit_list_input(a):
     """The list page's input: list_input with its own ways, "Löschen", "Weiter", "Seed eingeben"."""
     m = lambda name, off=0: at(a, name, off)
     count = f"[ebp+{m(CHL_COUNT)}]"
-    # What list_input asks for: the list as in the file, the oldest first. No entry: "Seed eingeben", all that works then. Clobbers ecx.
+    # What list_input asks for: the list, the oldest first. No entry: "Seed eingeben", all that works then. Clobbers ecx.
     near(a, f"chl_cur:; mov eax,[ebp+{m(CHL_SEL)}]; ret", f"chl_total:; mov eax,{count}; ret",
          f"chl_goto:; pushad; mov [ebp+{m(CHL_SEL)}],eax; and eax,{-CHL_ROWS}; mov [ebp+{m(CHL_TOP)}],eax; call chl_load; popad; ret",
          f"chl_row:; mov eax,{CHL_ITEM_SEED}; cmp {count},0; je chl_row_out; mov eax,[ebp+{m(CHL_SEL)}]; sub eax,[ebp+{m(CHL_TOP)}]", "chl_row_out:; ret",
-         f"chl_next:; mov eax,{CHL_ITEM_NEXT}; ret", f"chl_above:; cmp {count},0; jne chl_row", f"chl_over:; mov eax,{CHL_ITEM_TAB0 + CH_TAB_LIST}; ret",
-         # below the tabs and above the rows the driver, for a daily one, whose day fixes it, the row and the tab
+         f"chl_next:; mov eax,{CHL_ITEM_NEXT}; ret", f"chl_above:; cmp {count},0; jne chl_row", f"chl_tab:; mov eax,{CHL_ITEM_TAB0 + CH_TAB_LIST}; ret", f"chl_over:; mov eax,{CHL_ITEM_PRESET}; ret",
+         # below the tabs the preset, then the driver, then the rows; for a daily one, whose day fixes both, only the row and the tab
          f"chl_driver:; cmp {count},0; je chl_driver_none; mov ecx,[esi+0x134]; cmp [ecx+{CHL_ITEM_DRIVER * MENU_ITEM_SIZE}],3; mov eax,{CHL_ITEM_DRIVER}; ret", "chl_driver_none:; or eax,1; ret",
-         "chl_first:; call chl_driver; jne chl_row; ret", "chl_under:; jmp chl_row", "chl_lift:; chl_head:; call chl_driver; jne chl_over; ret")
-    # The newest entry: eax = its place (0 without one). Clobbers ecx, edx.
-    near(a, "chl_newest:; push esi; push edi; xor edi,edi; call chl_open; cmp eax,-1; je chl_newest_out; mov esi,eax; call chl_count; mov edi,eax; mov eax,esi; call chl_close; test edi,edi; je chl_newest_out; dec edi", "chl_newest_out:; mov eax,edi; pop edi; pop esi; ret")
+         "chl_first:; call chl_driver; jne chl_row; jmp chl_over", "chl_under:; jmp chl_row", "chl_lift:; chl_head:; call chl_driver; jne chl_tab; ret")
+    # The newest place: eax (0 without one). Clobbers ecx, edx.
+    near(a, f"chl_newest:; call sv_read; mov eax,[ebp+{m('km_svp')}]; test eax,eax; je chl_newest_out; dec eax", "chl_newest_out:; ret")
     list_input(a, "chl", PAGE_CHL, CH_TAB_LIST)
     ins(a, "jmp. chl_update_delete", "chl_update_enter:; jmp. chl_update_to_next")          # Enter on a row: "Weiter"
     a.label("chl_update_go")
@@ -152,10 +112,7 @@ def emit_list_input(a):
     a.jcc_near("je", "tune_out")
     t_active(a)
     a.jcc_near("je", "tune_out")
-    t_store(a, "km_chpage", PAGE_CHL)
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(START_RACE)
-    a.jmp("tune_out")
+    ins(a, f"mov eax,{PAGE_CHL}; call ch_start; jmp. tune_out")
     a.label("chl_update_delete")                         # "Löschen": the question first (conf_update)
     disp = tdisp(a, CHL_COUNT)
     a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
@@ -163,7 +120,7 @@ def emit_list_input(a):
     t_store(a, CONF_KIND, CONF_CHL)
     ch_page(a, PAGE_CONF)
     a.jmp("tune_out")
-    # from conf_update: the entry CHL_SEL goes, the next one takes its place and its number
+    # from conf_update: the place CHL_SEL goes, the next one takes its place and its number
     near(a, f"chl_delete_yes:; cmp {count},0; je tune_out; mov ecx,[ebp+{m(CHL_SEL)}]; call chl_delete; call play_toggle; dec {count}; je chl_delete_show; mov eax,[ebp+{m(CHL_SEL)}]; cmp eax,{count}; jb chl_delete_goto; dec eax",
          "chl_delete_goto:; call chl_goto", "chl_delete_show:; call chl_row; jmp chl_update_show")
     a.label("chl_update_seed")                           # the game's name page takes the seed (ch_update comes here too)
@@ -221,7 +178,7 @@ def emit_seed_page(a):
     a.call("lv_off")
     a.call("ch_arm")
     a.raw("58", "pop         eax")
-    a.call("ch_pick_preset")
+    a.call("ch_pick_new")
     a.call("ch_draw")
     a.call("chl_find")
     ch_page(a, PAGE_CH)

@@ -787,12 +787,6 @@ def itml_nav():
 # buttons of the edit page (EDIT_BUTTONS), as the grid of "Items" has them. Behind "Zurück"
 # each of them has the "Am Limit" line (empty on "Gegner" and "Fahrer") and then the explanation of the
 # selected row. A "row" counts 0 "Vorlage", 1..42 the values.
-(TUNE_ITEM_KART, TUNE_ITEM_WORLD, TUNE_ITEM_RESET, TUNE_ITEM_OWN, TUNE_ITEM_NEXT,
- TUNE_ITEM_BACK) = range(1, 7)
-TUNE_Y_PRESET = 132
-TUNE_ITEM_GROUPS = 8            # items 8..9: the values of "Kart", "Welt"
-TUNE_Y_BUTTONS = (180, 268, 420, 454, 490, 526)        # Kart, Welt, Standardwerte, Eigene Vorlagen, Weiter, Zurück
-TUNE_Y_GROUPS = (212, 300)                             # the values under "Kart", "Welt"
 TUNE_Y0, TUNE_Y_STEP = 152, 33  # the value rows of the pages "Kart", "Welt" and "Gegner"
 TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: right edge 800 + x), values (centred at 400 + x)
 # The tabs further apart, so that every built-in preset has its name in large letters (NAME_WIDE); first "Gegner" (#41 point 2): the widest value, "Pro Fahrer"'s "◀ Gleich schnell ▶" (about
@@ -847,7 +841,6 @@ VARS_COL_NAME = VARS_HEADS
 assert VARS_COL_NAME + 1 == VARS_COL_DEL
 VARS_CELLS = VAR_MAX * VARS_COLS
 VARS_ITEM_NEW, VARS_ITEM_BACK, VARS_ITEM_INFO, VARS_ITEM_HEADS = range(VARS_CELLS, VARS_CELLS + 4)
-VARS_ITEM_TITLE = VARS_ITEM_HEADS + VARS_HEADS
 VARS_Y_HEAD, VARS_Y0, VARS_Y_STEP, VARS_Y_INFO, VARS_Y_BUTTONS = 112, 150, 50, 412, 520
 VARS_X_BUTTONS = 150.0
 VARS_W_NAMES, VARS_W_DEL = 120, 104        # how wide the rows' names and "Löschen" with their arrows are

@@ -14,7 +14,7 @@ Steps (pictures in <out dir>):
 3. "Gespeicherte": the list page, the oldest first, numbered from 1, in groups of eight (1-8, 9-16, ...); it opens on the newest entry,
    drawn, its name green. The other columns: track, preset (a daily one: its date in front), time; the pager.
 4. "menu down" and "menu up" go through all entries, also into the next group; each one selected is drawn (seed, day). The page from top to
-   bottom: the tab, the driver (none for a daily one), the entries, Weiter (left of it Löschen, Seed eingeben), Zurück, round. Left / right on
+   bottom: the tab, the preset and the driver (none for a daily one), the entries, Weiter (left of it Löschen, Seed eingeben), Zurück, round. Left / right on
    an entry: the group before or behind, the same row of it, in a shorter one its last (two groups turn over, more stop).
 5. A saved entry with a best time has it in its row, in its medal's colour (drawing the rows leaves the selected challenge drawn). "Löschen"
    asks first (page 26h, issue #22): "Abbrechen" keeps the entry, "Ja, löschen" removes it and the phantom of a random one; the numbers
@@ -103,11 +103,11 @@ def run(g, out, build):
     time.sleep(0.5)
     press(g, P.MODE_ITEM_CH)
     F.draw(g, P.CH_ITEM_DAILY)
-    check("the challenge page", g.menu_state() == P.PAGE_CH, "page %02X" % g.menu_state())
+    check("the page of the week", g.menu_state() == P.PAGE_WK, "page %02X" % g.menu_state())
     its = items(g)
     check("Täglich, today's challenge drawn, 'Speichern' offered",
-          (C.sel(g), i32(g, P.CH_ACTIVE), g.u32(P.CH_DAY) > 0, its[P.CH_ITEM_SAVE][:3:2]) == (P.CH_ITEM_DAILY, 1, True, (1, w("Speichern"))),
-          repr(its[:7]))
+          (C.sel(g), i32(g, P.CH_ACTIVE), g.u32(P.CH_DAY) > 0, its[P.CHL_ITEM_DELETE][:3:2]) == (F.on_page(g, P.CH_ITEM_DAILY), 1, True, (1, w("Speichern"))),
+          repr(its[7:17]))
     seeds = []
     for k in range(8):
         F.draw(g, P.CH_ITEM_RANDOM, wait=0.4)
@@ -129,7 +129,7 @@ def run(g, out, build):
         time.sleep(0.05)
     F.draw(g, P.CH_ITEM_DAILY, wait=0.6)
     day = g.u32(P.CH_DAY)
-    press(g, P.CH_ITEM_SAVE, wait=0.6)
+    press(g, F.on_page(g, P.CH_ITEM_SAVE), wait=0.6)
     g.shot(os.path.join(out, "2_saved.png"))
     ent = entries()
     check("nine entries in the list file, in the order saved", [(d, s) for d, s, *_ in ent]
@@ -137,10 +137,7 @@ def run(g, out, build):
     char = F.pick(g)[1]
     track, start, share, char, values = P.challenge_draw(seeds[0], 0, P.TUNE_PRESET_DEFAULT, char)
     e = ent[0]
-    check("an entry: track, metres, start in percent, km/h, driver", e[3:6] == (track, round(share * P.CH_PATHS[track]),
-          P.challenge_percent(start)) and e[7] & 0xFF == char and abs(e[6] - P.top_kmh(values, char)) <= 1,
-          "%r, python %r %d %d %d %d" % (e, track, round(share * P.CH_PATHS[track]), P.challenge_percent(start),
-                                         P.top_kmh(values, char), char))
+    check("an entry: track, the preset chosen, driver", e[3:7] == (track, 0, 0, P.SV_PICK_MAGIC << 16 | P.TUNE_PRESET_DEFAULT) and e[7] & 0xFF == char, "%r, python %r %d" % (e, track, char))
     check("every entry carries draw version %d" % P.CH_DRAW_VERSION,
           all(x[7] >> P.CHL_VER_SHIFT & 0xFF == P.CH_DRAW_VERSION for x in ent), repr([x[7] for x in ent]))
     # a best time for the oldest random entry, as a race would have written it
@@ -152,16 +149,17 @@ def run(g, out, build):
     shutil.copyfile(os.path.join(T.PH, os.listdir(T.PH)[0]), fake)
 
     # 3. the list page
-    press(g, P.CH_ITEM_LIST, wait=1.0)
+    press(g, F.on_page(g, P.CH_ITEM_LIST), wait=1.0)
     F.show(g, "list page")
     g.shot(os.path.join(out, "3_list.png"))
     check("'Gespeicherte' opens the list page", g.menu_state() == P.PAGE_CHL, "page %02X" % g.menu_state())
     R, T0 = P.CHL_ROWS, P.CHL_ITEM_TAB0
-    name = F.TEXT[P.TXT_CHL_NAME]
+    name = re.sub(r"%s", "", re.sub(r"<[^>]*>", "", F.TEXT[P.TXT_CHL_ROW].split("<color 0 0 0 0>")[0])).strip()      # "Nr. %d"
+    check("the rows are called Nr. 1", name == ("No. %d" if F.EN else "Nr. %d"), name) if hasattr(F, "EN") else None
     pager = lambda: next((s.replace("[", "").replace("]", "").strip() for _, y, s in items(g) if round(y) == P.CH_Y_HEAD and w("von") in s), None)
     cur = lambda: (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), C.sel(g))
     check("it opens on the newest one: number 9, alone in its group, green", names(g) == [(name % 9, True)] and pager() == "9-9 %s 9" % w("von") and cur() == (8, 8, T0 + P.CH_TAB_LIST), repr((names(g), pager(), cur())))
-    check("a daily one: its date in front of the preset", re.match(r"\d\d[./]\d\d", cells(g, P.CHL_X_PRESET)[0][1]) is not None, repr(cells(g, P.CHL_X_PRESET)))
+    check("a daily one: its date behind the preset, in brackets", re.search(r"^\S.* \(\d\d[./]\d\d[./]\d\d\)$", cells(g, P.CHL_X_PRESET)[0][1]) is not None, repr(cells(g, P.CHL_X_PRESET)))
     its = items(g)
     check("the newest entry is drawn (the daily one)", g.u32(P.CH_DAY) == day and g.u32(P.CH_SAVED) == 8)
     check("its lines", any(F.date_text(day) in s for _, _, s in its) and any(w("Gold") in s for _, _, s in its))
@@ -213,10 +211,10 @@ def run(g, out, build):
         seen.append(C.sel(g))
     check("Weiter; right: round the row, Seed eingeben, Löschen, Weiter", seen == [P.CHL_ITEM_NEXT, P.CHL_ITEM_SEED, P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT], repr(seen))
     way = []
-    for _ in range(4):
+    for _ in range(5):
         nav(g, "down")
         way.append(C.sel(g))
-    check("down from Weiter: Zurück, the tab, the driver, the entry chosen", way == [P.CHL_ITEM_BACK, T0 + P.CH_TAB_LIST, P.CHL_ITEM_DRIVER, 0] and g.u32(P.CHL_SEL) == 0, repr(way))
+    check("down from Weiter: Zurück, the tab, the preset, the driver, the entry chosen", way == [P.CHL_ITEM_BACK, T0 + P.CH_TAB_LIST, P.CHL_ITEM_PRESET, P.CHL_ITEM_DRIVER, 0] and g.u32(P.CHL_SEL) == 0, repr(way))
     # 5. delete the oldest (selected) entry: the question first (issue #22)
     press(g, P.CHL_ITEM_DELETE, wait=1.0)
     its = items(g)
@@ -305,7 +303,7 @@ def run(g, out, build):
           and "<color %s>" % P.CH_TAB_GREY not in C.items(g)[P.CH_ITEM_RANDOM][2]
           and "<color %s>" % P.CH_TAB_GREY in C.items(g)[P.CH_ITEM_DAILY][2], repr(C.items(g)[:3]))
     # 7. back from the list page
-    press(g, P.CH_ITEM_LIST, wait=1.0)
+    press(g, F.on_page(g, P.CH_ITEM_LIST), wait=1.0)
     press(g, P.CHL_ITEM_BACK, wait=1.0)
     check("'Zurück': page 4, 'Herausforderung' selected, the challenge off",
           (g.menu_state(), C.sel(g), i32(g, P.CH_ACTIVE)) == (P.PAGE_MODE, P.MODE_ITEM_CH, 0),

@@ -104,7 +104,7 @@ def emit_trap_file(a):
     # the text, +90h the y, +94h the x of the number
     game = 0xA0 + 0x20 + 4 + 4                                           # the frame here, pushad, the return address, dr_hud's push
     draw = lambda x: (f"push [esp+0x90]; push [esp+{x + 4}]; lea eax,[esp+0x18]; push eax; call {HUD_FONT}; mov ecx,eax; call {HUD_DRAW_TEXT}",)
-    near(a, f"trap_hud:; call trap_race; je trap_hud_out; pushad; sub esp,0xA0; call tp_beat; mov ecx,{f32(TRAP_HUD_Y)}; test eax,eax; jne trap_hud_row; mov ecx,{f32(TRAP_HUD_Y_ALONE)}",
+    near(a, f"trap_hud:; call trap_race; je trap_hud_out; pushad; sub esp,0xA0; call tp_row_second; mov ecx,{f32(TRAP_HUD_Y)}; test eax,eax; jne trap_hud_row; mov ecx,{f32(TRAP_HUD_Y_ALONE)}",
          f"trap_hud_row:; mov [esp+0x90],ecx; fld [esp+0x90]; fmul [esp+{game + 0x10}]; fstp [esp+0x90]; push {TXT_TRAP_HUD}; lea eax,[esp+0x14]; push eax; call tune_printf; add esp,8", *draw(game + 0x1C),
          f"call trap_count; push ecx; lea eax,[ebp+{m('trap_fmt')}]; push eax; lea eax,[esp+0x18]; push eax")
     t_call_import(a, IMP_WSPRINTF)

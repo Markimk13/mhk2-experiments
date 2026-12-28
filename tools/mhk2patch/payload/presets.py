@@ -571,7 +571,7 @@ def emit_own_slots(a):
 
 def emit_value_texts(a):
     """The texts of the tuning values: a row (tune_text), the own presets' page (own_text), the
-    values in one text (values_text, group_text)."""
+    values in one text (values_text)."""
     # Text of a row: the format from the text file, filled in with the value (rows 1..8) or
     # with the name of the preset that equals the values (row 0, "Vorlage").
     # eax = row, edx = buffer (40h bytes), ebp = tune_T. Clobbers eax, ecx, edx.
@@ -994,40 +994,3 @@ def emit_value_texts(a):
         # behind eax values, at edi: a comma, then a space or behind a full line a new one. Clobbers eax, ecx, edx.
         "values_text_sep:; mov byte [edi],44; inc edi; test eax,eax; je values_text_space; mov ecx,esi; shr ecx,16; and ecx,0x7FFF; xor edx,edx; div ecx; test edx,edx; je values_text_break",
         f"values_text_space:; mov byte [edi],32; inc edi; ret", f"values_text_break:; mov [edi],{int.from_bytes(b'<br>', 'little')}; add edi,4; ret")
-
-    # The values of one group of the tuning page: eax = 0 "Kart" (seven values), 1 "Welt";
-    # edx = buffer (100h bytes), ebp = tune_T. Clobbers eax, ecx, edx.
-    a.label("group_text")
-    a.raw("53", "push        ebx")
-    a.raw("56", "push        esi")
-    a.raw("57", "push        edi")
-    a.raw("8B F2", "mov         esi,edx")
-    a.raw("8B FC", "mov         edi,esp")
-    t_mov(a, "ebx", GP_POINTER)
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("jne", "group_text_one")
-    a.raw("B9 %s" % _le(KART_ROWS - 1), "mov         ecx,%d" % (KART_ROWS - 1))
-    a.label("group_text_push")                    # the percent values, the last one first
-    a.raw("FF B4 8B " + _le(TUNE_VALUES), "push        dword ptr [ebx+ecx*4+%08Xh]" % TUNE_VALUES)
-    a.raw("49", "dec         ecx")
-    a.jcc_short("jne", "group_text_push")
-    a.raw("8B 83 " + _le(TUNE_VALUES), "mov         eax,dword ptr [ebx+%08Xh]" % TUNE_VALUES)
-    a.raw("99", "cdq")
-    a.raw("B9 64 00 00 00", "mov         ecx,64h")
-    a.raw("F7 F9", "idiv        eax,ecx")
-    a.raw("52", "push        edx")
-    a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_GROUP_TEXTS[0]), "push        %s" % _imm(TXT_GROUP_TEXTS[0]))
-    a.jmp_short("group_text_print")
-    a.label("group_text_one")                     # "Welt": value 8
-    off = TUNE_VALUES + 4 * (ROW_GRAVITY - 1)
-    a.raw("FF B3 " + _le(off), "push        dword ptr [ebx+%08Xh]" % off)
-    a.raw("68 " + _le(TXT_GROUP_TEXTS[1]), "push        %s" % _imm(TXT_GROUP_TEXTS[1]))
-    a.label("group_text_print")
-    a.raw("56", "push        esi")
-    a.call("tune_printf")
-    a.raw("8B E7", "mov         esp,edi")
-    a.raw("5F", "pop         edi")
-    a.raw("5E", "pop         esi")
-    a.raw("5B", "pop         ebx")
-    a.raw("C3", "ret")

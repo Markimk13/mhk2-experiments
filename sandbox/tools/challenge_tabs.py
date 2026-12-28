@@ -13,7 +13,7 @@ Steps (pictures in <out dir>):
    selected and orange (the others grey).
 2. Right / left on the tab row: Täglich -> Zufall -> Gespeicherte (page 23h) -> Täglich, round
    both ways. Each time Zufall is chosen it draws a new challenge; Enter on the active Zufall goes to the choice.
-3. Up / down on page 22h: down from the tab Zufall to the choice, the preset, the driver, "Weiter" (Täglich: to "Weiter"), up from the choice to the active tab, up
+3. Up / down on page 22h: down from the tab Zufall to the choice, the preset, the driver, "Weiter" (Täglich: to the choice of the week), up from the choice to the active tab, up
    from a tab to "Zurück", down from "Zurück" to the active tab; right on "Weiter" goes round
    its row to "Seed eingeben".
 4. The list page: down from the tab to the entry chosen, up from the first
@@ -64,7 +64,7 @@ def key(g, name):
 
 
 def tab0(g):
-    return P.CHL_ITEM_TAB0 if g.menu_state() in (P.PAGE_CHL, P.PAGE_LV) else 0
+    return P.CHL_ITEM_TAB0 if g.menu_state() in F.LIST_PAGES else 0
 
 
 def tabs(g):
@@ -196,7 +196,7 @@ NAMES = ("Seed eingeben", "Speichern / Löschen", "Weiter", "Zurück")
 
 
 def first(g):
-    return P.CHL_ITEM_SEED if g.menu_state() in (P.PAGE_CHL, P.PAGE_LV) else P.CH_ITEM_SEED
+    return P.CHL_ITEM_SEED if g.menu_state() in F.LIST_PAGES else P.CH_ITEM_SEED
 
 
 def tap(g, bits):
@@ -226,7 +226,7 @@ def to_tab(g, tab):
     """The tab by Enter on its name; from another page through page 4."""
     g.write(g.menu + 0x150, struct.pack("<f", 1e-6))            # a mouse moved before lets go (it is shown for 3 s)
     time.sleep(0.05)
-    pages = (P.PAGE_CH, P.PAGE_CHL, P.PAGE_LV)
+    pages = (P.PAGE_CH, *F.LIST_PAGES)
     for _ in range(4):                                          # (a press can fall into the page change)
         if g.menu_state() not in pages:
             g.page(P.PAGE_MODE)
@@ -274,7 +274,7 @@ def stays(g, out, what):
                          P.CH_TAB_LIST: not g.u32(P.CHL_COUNT) or g.u32(P.CHL_SEL) == i32(g, P.CH_SAVED) == g.u32(P.CHL_COUNT) - 1}[to]
                 time.sleep(0.12)
                 check("%s: tab %d, %s on %s: tab %d, item %d" % (what, tab, "E" if way > 0 else "Q", NAMES[button] if isinstance(button, int) else button or "the tab", to, item),
-                      now[:3] == ({P.CH_TAB_LIST: P.PAGE_CHL, P.CH_TAB_LEVEL: P.PAGE_LV}.get(to, P.PAGE_CH), item, to) and drawn and where(g) == now, "%r, %r" % (now, where(g)))
+                      now[:3] == ({P.CH_TAB_LIST: P.PAGE_CHL, P.CH_TAB_LEVEL: P.PAGE_LV, P.CH_TAB_DAILY: P.PAGE_WK}.get(to, P.PAGE_CH), item, to) and drawn and where(g) == now, "%r, %r" % (now, where(g)))
                 if way > 0:
                     g.shot(os.path.join(out, "7_%s_%d_%s.png" % (what.split()[0], to, "tab" if button is None else button)))
 
@@ -354,9 +354,10 @@ def buttons(g, out):
     check("the four buttons in the same places on all tabs", all(p == at[0] for p in at) and [x for x, _ in at[0][:3]] == list(P.CH_X_BOTTOM), repr(at))
     stays(g, out, "list")
     to_tab(g, P.CH_TAB_DAILY)
-    if C.items(g, raw=True)[P.CH_ITEM_SAVE][0] == 1:
-        press(g, P.CH_ITEM_SAVE)
-        check("saved: 'Gespeichert' still selected", C.sel(g) == P.CH_ITEM_SAVE)
+    item = F.on_page(g, P.CH_ITEM_SAVE)
+    if C.items(g, raw=True)[item][0] == 1:
+        press(g, item)
+        check("saved: 'Gespeichert' still selected", C.sel(g) == item)
     stays(g, out, "saved")
 
 
@@ -383,9 +384,9 @@ def empty_list(g, out):
     press(g, P.CH_ITEM_SAVE)
     to_tab(g, P.CH_TAB_LIST)
     g.shot(os.path.join(out, "8_one.png"))
-    for _ in range(3):
+    for _ in range(4):
         key(g, "down")
-    check("one entry: down three times (the driver, the entry): Weiter", (g.u32(P.CHL_COUNT), C.sel(g)) == (1, P.CHL_ITEM_NEXT), repr(where(g)))
+    check("one entry: down four times (the preset, the driver, the entry): Weiter", (g.u32(P.CHL_COUNT), C.sel(g)) == (1, P.CHL_ITEM_NEXT), repr(where(g)))
     key(g, "left")
     press(g, P.CHL_ITEM_DELETE)
     press(g, P.CONF_ITEM_YES)
@@ -416,7 +417,7 @@ def enter(g, out, what="list"):
         before, n0 = state(g), sounds()
         key(g, "down")
         down, n1 = state(g), sounds()
-        want = P.CHL_ITEM_DRIVER if tab == P.CH_TAB_LEVEL else P.CH_ITEM_NEXT if tab == P.CH_TAB_DAILY else P.CH_ITEM_ROW0 if tab == P.CH_TAB_RANDOM else P.CHL_ITEM_DRIVER if g.u32(P.CHL_COUNT) else P.CHL_ITEM_SEED
+        want = P.CHL_ITEM_DRIVER if tab == P.CH_TAB_LEVEL else P.LV_ITEM_LIST if tab == P.CH_TAB_DAILY else P.CH_ITEM_ROW0 if tab == P.CH_TAB_RANDOM else P.CHL_ITEM_PRESET if g.u32(P.CHL_COUNT) else P.CHL_ITEM_SEED
         check("%s: down: item %d, no click sound" % (name, want), down[1] == want and n1 == n0, "%r -> %r" % (before, down))
         for how, code in (("one-shot select", None), ("Enter", 0x0D), ("Space", 0x20)):
             put(g, tab0(g) + tab)
@@ -475,7 +476,7 @@ def enter(g, out, what="list"):
             key(g, "down") if how == "down" else real_press(g, 0x0D)
             time.sleep(0.5)
             got.append((old, state(g)))
-        check("list: the tab, Enter as down: the driver, the same entry", all(old[5:7] == new[5:7] == (0, 5) and new[1] == P.CHL_ITEM_DRIVER for old, new in got), repr(got))
+        check("list: the tab, Enter as down: the preset, the same entry", all(old[5:7] == new[5:7] == (0, 5) and new[1] == P.CHL_ITEM_PRESET for old, new in got), repr(got))
 
 
 def run(g, out):
@@ -490,13 +491,13 @@ def run(g, out):
     key(g, "right")
     F.show(g, "the challenge page")
     g.shot(os.path.join(out, "1_open.png"))
-    check("right: page 22h on the tab Täglich, selected, today's challenge drawn",
-          where(g) == (P.PAGE_CH, P.CH_ITEM_DAILY, P.CH_TAB_DAILY, day, P.challenge_daily_seed(day))
+    check("right: page 32h, the tab Täglich, selected, today's challenge drawn",
+          where(g) == (P.PAGE_WK, P.CHL_ITEM_TAB0 + P.CH_TAB_DAILY, P.CH_TAB_DAILY, day, P.challenge_daily_seed(day))
           and i32(g, P.CH_ACTIVE) == 1, repr(where(g)))
     check("the tabs side by side at CH_Y_TABS, in the same places as on Level, then Seed eingeben, Speichern, Weiter, Zurück",
-          xs == sorted(xs) and all(abs(C.item_x(g, n) - x) < 1 for n, x in enumerate(xs))
-          and [round(y) for _, y, _ in C.items(g)[:P.CH_TABS]] == [P.CH_Y_TABS] * P.CH_TABS
-          and [t for t, _, _ in C.items(g)[:P.CH_TABS + 4]] == [1] * (P.CH_TABS + 4), repr(C.items(g)[:P.CH_TABS + 4]))
+          xs == sorted(xs) and all(abs(C.item_x(g, P.CHL_ITEM_TAB0 + n) - x) < 1 for n, x in enumerate(xs))
+          and [round(y) for _, y, _ in C.items(g, raw=True)[P.CHL_ITEM_TAB0:P.CHL_ITEM_TAB0 + P.CH_TABS]] == [P.CH_Y_TABS] * P.CH_TABS
+          and [t for t, _, _ in C.items(g, raw=True)[P.CHL_ITEM_SEED:P.CHL_ITEM_TAB0 + P.CH_TABS]] == [1] * (P.CH_TABS + 4), repr(C.items(g, raw=True)[P.CHL_ITEM_SEED:P.CHL_ITEM_TAB0 + P.CH_TABS]))
     # 2. right / left on the tab row
     key(g, "right")
     a = where(g)
@@ -551,6 +552,8 @@ def run(g, out):
     at = lambda: (C.sel(g), g.u32(P.CHL_TOP), g.u32(P.CHL_SEL))
     last = (n - 1) // P.CHL_ROWS * P.CHL_ROWS
     key(g, "down")
+    check("down: the preset", at() == (P.CHL_ITEM_PRESET, last, n - 1), repr(at()))
+    key(g, "down")
     check("down: the driver", at() == (P.CHL_ITEM_DRIVER, last, n - 1), repr(at()))
     key(g, "down")
     check("down: the entry chosen", at() == (n - 1 - last, last, n - 1), repr(at()))
@@ -564,7 +567,7 @@ def run(g, out):
     for _ in range(4):
         key(g, "up")
         way.append(C.sel(g))
-    check("up from the first entry: the driver, the tab, Zurück, the button above it", way[:3] == [P.CHL_ITEM_DRIVER, TAB_LIST_ITEM, P.CHL_ITEM_BACK] and at()[1:] == (0, 0), repr(way))
+    check("up from the first entry: the driver, the preset, the tab, Zurück", way == [P.CHL_ITEM_DRIVER, P.CHL_ITEM_PRESET, TAB_LIST_ITEM, P.CHL_ITEM_BACK] and at()[1:] == (0, 0), repr(way))
     put(g, TAB_LIST_ITEM)
     steps = 0
     while steps < 30:
@@ -572,20 +575,21 @@ def run(g, out):
         steps += 1
         if C.sel(g) == TAB_LIST_ITEM:
             break
-    check("down on: the driver, all entries, Weiter, Zurück, then the tab (%d steps)" % steps, C.sel(g) == TAB_LIST_ITEM and steps == 1 + n + 2 + 1 and g.u32(P.CHL_SEL) == n - 1, repr(where(g)))
+    check("down on: the preset, the driver, all entries, Weiter, Zurück, then the tab (%d steps)" % steps, C.sel(g) == TAB_LIST_ITEM and steps == 2 + n + 2 + 1 and g.u32(P.CHL_SEL) == n - 1, repr(where(g)))
     press(g, P.CHL_ITEM_BACK)
     check("Zurück on the list page: page 4, Herausforderung selected, the challenge off",
           (g.menu_state(), C.sel(g), i32(g, P.CH_ACTIVE)) == (P.PAGE_MODE, P.MODE_ITEM_CH, 0), repr(where(g)))
     # 5. the mouse
     press(g, P.MODE_ITEM_CH)
     key(g, "right")
+    key(g, "right")
     spots = [tab_spot(k) for k in range(P.CH_TABS)]
     check("page 22h: every tab can be hovered", all(spots), repr(spots))
     if all(spots):
         before = where(g)
-        mouse(*spots[P.CH_TAB_RANDOM])
+        mouse(*spots[P.CH_TAB_DAILY])
         time.sleep(0.4)
-        check("hovering Zufall selects it and chooses nothing", where(g) == (P.PAGE_CH, P.CH_ITEM_RANDOM) + before[2:],
+        check("hovering Täglich selects it and chooses nothing", where(g) == (P.PAGE_CH, P.CH_ITEM_DAILY) + before[2:],
               repr(where(g)))
         g.shot(os.path.join(out, "5_hover.png"))
         mouse(*spots[P.CH_TAB_LIST])
@@ -615,7 +619,7 @@ def run(g, out):
     # 6. a race from each tab
     open_page(g)
     key(g, "right")
-    race(g, out, "daily", P.CH_ITEM_NEXT, P.challenge_daily_seed(day))
+    race(g, out, "daily", P.CHL_ITEM_NEXT, P.challenge_daily_seed(day))
     open_page(g)
     key(g, "right")
     key(g, "right")

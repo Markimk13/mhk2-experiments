@@ -29,6 +29,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     challenges           a challenge in the race: the stretch, HUD, result, pause page, phantom
     challenge_pages      the draw, the medal times, the challenge page
     challenge_list       the file of the saved challenges, a typed seed
+    challenge_saved      ... one place per seed in their list, the row of the preset there
     challenge_list_page  the page of the saved challenges
     stats                the counters of a race, the achievements, the popup
     stats_finish         the end of a race for the stats
@@ -45,11 +46,12 @@ the two passes of build_payload resolve labels that are defined further down (a.
     tab_look             the places of a page's tabs, the lines between and below them
     challenge_levels     the levels and the levels of the month: their times, which are open
     challenge_level_page the tab Level
+    challenge_week       the tab Täglich: the days of this week and of the last one, their times
     challenge_drivers    the best time of each driver in a challenge
     driver_trial         the best time and phantom of each driver in the time trial
     driver_list          ... their times in the highscores
     second_phantom       the own best run of the driver chosen as a second phantom
-    challenge_list_keys  the input that the tabs Level and Gespeicherte have in common
+    challenge_list_keys  the input that the tabs Level, Täglich and Gespeicherte have in common
     challenge_rows       the rows of their lists
     challenge_two        two players one after the other: the round, its clock, the points
     traps                the first player's traps in a challenge of two players
@@ -66,7 +68,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     data                 the tables, numbers and strings behind the code
 """
 from . import (
-    advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_rows, challenge_two, challenge_two_page, challenges, chars_list, classes, common, data,
+    advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_rows, challenge_saved, challenge_two, challenge_two_page, challenge_week, challenges, chars_list, classes, common, data,
     debug_hud, driver_list, driver_trial, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, laps, limit, list_slots, logo, menu,
     grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, race_state, second_phantom, stats, tab_look,
     stats_finish, stats_pages, tabs, tour, traps, tuning_input, tuning_pages, update_check, variants, variants_page, water)
@@ -140,6 +142,8 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenges.emit_ghost_and_swap(a)
     challenge_list.emit_file(a)
     challenge_list.emit_save_delete(a)
+    challenge_saved.emit_saved(a)
+    challenge_saved.emit_saved_mix(a)
     challenge_list.emit_seed(a)
     challenge_list_page.emit_list_page(a)
     challenge_list_keys.emit_list_keys(a)
@@ -174,11 +178,15 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenge_rows.emit_rows_of_list(a)
     challenge_level_page.emit_level_page(a)
     challenge_level_page.emit_level_input(a)
+    challenge_week.emit_week(a)
+    challenge_week.emit_week_page(a)
+    challenge_week.emit_week_input(a)
     challenge_drivers.emit_drivers(a)
     challenge_drivers.emit_driver_store(a)
     second_phantom.emit_second(a)
     driver_trial.emit_trial(a)
     driver_list.emit_driver_list(a)
+    challenge_two.emit_two_names(a)
     challenge_two.emit_two(a)
     challenge_two.emit_two_file(a)
     challenge_two.emit_two_race(a)

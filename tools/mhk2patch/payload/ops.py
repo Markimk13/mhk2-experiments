@@ -145,6 +145,10 @@ def encode(text):
                 show(REG32[dst[1]], name, _imm(k)))
     if mnem in SHIFTS:
         rm, name = _rm(dst)
+        if src[0] != "imm":
+            if src != _operand("cl"):
+                raise ValueError("shift by %r" % (src,))
+            return b"\xD3" + rm(SHIFTS[mnem]), show(name, "cl")
         return b"\xC1" + rm(SHIFTS[mnem]) + bytes([src[1]]), show(name, _imm(src[1]))
     rm, name = _rm(dst)
     wide = _size(dst) != 1

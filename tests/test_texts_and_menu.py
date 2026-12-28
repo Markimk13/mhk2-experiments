@@ -21,29 +21,29 @@ NOT_SELECTABLE = {
         ("TXT_FIGL_HEAD0", 4), ("TXT_ITML_HEAD0", 4), ("TXT_ITEMD_HEAD0", 3), "TXT_ITEMD_NAME_FMT", "TXT_VERSION", "TXT_HS_DRIVER",
         "TXT_VARS_HEAD", "TXT_VNAME_INFO", ("TXT_VARS_COL0", K.VARS_HEADS_TXT),
         "TXT_PICK_NONE", "TXT_OWN_EMPTY", "TXT_CHL_EMPTY", "TXT_CHL_COUNT", "TXT_CHL_CELL", "TXT_LV_PAGER_ONE",
-        ("TXT_TP_POINTS", 6), ("TXT_TP_TIME", 4), "TXT_TP_CONF_INFO", ("TXT_TP_HUD_BEAT", 2), "TXT_RACE_AGAIN", "TXT_RACE_DONE", range(1315, 1317), range(1345, 1346), ("TXT_TP_R_BEST", 4), "TXT_TP_P_HEAD"],
+        ("TXT_TP_POINTS", 6), ("TXT_TP_TIME", 4), "TXT_TP_CONF_INFO", ("TXT_TP_HUD_BEAT", 2), "TXT_RACE_AGAIN", "TXT_RACE_DONE", range(1315, 1317), range(1345, 1346), ("TXT_TP_R_BEST", 4), "TXT_TP_P_HEAD", "TXT_TP_LEVEL"],
     "explanations and lines of values": [
         "TXT_INFO", "TXT_HINT", ("TXT_FIGL_INFO0", K.FIGL_N + 1), ("TXT_ITML_INFO0", K.ITML_N + 1), "TXT_ITEMD_LINE",
         "TXT_ITEMD_LINE2", "TXT_VARS_LINE", "TXT_VARS_INFO_DEL", "TXT_VARS_INFO_NEW", "TXT_VARS_INFO_SHARE", ("TXT_VARS_LOOK0", len(K.VAR_LOOKS)),
-        "TXT_ITEMD_TIME_INFO", "TXT_SIZE_DU_INFO", "TXT_OWN_VALUES", "TXT_GROUP_TEXTS", "TXT_LIMIT", "TXT_LIMIT_LOW",
+        "TXT_ITEMD_TIME_INFO", "TXT_SIZE_DU_INFO", "TXT_OWN_VALUES", "TXT_LIMIT", "TXT_LIMIT_LOW",
         "TXT_LIMIT_OVER", "TXT_TOP", "TXT_CHAMP_OPP_VALUES", "TXT_EDIT_FULL", "TXT_ERW_CONF_INFO",
         ("TXT_CONF_RESET_INFO0", 2),
         ("TXT_TOUR_TEXT0", K.TOUR_PAGES), ("TXT_TOUR_GOAL0", K.TOUR_STEPS + 3), ("TXT_TOUR_PICK0", len(K.TOUR_PRESETS)),
-        "TXT_ERW_ROW_LABEL", "TXT_TRAP_HUD"],
+        "TXT_ERW_ROW_LABEL", "TXT_TRAP_HUD", ("TXT_TRAP_LABEL", 2)],
     "challenges: the draw, the best time, the medals": [
-        ("TXT_CH_ROW2", K.CH_ROWS), "TXT_CH_P_PRESET", "TXT_CH_P_MEDALS_ON",
+        ("TXT_CH_ROW2", K.CH_ROWS), "TXT_CH_P_PRESET", "TXT_CH_P_MEDALS",
         "TXT_CH_DRAW", "TXT_CH_TOP_TWO", "TXT_CH_DRAW_SEED", "TXT_CH_DRAW_DATE", "TXT_CH_BEST", "TXT_CH_BEST_NONE", "TXT_CH_BEST_ANY",
-        "TXT_CH_BEST_ANY_NONE", "TXT_CH_MEDALS", "TXT_LV_STATUS", "TXT_LV_STATUS_MONTH",
+        "TXT_CH_BEST_ANY_NONE", "TXT_CH_KNOWN", "TXT_CONF_CHL_ALL", "TXT_CH_KNOWN_NONE", "TXT_CH_MEDALS", "TXT_LV_STATUS",
         "TXT_LV_WHY", "TXT_LV_PAUSE", range(K.TXT_CH_R_GOLD + 1, K.TXT_CH_R_NONE + 1)],
     "stats and achievements": [
         "TXT_ST_L1", "TXT_ST_L2", "TXT_ST_L3", "TXT_ST_N1", "TXT_ST_N2", "TXT_ST_N3", "TXT_ACH_DONE", "TXT_ACH_DESCF",
         ("TXT_ACH_PROG0", 4), "TXT_ACH_PRESETS"],
     "the race's display and messages, the results": [
-        "TXT_CH_LEFT", range(K.TXT_HUD_LAPS + 1, K.TXT_HUD_LAPS + 3), range(K.TXT_HUD_LAPS + 4, K.TXT_HUD_LAPS + 6), "TXT_LAPS_LINE_SMALL", "TXT_LAPS_ALL_SMALL", "TXT_SPEED", "TXT_ST_POPUP", ("TXT_CH_FIN_GOLD", 3), ("TXT_CH_HUD_MEDAL", 3), ("TXT_DR_HUD", K.CHARS), ("TXT_FINISH_PLACE", K.KARTS_MAX - 7),
+        "TXT_CH_LEFT", range(K.TXT_CH_START[1], K.TXT_CH_START[1] + 1), range(K.TXT_HUD_LAPS + 1, K.TXT_HUD_LAPS + 3), range(K.TXT_HUD_LAPS + 4, K.TXT_HUD_LAPS + 6), "TXT_LAPS_LINE_SMALL", "TXT_LAPS_ALL_SMALL", "TXT_SPEED", "TXT_ST_POPUP", ("TXT_CH_FIN_GOLD", 3), ("TXT_CH_HUD_MEDAL", 3), ("TXT_DR_HUD", K.CHARS), ("TXT_FINISH_PLACE", K.KARTS_MAX - 7),
         "TXT_KART_PLACE", "TXT_RS_TT", "TXT_RS_RACE"],
     "lines on the pause page": [
         "TXT_PAUSE_VALUES", "TXT_PAUSE_PLAIN", "TXT_PAUSE_TUNING", "TXT_PAUSE_LINES", "TXT_ERW_ROW_HINT", "TXT_ERW_ROW_GAP", "TXT_TAB_KEYS", range(K.TXT_HOT0 + 1, K.TXT_HOT0 + 8), "TXT_TOP_PAUSE",
-        "TXT_CH_P_DAILY", "TXT_CH_P_DAILY_NONE", "TXT_CH_P_RANDOM", "TXT_CH_P_DRAW", "TXT_CH_P_MEDALS", "TXT_CH_VALUES", "TXT_CH_TOP"],
+        "TXT_CH_P_DAILY", "TXT_CH_P_DAILY_NONE", "TXT_CH_P_RANDOM", "TXT_CH_P_DRAW", "TXT_CH_VALUES", "TXT_CH_TOP"],
 }
 # Its arrows are its own, at full size; the menu's go to <marker> tags too small to see (texts.py).
 SCALED_SPECIAL = {K.TXT_RES_PAGE}
@@ -52,7 +52,7 @@ SCALED_SPECIAL = {K.TXT_RES_PAGE}
 class TabLook(unittest.TestCase):
     def test_rows(self):
         # every page with tabs once; only Rennmodus has the lines below, both as wide as the tabs
-        self.assertEqual(sorted(row[0] for row in K.TAB_LOOK), sorted([K.PAGE_MODE, *K.TAB_ITEM0, K.PAGE_CH, K.PAGE_LV, K.PAGE_CHL]))
+        self.assertEqual(sorted(row[0] for row in K.TAB_LOOK), sorted([K.PAGE_MODE, *K.TAB_ITEM0, K.PAGE_CH, K.PAGE_LV, K.PAGE_WK, K.PAGE_CHL]))
         for page, _, count, _, line, top, bottom, gap, line2 in K.TAB_LOOK:
             self.assertEqual((line, line2), (K.MODE_Y_LINE_TABS, K.MODE_Y_LINE_BACK) if page == K.PAGE_MODE else (0, 0))
             self.assertEqual(count, 2 if page == K.PAGE_MODE else 4)

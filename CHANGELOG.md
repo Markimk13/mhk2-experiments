@@ -220,15 +220,18 @@ versions stay.
   tab. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
   → [Challenges](docs/challenges.md#how-to-use-it)
 - **Challenges:** the lists of the levels and of the saved challenges show 8 rows at a time: 1-8, 9-16 and so on. ← and → go to the next 8 and stay in
-  the same row, as the arrows of *9-16 von 48* above the list show. The chosen row stays green while you are elsewhere on the page. The preset and the driver are above the list now.
+  the same row, as the arrows of *9-16 von 48* above the list show. The arrows are orange while ← and → work on them. The chosen row is orange, with its track and preset, and green while you are elsewhere on the page.
+  Above the list are your gold, silver and bronze medals, and above them the preset and the driver.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
-- **Challenges:** the saved challenges have numbers, *Gespeichert 1* (saved 1) is the oldest one. The pause page shows the number too, and for a saved
-  level both names. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
+- **Challenges:** *Gespeicherte* shows each seed once, and you can choose every preset for it. Each preset keeps its own best time and phantom. A race with
+  another preset is kept without saving again. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
+- **Challenges:** the saved challenges have numbers, *Nr. 1* (no. 1) is the oldest one. The pause page shows the number too, and for a saved
+  level both names. A saved daily one shows its date behind the preset: *200 cc (24.12.26)*. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
 - **Challenges:** all tabs and the page of two players have the same things in the same places: preset, driver, seed or date, tuning values,
   medals, best time, pictures and buttons. *Seed eingeben* is on every tab now, and *Weiter* replaces *Spielen* on *Gespeicherte*.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#challenges-with-friends)
 - **Challenges:** all tabs show a picture of the track on the left and of the driver on the right. The tuning
-  values stand between them in three shorter lines.
+  values stand between them in three shorter lines. The seed or the date is above the picture of the track.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#how-to-use-it)
 - **Challenges:** the top right of the race shows the time of the next medal between *Zeit* (time) and *Bestzeit* (best
   time): bronze, silver or gold, until you have gold. It replaces *Runde* (lap), which always had the same time as *Zeit*.
@@ -237,13 +240,20 @@ versions stay.
   (1 to 8). All 800 000 seeds give different stretches. You can type the space or leave it out. Old
   seeds do not work any more. The list of saved challenges starts empty, and today's best time is gone once.
   ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44)) → [Challenges](docs/challenges.md#challenges-with-friends)
-- **Challenges:** on *Zufall* (random) you choose the driver and one of 19 presets, all but *Maximale Energie*. The seed gives only
+- **Challenges:** on *Zufall* (random) you choose the driver and one of the 20 presets. *Maximale Energie* has no medals. The seed gives only
   the stretch. Your best time counts for the seed and the preset, with every driver, and the phantom shows who drove it.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#preset-and-driver)
-- **Challenges:** with the new row *Auswahl* (choice) on *Zufall*, you can choose from *Drei Angebote* (three offers): three presets
-  with a similar lap time. Everybody with the same seed sees the same three.
+- **Challenges:** the last entry of *Vorlage* (preset) on *Zufall* is a *Mix*: one of 64 sets of values, *Mix 1* to *Mix 64*, with medals. *R* gives
+  another one at random. *Täglich* (daily) shows these names too, on the days without a preset.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#mix)
+- **Challenges:** with the new row *Auswahl* (choice) on *Zufall*, you can choose from *Drei Angebote* (three offers): three random
+  presets, drawn anew with each stretch. *Mix-Chance* (0 to 100 %) sets how often a *Mix* is among them.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#three-offers)
-- **Challenges:** *Täglich* (daily) has one of the presets every other day, and random tuning values on the other days. Its driver
+- **Challenges:** *Zufall* knows a seed of an open level, a level of the month or a saved challenge: it shows the name and your best time, also when
+  you drove it with another preset. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#a-seed-that-you-know)
+- **Challenges:** a preset or driver that you cannot change is grey.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#preset-and-driver)
+- **Challenges:** *Täglich* has one of the presets every other day, and a *Mix* on the other days. Its driver
   is still the same for everybody.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** challenges with a preset have medals too, with their own times for each preset and track. No gold time is faster
@@ -252,11 +262,16 @@ versions stay.
   ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** the new first tab *Level* has 48 fixed challenges, *Level 1* to *Level 48*. They get harder and faster, from
   *150 cc* to *Wahnsinn* (madness), and every eight levels have each track once. At least bronze opens the next level. *Alles freigeschaltet* (everything unlocked) opens all of
-  them. The driver is your choice.
+  them. A locked level says which level needs bronze first. The driver is your choice.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
 - **Challenges:** the tab *Level* also has 24 *levels of the month*: the same for all players, new ones every month, all open.
-  Each has three offers of a preset, with a best time and a medal for each. The levels of the month before stay open too, in their own list.
+  Each has a fixed preset, as the other levels do. The levels of the month before stay open too, in their own list (*Vormonat 11/2026*).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels-of-the-month)
+- **Challenges:** *Täglich* (daily) lists the challenges of this week, Monday to Sunday, with your times and their sum. You can drive a missed day until the
+  week ends, and look at *Letzte Woche* (last week). The daily streak, *Goldene Tage* and *Eine Woche* only count a race on the day itself.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-week)
+- **Achievements:** *Eine Woche* (one week) needs every daily challenge of one week, Monday to Sunday, each on its own day. If you have it, you keep it.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Stats](docs/stats.md#the-achievements)
 - **Race mode:** *Rennmodus* (race mode) has two tabs at the top: *1 Spieler* and *2 Spieler* (1 or 2 players). The page shows only the
   buttons of the open tab. ← and →, *Q* and *E* or a click switch the tab.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#where-to-find-it)
@@ -264,6 +279,17 @@ versions stay.
   go for the same stretch, and the best time wins a point, which stays in the save. The round ends as soon as the second player beats the first one.
   A turn that has begun always counts, also when you leave the race or close the game.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
+- **Challenges:** each round for two players takes the stretch of a random level: one of the 48 levels or of the levels of this month and the month before, also a
+  locked one. The player who starts chooses the preset as on *Zufall*, from all of them or from three offers. The page and the pause page show the name of the level.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
+- **Challenges:** in a challenge for two players, the first player can set traps for the second one. Switch on the new row *Fallen* (traps). The first player then finds
+  item boxes that give only the black hole, the fake box and the X-field, and what lies on the road at the end of the best try is there for the second player.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
+- **Challenges:** in a challenge for two players, the second player sees the time of the first one above *Bestzeit* (best time) at the top right, so the faster time is on top.
+  A missing time shows as *--:--:--*. *Auswahl* (choice) and *Mix-Chance* (Mix chance) of two players are settings of their own, apart from those of *Zufall* (random).
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
+- **Challenges:** the countdown shows the name of the challenge and its preset, for example *Level 22* and *Glatteis*. After *Neustart* (restart), it does not come again.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** behind the finish line, Enter or a click on *Rennen wiederholen* (repeat race) starts the race again at once. Your time, medal and
   phantom are already saved. When the next level is open, *Nächstes Level* (next level) is beside it: choose with left and right.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)

@@ -23,7 +23,8 @@ ST_FIELDS = ("mark", "time f", "dist f", "top f", "avg f", "avg_track", "races",
              # the achievements' own counters (1.13): the thresholds read these, so the stats and the
              # achievements can be reset apart. They grow with the stats, the same numbers.
              "a_mark", "a_top f", "a_dist f", "a_time f", "a_used", "a_beats", "a_ch", "a_streak", "a_lastday",
-             "a_beststreak",
+             # (a_week, up to 1.14-pre300 the longest streak: the days of this week without a gap, each driven on its day; st_week)
+             "a_week",
              # 1.13 (user, 2026-12-02): a_top counts only until a Turbodose in the race ("500 km/h
              # without the can"), a_beats the records that beat an own one ("Phantomjäger"). Up to
              # 2026-12-06 the bits of rec_bits (class * 8 + track - 1) marked the tracks with a
@@ -37,7 +38,7 @@ ST = {name.split()[0]: STATS + 4 * k for k, name in enumerate(ST_FIELDS)}
 assert ST["ach2"] == ST["ach"] + 4                  # bt / bts take the achievements as one bit string
 assert ST["rec_bits2"] == ST["rec_bits"] + 4 and ST[ST_FIELDS[-1].split()[0]] + 4 <= STATS + 0xB4
 assert [ST[k] - ST["streak"] for k in ("lastday", "beststreak")] == [4, 8]      # st_streak takes the three
-assert [ST[k] - ST["a_streak"] for k in ("a_lastday", "a_beststreak")] == [4, 8]
+assert [ST[k] - ST["a_streak"] for k in ("a_lastday", "a_week")] == [4, 8]
 # A save of 1.12 has no a_* fields yet (the dwords hold the highscore entry's defaults): st_init
 # copies them from the stats once. A save of 1.12 or of the 1.13 work before the new list (marker
 # ACH_MAGIC_V2) gets the new list's bits (ach_remap), and a_top, a_beats, rec_bits start at zero;
@@ -50,7 +51,7 @@ ACH_MAGIC_V3 = 0x33484341           # "ACH3"
 ACH_MAGIC_V4 = 0x34484341           # "ACH4"
 ACH_MAGIC = 0x35484341              # "ACH5"
 ST_A_COPY = (("dist", "a_dist"), ("time", "a_time"), ("used", "a_used"),
-             ("ch", "a_ch"), ("streak", "a_streak"), ("lastday", "a_lastday"), ("beststreak", "a_beststreak"))
+             ("ch", "a_ch"), ("streak", "a_streak"), ("lastday", "a_lastday"), ("beststreak", "a_week"))
 ST_A_NEW = ("a_top", "a_beats", "rec_bits", "rec_bits2")   # zero after the conversion
 # Phantomjäger per highscore list (1.13, user 2026-12-06: the first record of Maximale
 # Energie on Moorhuhn X counted, because an earlier record of another preset had set the tuning
@@ -79,7 +80,7 @@ ST_RESET_STATS = ("time", "dist", "top", "avg", "races", "opp_races", "wins", "p
                   "silver", "bronze", "nomedal", "streak", "lastday", "beststreak", "used", "records", "hits",
                   "crashes", "hits_given")
 ST_RESET_ACH = ("ach", "ach2", "dgold", "dgold_day", "champ_bits", "preset_bits", "presets_n", "a_top", "a_dist",
-                "a_time", "a_used", "a_beats", "a_ch", "a_streak", "a_lastday", "a_beststreak", "rec_bits", "rec_bits2",
+                "a_time", "a_used", "a_beats", "a_ch", "a_streak", "a_lastday", "a_week", "rec_bits", "rec_bits2",
                 "a_hits")
 assert not set(ST_RESET_STATS) & set(ST_RESET_ACH)
 assert set(ST_RESET_STATS) | set(ST_RESET_ACH) | {"mark", "a_mark", "avg_track"} == {f.split()[0] for f in ST_FIELDS}
@@ -102,14 +103,11 @@ DBG_CRASH_T, DBG_CRASH_ANIM, DBG_CRASH_PREV, DBG_USED_T, DBG_USED_ITEM, DBG_HIT_
 assert DBG_GIVEN_T + 4 <= 0x00885500        # UPD_BUF
 # The achievements of one race (1.13): player 1's laps of the last frame (Aufholjagd), and for
 # Platz da! per kart of the race the race clock when player 1 touched it with the Blaulicht on
-# (RAM_T, 8 floats) and its animation of the last frame (RAM_ANIM, 8 bytes). Cleared at a new race.
-# Since 1.14 RAM_T and RAM_ANIM are only cleared: km_ram_t and km_ram_anim (KART_MEM) hold every kart.
+# and its animation of the last frame (km_ram_t, km_ram_anim in KART_MEM). Cleared at a new race.
 RT_LAPS = 0x00885430
-RAM_T = 0x00885440
-RAM_ANIM = RAM_T + 0x20
 # Turbofinish (1.13): the race clock of the last frame in which player 1 was not first, and of the
 # last frame with the Turbodose on. Cleared at a new race (0: never).
-RT_BEHIND_T, RT_CAN_T = RAM_ANIM + 8, RAM_ANIM + 0x0C
+RT_BEHIND_T, RT_CAN_T = 0x00885468, 0x0088546C      # (0x885440..0x885467 are free)
 # Geschenkesammler (1.13): the groups of item boxes of player 1's track (a mask of all), those taken in
 # the lap BOX_LAP, and the laps with all of them (BOX_FAIL once a lap missed one). Set at a new race.
 BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK = (RT_CAN_T + 4 + 4 * k for k in range(4))
@@ -233,7 +231,6 @@ TXT_RS_TT, TXT_RS_RACE = 117, 118
 HT = 0x00885220                     # up to 0x8853FF (the hide_faces counter is at 0x885404)
 ST_POP_Q = HT                       # 8 bytes: the popups waiting, one bit per achievement
 RT_HITMASK = HT + 0x08              # the karts the player hit in this race, one bit per kart index (0..31, for the debug display; all: km_hitmask)
-RT_LAPMASK = HT + 0x0C              # unused since 1.14 (stays 0; up to 1.13 8 bytes, the laps of the hits per kart): km_lapmask
 MSL_HITOBJ = HT + 0x14              # the last rocket that reached the player (hit or blocked)
 RT_LAST_TYPE, RT_LAST_DIST, RT_LAST_DT = HT + 0x18, HT + 0x1C, HT + 0x20   # the player's last hit (for tests)
 ACH_TOP, ACH_SEL, ACH_PREV = HT + 0x24, HT + 0x28, HT + 0x2C          # the page of achievements
@@ -733,7 +730,9 @@ ICON_SIZES, ICON_LEFT = (0.7, 1.0, 1.5), 0.235
 TEX_MANAGER_GET, TEX_LOAD = 0x004082B0, 0x00480AA0
 TEX_LIST, TEX_NAME = 0x18, 0x18
 MENU_ITEMS_CALL, MENU_ITEMS_DRAW = 0x0041553F, 0x00412620        # Menu::Draw: the call that draws the items and all texts
-MENU_SCALE_X, MENU_SCALE_Y = 0x158, 0x15C                        # menu: the screen's width / 800, its height / 600
+MENU_SCALE_X, MENU_SCALE_Y = 0x158, 0x15C                        # menu: the screen's width / 800, its height / 600, written in each frame
+SCREEN_GET, SCREEN_CAMERA = 0x401320, 0x47CF60                   # () -> eax, (ecx = that) -> eax: its virtual functions +24h, +28h give the width and the height (st0)
+SCREEN_PER_X, SCREEN_PER_Y = 0x5965E4, 0x5965E0                  # 1 / 800, 1 / 600
 MENU_DRIVER_PICS, MENU_TRACK_PICS = 0xF4, 0x114                  # menu: the pictures of the 7 drivers (textures); the address of the 8 tracks'
 PIC_HUD, PIC_NAME = "<PP>\\Misc\\Hud\\<TP>\\%s.png", 40       # the HUD's pictures; the bytes per path in pic_items
 PIC_SIZE, PIC_DOWN = 36.0, 11.0                                  # the icon of a variant of normal size; its middle below the cell's y
@@ -769,8 +768,7 @@ RT_PICKED, RT_CAN, RT_LASTLAP = 8, 0x10, 0x20   # ... picked one up / a Turbodos
 ST_POP_MS = 4000
 ST_POP_Y = 430.0                    # the HUD's y of the popup (the speed line is at 50 / 80)
 ST_POP_Y_2P = 215.0                 # ... in a two-player race: player 1's half (player 2's picture covers 300..600)
-CAR_ANIM_CRASH = (16, 17, 18, 19)   # car+29Ch: the game's crash animations by direction (21, a scratch, is no crash)
-CAR_ANIM = 0x29C
+CAR_ANIM = 0x29C                    # 16..19: the game's crash animations by direction (21, a scratch, is no crash)
 CAR_STATE = 0x2D0
 RACE_GET = 0x004017F0               # the race object; [+48h] = the places, one dword per car (0 = first)
 PAGE_HS, PAGE_STATS, PAGE_ACH = 0x16, 0x24, 0x25
@@ -800,7 +798,7 @@ ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or 
     ("grand", None),
     ("kmh500", ("a_top", 500 / 3.6)),
     ("km100", ("a_dist", 100000.0)), ("km1000", ("a_dist", 1000000.0)),
-    ("gold", None), ("dgold10", ("dgold", 10)), ("week", ("a_beststreak", 7)), ("records10", ("a_beats", 10)),
+    ("gold", None), ("dgold10", ("dgold", 10)), ("week", ("a_week", WK_DAYS)), ("records10", ("a_beats", 10)),
     ("rival200", None), ("used100", ("a_used", 100)), ("noitems", None),
     ("f1", None), ("presets", ("presets_n", 15)), ("ch50", ("a_ch", 50)),
     ("perfect", None),
@@ -1050,8 +1048,6 @@ TROPHY_END_HOOK, TROPHY_END_BACK = 0x004146CC, 0x004146D6     # Menu::SetPage, t
 PAGE_OWN = 0x1E
 PAGE_NAME = 0x13                # the game's name entry page; renames a slot while OWN_FLAG is set
 OWN_Y_SLOT, OWN_Y_VALUES = 130, 184
-OWN_Y_BUTTONS = (290, 330, 370, 410)            # Laden, Speichern, Umbenennen, Löschen
-OWN_Y_BACK = 526
 # The pause page (0Ah, 0Bh: without / with "Neustart") shows the class, the 60 FPS switch and, in
 # the tuning class, the preset and the values (patch 1.9). Its stock items move down for them.
 PAUSE_Y_STOCK = (180, 220, 270, 310, 390, 430, 470)   # music, value, effects, value, continue, 430, 470

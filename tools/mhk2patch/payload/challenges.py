@@ -58,6 +58,8 @@ def emit_race(a):
     t_active(a)
     a.jcc_short("je", "ch_grid_stock")
     a.call("tp_grid")
+    ins(a, f"pushad; call ch_today; mov [ebp+{at(a, 'km_runday')}],eax; popad")      # the day on which this run begins
+    a.call("ch_intro")
     t_mem(a, "8B", 0, CH_START, "mov         eax,dword ptr %s")
     t_mem(a, "89", 0, CH_LAST, "mov         dword ptr %s,eax")
     a.raw("33 C9", "xor         ecx,ecx")
@@ -422,9 +424,7 @@ def emit_result(a):
     ins(a, f"add esp,12; mov [ebp+{at(a, 'km_chpic')}],1", "ch_after_press_out:; popad; ret")
     # The track of place eax of the list of km_chpage: eax = its position in the track list, -1 without the file. Clobbers ecx, edx.
     near(a, f"ch_after_track:; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_LV}; jne ch_after_track_list; call lv_key; xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx; dec eax; ret",
-         "ch_after_track_list:; push esi; push edi; mov edi,eax; call chl_open; mov esi,eax; cmp eax,-1; je ch_after_track_out; call chl_count; sub eax,edi; dec eax; js ch_after_track_close",
-         f"mov ecx,eax; mov eax,esi; call chl_seek; sub esp,{CHL_ENTRY}; mov eax,esi; mov edx,esp; call chl_read; mov edi,[esp+{CHL_E_TRACK}]; add esp,{CHL_ENTRY}; mov eax,esi; call chl_close; mov eax,edi; jmp ch_after_track_out",
-         "ch_after_track_close:; mov eax,esi; call chl_close; or eax,-1", "ch_after_track_out:; pop edi; pop esi; ret")
+         f"ch_after_track_list:; push eax; call sv_read; pop eax; call sv_head; test eax,eax; je ch_after_track_none; mov eax,[eax+{CHL_E_TRACK}]; ret", "ch_after_track_none:; dec eax; ret")
     # In place of the call between the path of the menu's loading picture ([esp+4]) and its read.
     a.label("load_pic")
     a.raw("55", "push        ebp")
@@ -448,6 +448,7 @@ def emit_result(a):
     ins(a, f"cmp [ebp+{at(a, 'km_drhud')}],0; je ch_hudbest_best; mov ecx,[ebp+{at(a, 'km_drhud')}]; jmp ch_hudbest_done", "ch_hudbest_best:")     # the driver's own line
     t_active(a)
     a.jcc_short("je", "ch_hudbest_done")
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je ch_hudbest_one; push eax; call tp_row_second; mov ecx,eax; pop eax; jmp ch_hudbest_done", "ch_hudbest_one:")
     t_mem(a, "8B", 2, CH_BEST, "mov         edx,dword ptr %s")
     a.raw("85 D2", "test        edx,edx")
     a.jcc_short("je", "ch_hudbest_done")
@@ -473,8 +474,8 @@ def emit_result(a):
     a.jmp(CH_HUDLAP_BACK)
     a.label("ch_hudlap_none")
     a.jmp(CH_HUDLAP_END)
-    # two players: the own best time of the turn
-    ins(a, f"ch_hudlap_two:; call tp_own; pop ebp; test eax,eax; je ch_hudlap_none; push edi; lea edx,[esp+0x28]; push {TXT_HUD_BEST}")
+    # two players: tp_row_first
+    ins(a, "ch_hudlap_two:; call tp_row_first; pop ebp; mov eax,edx; push edi; lea edx,[esp+0x28]; push eax")
     a.jmp(CH_HUDLAP_BACK)
     ins(a, "ch_hudlap_game:; pop ebp")
     a.raw("57", "push        edi")                                               # displaced
@@ -489,7 +490,7 @@ def emit_result(a):
     a.call("tune_base")
     t_active(a)
     a.jcc_short("je", "ch_hudmed_done")
-    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je ch_hudmed_medal; call tp_own; mov ecx,eax; jmp ch_hudmed_done",
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je ch_hudmed_medal; call tp_row_first; mov ecx,eax; jmp ch_hudmed_done",
         f"ch_hudmed_medal:; call ch_next_medal; mov ecx,[ebp+eax*4+{at(a, CH_MEDALS)}]", "ch_hudmed_done:; pop ebp; push ecx")    # displaced
     a.jmp(CH_HUDMED_BACK)
 
@@ -502,7 +503,7 @@ def emit_result(a):
     a.jcc_near("je", HUD_TIME_TEXT)
     a.jmp(TIME_TEXT)
 
-    # The third line top right: for two players the time to beat of the other one, or no line.
+    # The third line top right: for the second of two players tp_row_second, for the first one no line.
     ins(a, f"ch_hudbeat:; push ebp; call tune_base; cmp [ebp+{at(a, 'km_tp')}],0; jne ch_hudbeat_two; cmp [ebp+{at(a, 'km_drhud')}],0; pop ebp; jne ch_hudbeat_own; push edi; lea ecx,[esp+0x28]; push {TXT_HUD_BEST}")    # displaced
     a.jmp(CH_HUDBEAT_BACK)
     a.label("ch_hudbeat_own")                                  # ... or the driver's own time (dr_hud)
@@ -510,7 +511,7 @@ def emit_result(a):
     t_mov(a, "eax", GP_POINTER)
     ins(a, f"pop ebp; mov eax,[eax+0x58]; add eax,{TXT_DR_HUD}; push edi; lea ecx,[esp+0x28]; push eax")
     a.jmp(CH_HUDBEAT_BACK)
-    ins(a, f"ch_hudbeat_two:; call tp_beat; pop ebp; test eax,eax; je ch_hudbeat_none; lea eax,[edx+{TXT_TP_HUD_BEAT}]; push edi; lea ecx,[esp+0x28]; push eax")
+    ins(a, f"ch_hudbeat_two:; call tp_row_second; pop ebp; test eax,eax; je ch_hudbeat_none; push edi; lea ecx,[esp+0x28]; push edx")
     a.jmp(CH_HUDBEAT_BACK)
     ins(a, "ch_hudbeat_none:; mov ebp,15")
     a.jmp(CH_HUDBEAT_END)
@@ -758,13 +759,12 @@ def emit_pause(a):
     a.raw("51", "push        ecx")
     a.raw("50", "push        eax")
     # its name, of a saved one with its number
-    ins(a, f"mov ecx,[ebp+{at(a, CH_SAVED)}]; inc ecx; push ecx; mov eax,{TXT_CH_DAILY_NAME}; je pause_ch_unsaved; mov eax,{TXT_CHL_NAME_DAILY}", f"pause_ch_unsaved:; push eax; lea eax,[ebp+{at(a, 'km_lvname')}]; push eax; call tune_printf; add esp,12",
-        f"lea eax,[ebp+{at(a, 'km_lvname')}]; push eax; push [esp+0x18C]; lea eax,[esp+0x80]; push eax; call tune_printf; add esp,0x24")
+    ins(a, "call ch_daily_name; push eax; push [esp+0x18C]; lea eax,[esp+0x80]; push eax; call tune_printf; add esp,0x24")
     a.jmp("pause_ch_head")
     a.label("pause_ch_random")
-    # two players: who drives, the time left
-    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je pause_ch_seed; call tp_left_ms; push edx; push eax; call tp_now; inc eax; push eax",
-        f"push {TXT_TP_P_HEAD}; lea eax,[esp+0x70]; push eax; call tune_printf; add esp,20; xor edi,edi; jmp. pause_ch_head", "pause_ch_seed:")
+    # two players: the level, who drives, the time left
+    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je pause_ch_seed; call tp_left_ms; push edx; push eax; call tp_now; inc eax; push eax; call tp_name; push eax",
+        f"push {TXT_TP_P_HEAD}; lea eax,[esp+0x74]; push eax; call tune_printf; add esp,24; xor edi,edi; jmp. pause_ch_head", "pause_ch_seed:")
     push_seed(a)
     # a level, a saved one: its name in front of the seed
     ins(a, f"call ch_names; test eax,eax; je pause_ch_other; push eax; push {TXT_LV_PAUSE}",
@@ -837,10 +837,10 @@ def emit_pause(a):
     a.call(STR_DTOR)
     a.raw("8D 4C 24 20", "lea         ecx,[esp+20h]")
     a.call(STR_DTOR)
-    # a second line: the preset (its name at +0), unless a daily one has a tuning set, and the medals, if there are any
-    ins(a, f"mov eax,[ebp+{at(a, CH_PRESET)}]; test eax,eax; js pause_ch_nopreset; mov edx,esp; call tune_preset_name; mov edx,edi",
+    # a second line: the preset (its name at +0) and the medals, if there are any
+    ins(a, "mov edx,esp; call ch_preset_text; mov edx,edi",
         "pause_ch_end3:; cmp byte [edx],0; je pause_ch_preset; inc edx; jmp pause_ch_end3",
-        f"pause_ch_preset:; mov eax,esp; push eax; push {TXT_CH_P_PRESET}; push edx; call tune_printf; add esp,12", "pause_ch_nopreset:",
+        f"pause_ch_preset:; mov eax,esp; push eax; push {TXT_CH_P_PRESET}; push edx; call tune_printf; add esp,12",
         f"cmp [ebp+{at(a, CH_MEDALS)}],0; je. pause_ch_add")
     # (strings at +0, +20h, +40h, their texts at +170h..+178h)
     medal_times(a, 0x170)
@@ -854,7 +854,7 @@ def emit_pause(a):
     a.raw("FF B4 24 78 01 00 00", "push        dword ptr [esp+00000178h]")    # bronze
     a.raw("FF B4 24 78 01 00 00", "push        dword ptr [esp+00000178h]")    # silver
     a.raw("FF B4 24 78 01 00 00", "push        dword ptr [esp+00000178h]")    # gold
-    ins(a, f"mov eax,{TXT_CH_P_MEDALS}; cmp [ebp+{at(a, CH_PRESET)}],0; jl pause_ch_medals_id; mov eax,{TXT_CH_P_MEDALS_ON}", "pause_ch_medals_id:; push eax")
+    ins(a, f"push {TXT_CH_P_MEDALS}")
     a.raw("52", "push        edx")
     a.call("tune_printf")
     a.raw("83 C4 14", "add         esp,14h")

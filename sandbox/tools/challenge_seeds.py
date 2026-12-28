@@ -15,6 +15,7 @@ old:   an old save: challenges.dat with 32-bit seeds, the best time of today und
        list file with seeds that no build writes: no crash.
 """
 import functools
+import math
 import os
 import shutil
 import struct
@@ -65,8 +66,8 @@ class Batch:
         self.room = size - len(image[raw:raw + size].rstrip(b"\0")) - 16
         self.code = base + va + size - self.room
 
-    def run(self, func, rows, hashed=(), fields=(("eax",),)):
-        """rows: (eax, day, CH_PRESET) per call. fields: what comes back: ("abs", address), ("eax",), ("edx",); with hashed, a list of
+    def run(self, func, rows, hashed=(), fields=(("eax",),), into=(P.CH_DAY, P.CH_PRESET)):
+        """rows: (eax, day, CH_PRESET) per call (into: where the last two go; edx = the last one too). fields: what comes back: ("abs", address), ("eax",), ("edx",); with hashed, a list of
         ("abs", address) and ("gp", offset), mix() of those comes first."""
         L = lambda v: struct.pack("<I", v & 0xFFFFFFFF)
         n_out = len(fields) + bool(hashed)
@@ -75,7 +76,7 @@ class Batch:
         count = self.END - 4
         c = b"\x60\xBD" + L(self.lab["tune_T"]) + b"\x8B\x1D" + L(P.GP_POINTER) + b"\xBE" + L(self.BUF)
         loop = len(c)
-        c += b"\x8B\x46\x04\xA3" + L(P.CH_DAY) + b"\x8B\x46\x08\xA3" + L(P.CH_PRESET) + b"\x8B\x06\xB9" + L(self.lab[func]) + b"\xFF\xD1"
+        c += b"\x8B\x46\x04\xA3" + L(into[0]) + b"\x8B\x46\x08\xA3" + L(into[1]) + b"\x8B\xD0\x8B\x06\xB9" + L(self.lab[func]) + b"\xFF\xD1"
         at = 0
         if hashed:
             c += b"\xBF" + L(0x811C9DC5)                                           # mov edi, the hash
@@ -115,7 +116,7 @@ def draws(g, out, build, part=None):
         (range(0, 3), range(3, 6), range(6, 8))[part], range(155500 + part * 34000, min(155500 + (part + 1) * 34000, 255500)))
     hashed = [("gp", 0x20), ("gp", 0x58), ("abs", P.CH_START), ("abs", P.CH_LEN)] + [("gp", P.TUNE_VALUES + 4 * k) for k in range(8)]
     fields = [("abs", P.CH_SET)] + [("abs", P.CH_MEDALS + 4 * k) for k in range(3)]
-    n = P.CH_N_PRESETS
+    presets = (*range(P.CH_N_NAMED), *range(P.CH_PRESET_MIX, P.CH_PRESET_MIX + P.CH_SET_COUNT))
     for f in ("challenge_pace_cum", "challenge_pace_rows", "challenge_flat"):    # slow, and the same on every call
         setattr(model, f, functools.lru_cache(None)(getattr(model, f)))
     F.put_pick(g, 0, 3)                                         # the driver Pumpkin; the preset comes from CH_PRESET
@@ -123,14 +124,14 @@ def draws(g, out, build, part=None):
     got = [r[0] for r in b.run("ch_daily_seed", [(d, 0, 0) for d in days])]
     check("ch_daily_seed of %d days is challenge_daily_seed()" % len(days), got == [P.challenge_daily_seed(d) for d in days])
     seeds = [P.CH_SEED_FIRST + t * P.CH_TRACK_SEEDS + r for t in tracks for r in range(P.CH_TRACK_SEEDS)]
-    for what, rows in (("all %d seeds of the tracks %s" % (len(seeds), list(tracks)), [(s, 0, s % n) for s in seeds]),
+    for what, rows in (("all %d seeds of the tracks %s" % (len(seeds), list(tracks)), [(s, 0, presets[s % len(presets)]) for s in seeds]),
                        ("the daily challenges of %d days" % len(days), [(P.challenge_daily_seed(d), d, 7) for d in days])):
         t0 = time.time()
         res = b.run("ch_draw", rows, hashed, fields)
         t1, bad, off, kinds, places = time.time(), [], [], [0, 0], set()
         for (seed, day, preset), (h, col, *medals) in zip(rows, res):
             track, start, share, char, values = model.challenge_draw(seed, day, preset, 3)
-            if not (h == mix((track, char, bits(start), bits(share)) + tuple(values)) and col < P.CH_SET_COUNT + n and model.challenge_values(col) == values):
+            if not (h == mix((track, char, bits(start), bits(share)) + tuple(values)) and col < P.CH_SET_COUNT + P.CH_N_NAMED and model.challenge_values(col) == values):
                 bad.append((seed, day, col))
                 continue
             kinds[col >= P.CH_SET_COUNT] += 1
@@ -145,6 +146,7 @@ def draws(g, out, build, part=None):
               len(off) < len(rows) / 1000 and max(off, default=(0,))[0] < 0.0101, "%d off, at most %.4f s" % (len(off), max(off, default=(0,))[0]))
         if what[:3] == "all":
             check("... %d different stretches (track, start, length)" % len(seeds), len(places) == len(seeds), "%d" % len(places))
+    offers(b, part or 0)
     if part:
         return
     ticks = [k * 700 for k in range(50000)] + [0xFFFFFFFF, 0x80000000]
@@ -159,6 +161,24 @@ def draws(g, out, build, part=None):
     have = [(d, v) if d else None for v, d in b.run("ch_parse", rows, (), (("eax",), ("edx",)))]
     want = [P.challenge_parse_seed(t) for t in texts]
     check("ch_parse of %d texts is challenge_parse_seed()" % len(texts), have == want, repr([x for x in zip(texts, have, want) if x[1] != x[2]]))
+
+
+def offers(b, part):
+    """The three offers of Zufall, the game's against Python, for each chance and track; how often a Mix is among them and where."""
+    at, t0 = C.km_field("km_offers", C.MOUSE_EXE), time.time()
+    for chance in range(P.CH_CHANCES):
+        # (the preset "drawn" is only a place for the chance: edx)
+        rows = [((k % 8 + 1) * P.CH_TRACK_SEEDS + 4711, P.challenge_mix(k + 1 + part * 1000000 + chance * 200000), chance) for k in range(120000)]
+        got = [tuple(r[0] >> 8 * n & 0xFF for n in range(3)) for r in b.run("offers_make", rows, (), (("abs", at),), (P.CH_SEED, P.CH_PRESET))]
+        bad = [r for r, o in zip(rows, got) if o != P.challenge_roll_offers(r[0] // P.CH_TRACK_SEEDS - 1, r[2], r[1])]
+        check("%d %%: %d offers as in Python" % (P.CH_CHANCE_STEP * chance, len(rows)), not bad, "%d wrong %r; %.0f s" % (len(bad), bad[:2], time.time() - t0))
+        check("... always three different ones", all(len(set(o)) == 3 for o in got))
+        mix = [[k >= P.CH_PRESET_MIX for k in o] for o in got]
+        n = [sum(sum(m) == k for m in mix) / len(mix) for k in range(4)]
+        p, cap = chance / (P.CH_CHANCES - 1), P.CH_CHANCE_CAP[chance]
+        want = [math.comb(cap, k) * p ** k * (1 - p) ** (cap - k) for k in range(4)]
+        check("... 0, 1, 2, 3 Mixes in %s %%, at the places %s" % (" ".join("%.2f" % (100 * x) for x in n), [sum(m[k] for m in mix) for k in range(3)]),
+              all(abs(a - b_) < 0.006 for a, b_ in zip(n, want)) and all(abs(sum(m[k] for m in mix) - sum(map(sum, mix)) / 3) < 900 for k in range(3)), "wanted %r" % want)
 
 
 def field(g):
@@ -247,7 +267,7 @@ def old(g, out, build, lst, raw):
     TB.to_tab(g, P.CH_TAB_LIST)
     check("the list is empty", g.u32(P.CHL_COUNT) == 0, "%d" % g.u32(P.CHL_COUNT))
     TB.to_tab(g, P.CH_TAB_DAILY)
-    no_ghost(g, "today's challenge with an old best time and phantom", P.CH_ITEM_NEXT)
+    no_ghost(g, "today's challenge with an old best time and phantom", P.CHL_ITEM_NEXT)
     g.page(0)
     G_restart(g)
     TB.to_tab(g, P.CH_TAB_RANDOM)
@@ -276,14 +296,13 @@ JUNK_PRESETS = (0, 6, 21, 255, 20, 0)            # the entries' preset + 1: none
 
 def junk(g, out):
     TB.to_tab(g, P.CH_TAB_LIST)
-    TB.key(g, "down")
     for k in range(len(JUNK)):
+        TB.to_entry(g, len(JUNK) - 1 - k)
         preset = JUNK_PRESETS[-1 - k] - 1
-        want = P.challenge_draw(JUNK[-1 - k], 0, preset if 0 <= preset < P.CH_N_PRESETS else P.TUNE_PRESET_DEFAULT, F.pick(g)[1])
+        want = P.challenge_draw(JUNK[-1 - k], 0, preset if 0 <= preset < P.CH_N_NAMED else P.TUNE_PRESET_DEFAULT, F.pick(g)[1])
         got = F.settings_of(g)
         check("a list entry with seed %d: drawn as in Python, no crash" % JUNK[-1 - k], g.u32(P.CH_SEED0) == JUNK[-1 - k]
               and (got["track"], got["char"], got["values"]) == (want[0], want[3], want[4]), repr((got, want)))
-        TB.key(g, "down")
     g.shot(os.path.join(out, "junk.png"))
 
 

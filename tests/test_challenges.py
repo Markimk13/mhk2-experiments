@@ -1,6 +1,8 @@
 """The challenge draw's Python mirror: the 800000 six-digit seeds, the daily challenge, the draws of a snapshot."""
+import collections
 import functools
 import json
+import math
 import os
 import re
 import unittest
@@ -8,10 +10,10 @@ from unittest import mock
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_FLAT_MARGIN, CH_FLAT_START, CH_LENGTHS, CH_PAIR_OUT,
+from mhk2patch.consts import (CH_CHANCE_CAP, CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_FLAT_MARGIN, CH_FLAT_START, CH_LENGTHS, CH_PAIR_OUT,
                               CH_PATHS, CH_SEED_COUNT,
                               CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, CH_N_PRESETS, CH_PACE_OWN, CH_PACE_PRESET, CH_PRESET_OUT,
-                              CH_PRESETS, LV_MONTH_BIT, TUNE_PRESETS)
+                              CH_PRESETS, CH_PRESET_MIX, CH_PRESET_OUT, CH_SETS_V1, LV_MONTH_BIT, TUNE_PRESETS, WK_BYTES)
 
 DAY0 = 155492                       # 2026-09-21
 
@@ -86,6 +88,9 @@ class Draws(unittest.TestCase):
             values = TUNE_PRESETS[preset][1]
             for char in range(7):
                 self.assertEqual(model.challenge_draw(341720, 0, preset, char), stretch + (char, values))
+        # Maximale Energie and the 64 Mixes too
+        for preset, values in ((CH_N_PRESETS, TUNE_PRESETS[CH_N_PRESETS][1]), *((CH_PRESET_MIX + k, v) for k, v in enumerate(CH_SETS_V1))):
+            self.assertEqual(model.challenge_draw(341720, 0, preset, 3), stretch + (3, values))
 
     def test_medals_in_order(self):
         for day in range(DAY0, DAY0 + 200):
@@ -103,6 +108,15 @@ class Draws(unittest.TestCase):
             self.assertTrue(0 < gold < silver < bronze < 100)
             self.assertEqual(model.challenge_medals(341720, 0, 6), (0, 0, 0))
             self.assertEqual(model.challenge_medals(441720, 0, 5), (0, 0, 0))
+
+    def test_medals_of_a_mix(self):
+        """Those of its tuning set in a daily challenge on the same stretch; Maximale Energie has none."""
+        for t in range(8):
+            seed = (t + 1) * 100000 + 41720
+            for k in range(CH_SET_COUNT):
+                medals = model.challenge_medals(seed, 0, CH_PRESET_MIX + k)
+                self.assertTrue(0 < medals[0] < medals[1] < medals[2], (seed, k))
+            self.assertEqual(model.challenge_medals(seed, 0, CH_N_PRESETS), (0, 0, 0))
 
     def test_medals_of_every_pair(self):
         """Medals with every preset on every track. The user's best runs of 2026-12-26 with the two least sure pairs win gold."""
@@ -230,56 +244,48 @@ class Seeds(unittest.TestCase):
                          {"50 cc", "100 cc", "Federgewicht", "Schnecke", "Maximale Energie"})
 
     def test_presets_of_the_challenges(self):
-        """All but Maximale Energie (user, 2026-12-24), the first ones of the tuning class's list: the numbers are stored."""
+        """Levels, days, offers: all but Maximale Energie (user, 2026-12-24), the first ones of the tuning class's list: the numbers are stored."""
         self.assertEqual([TUNE_PRESETS[k][0] for k in range(len(TUNE_PRESETS)) if k not in CH_PRESETS], ["Maximale Energie"])
         self.assertEqual((CH_PRESETS, CH_N_PRESETS), (tuple(range(19)), 19))
         self.assertTrue(set(CH_DAY_PRESETS) <= set(CH_PRESETS))
 
 
-class Offers(unittest.TestCase):
-    """The three presets that a seed offers on Zufall."""
+class RandomOffers(unittest.TestCase):
+    """The three presets that Zufall offers and its Mix: drawn anew with each stretch, with the chance that the player sets."""
+    N = 24000
 
-    def test_match_fixture(self):
-        """Written by draw_snapshot.py offers. A new measurement of the pace must not change them: they belong to the draw."""
-        with open(os.path.join(helpers.FIXTURES, "challenge_offers_v1.json"), encoding="utf-8") as f:
-            offers = json.load(f)["offers"]
-        self.assertGreaterEqual(len(offers), 400)
-        self.assertEqual({s: list(model.challenge_offers(int(s))) for s in offers}, offers)
+    def draws(self, chance, track=None):
+        return [model.challenge_roll_offers(k % 8 if track is None else track, chance, model.challenge_mix(k + 1)) for k in range(self.N)]
 
-    def test_three_suitable_ones_close_in_pace(self):
-        for seed in range(CH_SEED_FIRST, CH_SEED_FIRST + CH_SEED_COUNT, 37):
-            track, offers = seed // 100000 - 1, model.challenge_offers(seed)
-            self.assertEqual(len(set(offers)), 3, seed)
-            laps = [CH_PACE_PRESET[track][k] for k in offers]
-            self.assertTrue(all(laps) and max(laps) <= 1.15 * min(laps), (seed, laps))
-            for k in offers:
-                self.assertIn(k, CH_DAY_PRESETS, seed)
-                self.assertFalse(CH_PRESET_OUT[track] >> k & 1, seed)
-                self.assertGreater(model.challenge_medals(seed, 0, k)[0], 0, seed)
+    def test_shares(self):
+        """Only as many places as can be a Mix are drawn, each with the chance; each of the three positions as often."""
+        for chance, cap in enumerate((0, 1, 2, 3, 3)):
+            self.assertEqual(CH_CHANCE_CAP[chance], cap)
+            mixes = [[k >= CH_PRESET_MIX for k in offers] for offers in self.draws(chance)]
+            count = collections.Counter(map(sum, mixes))
+            p = chance / 4
+            for k in range(4):
+                self.assertAlmostEqual(count[k] / self.N, math.comb(cap, k) * p ** k * (1 - p) ** (cap - k), delta=0.012, msg="%d %% %d" % (25 * chance, k))
+            for n in range(3):
+                self.assertAlmostEqual(sum(m[n] for m in mixes) / self.N, cap * p / 3, delta=0.012, msg="%d %% place %d" % (25 * chance, n))
 
-    def test_every_preset_comes_up(self):
-        """On each track every suitable preset but 150 cc on Winter (no partners within 15 %), often enough and at each of the three places."""
-        names = [name for name, _ in TUNE_PRESETS]
+    def test_rules(self):
+        """Three different ones, none that is out on the track."""
+        for chance in range(5):
+            for k, offers in enumerate(self.draws(chance)):
+                self.assertEqual(len(set(offers)), 3)
+                for preset in offers:
+                    mix = preset >= CH_PRESET_MIX
+                    self.assertTrue(mix or preset in CH_PRESETS)
+                    self.assertFalse((CH_PAIR_OUT if mix else CH_PRESET_OUT)[k % 8] >> (preset - CH_PRESET_MIX if mix else preset) & 1)
+
+    def test_every_preset_as_often(self):
         for track in range(8):
-            draws = [model.challenge_offers(s) for s in range((track + 1) * 100000, (track + 2) * 100000, 11)]
-            suitable = {k for k in CH_DAY_PRESETS if not CH_PRESET_OUT[track] >> k & 1 and CH_PACE_PRESET[track][k]}
-            suitable -= {names.index("150 cc")} if track == 1 else set()
-            self.assertEqual({k for row in draws for k in row}, suitable, track)
-            for k in suitable:
-                self.assertGreater(sum(k in row for row in draws) / len(draws), 0.07, (track, names[k]))
-            self.assertGreaterEqual(len({frozenset(row) for row in draws}), 12, track)
-            wide = sum(max(p) > 1.10 * min(p) for p in ([CH_PACE_PRESET[track][k] for k in row] for row in draws))
-            self.assertLess(wide / len(draws), 0.4, track)
-
-    def test_even_and_apart(self):
-        """All 32 rows of a track about equally often, and neighbouring seeds with offers of their own."""
-        from mhk2patch.consts import CH_OFFER_KEY, CH_OFFER_ROWS
-        count = [0] * CH_OFFER_ROWS
-        for s in range(300000, 400000):
-            count[model.challenge_mix(s | CH_OFFER_KEY) % CH_OFFER_ROWS] += 1
-        self.assertTrue(2800 < min(count) and max(count) < 3450, count)
-        same = sum(model.challenge_offers(s) == model.challenge_offers(s + 1) for s in range(300000, 310000))
-        self.assertLess(same, 800)
+            count = collections.Counter(k for row in self.draws(1, track) for k in row if k < CH_PRESET_MIX)
+            self.assertEqual(set(count), {k for k in CH_PRESETS if not CH_PRESET_OUT[track] >> k & 1}, track)
+            self.assertLess(max(count.values()), 1.15 * min(count.values()), track)
+            count = collections.Counter(k for row in self.draws(4, track) for k in row)
+            self.assertEqual(set(count), {CH_PRESET_MIX + k for k in range(CH_SET_COUNT) if not CH_PAIR_OUT[track] >> k & 1}, track)
 
 
 class Dates(unittest.TestCase):
@@ -296,8 +302,54 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class Week(unittest.TestCase):
+    """The tab "Täglich": the week of a day, which days can be driven, the sum, the file, "Eine Woche"."""
+
+    def test_week(self):
+        import datetime
+        day0 = datetime.date(1601, 1, 1)
+        for date in (datetime.date(2026, 12, 28), datetime.date(2026, 12, 31), datetime.date(2027, 1, 3), datetime.date(2028, 2, 29)):
+            monday = day0 + datetime.timedelta(model.challenge_week((date - day0).days))
+            self.assertEqual((monday.weekday(), (date - monday).days), (0, date.weekday()))
+
+    def test_open(self):
+        monday = model.challenge_week(DAY0)
+        for today in range(monday, monday + 7):
+            self.assertEqual([d for d in range(monday - 9, monday + 16) if model.challenge_week_open(d, today)], list(range(monday, today + 1)))
+        self.assertFalse(model.challenge_week_open(monday + 6, monday + 7))            # the week is over
+        self.assertFalse(model.challenge_week_open(monday + 1, monday))                # the clock was set back
+
+    def test_total(self):
+        self.assertEqual(model.challenge_week_total([]), (0, 0))
+        self.assertEqual(model.challenge_week_total([18.75, 61.5, 9.25]), (3, 1875 + 6150 + 925))
+
+    def test_file(self):
+        times = {DAY0 + k: 10.5 + k for k in range(14)}
+        data = model.challenge_week_file(times, DAY0)
+        self.assertEqual((len(data), model.challenge_week_times(data)), (WK_BYTES, times))
+        for bad in (b"", data[:-1], data[:40], bytes(WK_BYTES), *(data[:k] + bytes([data[k] ^ 1]) + data[k + 1:] for k in range(WK_BYTES))):
+            self.assertEqual(model.challenge_week_times(bad), {})
+
+    def test_achievement(self):
+        """Drives on some days of three weeks, each on its day: 7 only at the end of a week that has all of them."""
+        monday = model.challenge_week(DAY0)
+        for gaps, want in ((set(), {6, 13, 20}), ({0}, {13, 20}), ({3}, {13, 20}), ({7}, {6, 20}), ({6, 13}, {20}), ({2, 9, 16}, set())):
+            streak, last, done = 0, 0, set()
+            for k in range(21):
+                if k not in gaps:
+                    streak, last = streak + 1 if last == monday + k - 1 else 1, monday + k
+                    whole = not any(g in gaps for g in range(k - k % 7, k))
+                    self.assertEqual(model.challenge_week_days(streak, last, last), k % 7 + 1 if whole else 0, (gaps, k))
+                    if model.challenge_week_days(streak, last, last) == 7:
+                        done.add(k)
+            self.assertEqual(done, want, gaps)
+        # shown on a later day: yesterday's still counts, a new week and a gap begin at 0; a clock set back shows nothing
+        self.assertEqual([model.challenge_week_days(3, monday + 2, monday + k) for k in (1, 2, 3, 4, 7)], [0, 3, 3, 0, 0])
+        self.assertEqual(model.challenge_week_days(7, monday + 6, monday + 7), 0)
+
+
 LEVELS_CRC = 0xC2656D19                    # zlib.crc32(repr(CH_LEVELS).encode()): change it together with the table
-MONTHS_CRC = 0x2C59EE0C                    # ... of the stretches of 2026-12 to 2028-11: they are the same for everybody, so never change them
+MONTHS_CRC = 0xDF9451E6                    # ... of the stretches of 2026-12 to 2028-11: they are the same for everybody, so never change them
 
 
 class Levels(unittest.TestCase):
@@ -341,8 +393,8 @@ class Levels(unittest.TestCase):
         self.assertEqual(got, LEVELS_CRC, "the levels have changed: if you meant it, set LEVELS_CRC = 0x%08X" % got)
 
     def test_months(self):
-        """Months of 100 years: 24 different stretches in packs of 8 with the tracks in the order of the game, none of the month before again;
-        each has three offers with medals."""
+        """Months of 100 years: 24 different stretches in packs of 8 with the tracks in the order of the game, none of the month before again.
+        Their presets: at most twice each, never twice in a row, never twice on a track, all with medals."""
         last = set()
         for month in range(2026 * 12, 2126 * 12):
             seeds = [model.challenge_month_seed(month, k) for k in range(24)]
@@ -352,10 +404,14 @@ class Levels(unittest.TestCase):
             self.assertEqual(tracks, list(range(1, 9)) * 3, month)
             self.assertFalse(last & set(seeds), month)
             last = set(seeds)
-            for s in seeds:
-                offers = model.challenge_offers(s)
-                self.assertEqual(len(set(offers)), 3, s)
-                self.assertTrue(all(model.challenge_medals(s, 0, p)[0] > 0 for p in offers), s)
+            presets = model.challenge_month_presets(month)
+            self.assertEqual(len(presets), 24)
+            self.assertTrue(all(model.challenge_medals(s, 0, p)[0] > 0 for s, p in zip(seeds, presets)), month)
+            if month >= 2027 * 12:
+                self.assertLessEqual(max(map(presets.count, presets)), 2, month)
+                self.assertTrue(all(a != b for a, b in zip(presets, presets[1:])), month)
+                self.assertEqual(len(set(zip(tracks, presets))), 24, month)
+                self.assertFalse(any(CH_PRESET_OUT[t - 1] >> p & 1 for t, p in zip(tracks, presets)), month)
 
     def test_month_of_a_day(self):
         import datetime
@@ -370,16 +426,16 @@ class Levels(unittest.TestCase):
 
     def test_months_unchanged(self):
         import zlib
-        raw = [(model.challenge_month_seed(m, k), model.challenge_offers(model.challenge_month_seed(m, k))) for m in range(2026 * 12 + 11, 2028 * 12 + 11) for k in range(24)]
+        raw = [(model.challenge_month_seed(m, k), model.challenge_month_presets(m)[k]) for m in range(2026 * 12 + 11, 2028 * 12 + 11) for k in range(24)]
         self.assertEqual(zlib.crc32(repr(raw).encode()), MONTHS_CRC, "the levels of the months have changed")
 
     def test_month_file(self):
         """The numbers of the phantom files: two months in a row never share one, all fit "month-%02d-%d". A new time takes the entry with
         its number only, so this month and the one before keep theirs, also over the year's end, a skipped month and a clock set back."""
         import random
-        slots = lambda m: {model.challenge_month_slot(m, k, o) for k in range(24) for o in range(3)}
+        slots = lambda m: {model.challenge_month_slot(m, k) for k in range(24)}
         for m in range(2026 * 12, 2028 * 12):
-            self.assertEqual((len(slots(m)), slots(m) & slots(m + 1), slots(m) | slots(m + 1)), (72, set(), set(range(144))))
+            self.assertEqual((len(slots(m)), slots(m) & slots(m + 1), slots(m) | slots(m + 1)), (24, set(), set(range(0, 144, 3))))
         rnd, dec = random.Random(3), 2026 * 12 + 11
         # the file of 1.14-pre266: a level, 90 entries of December with another bit
         rows = [(0, 110478, 3, 0)] + [(0x80000000 | dec, 100000 + n, 3, n) for n in range(90)]
@@ -387,10 +443,10 @@ class Levels(unittest.TestCase):
         want = {}
         for now in months:
             for _ in range(60):
-                m, k, o = now - rnd.randrange(2), rnd.randrange(24), rnd.randrange(3)
+                m, k = now - rnd.randrange(2), rnd.randrange(24)
                 seed = model.challenge_month_seed(m, k)
-                row = (LV_MONTH_BIT | m, seed, model.challenge_offers(seed)[o], model.challenge_month_slot(m, k, o))
-                at = model.challenge_month_entry(rows, m, k, o)
+                row = (LV_MONTH_BIT | m, seed, model.challenge_month_presets(m)[k], model.challenge_month_slot(m, k))
+                at = model.challenge_month_entry(rows, m, k)
                 if at is None:
                     rows.append(row)
                 else:
@@ -403,7 +459,7 @@ class Levels(unittest.TestCase):
                 self.assertIn(r, rows)
             new = [r[3] for r in rows if r[0] >= LV_MONTH_BIT]
             self.assertEqual(len(new), len(set(new)))
-            self.assertLessEqual(len(rows), 1 + 90 + 144)
+            self.assertLessEqual(len(rows), 1 + 90 + 48)
             self.assertEqual(rows[0], (0, 110478, 3, 0))
 
     def test_all_levels(self):
@@ -416,8 +472,7 @@ class Levels(unittest.TestCase):
         self.assertEqual((ids[0], ids[47], ids[48], ids[71], ids[72], ids[95]), (1, 48, jan << 8 | 1, jan << 8 | 24, jan - 1 << 8 | 1, jan - 1 << 8 | 24))
         of = [model.challenge_level_of(i) for i in ids]
         self.assertEqual([seed // 100000 for seed, _ in of], list(range(1, 9)) * 12)
-        self.assertEqual([len(p) for _, p in of], [1] * 48 + [3] * 48)
-        self.assertTrue(all(model.challenge_medals(seed, 0, p)[0] > 0 for seed, presets in of for p in presets))
+        self.assertTrue(all(model.challenge_medals(seed, 0, preset)[0] > 0 for seed, preset in of))
         self.assertEqual([level_name("de", ids[k]) for k in (6, 54, 78)], ["Level 7", "Monat 1/2027, Level 7", "Monat 12/2026, Level 7"])
         self.assertEqual([level_name("en", ids[k]) for k in (6, 78)], ["Level 7", "Month 12/2026, level 7"])
 
@@ -431,7 +486,7 @@ class Levels(unittest.TestCase):
     def test_layout(self):
         from mhk2patch import consts as c
         self.assertEqual(c.CHL_ITEM_TAB0 + c.CH_TABS, c.CHL_ITEM_DRIVER)
-        self.assertEqual((c.LV_ITEM_LIST, c.LV_ITEM_PAGER, c.LV_ITEM_OFFER0), tuple(range(c.CHL_ITEM_DRIVER + 1, c.CHL_ITEM_DRIVER + 4)))
+        self.assertEqual((c.LV_ITEM_LIST, c.LV_ITEM_PAGER), (c.CHL_ITEM_DRIVER + 1, c.CHL_ITEM_DRIVER + 2))
         self.assertLess(max(p for _, p in c.CH_LEVEL_KEYS), 1 << 32 - c.LV_KEY_SHIFT)
         self.assertLess(c.CH_SEED_FIRST + c.CH_SEED_COUNT, 1 << c.LV_KEY_SHIFT)
 
@@ -515,11 +570,15 @@ class TwoPlayers(unittest.TestCase):
         from mhk2patch import consts as c
         # the save: behind CH_MODE, inside the highscore row of the daily best time
         self.assertGreaterEqual(c.TP_SAVE, c.CH_MODE + 4)
-        self.assertLessEqual(c.TP_PICKS + 8, c.DAILY_ENTRY + 0xB4)
-        self.assertEqual((c.TP_ITEM_RESET, c.LV_ITEM_PAGER, c.LV_ITEM_OFFER0), tuple(range(c.CHL_ITEM_DRIVER + 1, c.CHL_ITEM_DRIVER + 4)))
-        # its own lines where the lists of the others are, below the values
-        ys = (c.CH_Y_VALUES + 3 * 19, c.TP_Y_POINTS, c.TP_Y_STATUS, c.TP_Y_RESET, *c.TP_Y_TIMES, c.CH_Y_BOTTOM)
+        self.assertEqual((c.CH_MIX_SAVE, c.TP_SET), (c.TP_PICKS + 8, c.TP_PICKS + 12))
+        self.assertLessEqual(c.TP_SET + 4, c.DAILY_ENTRY + 0xB4)
+        self.assertEqual((c.TP_ITEM_RESET, c.TP_ITEM_OFFER0, c.TP_ITEM_MODE, c.TP_ITEM_CHANCE, c.TP_ITEM_TRAPS), tuple(c.CHL_ITEM_DRIVER + n for n in (1, 2, 5, 6, 7)))
+        self.assertEqual([c.TP_ITEM_MODE - c.CH_ROW_MODE + row for row in (c.CH_ROW_CHANCE, c.CH_ROW_TRAPS)], [c.TP_ITEM_CHANCE, c.TP_ITEM_TRAPS])    # (ch_row_input's numbers)
+        # the rows of Zufall in their places, "Fallen" below them, then what only two players have; the last line is small
+        self.assertEqual(c.TP_Y_TIMES, (c.CH_Y_CHOICE, c.CH_Y_CHANCE))
+        ys = (*c.TP_Y_TIMES, c.TP_Y_TRAPS, c.TP_Y_POINTS, c.TP_Y_STATUS, c.TP_Y_RESET, c.TP_Y_RULE, c.CH_Y_BOTTOM)
         self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)
+        self.assertGreaterEqual(c.CH_Y_CHOICE - c.CH_Y_HEAD, 22)
         # the points stand on one line with the names, larger than them
         from mhk2patch.texts import text_overrides
         for lang in ("de", "en"):
@@ -532,6 +591,17 @@ class TwoPlayers(unittest.TestCase):
             texts = dict(text_overrides(lang, "1.14", lines_only=True))
             self.assertEqual(texts[c.TXT_CH_TOP_TWO].replace("%d / %d", "%d"), texts[c.TXT_CH_TOP])
         self.assertTrue(all(b - a >= 28 for a, b in zip(c.TP_R_Y + (c.RS_Y_TP, 440), c.TP_R_Y[1:] + (c.RS_Y_TP, 440))))
+
+    def test_settings(self):
+        from mhk2patch import consts as c
+        pack = lambda offers, chance, traps, magic=c.TP_SET_MAGIC: offers << c.TP_SET_MODE | chance << c.TP_SET_CHANCE | traps << c.TP_SET_TRAPS | magic << 24
+        for offers in (0, 1):
+            for chance in range(c.CH_CHANCES):
+                for traps in (0, 1):
+                    self.assertEqual(model.two_player_settings(pack(offers, chance, traps)), (offers, chance, traps))
+        default = (False, c.CH_CHANCE_DEFAULT, False)                       # all presets, 25 %, no traps
+        for bad in (0, pack(0, 1, 0), pack(2, 1, 0), pack(1, c.CH_CHANCES, 1), pack(1, 0, 2), pack(1, 2, 1, 0x54), 0xFFFFFFFF, 0x52540001):
+            self.assertEqual(model.two_player_settings(bad), default, hex(bad))
 
     def test_mode_page(self):
         from mhk2patch import consts as c
@@ -554,8 +624,14 @@ class TwoPlayers(unittest.TestCase):
                 self.assertIn(t["tp_player"] % (k + 1), texts[c.TXT_TP_HUD_BEAT + k])
             self.assertEqual(texts[c.TXT_TP_HUD_LEFT] % (1, 5), "1:05")
             # the mode goes by its button's name everywhere: the page is titled like it, the pause page says so
-            self.assertIn(t["ch_mode"] + ":", texts[c.TXT_TP_P_HEAD])
+            self.assertEqual(texts[c.TXT_TP_NAME], t["ch_mode"])
             self.assertNotIn("Zu zweit", "".join(texts.values()))
+            # the longest name of a level fits into the lines that have it (km_lvname, km_chintxt)
+            self.assertLess(max(len(name) for n, name in texts.items() if n in (c.TXT_CH_RANDOM_NAME, c.TXT_TP_NAME)), 64)
+            # "Fallen": off, on, as a row and grey as a label
+            for k, name in enumerate((t["off"], t["on"])):
+                self.assertIn(name, texts[c.TXT_TRAP_ROW + k])
+                self.assertIn("%s %s</color>" % (t["trap_row"], name), texts[c.TXT_TRAP_LABEL + k])
 
     def test_race_mode_page(self):
         from mhk2patch import consts as c
@@ -576,9 +652,9 @@ class TwoPlayersInput(unittest.TestCase):
         from mhk2patch.payload import challenge_two_page
         source = inspect.getsource(challenge_two_page.emit_two_input)
         ways = re.findall(r"([^;\"]+); jmp tp_update_(?:show|to)\b", source)
-        self.assertGreaterEqual(len(ways), 6)
+        self.assertGreaterEqual(len(ways), 5)
         for before in ways:
-            self.assertRegex(before.strip(), r"^(tp_\w+:$|mov eax,|call tp_(below|above)$)")
+            self.assertRegex(before.strip(), r"^(tp_\w+:$|mov eax,|cmp eax,|call tp_below$)")
 
 
 class Tabs(unittest.TestCase):
@@ -613,7 +689,10 @@ class Tabs(unittest.TestCase):
         self.assertEqual((c.CH_ITEM_ROW0, c.CHL_ITEM_DRIVER), (c.CH_ITEM_BACK + 1, c.CHL_ITEM_TAB0 + c.CH_TABS))
         # Zufall: the row of the choice above them
         self.assertEqual(c.CH_ITEM_MODE, c.CH_ITEM_ROW0 + c.CH_ROWS)
-        self.assertEqual(c.CH_ITEM_OFFER0, c.CH_ITEM_MODE + 1)
+        self.assertEqual((c.CH_ITEM_CHANCE, c.CH_ITEM_OFFER0), (c.CH_ITEM_MODE + 1, c.CH_ITEM_MODE + 2))
+        # ... and the chance of a Mix behind the round of two players, with a marker that no old file has
+        self.assertGreaterEqual(c.CH_MIX_SAVE, c.TP_PICKS + 8)
+        self.assertGreater(c.CH_MIX_MAGIC << 16, 0xFFFF)
         # the mode lies behind the choice, a value of its own that no old file has
         self.assertEqual(c.CH_MODE, c.CH_PICK + 4)
         self.assertGreater(c.CH_MODE_OFFERS, 0xFFFF)
@@ -659,11 +738,15 @@ class Tabs(unittest.TestCase):
         self.assertGreaterEqual(y1, c.CH_Y_PRESET)
         self.assertGreaterEqual(c.CH_Y_HEAD - (y1 + h1), 20)
         self.assertGreaterEqual(c.CHL_X_NAME - (x0 + w0), 20)
+        # the seed (about 12 high, its middle 11 below its y) between the head of the list and the picture
+        self.assertEqual(c.CH_X_SEED + 400, x0 + w0 / 2)
+        self.assertGreaterEqual(c.CH_Y_SEED + 5, c.CH_Y_HEAD + 20)
+        self.assertGreaterEqual(y0 - (c.CH_Y_SEED + 17), 3)
         # the map below the track's picture, around the same middle, above the buttons; its dot is one of the race's
         x, y, w, h = c.CH_MAP_RECT
         self.assertEqual((x + w / 2, w), (x0 + w0 / 2, h))
-        self.assertGreaterEqual(y, y0 + h0 + 8)
-        self.assertGreaterEqual(c.CH_Y_BOTTOM - (y + h), 5)
+        self.assertGreaterEqual(y, y0 + h0 + 5)
+        self.assertGreaterEqual(c.CH_Y_BOTTOM + 11 - (y + h), 20)          # (the buttons' letters begin 11 below their y)
         self.assertEqual(c.CH_MAP_DOT_UV, (0.75, 0.0, 0.25, 0.25))
 
     def test_values(self):
@@ -689,14 +772,15 @@ class Tabs(unittest.TestCase):
                     self.assertEqual(text.count("%") + ("." in text), sum(a != b for a, b in zip(vals, std)), (name, text))
 
     def test_preset_order(self):
-        """The row "Vorlage" goes through the challenges' presets as the tuning page lists them: its columns, top to bottom."""
+        """The row "Vorlage" goes through the named presets as the tuning page lists them: its columns, top to bottom; at its end the Mix."""
         from mhk2patch import consts as c
-        self.assertEqual(sorted(c.CH_PRESET_ORDER), list(c.CH_PRESETS))
+        order = c.CH_PRESET_ORDER[:-1]
+        self.assertEqual((sorted(order), c.CH_PRESET_ORDER[-1]), (list(range(len(c.TUNE_PRESETS))), c.CH_PRESET_MIX))
         places = {p: (c_, y) for p, c_, y in c.PICK_ENTRIES}
-        self.assertEqual(list(c.CH_PRESET_ORDER), [p for p in c.TUNE_ORDER if p in c.CH_PRESETS])
-        columns = [places[p][0] for p in c.CH_PRESET_ORDER]
+        self.assertEqual(list(order), [p for p in c.TUNE_ORDER if p < len(c.TUNE_PRESETS)])
+        columns = [places[p][0] for p in order]
         self.assertEqual(len([1 for a, b in zip(columns, columns[1:]) if a != b]), len(set(columns)) - 1)   # column by column
-        for p, q in zip(c.CH_PRESET_ORDER, c.CH_PRESET_ORDER[1:]):
+        for p, q in zip(order, order[1:]):
             self.assertTrue(places[p][0] != places[q][0] or places[p][1] < places[q][1], (p, q))
 
     def test_return(self):
@@ -763,7 +847,7 @@ class Tabs(unittest.TestCase):
         for name in ("Level", "Gespeicherte"):
             self.assertIn("call ch_pager", pages[name])
             self.assertRegex(pages[name], "call ch_rows.*(?s:.*)call ch_row_cells")
-        self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_RESET", "TP_Y_TIMES", "LV_Y_WHY"})
+        self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_RESET", "TP_Y_TIMES", "TP_Y_TRAPS", "TP_Y_RULE"})
         # glyphs: a 0.8 text about 22 units high, a 0.6 row 17, a line of the values 19 (three of them)
         ys = [c.CH_Y_TABS, c.CH_Y_PRESET, c.CH_Y_DRIVER, c.CH_Y_VALUES]
         self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)

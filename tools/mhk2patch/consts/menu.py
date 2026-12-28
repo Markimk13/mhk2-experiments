@@ -10,11 +10,10 @@ TXT_HINT = 0x156           # 342: the hint's new place
 TXT_TUNE_TITLE = 0xF0      # 240: title of the tuning page (233..269 are unused in text.csv)
 TXT_TUNE_ROW0 = 0xF1       # 241..247: the seven kart rows (rows 1..7: 240 + row), as wsprintf formats
 TXT_TUNE_ROW8 = 0xE9       # 233: "Schwerkraft" (row 8)
-TXT_CHAMP_OPP, TXT_OPP_ROW, TXT_OPP_INFO = 343, 345, 346   # the championship page's button, the page "Gegner" (row 9)
-TXT_CHAMP_OPP_VALUES = 319  # ... and the small line under the button
+TXT_OPP_ROW, TXT_OPP_INFO = 345, 346   # the page "Gegner" (row 9)
+TXT_CHAMP_OPP_VALUES = 319  # the small line under the championship page's button
 TXT_OPP_ROW_STD = 355       # row 9 at its lowest step: "Tempo: Standard"
 TXT_PAUSE_LINES = (317, 318)  # the same lines on the pause page, below the top speed, in the tuning class / in the others
-TXT_GROUP_TEXTS = (347, 349)           # the tuning page's values of "Kart", "Welt"
 TXT_NEW_ROW, TXT_NEW_INFO = 356, 357   # the second row of "Gegner" (row 10); 350..354 and 358.. are the game's
 TXT_KARTS_ROW, TXT_KARTS_INFO = 789, 790   # the third row of "Gegner" (row 11, issue #16)
 TXT_STARTPOS_ROW = 834                   # the fourth row of "Gegner" (row 12): 834 + its value (0, 1)
@@ -207,9 +206,7 @@ assert len(TXT_INFO) == ROW_ROWS     # explanation of rows 1.. (the cells, the r
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
 TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, taken by 250 cc)
 MAIN_Y_VERSION = 552       # the version line under the main menu's buttons (the last one, "Beenden", is at 470) and the update button
-TXT_KART_BUTTON, TXT_WORLD_BUTTON = 234, 235    # the tuning page's buttons to the two pages
-TXT_KART_TITLE, TXT_WORLD_TITLE = 236, 237
-TXT_TUNE_RESET = 0xF8      # 248: "Standardwerte"
+# 234..237, 248, 266, 267, 272..275, 343, 347, 349: free since 1.14
 TXT_TUNE_PRESET = 0xF9     # 249: the "Vorlage" row, a wsprintf format for the name
 TXT_TUNE_PRESET0 = 0xFA    # 250..265: names of the first 16 presets
 TXT_TUNE_PRESET16 = 766    # 766..769: names of presets 16.. (226..228 up to 1.13-pre33; 266.. is taken)
@@ -219,15 +216,13 @@ TXT_EDIT_CHANGED_SMALL = 507   # ... in the title of an edit page, with "(geänd
 TXT_EDIT_TITLE_SMALL = 508     # ... without it
 TXT_ITEMD_LINE2 = 509          # TXT_ITEMD_LINE with more than three strengths: two lines, so without its last one
 TXT_OWN_DEFAULT = 279      # default name of a slot, "Eigene %d"
-TXT_OWN_TITLE = 266        # 266..277 without 270: the page of own presets (the game takes every
-                           # text with an id from 400 to 499 as a track name, so 4xx is out)
-TXT_OWN_BUTTON = 267       # the tuning page's button
+# (The game takes every text with an id from 400 to 499 as a track name, so 4xx is out.)
 TXT_OWN_SLOT = 268         # "Platz %d: %s"
 TXT_OWN_VALUES = 269       # the values of an own slot, one %s (values_text_id; OWN_VALUES_BUF)
 OWN_VALUES_BUF = 0x180     # buffer for that text
 PAUSE_FRAME = 0x480        # the pause page's stack frame; its values text at +180h (challenge: with track, driver, medals)
 TXT_OWN_EMPTY = 271
-assert TXT_TUNE_PRESET0 + 16 == TXT_OWN_TITLE and TXT_LIMIT[-1] < TXT_TUNE_PRESET16
+assert TXT_TUNE_PRESET0 + 16 <= TXT_OWN_SLOT and TXT_LIMIT[-1] < TXT_TUNE_PRESET16
 assert TXT_TUNE_PRESET16 + len(TUNE_PRESETS) - 16 <= TXT_HS_PRESET0
 
 
@@ -245,7 +240,6 @@ VALUES_OWN = TXT_OWN_VALUES | 4 * VALUES_PER_LINE
 VALUES_PAUSE = TXT_PAUSE_VALUES | 4 * VALUES_PER_LINE
 VALUES_CH = TXT_CH_VALUES | 3 * VALUES_PER_LINE | VALUES_MORE
 TXT_CLASS0 = 332           # class names: 332 + class (335..337 are the patch's)
-TXT_OWN_LOAD = 272         # 272..275: Laden, Speichern, Umbenennen, Löschen
 TXT_OWN_RENAME_TITLE = 276
 TXT_OWN_RENAME = 277       # the name page's prompt, "... Platz %d ..."
 # "Weiter" and "Zurück" of the patch's pages and the engine menu: own texts since 2026-12-01 (they
@@ -399,10 +393,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_rand", 4),               # "Zufall": the karts drawn at the last race start (kart_count)
             ("km_kstr", 16),              # kart_text: the karts of "Gegner" as a string
             # the patch's own per-kart arrays of 8 (achievements), for every kart
-            ("km_ram_t", 4 * KARTS_MAX),  # Platz da!: the race clock of the touch (RAM_T)
-            ("km_ram_anim", _KM_BYTES),   # ... the animation of the last frame (RAM_ANIM); behind km_ram_t
+            ("km_ram_t", 4 * KARTS_MAX),  # Platz da!: the race clock of the touch (4 bytes per kart)
+            ("km_ram_anim", _KM_BYTES),   # ... the animation of the last frame (1 byte per kart); behind km_ram_t
             ("km_hitmask", (KARTS_MAX + 31) // 32 * 4),   # the karts player 1 hit (RT_HITMASK), one bit each
-            ("km_lapmask", _KM_BYTES),    # Erzfeind: the laps of the hits per kart (RT_LAPMASK); behind km_hitmask
+            ("km_lapmask", _KM_BYTES),    # Erzfeind: the laps of the hits per kart (one byte each); behind km_hitmask
             ("km_charmask", 4),           # Jeder kriegt was above 8 karts: the characters hit, one bit each; behind km_lapmask
             # the archive reader's last read (kart_fread; kart_seek skips the fseek while all four still hold)
             ("km_rd_file", 4),            # the FILE (0 = none)
@@ -519,14 +513,25 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_gritem", 4),             # the item selected at the end of the last frame of the menu
             ("km_gpage", 4), ("km_gmenu", 4),       # ... its page and menu
             ("km_greal", 4),              # ... 1: a button or an arrow item
+            ("km_chintro", 4),            # the name and the preset at the start of a challenge's race: 2 it starts from a page (ch_start), 1 they show (ch_intro), 0 after a restart
+            ("km_chintxt", CH_START_SIZE * len(CH_START_Y)),           # ... both texts
             ("km_chmap", 4),              # the track (number + 1) whose minimap km_chmapp holds, 0: none (ch_map_load)
             ("km_chmapp", 16 * (CH_MAP_N + 1)),   # ... per point of the road x, y of the left and of the right edge, 0..1 (floats)
             ("km_chmapt", 4 * 2),         # ... the rasters of the line and of the dots (each time a page is built)
             ("km_chpics", 4 * 2),         # the pictures beside the challenge's lines: its track, its driver (rasters; 0: none; ch_lines, ch_pics)
             ("km_choff", 4),              # the item of the first offer on the page (ch_offer_row, ch_offer_input)
+            ("km_offers", 4),             # the three offers of Zufall or of two players (offers_roll), one byte each
+            ("km_mix", 4), ("km_roll", 4),           # the Mix behind "Mix ?" (mix_roll); what the last draw of them began with (roll_new)
+            ("km_kn", 4 * 2),             # the preset with which a list knows the seed, its time (seed_known)
+            ("km_lvopen", 8),             # which levels are open, a bit each, from the last look at them (lv_scan)
+            ("km_svbuf", 4), ("km_svcap", 4), ("km_svn", 4), ("km_svp", 4), ("km_svrec", 4), ("km_svmix", 8),       # the saved challenges (challenge_saved.py)
+            ("km_svcnt", 4 * 4),          # the medals of their rows: bronze, silver, gold in 1..3 (chl_counts)
+            ("km_rowcell", 4),            # the item of the first column behind the names of a list (ch_row_cells)
             # the tab "Level" (challenge_levels.py): the list shown (0 the levels, 1 this month, 2 the month before), per list its first row and the selected one
             ("km_lvlist", 4), ("km_lvtop", 4 * LV_LISTS), ("km_lvsel", 4 * LV_LISTS),
-            ("km_lvmonth", 4), ("km_lvlast", 4), ("km_lvnow", 4),      # the month of the list shown (challenge_month); the last day of the month now, its tag
+            # the tab "Täglich" (challenge_week.py): 1 the last week, the day its page opened on, the day selected; its file; the day on which the run began (ch_grid)
+            ("km_wklast", 4), ("km_wktoday", 4), ("km_wkday", 4), ("km_wk", WK_BYTES), ("km_runday", 4),
+            ("km_lvmonth", 4), ("km_lvnow", 4),      # the month of the list shown (challenge_month); the tag of the month now
             ("km_lvlock", 4), ("km_lvhad", 4),                         # 1: the one drawn is locked; the medal it had before its race
             ("km_lvwant", 4), ("km_lvsrc", 4), ("km_lvslot", 4),       # lv_want; where the phantom of the best time is (lv_find)
             ("km_lvmine", 4),             # ... the number of the phantom file that the challenge drawn has as a level of a month (lv_want)
@@ -540,7 +545,9 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # the challenge of two players (challenge_two.py): 1 while its page or race is on; what ch_pick_get adds to CH_PICK (0: the player's own)
             ("km_tp", 4), ("km_tpoff", 4),
             # the round: its phase, its seed (0: none yet) and preset, per player the best time (float, 0: none) and its driver, who won
-            ("km_tpphase", 4), ("km_tpseed", 4), ("km_tppreset", 4), ("km_tptime", 4 * 2), ("km_tpchar", 4 * 2), ("km_tpwin", 4),
+            ("km_tpphase", 4), ("km_tpseed", 4), ("km_tppreset", 4), ("km_tplevel", 4),        # (the level of its stretch: its id, 0 none)
+            ("km_tpoffers", 4), ("km_tpmix", 4),                       # ... its offers and its Mix, as km_offers, km_mix (tp_keep)
+            ("km_tptime", 4 * 2), ("km_tpchar", 4 * 2), ("km_tpwin", 4),
             # the clock (float): the seconds of the turn so far; the item of the result page with the time
             # left (0: none), the second it shows
             ("km_tptaken", 4), ("km_tplab", 4), ("km_tpsec", 4), ("km_tpwon", 4), ("km_tprace", 4),        # the last try has beaten the first player's time; the race state
@@ -566,7 +573,6 @@ KM_SIZE = dict(KART_MEM)
 # The championship's points per place: the game's table (dwords at 0x597050: 10 8 6 4 2 1 0) up to
 # 11 karts; with more karts more places score, the 25 points only against 49 computer karts (user,
 # 2026-12-19). (most karts, points of places 1..)
-CHAMP_POINTS = 0x00597050
 CHAMP_POINTS_TABLES = ((11, (10, 8, 6, 4, 2, 1)),
                        (23, (15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1)),
                        (KARTS_MAX - 1, (20, 17, 15) + tuple(range(13, 0, -1))),
@@ -725,4 +731,4 @@ TAB_X_KEYS = 60.0                              # the middle of "Q / E" in front 
 TAB_LOOK = ((PAGE_MODE, MODE_ITEM_PLAYERS, 2, MODE_ITEM_TAB2 - MODE_ITEM_PLAYERS, MODE_Y_LINE_TABS, 168.0, 197.0, TAB_GAP_MODE, MODE_Y_LINE_BACK),
             *((page, item0, TABS_N, 1, 0.0, TAB_Y + 6.0, TAB_Y + 29.0, TAB_GAP, 0.0) for page, item0 in TAB_ITEM0.items()),
             *((page, item0, CH_TABS, 1, 0.0, CH_Y_TABS + 6.0, CH_Y_TABS + 29.0, TAB_GAP, 0.0)
-              for page, item0 in ((PAGE_CH, CH_ITEM_LEVEL), (PAGE_LV, CHL_ITEM_TAB0), (PAGE_CHL, CHL_ITEM_TAB0))))
+              for page, item0 in ((PAGE_CH, CH_ITEM_LEVEL), (PAGE_LV, CHL_ITEM_TAB0), (PAGE_WK, CHL_ITEM_TAB0), (PAGE_CHL, CHL_ITEM_TAB0))))

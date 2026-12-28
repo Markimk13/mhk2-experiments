@@ -24,10 +24,10 @@ TRAP_HEAD = ("magic", "version", "on", "time", "count", "sum")
 TRAP_MAGIC, TRAP_VERSION = 0x31505254, 1                                # "TRP1"
 TRAP_SUM_START, TRAP_SUM_MUL = 0x811C9DC5, 0x01000193                   # FNV-1a, over dwords
 TRAP_BLOCK = 4 * len(TRAP_HEAD) + TRAPS_N * TRAP_SIZE
-# km_trapon is the switch (0 off, the default; 1 on), of the open round. The page of the two has no row for it yet.
+# km_trapon is the switch (0 off, 1 on) of the open round; it comes from the settings of the two players (TP_SET) until the first race of the round.
 TRAP_MEM = (("km_traphead", 4 * len(TRAP_HEAD)), ("km_traps", TRAPS_N * TRAP_SIZE), ("km_trapon", 4), ("km_trapset", 4),       # ...; 1: the traps of this try are laid
             ("km_trapel", 4 * TRAPS_N))                                 # the element of each in this try (0: none)
-# The line top right in the race: "Fallen" and their number, below the time to beat or in its place.
+# The line top right in the race: "Fallen" and their number, below the times.
 TXT_TRAP_HUD = 1319
 TRAP_HUD_Y, TRAP_HUD_Y_ALONE = 80.0, 60.0                               # times the HUD's y scale
 STR_TRAP_FMT, STR_TRAP_TIME = "<scale 0.5>%d</scale>", "<scale 0.5>00:00:00</scale>"       # the number; what it ends below

@@ -7,7 +7,7 @@ from ..asm import _imm, _le
 from ..consts import *
 from ..model import trophy_layout
 from .common import *
-from .ops import at, ins
+from .ops import ins
 
 
 def st_label(a, y):                     # the text at +100h as the values' label at y, with the names' label
@@ -456,6 +456,7 @@ def emit_ach_page(a):
     a.label("ach_build_open")
     a.raw("83 F9 %02X" % ACH["presets"], "cmp         ecx,%s" % _imm(ACH["presets"]))
     a.jcc_near("je", "ach_build_presets")
+    ins(a, "push ecx; call ch_today; call st_week; pop ecx")      # (a new week begins at 0)
     a.raw("C1 E1 04", "shl         ecx,4")
     t_lea(a, "edx", "ach_prog")
     a.raw("03 CA", "add         ecx,edx")
@@ -697,7 +698,7 @@ def emit_input(a):
     ch_page(a, PAGE_STATS)
     a.jmp("tune_out")
 
-    # The input of the stats page and of the page of achievements.
+    # The input of the stats page.
     a.label("stp_update")
     a.raw("53", "push        ebx")
     a.raw("56", "push        esi")
@@ -714,8 +715,6 @@ def emit_input(a):
     t_lea(a, "eax", STR_MENU_SELECT)
     a.call("tune_pressed")
     a.jcc_near("jne", "tune_out")
-    a.raw("83 BE 40 01 00 00 %02X" % PAGE_STATS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_STATS))
-    a.jcc_short("jne", "stp_update_back")                 # the page of achievements: "Zurück"
     a.raw("83 BE 48 01 00 00 %02X" % ST_ITEM_RESET, "cmp         dword ptr [esi+00000148h],%s" % _imm(ST_ITEM_RESET))
     a.jcc_short("jne", "stp_update_notreset")
     t_store(a, CONF_KIND, CONF_ST_RESET)                      # the question first (conf_update)
@@ -729,11 +728,6 @@ def emit_input(a):
     ch_page(a, PAGE_ACH)
     a.jmp("tune_out")
     a.label("stp_update_back")
-    a.raw("83 BE 40 01 00 00 %02X" % PAGE_STATS, "cmp         dword ptr [esi+00000140h],%s" % _imm(PAGE_STATS))
-    a.jcc_short("jne", "stp_update_to_stats")
     ch_page(a, PAGE_HS)
     ch_select(a, HS_ITEM_STATS)
-    a.jmp("tune_out")
-    a.label("stp_update_to_stats")
-    ch_page(a, PAGE_STATS)
     a.jmp("tune_out")

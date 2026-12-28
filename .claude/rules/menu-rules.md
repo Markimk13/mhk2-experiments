@@ -35,6 +35,14 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
     class (`HSB_ENDS`, `HSB_CLICKS`, `HSB_SIDES`); the championship's row and *Rangliste* / *Pro Fahrer* have two entries and turn over.
 17. One grey, the game's 128 128 128, for everything off or locked; 200 200 200 for explanations. Decided 2026-12-27
     ("ok"). Not built yet (the patch still has 150 and 160, `CH_TAB_GREY`): first a test picture of the tabs for the user.
+18. Times below each other go from fast to slow; the running *Zeit* stands above them. So top right in a challenge: the next
+    medal, the best time, the driver's own time; for the second player the first player's time, then the own best time.
+    At most four times, a number such as *Fallen* may come on top. Decided 2026-12-27 ("dass die zeiten von klein nach gross
+    sortiert sind").
+19. The chosen row of a list is orange as a whole while the cursor is on it, green while the cursor is elsewhere; times keep the colour of their medal. Decided 2026-12-27.
+20. The head of a list: the arrows of the choice of the list and of the groups are always there, orange only while left / right changes that one. Decided 2026-12-28.
+
+21. Not decided yet (package 10): rows of a list that cannot be chosen (the days to come, the sum on *Täglich*) are labels. They take no focus and no click; days to come have the grey of the tabs (`CH_TAB_GREY`), the sum is white.
 
 ## Built in more than one way
 

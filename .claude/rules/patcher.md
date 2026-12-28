@@ -33,7 +33,7 @@ paths:
 
 | Module | Content |
 | --- | --- |
-| `consts/` | Every constant: addresses in the game, offsets, the patch's fields in `settings.dat` and in memory, text ids, page layouts. Seven modules in this order: `tuning`, `challenges`, `presets`, `levels` (the table of the 50 levels), `extras`, `game`, `menu`. Each can use the modules before it. |
+| `consts/` | Every constant: addresses in the game, offsets, the patch's fields in `settings.dat` and in memory, text ids, page layouts. Eight modules in this order: `tuning`, `challenges`, `presets`, `levels` (the table of the 50 levels), `extras`, `game`, `traps` (the traps of two players), `menu`. Each can use the modules before it. |
 | `texts.py` | `TEXTS` (German and English) and `text_overrides()`, the content of `text-20.csv` |
 | `model.py` | What the game computes with the patch's code, in Python: *Am Limit*, the top speed, a challenge's draw and medals. The tests compare the game with these functions. |
 | `asm.py` | `Asm` (instruction bytes with their listing text, labels, branches), `_le`, `_imm`, `emit_table` |

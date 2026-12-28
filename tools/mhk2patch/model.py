@@ -77,22 +77,47 @@ def challenge_stretch(seed):
     return t - 1 & 7, k, j
 
 
-def challenge_offers(seed):
-    """The three presets that a seed offers, in the order of the page (mirrors ch_offers)."""
-    return CH_OFFERS[seed // CH_TRACK_SEEDS - 1 & 7][challenge_mix(seed | CH_OFFER_KEY) % CH_OFFER_ROWS]
+def _xorshift(state):
+    """The numbers of ch_next from CH_SEED = state on."""
+    while True:
+        state ^= (state << 13) & 0xFFFFFFFF
+        state ^= state >> 17
+        state ^= (state << 5) & 0xFFFFFFFF
+        yield state
+
+
+def challenge_roll_mix(track, numbers, old=None):
+    """A Mix (its preset number) that the track (0..7) allows, not the one before (mirrors mix_any, mix_roll)."""
+    while True:
+        s = next(numbers) % CH_SET_COUNT
+        if not CH_PAIR_OUT[track] >> s & 1 and CH_PRESET_MIX + s != old:
+            return CH_PRESET_MIX + s
+
+
+def challenge_roll_offers(track, chance, state):
+    """The three presets that Zufall offers, in the order of the page: chance 0..4 of a Mix, `state` where ch_next begins (mirrors offers_make)."""
+    numbers, taken, out = _xorshift(state), CH_PRESET_OUT[track], []
+    for _ in range(CH_CHANCE_CAP[chance]):
+        if next(numbers) % (CH_CHANCES - 1) < chance:
+            mix = challenge_roll_mix(track, numbers)
+            while mix in out:
+                mix = challenge_roll_mix(track, numbers)
+            out.append(mix)
+    while len(out) < CH_N_OFFERS:
+        k = next(numbers) % CH_N_PRESETS
+        if not taken >> k & 1:
+            taken |= 1 << k
+            out.append(k)
+    for n in range(CH_N_OFFERS - 1, 0, -1):
+        k = next(numbers) % (n + 1)
+        out[n], out[k] = out[k], out[n]
+    return tuple(out)
 
 
 def challenge_day_tuning(day, track):
     """(character, column) of the daily challenge of a day on its track (mirrors ch_draw): the column of the pace tables
     (CH_SET), 0..63 a tuning set, CH_SET_COUNT + k the preset k."""
-    state = challenge_mix(day | CH_DAY_KEY)
-
-    def nxt():
-        nonlocal state
-        state ^= (state << 13) & 0xFFFFFFFF
-        state ^= state >> 17
-        state ^= (state << 5) & 0xFFFFFFFF
-        return state
+    nxt = _xorshift(challenge_mix(day | CH_DAY_KEY)).__next__
     char = nxt() % 7
     while CH_CHAR_OUT[track] >> char & 1:
         char = nxt() % 7
@@ -119,7 +144,7 @@ def challenge_draw(seed, day=0, preset=TUNE_PRESET_DEFAULT, char=0):
     track, k, j = challenge_stretch(seed)
     lo, step = CH_LEN_TAB[track]
     share = _f32(_f32(j * _f32(step)) + _f32(lo))
-    char, col = challenge_day_tuning(day, track) if day else (char, CH_SET_COUNT + preset)
+    char, col = challenge_day_tuning(day, track) if day else (char, preset ^ CH_PRESET_MIX)
     return track, _f32(k / CH_STARTS), share, char, challenge_values(col)
 
 
@@ -188,9 +213,9 @@ def challenge_ref(track, start, share, char, s):
     """The computer karts' time over a stretch: (lap time of set s on the track * share of the
     lap time over the stretch + standing loss of the set) * factor of the character (None: 1, the player's choice). At least the
     full-throttle limit (challenge_flat) of the driver, None: of the Moorhuhn.
-    s: a column of the pace tables (challenge_day_tuning); 0 when it is not measured."""
+    s: a column of the pace tables (challenge_day_tuning); 0 when it is not measured (Maximale Energie has no column)."""
     laps, loss = challenge_pace_laps(track), CH_PACE_LOSS + CH_PACE_PRESET_LOSS
-    if not laps[s]:
+    if s >= CH_PACE_COLS or not laps[s]:
         return 0.0
     cum = challenge_pace_cum()[challenge_pace_rows()[track][s]]
 
@@ -206,7 +231,7 @@ def challenge_ref(track, start, share, char, s):
 
 def _draw_set(seed, day=0, preset=TUNE_PRESET_DEFAULT):
     """The column of the pace tables of a draw (CH_SET in the game): its tuning set, or CH_SET_COUNT + its preset."""
-    return challenge_day_tuning(day, challenge_stretch(seed)[0])[1] if day else CH_SET_COUNT + preset
+    return challenge_day_tuning(day, challenge_stretch(seed)[0])[1] if day else preset ^ CH_PRESET_MIX
 
 
 def challenge_parse_seed(text):
@@ -242,18 +267,38 @@ def challenge_month_seed(month, k):
     return (k % 8 + 1) * CH_TRACK_SEEDS + (month * 32 + k) * CH_DAY_MUL % CH_TRACK_SEEDS
 
 
-def challenge_month_slot(month, k, offer):
-    """The number of the phantom file of an offer of level k of a month (mirrors lv_want), 0..143: month-<slot // 3 + 1>-<offer + 1>."""
-    return ((month & 1) * LV_MONTHLY + k) * CH_N_OFFERS + offer
+def challenge_month_presets(month):
+    """The presets of the 24 levels of a month (mirrors lv_preset): a place in CH_DAY_PRESETS per level, then the next one that the track allows, that was not there
+    yet, and that neither the level before nor one on the same track has. When none is left, all count as new."""
+    if 0 <= month - LV_MONTH_FIRST < len(LV_MONTH_SET):
+        return LV_MONTH_SET[month - LV_MONTH_FIRST]
+    out, used = [], 0
+    for k in range(LV_MONTHLY):
+        first = challenge_mix(month << 5 | k | LV_PRESET_KEY) % len(CH_DAY_PRESETS)
+        around = {out[k - back] for back in (1, 8, 16) if k >= back}
+        while True:
+            free = [p for n in range(len(CH_DAY_PRESETS)) for p in [CH_DAY_PRESETS[(first + n) % len(CH_DAY_PRESETS)]]
+                    if not (CH_PRESET_OUT[k & 7] | used) >> p & 1 and p not in around]
+            if free:
+                break
+            used = 0
+        out.append(free[0])
+        used |= 1 << free[0]
+    return tuple(out)
 
 
-def challenge_month_entry(rows, month, k, offer):
+def challenge_month_slot(month, k):
+    """The number of the phantom file of level k of a month (mirrors lv_want), 0..141: month-<slot // 3 + 1>-1."""
+    return ((month & 1) * LV_MONTHLY + k) * LV_MONTH_FILES
+
+
+def challenge_month_entry(rows, month, k):
     """Where a new time of a month's level goes in levels1.dat (mirrors lv_match): the index of its entry, of the one whose number it takes, or
     None for a new entry at the end. rows: (day, seed, preset, slot, ...) per entry."""
     seed = challenge_month_seed(month, k)
-    key = (LV_MONTH_BIT | month, seed, challenge_offers(seed)[offer])
+    key = (LV_MONTH_BIT | month, seed, challenge_month_presets(month)[k])
     have = [n for n, r in enumerate(rows) if tuple(r[:3]) == key]
-    same = [n for n, r in enumerate(rows) if r[0] & 0x80000000 and r[3] == challenge_month_slot(month, k, offer)]
+    same = [n for n, r in enumerate(rows) if r[0] & 0x80000000 and r[3] == challenge_month_slot(month, k)]
     return have[0] if have else same[-1] if same else None
 
 
@@ -279,12 +324,11 @@ def challenge_group(place, count, step):
 
 
 def challenge_level_of(level):
-    """(seed, presets) of an id (mirrors lv_of): one preset for a level, the three offers for one of a month."""
+    """(seed, preset) of an id (mirrors lv_of)."""
     if level < 1 << LV_MONTH_ID:
-        seed, preset = CH_LEVEL_KEYS[level - 1]
-        return seed, (preset,)
-    seed = challenge_month_seed(level >> LV_MONTH_ID, (level & 255) - 1)
-    return seed, tuple(challenge_offers(seed))
+        return CH_LEVEL_KEYS[level - 1]
+    month, k = level >> LV_MONTH_ID, (level & 255) - 1
+    return challenge_month_seed(month, k), challenge_month_presets(month)[k]
 
 
 def challenge_levels_open(medals, all_open=False):
@@ -299,6 +343,15 @@ def two_player_cents(t):
     t = single(t)
     secs = int(t)
     return secs * 100 + int(single(single(t * 100) - secs * 100))
+
+
+def two_player_settings(block):
+    """(three offers instead of all presets, chance of a Mix 0..4, traps) of the settings block of the two players (mirrors tp_set_fit); a block with
+    a value that cannot be gives the defaults."""
+    offers, chance, traps, magic = (block >> k & 255 for k in (0, 8, 16, 24))
+    if offers > 1 or chance >= CH_CHANCES or traps > 1 or magic != TP_SET_MAGIC:
+        return two_player_settings(TP_SET_DEFAULT)
+    return bool(offers), chance, bool(traps)
 
 
 def two_player_round(first, second):
@@ -328,6 +381,53 @@ def two_player_reopen(file, points, start):
     if file["state"] == TPR_WAITS:
         return "second"
     return "second" if file["phase"] == TP_FIRST else "result"
+
+
+def challenge_week(day):
+    """The Monday of the week of a day (mirrors wk_monday): day 0 was one."""
+    return day - day % WK_DAYS
+
+
+def challenge_week_open(day, today):
+    """May the daily challenge of `day` be driven for the week on the day `today` (mirrors wk_open)? This week's, up to today."""
+    return challenge_week(today) <= day <= today
+
+
+def challenge_week_sum(block):
+    """The checksum of the week file's block (bytes), its last dword aside (mirrors wk_sum)."""
+    h = TRAP_SUM_START
+    for w in struct.unpack("<%dI" % (WK_BYTES // 4 - 1), block[:WK_BYTES - 4]):
+        h = (h ^ w) * TRAP_SUM_MUL & 0xFFFFFFFF
+    return h
+
+
+def challenge_week_file(times, shown=0):
+    """The bytes of the week file (STR_WK_FILE) for {day: time}."""
+    slots = [(0, 0.0)] * WK_SLOTS
+    for day, time in times.items():
+        slots[day % WK_SLOTS] = (day, time)
+    block = struct.pack("<III", WK_MAGIC, CH_DRAW_VERSION, shown) + b"".join(struct.pack("<If", *s) for s in slots) + bytes(4)
+    return block[:-4] + struct.pack("<I", challenge_week_sum(block))
+
+
+def challenge_week_times(data):
+    """{day: time} of the week file (mirrors wk_read); a damaged one is empty."""
+    if len(data) < WK_BYTES or struct.unpack_from("<II", data) != (WK_MAGIC, CH_DRAW_VERSION) or challenge_week_sum(data) != struct.unpack_from("<I", data, WK_BYTES - 4)[0]:
+        return {}
+    return {day: time for day, time in struct.iter_unpack("<If", data[WK_HEAD:WK_HEAD + 8 * WK_SLOTS]) if time}
+
+
+def challenge_week_total(times):
+    """(how many days have a time, the sum of the times in hundredths as they are shown) (mirrors wk_build)."""
+    return len(times), sum(map(two_player_cents, times))
+
+
+def challenge_week_days(streak, lastday, today):
+    """How far "Eine Woche" is on the day `today` (mirrors st_week): the days of this week from Monday on, each driven on its day, 0 with a gap."""
+    monday = challenge_week(today)
+    if not monday <= lastday <= today or lastday + 1 < today or streak < lastday - monday + 1:
+        return 0
+    return lastday - monday + 1
 
 
 def trap_sum(block):

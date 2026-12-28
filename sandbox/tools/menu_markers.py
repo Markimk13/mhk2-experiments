@@ -237,7 +237,11 @@ def part_menu(g):
     look(g, "challenge: the levels of the month", P.PAGE_LV)
     C.press(g, "right")
     F.draw(g, P.CH_ITEM_DAILY)
-    look(g, "challenge: the day's", P.PAGE_CH)
+    look(g, "challenge: the week", P.PAGE_WK)
+    F.press(g, P.LV_ITEM_LIST, wait=0.5)
+    C.press(g, "right")
+    look(g, "challenge: last week", P.PAGE_WK)
+    C.press(g, "right")
     F.draw(g, P.CH_ITEM_RANDOM)
     look(g, "challenge: a random one", P.PAGE_CH)
     F.put_pick(g, 10, 5)                            # Schwergewicht, the longest name of a preset
@@ -246,7 +250,7 @@ def part_menu(g):
     g.write(g.gp + P.CH_MODE, struct.pack("<I", P.CH_MODE_OFFERS))
     F.draw(g, P.CH_ITEM_RANDOM)
     look(g, "challenge: the three offers", P.PAGE_CH)
-    F.press(g, P.CH_ITEM_LIST, wait=1.0)
+    F.press(g, F.on_page(g, P.CH_ITEM_LIST), wait=1.0)
     look(g, "challenge: the saved ones", P.PAGE_CHL)
     two(g)
     g.write(P.CONF_KIND, struct.pack("<I", P.CONF_CHL))
@@ -257,6 +261,7 @@ def part_menu(g):
 def two(g):
     """The page of two players: the start of a round, the second player, the result; wide points; the question of the reset."""
     phase = C.km_field("km_tpphase", EXE)
+    F.put_set(g)
     for name, n in (("the first player", P.TP_FIRST), ("the second player", P.TP_SECOND), ("the result", P.TP_RESULT)):
         F.open_two(g)
         g.write(g.gp + P.TP_POINTS, struct.pack("<2I", P.TP_MAX, P.TP_MAX))
@@ -265,6 +270,11 @@ def two(g):
         if g.u32(phase) != n:
             faults.append("two players: phase %d instead of %d" % (g.u32(phase), n))
         look(g, "two players: " + name, P.PAGE_TP)
+        if n == P.TP_FIRST:                                               # its other choice, with "Fallen" on
+            for item in (P.TP_ITEM_TRAPS, P.TP_ITEM_MODE):
+                g.write(g.menu + 0x148, struct.pack("<i", item))
+                C.press(g, "right")
+            look(g, "two players: the first player, all presets", P.PAGE_TP)
     F.press(g, P.TP_ITEM_RESET, wait=0.6)
     look(g, "two players: the question of the reset", P.PAGE_CONF)
     F.press(g, P.CONF_ITEM_NO, wait=0.6)

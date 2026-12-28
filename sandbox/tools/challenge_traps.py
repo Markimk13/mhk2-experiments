@@ -33,11 +33,22 @@ VT = {v[1]: k for k, v in P.TRAP_KINDS.items()}
 BOX_ON = 0x68                                      # an item box: 1 while it can be taken
 CARS = K.cars
 START = (279.34, -186.65)                          # where the kart stands on the stretch CT.STRAIGHT
+RALLYE = 7                                         # the preset of every round here
 LONG = 0.5                                         # a stretch that no test drives to its end
 
 
+def fresh(g):
+    """A new round with all presets, both players on Rallye: the plan of the drives fits it (the three offers are random)."""
+    CT.fresh(g, offer=False)
+    for k in range(2):
+        g.write(g.gp + P.TP_PICKS + 4 * k, struct.pack("<I", P.CH_PICK_MAGIC << 16 | P.CH_PICK_OWN << 8 | RALLYE))
+    CT.type_seed(g, CT.STRAIGHT)
+
+
 def switch(g, on):
+    """The row "Fallen": this round and the next ones."""
     g.write(fld("km_trapon"), struct.pack("<I", on))
+    CT.F.put_set(g, False, traps=on)
 
 
 def vec(g, a):
@@ -73,11 +84,11 @@ def take(g, box):
 
 
 def boxes_part(g):
-    CT.fresh(g)
+    fresh(g)
     CT.start(g, LONG)
     check("switch off: no box in the first player's race", boxes(g) == [])
     CT.pause_leave(g, CT.pause(g)[0])
-    CT.fresh(g)
+    fresh(g)
     switch(g, 1)
     CT.start(g, LONG)
     time.sleep(0.5)
@@ -164,7 +175,7 @@ def lay_run(g, plan=(), wait=0.0):
 
 
 def new_round(g, length=0.015):
-    CT.fresh(g)
+    fresh(g)
     switch(g, 1)
     CT.start(g, length)
 
@@ -310,7 +321,7 @@ def behind_part(g):
 
 
 def others_part(g):
-    CT.fresh(g)
+    fresh(g)
     switch(g, 1)
     before = CT.own(g)
     CT.start(g, 0.015)
@@ -465,7 +476,7 @@ def bodies(g):
 def many_part(g):
     rows = [(P.ITEM_TRAPS[k % 3], *ahead(60 + 2 * (k // 4), 2.5 * (k % 4) - 4)) for k in range(P.TRAPS_N)]
     seen = []
-    CT.fresh(g)
+    fresh(g)
     switch(g, 1)
     for n in range(10):
         if n:

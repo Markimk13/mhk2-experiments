@@ -53,13 +53,13 @@ def main():
             n, "*" if new[0] > old[0] else "", seed, c.TUNE_PRESETS[k][0], TRACKS[t], share * c.CH_PATHS[t], *old, *new,
             new[0] / run(t, share, c.CH_SET_COUNT + k)))
     y, m = map(int, month.split("-"))
-    print("\nlevels of %s, 24 x 3 offers, changed:" % month)
+    print("\nlevels of %s, 24, changed:" % month)
     for i in range(24):
         seed = model.challenge_month_seed(y * 12 + m - 1, i)
-        for k in model.challenge_offers(seed):
-            old, new = without(seed, 0, k), model.challenge_medals(seed, 0, k)
-            if new[0] > old[0]:
-                print("  %2d: %d %s, %s: gold %.2f -> %.2f" % (i + 1, seed, c.TUNE_PRESETS[k][0], TRACKS[int(str(seed)[0]) - 1], old[0], new[0]))
+        k = model.challenge_month_presets(y * 12 + m - 1)[i]
+        old, new = without(seed, 0, k), model.challenge_medals(seed, 0, k)
+        if new[0] > old[0]:
+            print("  %2d: %d %s, %s: gold %.2f -> %.2f" % (i + 1, seed, c.TUNE_PRESETS[k][0], TRACKS[int(str(seed)[0]) - 1], old[0], new[0]))
     print("\nmade easier: share of the stretches, largest factor\n| Preset | " + " | ".join(TRACKS) + " |\n" + "| --- " * 9 + "|")
     every = []
     for k in c.CH_PRESETS:

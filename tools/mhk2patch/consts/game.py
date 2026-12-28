@@ -83,7 +83,7 @@ RW_FRAME_ROTATE = 0x0053B800
 FRAME_COPY = 0x00491EF0        # cdecl (frame, from): the modelling matrix copied, RwFrameUpdateObjects
 KSIZE_MASS_SITE = 0x00436D94   # Car load: "call 0x4D5A40" (mass and inertia from the geometry)
 BODY_MASS = 0x004D5A40         # cdecl (body, mass, 1): mass properties from the body's geometry
-AGG_BOUND = 0x004D36A0         # cdecl (aggregate): its bound, cached in the aggregate
+# (0x4D36A0, cdecl (aggregate): its bound, cached in the aggregate)
 RW_FRAME_SCALE = 0x0053B6C0    # RwFrame* RwFrameScale(RwFrame*, const RwV3d*, combine) (cdecl; RwMatrixScale 0x53A620,
                                # combine 1 = preconcat; 0x53B760 is RwFrameTransform, 0x53B620 RwFrameTranslate)
 CAR_MODEL, CAR_MODEL_LOD, CAR_LOD_FLAG = 0x1C0, 0x1C4, 0x34C
@@ -326,8 +326,7 @@ NAME_MARK = 0x454D414E         # "NAME"
 # hands it frames i-2..i+1, so the kart showed frame i-1 at t = 0: one frame (about 0.2 s)
 # behind its own clock. The patch starts the four at i-1 (PHANTOM_SPLINE_FIRST): i-1..i+2,
 # from frame i to frame i+1. The angles were always right (linear from frame i to i+1).
-PHANTOM_FRAMES = 0x80
-PHANTOM_FRAME_SIZE = 22
+# (The frames start at +80h of the file, 22 bytes each.)
 PHANTOM_SPLINE_VA = 0x0043D2A5          # mov edi,<first frame of the four>
 PHANTOM_SPLINE_FIRST_STOCK = -2
 PHANTOM_SPLINE_FIRST = -1

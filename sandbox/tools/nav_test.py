@@ -55,16 +55,17 @@ def run(g, out):
     F.press(g, P.MODE_ITEM_CH)
     check("challenges: open on the tab Level", (g.menu_state(), C.sel(g)) == (P.PAGE_LV, P.CHL_ITEM_TAB0 + P.CH_TAB_LEVEL), "page %02X sel %d" % (g.menu_state(), C.sel(g)))
     key(g, "right")
-    check("challenge page: right: the tab Täglich", (g.menu_state(), C.sel(g)) == (P.PAGE_CH, P.CH_ITEM_DAILY),
+    check("challenge page: right: the tab Täglich", (g.menu_state(), C.sel(g)) == (P.PAGE_WK, P.CHL_ITEM_TAB0 + P.CH_TAB_DAILY),
           "page %02X sel %d" % (g.menu_state(), C.sel(g)))
-    key(g, "down")
+    for _ in range(3):
+        key(g, "down")
     seen = [C.sel(g)]
     for way in ("right", "right", "right", "down", "up", "down", "down"):
         key(g, way)
         seen.append(C.sel(g))
-    check("challenge page: down from the tab to Weiter, right round its row, down leads to Zurück and round to the active tab",
-          seen == [P.CH_ITEM_NEXT, P.CH_ITEM_SEED, P.CH_ITEM_SAVE, P.CH_ITEM_NEXT, P.CH_ITEM_BACK, P.CH_ITEM_SAVE, P.CH_ITEM_BACK,
-                   P.CH_ITEM_DAILY], repr(seen))
+    check("challenge page: down three times from the tab (the choice, the day) to Weiter, right round its row, down leads to Zurück and round to the active tab",
+          seen == [P.CHL_ITEM_NEXT, P.CHL_ITEM_SEED, P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT, P.CHL_ITEM_BACK, P.CHL_ITEM_DELETE, P.CHL_ITEM_BACK,
+                   P.CHL_ITEM_TAB0 + P.CH_TAB_DAILY], repr(seen))
     key(g, "left")
     key(g, "left")
     check("... left twice from the tab Täglich: round to the tab Gespeicherte (the list page)",

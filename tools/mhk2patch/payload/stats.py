@@ -4,6 +4,7 @@ the achievements of a race, the popup. The end of a race is in stats_finish, the
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import ins
 
 
 def emit_counters(a):
@@ -151,6 +152,11 @@ def emit_counters(a):
     a.label("st_streak_done")
     a.raw("C3", "ret")
 
+    # How far "Eine Woche" is on the day eax (challenge_week_days): a_week = the days of this week from Monday on, each driven on its day, 0 with a gap.
+    # From the achievements' own streak. ebx = GameParameters. Keeps all registers.
+    ins(a, f"st_week:; pushad; mov edi,[ebx+{ST['a_lastday']}]; mov ecx,eax; sub ecx,edi; cmp ecx,1; ja st_week_none; call wk_monday; sub edi,eax; jb st_week_none; inc edi; cmp [ebx+{ST['a_streak']}],edi; jae st_week_set",
+        f"st_week_none:; xor edi,edi", f"st_week_set:; mov [ebx+{ST['a_week']}],edi; popad; ret")
+
     # Achievement eax is earned (once): its bit, and the popup queue. ebx = GameParameters,
     # ebp = tune_T. Keeps all registers.
     a.label("st_unlock")
@@ -226,7 +232,7 @@ def emit_frame(a):
     a.raw("33 C0", "xor         eax,eax")
     for f in (RT_DIST, RT_TIME, RT_FLAGS, RT_ANIM, RT_STATE, RT_TROPHY, RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT,
               DBG_CRASH_T, DBG_CRASH_ANIM, DBG_CRASH_PREV, DBG_USED_T, DBG_USED_ITEM, DBG_HIT_T, DBG_HIT_TYPE, DBG_GIVEN_T,
-              RT_LAPS, RT_BEHIND_T, RT_CAN_T, RT_VTOP) + tuple(range(RAM_T, RAM_ANIM + 8, 4)):
+              RT_LAPS, RT_BEHIND_T, RT_CAN_T, RT_VTOP):
         t_mem(a, "89", 0, f, "mov         dword ptr %s,eax")
     a.raw("51", "push        ecx")                     # Platz da!'s arrays of every kart (issue #16)
     a.raw("57", "push        edi")
@@ -390,7 +396,7 @@ def emit_race_achievements(a):
     """The achievements of one race, each racing frame of player 1 (st_race)."""
     # The achievements of one race (1.13), each racing frame of player 1 after st_frame's counters:
     # a power-up picked up (Ohne Hilfe), the place at the start of the last lap (Aufholjagd), and
-    # Platz da!: a kart that player 1 touched with the Blaulicht on (RAM_T, the race clock) and
+    # Platz da!: a kart that player 1 touched with the Blaulicht on (km_ram_t, the race clock) and
     # that crashes or is set back within RAM_S. edi = the car, ebx = GameParameters, ebp = tune_T;
     # the x87 stack is empty. Keeps all registers.
     a.label("st_race")
@@ -445,7 +451,7 @@ def emit_race_achievements(a):
     a.jcc_short("jne", "st_race_lap")
     a.raw("83 8D %s %02X" % (_le(rt_flags), RT_LASTLAP), "or          dword ptr [ebp+%08Xh],%s" % (rt_flags, _imm(RT_LASTLAP)))
     a.label("st_race_lap")
-    ram_n, ram_t_at, ram_anim_at = KARTS_MAX, "km_ram_t", "km_ram_anim"     # (up to 1.13 arrays of 8: RAM_T, RAM_ANIM)
+    ram_n, ram_t_at, ram_anim_at = KARTS_MAX, "km_ram_t", "km_ram_anim"
     a.raw("83 FA %02X" % ram_n, "cmp         edx,%s" % _imm(ram_n))
     a.jcc_near("ja", "st_race_done")
     a.raw("8B 49 10", "mov         ecx,dword ptr [ecx+10h]")

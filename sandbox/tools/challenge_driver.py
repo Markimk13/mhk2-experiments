@@ -105,7 +105,7 @@ def level(g):
 def random(g):
     F.put_pick(g, 14, 4)
     TB.to_tab(g, P.CH_TAB_DAILY)
-    check("Täglich: the driver is a label", C.items(g, raw=True)[P.CH_ITEM_ROW0 + 1][0] == 0)
+    check("Täglich: the driver is a label", C.items(g, raw=True)[P.CHL_ITEM_DRIVER][0] == 0)
     TB.to_tab(g, P.CH_TAB_RANDOM)
     O.set_mode(g, 0)
     row(g, "random", P.CH_ITEM_MODE)
@@ -125,7 +125,7 @@ def saved(g):
 
 def two(g):
     W.fresh(g, (3, 2))
-    row(g, "two first", P.TP_ITEM_RESET)
+    row(g, "two first", P.TP_ITEM_MODE)
     W.turn_of(g, 0.0, 2)
     row(g, "two second", P.CHL_ITEM_NEXT)
 
@@ -154,12 +154,12 @@ def winter(g):
     look("level")
     L.to_list(g, True)
     no = L.km(g, "km_lvmonth")
-    L.goto(g, next(k for k in range(24) if L.month_key(no, k, 0)[0] // P.CH_TRACK_SEEDS == T_WINTER + 1) + 1)
+    L.goto(g, next(k for k in range(24) if L.month_key(no, k)[0] // P.CH_TRACK_SEEDS == T_WINTER + 1) + 1)
     look("month")
     L.to_list(g, False)
     TB.to_tab(g, P.CH_TAB_RANDOM)
     import challenge_presets as S
-    S.seed_page(g, 290041)
+    S.seed_page(g, 290042)                                   # (290041 is in the list already)
     W.shot(g, "winter_random")
     press(g, P.CH_ITEM_SAVE, wait=0.4)
     TB.to_tab(g, P.CH_TAB_LIST)
