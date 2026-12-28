@@ -1057,13 +1057,15 @@ OWN_Y_SLOT, OWN_Y_VALUES = 130, 184
 PAUSE_Y_STOCK = (180, 220, 270, 310, 390, 430, 470)   # music, value, effects, value, continue, 430, 470
 # Since the medals (user, 2026-11-27) the two volumes are one white line each: the headings
 # (texts 131, 133) are empty and stand on their value lines, the values (132, 134) carry the name.
-PAUSE_Y_NEW = (282, 282, 318, 318, 382, 422, 462)
+PAUSE_Y_NEW = (294, 294, 330, 330, 394, 434, 474)
 PAUSE_Y_HEAD = 121                      # the first line, clear of the logo (its "2" ends at 120)
 TXT_PAUSE_MUSIC = 131      # 131..134: heading and value of the music volume, then of the effects
-# All of them have the same size and distance, in one label: two or three, in a championship with changes up to PAUSE_LINES more than two
-# ("Gegner", "Items", "Strecke"). The volumes have their place below five lines in every mode, 20 units between the letters.
+# All of them have the same size and distance, in one label. The first two are the same in every mode: the class or the preset (a challenge: its
+# name too), the top speed. Then half a line of room and what the mode adds, up to PAUSE_LINES ("Gegner", "Items", "Strecke" of a championship).
+# The volumes have their place below five lines in every mode, 20 units between the letters.
 PAUSE_Y_LINE, PAUSE_LINES = 30.5, 3                 # (the font's step at scale 0.6)
-assert PAUSE_Y_HEAD + 25 + (1 + PAUSE_LINES) * PAUSE_Y_LINE + 20 <= PAUSE_Y_NEW[0] + 10
+PAUSE_GAP, PAUSE_Y_GAP = "<scale 0.3><br><color 0 0 0 0>.</color></scale>", PAUSE_Y_LINE / 2      # (the game drops an empty line: a dot that is not seen)
+assert PAUSE_Y_HEAD + 25 + (1 + PAUSE_LINES) * PAUSE_Y_LINE + PAUSE_Y_GAP + 20 <= PAUSE_Y_NEW[0] + 10
 
 # The word EXPERIMENTS under the 2 of the logo (1.14, user 2026-12-19; since 2026-12-20 parallel to
 # the 2's lower edge), on the main menu and the loading screens only. The texture reader (0x5372C0)

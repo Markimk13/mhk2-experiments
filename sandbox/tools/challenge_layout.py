@@ -201,7 +201,7 @@ def pause(g):
         shots.append(os.path.join(W.OUT[0], "p_%s.png" % what))
         preset = g.u32(P.CH_PRESET)                                      # (below 0: the set of the day, ch_preset_text)
         preset = preset if preset < 1 << 31 else g.u32(P.CH_SET) ^ P.CH_PRESET_MIX
-        check("%s: '%s' and the preset on the pause page" % (what, want), got[0] == "%s, %s %s" % (want, F.w("Vorlage") + ":", F.preset_name(preset)) and len(got) == 3, repr(got))
+        check("%s: '%s' and the preset on the pause page" % (what, want), got[0] == "%s, %s %s" % (want, F.w("Vorlage") + ":", F.preset_name(preset)) and len(got) == 4, repr(got))
         g.kill()                                                       # (a new process with the same files)
         time.sleep(1.0)
         g.__init__(C.MOUSE_EXE)

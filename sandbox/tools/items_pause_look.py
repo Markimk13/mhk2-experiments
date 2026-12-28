@@ -154,7 +154,7 @@ def pause_check(g, t, out, name, menu, page, want):
     heads = tuple(C.plain(t[n] % "") for n in CAPTIONS)
     text = "<br>".join(C.plain(x) for _, x in PL.items(g, menu))
     got = [x for x in text.split("<br>") if x.startswith(heads)]
-    check("%s: %r" % (name, want), got == want and len(PL.lines(g, menu)) == 2 + len(want), text)
+    check("%s: %r" % (name, want), got == want and len(PL.lines(g, menu)) == 2 + len(want) and PL.gap_at(g, menu) == (2 if want else 0), text)
     check("%s: volumes and buttons in their places" % name, rows(g, menu) == sorted(set(P.PAUSE_Y_NEW)), repr(rows(g, menu)))
     g.shot(os.path.join(out, name + ".png"))
 

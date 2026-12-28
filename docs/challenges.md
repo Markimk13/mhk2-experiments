@@ -201,13 +201,14 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
   track is grey.
 - **The name at the start.** The countdown shows the name of the challenge and below it the preset, for example *Level 22* and *Black Ice* (*Glatteis*). The names are those of the pause page.
   They show for 3 seconds and only when you start from a challenge page or with *Next level*, not after a restart. With two players, each player sees them once per round.
-- **The pause page.** It has three lines above the volumes:
+- **The pause page.** The first two lines are the same in every mode. Below a small gap stands what the challenge adds:
   - the name and the preset. The name is *Level 12*, *Month 12/2026, level 3*, *Saved 3*, or *Daily challenge* (*Tägliche Herausforderung*) with the date. A saved
     level has both names. A random challenge that you did not save shows its seed instead,
-  - the top speed and your best time in the colour of its medal,
+  - the top speed,
+  - below the gap: your best time in the colour of its medal,
   - the medal times.
 
-  With two players, the third line shows who drives and the time left. There is no best time then.
+  With two players, one line below the gap shows who drives and the time left. There is no best time then.
 - **The kart.** A challenge always uses the tuning class. The values of a *Mix* are hard but drivable.
   The tuning page would call them *Pushing the limits* (*Am Limit*) or *Right at the limit* (*Hart am Limit*)
   ([Tuning class](tuning-class.md)). That kart is at least as fast as in 150 cc. The switch

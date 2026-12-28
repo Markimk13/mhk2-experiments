@@ -174,9 +174,8 @@ on flat ground, without power-ups. The siren and the power can go faster.
 During a race, press Esc. The pause page shows:
 
 - the class, or in the tuning class the preset that your values match, for example *Preset: 300 cc (changed)*,
-- the switch *60 FPS driving physics* (*60-FPS-Fahrphysik*), only when it is off,
-- the top speed,
-- in a championship: what you changed on the tabs *Opponents*, *Items* and *Track* of the page [Advanced](advanced.md).
+- the top speed, and the switch *60 FPS driving physics* (*60-FPS-Fahrphysik*) when it is off,
+- in a championship, below a small gap: what you changed on the tabs *Opponents*, *Items* and *Track* of the page [Advanced](advanced.md).
 
 ![pause page in the tuning class](../screenshots/15-pause-info.png)
 

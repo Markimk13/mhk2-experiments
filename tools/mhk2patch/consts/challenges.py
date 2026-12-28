@@ -515,7 +515,7 @@ TXT_CH_NEXT = 1314               # "Nächstes Level", for a level of the month a
 TXT_CH_NEXT_LOCKED = 1318        # "Nächstes Level", grey
 # The same button on the pause page (0Bh; 0Ah without "Neustart"): in place of the way out, which moves down (added behind the title).
 PAUSE_ITEM_WAY = {0x0A: 5, 0x0B: 6}
-PAUSE_Y_WAY = 502                # its y below a button for the next one
+PAUSE_Y_WAY = 514                # its y below a button for the next one
 # The pause page has read "menu select": mov eax,[esi+148h], the selection it acts on.
 PAUSE_SEL_HOOK, PAUSE_SEL_ORIG = 0x00414BD8, "8B 86 48 01 00 00"
 # The menu's loading picture (fn 0x415E70): the call between its path ([esp]) and the read. The race's one: loading_%02d.bmp, the number

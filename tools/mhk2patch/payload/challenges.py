@@ -716,8 +716,8 @@ def emit_date(a):
 def emit_pause(a):
     """The pause page in a challenge: its line and the medal times (pause_ch)."""
     # The pause page in a challenge (from pause_info: esi = menu, ebx = GameParameters, ebp = tune_T, edi = the text, its frame), one label:
-    # its name as at the start of the race (daily: with the date) or its seed, and the preset; the top speed and the best time; the medal times.
-    # Two players: the top speed; who drives and the time left.
+    # its name as at the start of the race (daily: with the date) or its seed, and the preset; the top speed; below a gap (in the texts) the best time;
+    # the medal times. Two players: below the gap who drives and the time left.
     # Frame: +0, +20h, +40h std::strings, +60h the preset's name, +160h numbers, +180h the text.
     a.label("pause_ch")
     # its way out, "Hauptmenü": item 5 of page 0Ah, item 6 of page 0Bh (where page 0Ah has its title, a label)

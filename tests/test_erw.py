@@ -87,7 +87,7 @@ class Erw(unittest.TestCase):
         """The same lines on the pause page, below the top speed and in its size."""
         for lang in ("de", "en"):
             t = dict(text_overrides(lang))
-            self.assertEqual(t[K.TXT_PAUSE_LINES] % "x", "<scale 0.6><br>x</scale>")
+            self.assertEqual(t[K.TXT_PAUSE_LINES] % "x", K.PAUSE_GAP + "<scale 0.6><br>x</scale>")
         self.assertEqual(K.PAUSE_LINES, K.CHAMP_LINES - 1)            # (without "Tuning")
 
     def test_wrap(self):

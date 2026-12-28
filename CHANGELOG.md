@@ -329,8 +329,8 @@ versions stay.
 - **Tuning values:** the challenge pages and the tuning page list only the values that differ from *250 cc*. A
   preset without such a value shows *Standardwerte* (default values).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
-- **Pause page:** it is shorter and has the same order in every mode: the class or the preset, the top speed, then the medal times or the changed settings
-  of a championship. The tuning values, the track and the driver are gone, and *60-FPS-Fahrphysik* shows only when it is off. A challenge has the name
+- **Pause page:** it is shorter and has the same order in every mode: the class or the preset and the top speed, then a small gap, then the best time and the medal
+  times or the changed settings of a championship. The tuning values, the track and the driver are gone, and *60-FPS-Fahrphysik* shows only when it is off. A challenge has the name
   that you see at the start of the race, or its seed. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Tuning class](docs/tuning-class.md#the-pause-page)
 - **Challenges:** the length of a stretch changes on every track now. Before, *Fabrik* (factory) always had 882 m, and
   now it has 504 to 882 m. *Täglich* has another track every day. ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44))

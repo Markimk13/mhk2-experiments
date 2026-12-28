@@ -964,7 +964,7 @@ def text_overrides(lang="de", version=None):
     ] + [(TXT_ERW_V_TEMPO + k, value) for k, value in enumerate(t["erw_values"])] + [
         (TXT_ERW_NONE + k, DESC_GREY % text) for k, text in enumerate(t["erw_last"])] + [
         (TXT_CHAMP_OPP_VALUES, "<scale 0.6>%s</scale>"),
-        (TXT_PAUSE_LINES, "<scale 0.6><br>%s</scale>"),
+        (TXT_PAUSE_LINES, PAUSE_GAP + "<scale 0.6><br>%s</scale>"),
         (271, "<scale 0.6>%s</scale>" % t["empty"]),
         (TXT_PAUSE_CLASS, "<scale 0.6>%s %%s</scale>" % (TXT_GROUP % (t["class"] + ":"))), (TXT_PAUSE_PRESET, "<scale 0.6>%s %%s</scale>" % (TXT_GROUP % (t["preset"] + ":"))),
         (TXT_PAUSE_PHYS, "<scale 0.6>, %s %s</scale>" % (TXT_GROUP % (t["phys"] + ":"), t["off"])),
@@ -993,7 +993,8 @@ def text_overrides(lang="de", version=None):
         (TXT_CH_P_NAME, "<scale 0.6>%s, %s %%s</scale>" % (TXT_GROUP % "%s", TXT_GROUP % t["ch_preset"])),
         (TXT_CH_P_DAILY, "<scale 0.6>%s %s, %s %%s</scale>" % (TXT_GROUP % "%s:", t["ch_p_date"], TXT_GROUP % t["ch_preset"])),
         (TXT_CH_P_SEED, "<scale 0.6>%s, %s %%s</scale>" % (TXT_GROUP % t["ch_seed"], TXT_GROUP % t["ch_preset"])),
-        (TXT_CH_P_BEST, "<scale 0.6>, %s %%s%%s%%s</scale>" % (TXT_GROUP % t["ch_p_best"])), (TXT_CH_P_BEST_NONE, "<scale 0.6>, %s</scale>" % t["ch_p_best_none"]),
+        (TXT_CH_P_BEST, PAUSE_GAP + "<scale 0.6><br>%s %%s%%s%%s</scale>" % (TXT_GROUP % t["ch_p_best"])),
+        (TXT_CH_P_BEST_NONE, PAUSE_GAP + "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["ch_p_best"], t["ch_p_best_none"])),
         (TXT_CH_P_MEDALS, "<scale 0.6><br>%s</scale>" % ", ".join(
             "<color %s>%s:</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
         (TXT_CH_BEST_ANY, "<scale 0.7>%s</scale>" % (t["ch_best_any"] % "%s%s%s")),
@@ -1047,7 +1048,7 @@ def text_overrides(lang="de", version=None):
         # the tabs of Rennmodus: the open one, the other one
         *((base + k, "<marker> %s <marker>" % (look % name)) for base, look in ((TXT_MODE_PLAYERS, TAB_ON), (TXT_MODE_PLAYERS_OFF, TAB_OFF)) for k, name in enumerate(t["mode_players"])),
         *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
-        (TXT_TP_P_HEAD, "<scale 0.6><br>%s, %s</scale>" % (TXT_GROUP % t["tp_p_head"].split(", ")[0], t["tp_p_head"].split(", ")[1])),
+        (TXT_TP_P_HEAD, PAUSE_GAP + "<scale 0.6><br>%s, %s</scale>" % (TXT_GROUP % t["tp_p_head"].split(", ")[0], t["tp_p_head"].split(", ")[1])),
         (TXT_TP_NAME, t["ch_mode"]), (TXT_TP_LEVEL, "<scale 0.6>%s</scale>" % (TXT_GROUP % "%s")),
         *((base + k, look % (t["trap_row"], t[name])) for base, look in ((TXT_TRAP_ROW, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % "%s")), (TXT_TRAP_LABEL, "<scale 0.8><color %s>%%s %%s</color></scale>" % CH_TAB_GREY))
           for k, name in enumerate(("off", "on"))),

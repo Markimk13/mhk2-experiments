@@ -51,8 +51,14 @@ def items(g, menu):
 
 
 def lines(g, menu):
-    """The lines of the patch, one label behind all other items: without their tags."""
-    return [re.sub("<[^>]*>", "", x) for x in items(g, menu)[-1][1].split("<br>")]
+    """The lines of the patch, one label behind all other items: without their tags and the gap (gap_at)."""
+    return [re.sub("<[^>]*>", "", x) for x in items(g, menu)[-1][1].replace(P.PAUSE_GAP, "").split("<br>")]
+
+
+def gap_at(g, menu):
+    """How many lines stand above the gap; 0 without one."""
+    text = items(g, menu)[-1][1]
+    return 1 + text.split(P.PAUSE_GAP)[0].count("<br>") if text.count(P.PAUSE_GAP) == 1 else 0
 
 
 def main():

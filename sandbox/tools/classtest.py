@@ -1881,21 +1881,20 @@ def scenario_pause():
     stock = ["", "Lautst\xe4rke Musik: 0 %", "", "Lautst\xe4rke Effekte: 0 %",
              "Rennen fortsetzen", "Neustart", "Rennen beenden", "<font 30px_redoutline>Pause</font>"]
 
-    def head(cls, name=None, phys=True):       # the class, or in the tuning class the preset; the switch only when it is off
-        return ("<scale 0.6>%s %s</scale>" % (orange % ("Vorlage:" if name else "Klasse:"), name or cls)
-                + ("" if phys else "<scale 0.6>, %s Aus</scale>" % (orange % "60-FPS-Fahrphysik:")))
+    def head(cls, name=None):                  # the class, or in the tuning class the preset
+        return "<scale 0.6>%s %s</scale>" % (orange % ("Vorlage:" if name else "Klasse:"), name or cls)
 
-    def top(values, char, phys=True):
+    def top(values, char, phys=True):          # the switch only when it is off
         kmh = _patcher().top_kmh_pause(values, char, phys)  # with the switch off: at 200 FPS (1.11)
-        return "<scale 0.6><br>%s ca. %d km/h</scale>" % (orange % "Top speed:", kmh)
+        return "<scale 0.6><br>%s ca. %d km/h</scale>" % (orange % "Top speed:", kmh) + ("" if phys else "<scale 0.6>, %s Aus</scale>" % (orange % "60-FPS-Fahrphysik:"))
 
-    def gegner(tempo, new):                    # behind the top speed, when something is changed (more: items_pause_look.py)
+    def gegner(tempo, new):                    # below the top speed and the gap, when something is changed (more: items_pause_look.py)
         line = opp_line(tempo, new)
-        return line and "<scale 0.6><br>%s %s</scale>" % (orange % "Gegner:", line)
+        return line and P.PAUSE_GAP + "<scale 0.6><br>%s %s</scale>" % (orange % "Gegner:", line)
 
-    cases = (("250 cc, switch off", 4, None, False, [head("250 cc", phys=False) + top(p9(4), 0, False)]),
+    cases = (("250 cc, switch off", 4, None, False, [head("250 cc") + top(p9(4), 0, False)]),
              ("250 cc, switch on", 4, None, True, [head("250 cc") + top(p9(4), 0)]),
-             ("150 cc, snowman", 2, None, False, [head("150 cc", phys=False) + top(p9(2), 4, False)]),
+             ("150 cc, snowman", 2, None, False, [head("150 cc") + top(p9(2), 4, False)]),
              ("tuning, 'Mondrakete', switch on", 5, p9([n for n, _ in TUNE_PRESETS].index("Mondrakete")), True, None),
              ("tuning, values of own slot 3 'Meins'", 5, (210, 325, 150, 75, 250, 125, 300, 175, -30), True, None),
              ("tuning, values that match nothing", 5, (290, 1000, 25, 400, 25, 50, 0, 25, -100), False, None))
@@ -1920,7 +1919,7 @@ def scenario_pause():
             if want is None:
                 name = next((n for n, v in TUNE_PRESETS if v == tuple(tune[:8])),
                             "Meins" if "own slot" in what else "50 cc (ge\xe4ndert)")      # (the save has no preset copied: 0, the first one)
-                want = [head(None, name, phys) + top(tune, char, phys)]
+                want = [head(None, name) + top(tune, char, phys)]
             check("page 0Bh: the stock items, then the new lines", (page, [t for _, t in its]), (0x0B, stock + want))
             check("the new lines are labels; 'Rennen fortsetzen' is still selected",
                   ([k for k, _ in its[len(stock):]], struct.unpack("<i", g.read(menu + 0x148, 4))[0]), ([0] * len(want), 4))
@@ -1947,7 +1946,7 @@ def scenario_pause():
             texts = [t for _, t in PL.items(g, menu)]
             vals = p9(cls) if cls < 5 else TUNE_DEFAULT
             preset = next(n for n, v in TUNE_PRESETS if v == tuple(vals[:8]))
-            want = head("150 cc", None if cls < 5 else preset, False) + top(vals, 0, False) + gegner(OPP_STD if tempo is None else tempo, new)
+            want = head("150 cc", None if cls < 5 else preset) + top(vals, 0, False) + gegner(OPP_STD if tempo is None else tempo, new)
             check("%s: the last line is 'Gegner' when it is changed" % what, texts[-1], want)
             if cls == 5:
                 g.shot(os.path.join(SHOTS, "pause_gegner.png"))

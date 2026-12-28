@@ -380,12 +380,12 @@ def pause_check(g, out, daily, drawn, start, length):
         best = "%s %s" % (w("Bestzeit") + ":", best)
     else:
         head = "%s, %s %s" % (plain(P.TXT_CH_DRAW_SEED, seed // 1000, seed % 1000), w("Vorlage") + ":", name)
-        best = plain(P.TXT_CH_P_BEST_NONE)[2:]
+        best = "%s %s" % (w("Bestzeit") + ":", w("noch keine Zeit"))
         check("pause: the draw is that of the seed", (drawn["track"], drawn["char"], drawn["values"]) == (track, char, values))
     medals = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
-    check("pause: the name and the preset, the top speed and the best time, the medal times, nothing else",
-          len(got) == 3 and got[0] == head and got[1].startswith(w("Top speed") + ": ") and got[1].endswith(" km/h, " + best)
-          and got[2] == ", ".join("%s: %s" % (w(n), time_text(m)) for n, m in zip(("Gold", "Silber", "Bronze"), medals)), repr((got, head, best)))
+    check("pause: the name and the preset, the top speed, a gap, the best time, the medal times, nothing else",
+          len(got) == 4 and PL.gap_at(g, menu) == 2 and got[0] == head and got[1].startswith(w("Top speed") + ": ") and got[1].endswith(" km/h") and got[2] == best
+          and got[3] == ", ".join("%s: %s" % (w(n), time_text(m)) for n, m in zip(("Gold", "Silber", "Bronze"), medals)), repr((got, head, best)))
 
 
 def main():

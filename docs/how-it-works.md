@@ -829,8 +829,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   (length − progress) × path length. The minimap gives each vertex of its track line its colour
   at 0x418C28. A challenge colours the stretch magenta, the finish white and the rest dim.
 - **Pause page.** In a challenge, `pause_ch` writes the lines. The first one has the name (`ch_names`, `ch_daily_name`, `tp_name`) or the seed, and the preset.
-  The second one has the top speed and the best time (`ch_tags` gives its colour). The third one has the medal times, or the player and the time left. The
-  date comes from the day number with H. Hinnant's `civil_from_days` (`challenge_date()` in the
+  The second one has the top speed. Below a gap of half a line (`PAUSE_GAP`, a small line with an invisible dot) stand the best time (`ch_tags` gives its colour) and the medal times,
+  or the player and the time left. The date comes from the day number with H. Hinnant's `civil_from_days` (`challenge_date()` in the
   patcher).
 - **Records and phantoms.** In a challenge, the result pages' "top five" test (0x412A90) says no,
   and the best-run copy skips the track's phantom. Since 1.12 every challenge has a best time
@@ -1319,7 +1319,8 @@ button are scaled, so their texts carry the tags: then the markers take the row'
 The pause page shows the volumes as one line each (1.11): the headings (texts 131 and 133) are
 empty, and the value texts 132 and 134 carry the names, as in *Lautstärke Musik: 50 %*. The patch
 moves the pause items to the new rows (the y values at 0x413E92 and the three buttons). In a
-championship, `pause_opp` adds the lines under the button *Erweitert* without *Tuning* (`erw_lines`, 1.14).
+championship, `pause_opp` adds the lines under the button *Erweitert* without *Tuning* (`erw_lines`, 1.14),
+below the same gap as in a challenge (`PAUSE_GAP`).
 
 The patch's lines are one label at `PAUSE_Y_HEAD`, all in the same size (`pause_info`, 1.14). There are at most five, and five end above the volumes. So
 the volumes and the buttons have the same places in every mode.

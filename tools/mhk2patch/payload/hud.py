@@ -11,8 +11,8 @@ from .ops import at, ins
 def emit_pause_info(a):
     """The lines of the pause page outside a challenge (pause_info, pause_opp)."""
     # The pause page, after the game built it (esi = menu): one label with the class, in the tuning class the preset the values match (with
-    # "(geändert)" behind it), and the 60 FPS switch when it is off; the top speed; in a championship what is changed of "Gegner", "Items" and
-    # the track. The same size and order as in a challenge (pause_ch).
+    # "(geändert)" behind it); the top speed, and the 60 FPS switch when it is off; in a championship, below a gap (in TXT_PAUSE_LINES), what is
+    # changed of "Gegner", "Items" and the track. The same size and order as in a challenge (pause_ch).
     # Stack: +40h the name of the class or the preset, +160h the eight values of a class, +180h the text, up to the end of the frame.
     a.label("pause_info")
     a.raw("C7 86 44 01 00 00 FF FF FF FF", "mov         dword ptr [esi+00000144h],0FFFFFFFFh")   # displaced
@@ -23,11 +23,12 @@ def emit_pause_info(a):
         f"cmp [ebx+0x10],5; jne pause_info_class; lea edx,[esp+0x40]; call tune_row_name; mov ecx,{TXT_PAUSE_PRESET}; jmp pause_info_head",
         f"pause_info_class:; mov eax,[ebx+0x10]; add eax,{TXT_CLASS0}; push eax; lea eax,[esp+0x44]; push eax; call tune_printf; add esp,8; mov ecx,{TXT_PAUSE_CLASS}",
         "pause_info_head:; lea eax,[esp+0x40]; push eax; push ecx; push edi; call tune_printf; add esp,12",
-        f"mov eax,[ebx+{PHYS_FLAG_OFFSET}]; shr eax,8; cmp eax,{PHYS_OFF_MAGIC}; jne pause_info_values; push {TXT_PAUSE_PHYS}; call pause_end; push eax; call tune_printf; add esp,8",
         # the top speed of a stock class: the built-in preset of the same number holds its values
         f"pause_info_values:; lea edx,[ebx+{TUNE_VALUES}]; cmp [ebx+0x10],5; je pause_info_top; mov ecx,[ebx+0x10]; shl ecx,4; lea edx,[ebp+ecx+{at(a, 'tune_presets')}]; mov ecx,{PRESET_VALUES - 1}",
         "pause_info_class_values:; movsx eax,word [edx+ecx*2]; mov [esp+ecx*4+0x160],eax; dec ecx; jns pause_info_class_values; lea edx,[esp+0x160]",
-        f"pause_info_top:; mov eax,{TXT_PAUSE_TOP}; call top_text_pause; call pause_opp", f"pause_info_add:; push {PAUSE_Y_HEAD}; push edi; mov ecx,esi")
+        f"pause_info_top:; mov eax,{TXT_PAUSE_TOP}; call top_text_pause",
+        f"mov eax,[ebx+{PHYS_FLAG_OFFSET}]; shr eax,8; cmp eax,{PHYS_OFF_MAGIC}; jne pause_info_opp; push {TXT_PAUSE_PHYS}; call pause_end; push eax; call tune_printf; add esp,8",
+        "pause_info_opp:; call pause_opp", f"pause_info_add:; push {PAUSE_Y_HEAD}; push edi; mov ecx,esi")
     assert all(TUNE_PRESETS[n][1][0] == round(100 * f) for n, f in enumerate((0.9, 1.1, 1.3)))
     assert PRESET_VALUES == 8
     a.call(ADD_LABEL)
