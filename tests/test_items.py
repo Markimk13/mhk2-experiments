@@ -771,9 +771,29 @@ class Rocket(unittest.TestCase):
         self.assertAlmostEqual(model.rocket_reach(3) - model.rocket_reach(2), ITEM_HALF[PU_MISSILE])   # its nose
         self.assertAlmostEqual(model.rocket_reach(1, 200) - model.rocket_reach(1), KITEM_KART)
 
+    def test_rocket_never_slower_than_the_karts(self):
+        """rocket_floor, rocket_lock: every "Tempo" at least the fastest kart's top speed; up to 150 cc one of 100 % as in the game."""
+        presets = dict(model.TUNE_PRESETS)
+        for cls, values in [(c, model.class_values(c)) for c in range(5)] + [(5, list(v[:8])) for v in presets.values()]:
+            for karts in ([(0, 100)], [(0, 100)] + [(c, 200) for c in range(1, 7)]):
+                fastest = max(model.top_speed(model.equal_values(values, t), c) for c, t in karts)
+                last = 0
+                for tempo in (0, 0.1, 0.5, 1, 2, 12):
+                    free, locked = (model.rocket_speed(values, cls, tempo, karts, locked=x) for x in (False, True))
+                    self.assertGreaterEqual(free, fastest)
+                    self.assertGreaterEqual(locked, free)
+                    self.assertGreaterEqual(free, last)
+                    last = free
+        for cls in range(3):
+            for thrower in (0, 80):                    # (a thrower down a hill with a Turbodose changes nothing either)
+                self.assertEqual([model.rocket_speed(model.class_values(cls), cls, 1, thrower=thrower, locked=x) for x in (False, True)], [70, 90])
+        self.assertEqual(model.rocket_speed(model.class_values(2), 2, 0.5, thrower=60), 60)
+        self.assertAlmostEqual(model.rocket_speed(model.class_values(4), 4, 2), 2 * model.rocket_speed(model.class_values(4), 4, 1))
+
     def test_steps(self):
         """As in the game: one update; faster or smaller: no step longer than ROCKET_STEP(_SMALL), so it cannot jump a kart."""
         self.assertEqual(model.rocket_steps(90, 1 / 60, 1, 1), 1)
+        self.assertEqual(model.rocket_steps(63, 1 / 60, 63 / 70, 1), 1)               # lifted to the karts' speed (rocket_floor)
         self.assertEqual(model.rocket_steps(45, 1 / 60, 0.5, 3), 1)
         for fps in (60, 200):
             for tempo in (1.25, 2, 4, 12):

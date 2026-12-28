@@ -273,7 +273,8 @@ TEXTS = {
                    "Jusqu'où l'objet vole-t-il ou cherche-t-il ?<br>100 % : comme dans le jeu.",
                    "Combien de temps l'objet reste-t-il au sol avant de disparaître ?"
                    "<br>Illimité : jusqu'à ce qu'un kart roule dessus, comme dans le jeu.",
-                   "À quelle vitesse vole le missile guidé ?<br>100 % : comme dans le jeu."),
+                   "À quelle vitesse vole le missile guidé ?"
+                   "<br>100 % : comme dans le jeu. Jamais plus lent que les karts."),
     "rocket_reach_info": "Jusqu'où le missile guidé vole-t-il et cherche-t-il ?"
                          "<br>Avec plus, il est aussi plus grand, avec moins, plus petit."
                          "<br>100 % : comme dans le jeu.",

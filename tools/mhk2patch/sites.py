@@ -283,6 +283,7 @@ def site_patches(labels):
     call(HOLE_ABOVE, HOLE_ABOVE_ORIG, "hole_above", "Wurfloch: its drawing goes uphill too")
     jump(BALL_ROOM_HOOK, BALL_ROOM_ORIG, "ball_room", "Glibberkugel: only with a free body slot in the physics world")
     jump(ROCKET_UPDATE, ROCKET_UPDATE_ORIG, "rocket_step", "Lenkrakete's update: in short steps when it is faster or smaller (Items, Tempo)")
+    call(ROCKET_LOCK_SITE, ROCKET_LOCK_ORIG, "rocket_lock", "Lenkrakete: with a target not slower than before")
     call(ROCKET_POS_SITE, ROCKET_POS_ORIG, "rocket_y", "Lenkrakete: a larger one drawn higher")
     retarget(ROCKET_AIM_SITE, VEC_LENGTH, "rocket_aim", "Lenkrakete: a larger one ends at its target, a smaller one nearer to its point")
     call(BALL_POS_SITE, BALL_POS_ORIG, "ball_y", "Glibberkugel: the drawn ball of every size on the road")

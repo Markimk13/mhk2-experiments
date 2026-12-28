@@ -650,16 +650,20 @@ ITEM_HALF = {PU_MISSILE: 1.94, PU_BALL: 0.51, PU_FAKE: 0.35, PU_XFIELD: 1.38, PU
 #   flies 18 to 36 units per frame): no step longer than ROCKET_STEP, for a smaller one ROCKET_STEP_SMALL.
 # - rocket_y: a larger one is drawn higher, its body as far above the road as the game's.
 # - item_arm: it takes a target after the same 140 units of flight at every speed.
+# - rocket_floor: it is never slower than the karts (user 2026-12-28: "langsamere raketen sind langsamer als die karts
+#   selbst, das macht keinen sinn"): at least the top speed of the fastest kart of the race, and its thrower's speed at the
+#   throw. rocket_lock (ROCKET_LOCK_SITE): with a target not slower than before. Its life stays what "Reichweite" says.
 # - rocket_owner: but it takes its own thrower not before the game's 2 s, or a leader's own rocket would be back at once.
-# Nothing of this changes anything at 100 %.
+# Nothing of this changes anything at 100 % (above 150 cc only rocket_floor, for karts or a thrower faster than the missile).
 ROCKET_REACH, ROCKET_KART, ROCKET_RADIUS = 2.0, 0.64, 0.6
 ROCKET_SMALL = (ROCKET_REACH - ROCKET_KART) / ITEM_HALF[PU_MISSILE]
 ROCKET_STEP, ROCKET_STEP_SMALL, ROCKET_STEPS_MAX = 1.5, 0.75, 100
-ROCKET_NO_ARM = 1e9                                 # "Tempo" 0 %: never
+ROCKET_LOCK_SITE, ROCKET_LOCK_ORIG = 0x00457E8D, "8B 50 3C 89 56 78"     # mov edx,[eax+3Ch]; mov [esi+78h],edx
 ROCKET_UPDATE, ROCKET_UPDATE_ORIG, ROCKET_UPDATE_BACK = 0x00457B30, "83 EC 4C 56 8B F1", 0x00457B36
 ROCKET_POS_SITE, ROCKET_POS_ORIG = 0x00457D2D, "8B 4E 48 8B 01 55 FF 50 18"     # mov ecx,[esi+48h]; mov eax,[ecx]; push ebp; call [eax+18h]
 ROCKET_AIM_SITE, ROCKET_HIT_SITE = 0x00457F06, 0x00457F43       # call VEC_LENGTH: to its point, to its target (KITEM_LEN_SITES)
 GS_ROCKET_SPEED, GS_ROCKET_ARM, GS_ROCKET_LOCKED = 0x28, 0x2C, 0x3C
+ROCKET_SPEED, ROCKET_SPEED_LOCKED = 70.0, 90.0      # what GameSettings has there (for the model)
 ROCKET_HOLD = 0.2                                   # rocket_owner: longer than any frame
 ITEM_NEVER = -1000.0
 # The touch (the user 2026-12-20: "fakeitem etwas zu wenig reach"): the Fakebox is a cube that turns (its corner

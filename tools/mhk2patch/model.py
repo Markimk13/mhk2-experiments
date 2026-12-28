@@ -1306,8 +1306,22 @@ def rocket_reach(f, size=SIZE_STD):
     return ROCKET_REACH + grow * (ROCKET_SMALL if grow < 0 else 1) + KITEM_KART * (size / SIZE_STD - 1)
 
 
+def rocket_speed(values, cls, tempo, karts=((0, 100),), thrower=0.0, locked=False):
+    """The speed of a Lenkrakete of "Tempo" `tempo` (1.0: the game's) in units/s (rocket_floor, rocket_lock). `values`: the
+    class's (class_values), `karts`: (character, "Tempo" in %) of every kart (a player's is 100), `thrower`: its speed at the
+    throw. Never slower than the fastest of the karts and the thrower; up to 150 cc one of the game's speed or more is the game's."""
+    k = 1.0
+    if cls > 2:
+        k = min(max(top_kmh(values, karts[0][0]) / top_kmh(TUNE_PRESETS[2][1], karts[0][0]), 1.0), ITEM_K_MAX)
+    free = ROCKET_SPEED * tempo * k
+    if cls > 2 or tempo < 1:
+        free = max(free, thrower, *(top_speed(equal_values(values, max(100, t)), c) for c, t in karts))
+    return max(free, ROCKET_SPEED_LOCKED * tempo * k) if locked else free
+
+
 def rocket_steps(speed, dt, tempo, f):
-    """In how many steps the update of a Lenkrakete flies `speed` units/s for dt s (rocket_step)."""
+    """In how many steps the update of a Lenkrakete flies `speed` units/s for dt s (rocket_step); tempo: its speed / the
+    game's (above 100 % "Tempo", or lifted by rocket_floor)."""
     if tempo <= 1 and f >= 1:
         return 1
     n = round(speed * dt / (ROCKET_STEP_SMALL if f < 1 else ROCKET_STEP)) + 1

@@ -272,7 +272,8 @@ TEXTS = {
                    "Fin dove vola o cerca l'oggetto?<br>100 %: come nel gioco.",
                    "Quanto resta a terra l'oggetto prima di sparire?"
                    "<br>Sempre: finché un kart non ci passa sopra, come nel gioco.",
-                   "A che velocità vola il missile guidato?<br>100 %: come nel gioco."),
+                   "A che velocità vola il missile guidato?"
+                   "<br>100 %: come nel gioco. Mai più lento dei kart."),
     "rocket_reach_info": "Fin dove vola e cerca il missile guidato?"
                          "<br>Se aumenti è anche più grande, se riduci più piccolo."
                          "<br>100 %: come nel gioco.",

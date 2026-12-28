@@ -117,6 +117,7 @@ versions stay.
   tuning class: a grid with the share of each item and a button for its strengths, and *Alle Items* for
   all of them at once. *Dauer* is in seconds, such as 8 s for the *Blaulicht* as in the game, and
   in % for *Alle Items*. With more *Reichweite*, the *Lenkrakete* is larger too, and hits from as far as you see it.
+  A slow *Lenkrakete* (*Tempo* below 100 %) is never slower than the karts.
   With *Treffer* above 100 %, a hit kart sits burned on the road for longer,
   or stays away for longer in the *Wurfloch*. Below 100 %, the *Wurfloch*'s sound comes sooner too,
   while the kart still falls. The page says how long 100 % is. When a kart falls into the water during a hit, or an

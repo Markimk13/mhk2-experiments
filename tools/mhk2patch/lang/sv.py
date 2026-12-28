@@ -272,7 +272,8 @@ TEXTS = {
                    "Hur långt flyger eller söker föremålet?<br>100 %: som i spelet.",
                    "Hur länge ligger föremålet kvar innan det försvinner?"
                    "<br>Alltid: tills en kart kör in i det, som i spelet.",
-                   "Hur snabbt flyger målsökaren?<br>100 %: som i spelet."),
+                   "Hur snabbt flyger målsökaren?"
+                   "<br>100 %: som i spelet. Aldrig långsammare än kartarna."),
     "rocket_reach_info": "Hur långt flyger och söker målsökaren?"
                          "<br>Högre värde gör den också större, lägre mindre."
                          "<br>100 %: som i spelet.",

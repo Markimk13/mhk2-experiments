@@ -279,7 +279,8 @@ TEXTS = {
                        "Wie weit fliegt oder sucht das Item?<br>100 %: wie im Spiel.",
                        "Wie lange bleibt das Item liegen, bis es verschwindet?"
                        "<br>Nie: bis ein Kart hineinfährt, wie im Spiel.",
-                       "Wie schnell fliegt die Lenkrakete?<br>100 %: wie im Spiel."),
+                       "Wie schnell fliegt die Lenkrakete?"
+                       "<br>100 %: wie im Spiel. Nie langsamer als die Karts."),
         # of the Lenkrakete alone (in the place of the one of "Reichweite" above)
         "rocket_reach_info": "Wie weit fliegt und sucht die Lenkrakete?"
                              "<br>Mit mehr ist sie auch größer, mit weniger kleiner."
@@ -667,7 +668,8 @@ TEXTS = {
                        "How far does the item fly or search?<br>100 %: as in the game.",
                        "How long does the item stay on the track before it goes away?"
                        "<br>Never: until a kart drives into it, as in the game.",
-                       "How fast does the homing missile fly?<br>100 %: as in the game."),
+                       "How fast does the homing missile fly?"
+                       "<br>100 %: as in the game. Never slower than the karts."),
         "rocket_reach_info": "How far does the homing missile fly and search?"
                              "<br>With more it is larger too, with less smaller."
                              "<br>100 %: as in the game.",

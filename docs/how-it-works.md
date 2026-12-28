@@ -453,11 +453,17 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   (0x417BE0), which a race runs after `items_on`.
 - **The homing missile's speed.** The cell of *Tempo* scales GameSettings +28h (70 units/s) and +3Ch (90, with a
   target) in each variant's copy. `item_arm` divides the time until it looks for a target (+2Ch, 2 s) by the same
-  factor, so it flies as far as in the game before. `rocket_owner` keeps the game's time for the kart that
+  factor (its real speed / 70), so it flies as far as in the game before. `rocket_owner` keeps the game's time for the kart that
   fired it. Otherwise a fast missile of the kart in first place came back after 0.2 s.
   The missile ends within 1 unit of its point beside the target, and at 1200 % it flies up to 22 units per frame.
   So `rocket_step` (the update, 0x457B30) splits the frame into steps of at most 1.5 units, or 0.75 for a small missile.
   A missile of the game's speed and size takes the game's one step.
+- **The homing missile is never slower than the karts.** When a missile starts, `rocket_floor` raises its speed
+  (+78h) to the top speed of the fastest kart, if it is lower. `tune_top_v` computes that speed from the class, the
+  driver and, for a computer kart, its *Tempo* above 100 %. The speed of the thrower at the throw is a second
+  minimum. `rocket_lock` keeps the speed when the missile finds its target. The time until it looks for a target
+  follows the real speed, so it flies 140 units first. The life time does not change. Up to 150 cc, a missile of
+  the game's speed or more skips all this.
 - **The homing missile's size.** *Reichweite* scales its life (+30h) and its search (+34h), and now also its model
   (+2Ch) and its hit reach. The game hits within 2.0 of the target, and the missile's drawn half is 1.94.
   `rocket_hit` adds the growth of that half. A smaller missile goes down to 0.64, the half of a kart. `rocket_aim`
