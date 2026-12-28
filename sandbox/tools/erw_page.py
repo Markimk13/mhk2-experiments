@@ -65,6 +65,12 @@ def press(g, what, item=None):
     S.press(g, what, item)
 
 
+def named(g, last, n, std, name0, *args):
+    """model.erw_parts; "Geändert" is "Riesen (geändert)" when the values come from a preset other than "Standard"."""
+    parts, base = model.erw_parts(*args), v(g, last)
+    return parts[:-1] + [T[P.TXT_CHG_CHANGED] % T[name0 + base]] if parts and parts[-1] == 0 and 0 < base <= n and base != std else parts
+
+
 def entry(g, who, step=P.TOUR_STEPS):
     """What the line shows for "Gegner" ("opp") or "Items" at this step of the walkthrough (model.erw_parts)."""
     def val(off, std, text, show=None):
@@ -74,11 +80,11 @@ def entry(g, who, step=P.TOUR_STEPS):
         more = (val(P.KARTS_VALUE, P.KARTS_STOCK, P.TXT_ERW_V_KARTS,
                     lambda n: T[P.TXT_KARTS_RANDOM] if n == P.KARTS_RANDOM else str(n - 1)),
                 val(P.STARTPOS_VALUE, 0, P.TXT_ERW_V_START)) if step >= P.TOUR_KARTS else ()
-        return model.erw_parts(v(g, P.PERCHAR_VALUE) == 1 and step >= P.TOUR_CHARS, v(g, P.CHARS_PRESET_VALUE), P.CHARS_STD,
+        return named(g, P.FIGL_LAST, len(P.CHAR_PRESETS), P.CHARS_STD, P.TXT_FIGL_NAME0, v(g, P.PERCHAR_VALUE) == 1 and step >= P.TOUR_CHARS, v(g, P.CHARS_PRESET_VALUE), P.CHARS_STD,
                                (val(P.OPP_VALUE, P.OPP_STANDARD, P.TXT_ERW_V_TEMPO), val(P.NEW_VALUE, 0, P.TXT_ERW_V_NEW)), more)
     if step < P.TOUR_ITEMS:
         return []
-    return model.erw_parts(v(g, P.ITEM_PERITEM_VALUE) == 1 and step >= P.TOUR_PERITEM, v(g, P.ITEM_PRESET_VALUE), P.ITEMS_STD,
+    return named(g, P.ITML_LAST, len(P.ITEM_PRESETS), P.ITEMS_STD, P.TXT_ITML_NAME0, v(g, P.ITEM_PERITEM_VALUE) == 1 and step >= P.TOUR_PERITEM, v(g, P.ITEM_PRESET_VALUE), P.ITEMS_STD,
                            (val(P.ITEM_SPECIAL_VALUE, 0, P.TXT_ERW_V_SPECIAL),),
                            (val(P.ITEM_RESPAWN_VALUE, P.RESPAWN_STD, P.TXT_ERW_V_BOX, secs),))
 

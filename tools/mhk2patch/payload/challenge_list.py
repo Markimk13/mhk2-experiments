@@ -116,7 +116,7 @@ def emit_save_delete(a):
     a.label("ch_save_one")
     a.raw("60", "pushad")
     t_active(a)
-    ins(a, f"je. ch_save_done; cmp [ebp+{at(a, 'km_svrec')}],0; jge. ch_save_done; sub esp,{CHL_ENTRY}; mov edx,esp; call sv_record; mov edx,esp; call sv_append; cmp [ebp+{at(a, 'km_svrec')}],0; jl. ch_save_free; call sv_pick")
+    ins(a, f"je. ch_save_done; cmp [ebp+{at(a, 'km_svrec')}],0; jge. ch_save_done; sub esp,{CHL_ENTRY}; mov edx,esp; call sv_record; mov edx,esp; call sv_append; cmp [ebp+{at(a, 'km_svrec')}],0; jl. ch_save_free")
     ins(a, f"cmp [ebp+{at(a, CH_DAY)}],0; jne. ch_save_free; cmp [ebp+{at(a, CH_BEST)}],0; je. ch_save_free; sub esp,0x80",
         f"push [ebp+{at(a, CH_PRESET)}]; push [ebp+{at(a, CH_SEED0)}]; lea eax,[ebp+{at(a, 'ch_chal_fmt')}]; push eax; lea eax,[esp+12]; push eax")
     t_call_import(a, IMP_WSPRINTF)
@@ -132,12 +132,12 @@ def emit_save_delete(a):
     a.raw("61", "popad")
     a.raw("C3", "ret")
 
-    # CH_BEST and who drove it into the record of the challenge drawn; a saved seed driven with another preset gets one for it. That preset is the one chosen
-    # last then. ebp = tune_T. Keeps all registers.
-    ins(a, f"chl_set_best:; pushad; sub esp,{CHL_ENTRY}; mov edx,esp; cmp [ebp+{at(a, 'km_svrec')}],0; jge chl_set_best_have; call sv_record; mov edx,esp; call sv_append; jmp chl_set_best_pick",
+    # CH_BEST and who drove it into the record of the challenge drawn; a saved seed driven with another preset gets one for it.
+    # ebp = tune_T. Keeps all registers.
+    ins(a, f"chl_set_best:; pushad; sub esp,{CHL_ENTRY}; mov edx,esp; cmp [ebp+{at(a, 'km_svrec')}],0; jge chl_set_best_have; call sv_record; mov edx,esp; call sv_append; jmp chl_set_best_done",
         "chl_set_best_have:; call chl_open; cmp eax,-1; je chl_set_best_done; mov esi,eax", f"mov ecx,[ebp+{at(a, 'km_svrec')}]; call chl_seek; mov eax,esi; mov edx,esp; call chl_read",
         f"mov eax,[ebp+{at(a, CH_BEST)}]; mov [esp+8],eax; mov eax,[ebp+{at(a, CH_BESTCHAR)}]; mov byte [esp+0x1C],al; mov eax,esi; mov ecx,[ebp+{at(a, 'km_svrec')}]; call chl_seek",
-        f"mov eax,esi; mov edx,esp; call chl_write; mov eax,esi; call chl_close", "chl_set_best_pick:; call sv_pick", f"chl_set_best_done:; add esp,{CHL_ENTRY}; popad; ret")
+        f"mov eax,esi; mov edx,esp; call chl_write; mov eax,esi; call chl_close", f"chl_set_best_done:; add esp,{CHL_ENTRY}; popad; ret")
 
     # Deletes the saved challenge at place ecx of the list, a random one with all its presets: the newest record first, so the oldest one, which says where the place
     # is, goes last. ebp = tune_T. Keeps all registers.

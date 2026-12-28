@@ -667,7 +667,7 @@ def erw_parts(on, preset, std, rows, more):
     """What stands for the whole page "Gegner" or "Items" in the line under the button "Erweitert" (erw_opp,
     erw_items). on: "Pro Fahrer" / "Pro Item" is on and open; preset: the chosen entry. rows, more: the texts of
     the changed values that "on" hides, and of the page's other ones (None: not changed). Returns the list
-    of the texts (user, 2026-12-20: the values, not "Geändert"), an entry's number for its name, last; empty when nothing is
+    of the texts (user, 2026-12-20: the values, not "Geändert"), an entry's number for its name, last (0 "Geändert"; the game names the preset the values come from too, figl_row_name); empty when nothing is
     changed (user, 2026-12-23: no "Standard")."""
     parts = [t for t in (() if on else tuple(rows)) + tuple(more) if t is not None]
     return parts + [preset] if on and preset != std else parts
@@ -742,6 +742,17 @@ def erw_item_lines(texts, changes):
         if not more:
             break
     return texts[TXT_ERW_ROW_PLAIN] % (out + (("<br>" if out else "") + texts[TXT_CHG_MORE] % more if more else ""))
+
+
+def challenge_saved_order(medals, saved=(), new=None):
+    """The presets of an entry of Gespeicherte in the order of its picker (sv_mixes): the driven ones, gold, silver, bronze and
+    those without a medal, then the others; each group in the usual order, a Mix behind the presets with a name. medals: preset ->
+    its medal (3 gold .. 0 none) for the driven ones; saved: the presets saved without a time (of these only a Mix has a place of its
+    own); new: the Mix at the end. The first one is what the row shows when it has a time (sv_best)."""
+    everyone = CH_PRESET_ORDER[:-1] + tuple(range(CH_PRESET_MIX, CH_PRESET_MIX + CH_SET_COUNT))
+    driven = sorted((p for p in everyone if p in medals), key=lambda p: -medals[p])      # (stable: the usual order stays)
+    rest = [p for p in everyone if p not in medals and (p < CH_PRESET_MIX or p in saved)]
+    return (*driven, *rest, *(() if new is None else (new,)))
 
 
 def preset_steps(entries, at, kept, way):

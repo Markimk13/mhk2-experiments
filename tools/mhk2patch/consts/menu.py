@@ -231,6 +231,7 @@ def preset_text_id(n):
     return TXT_TUNE_PRESET0 + n if n < 16 else TXT_TUNE_PRESET16 + n - 16
 assert len(TUNE_ROWS) == 9          # rows 10.. need text ids of their own (TXT_NEW_ROW, TXT_KARTS_ROW)
 TXT_PAUSE_PLAIN, TXT_PAUSE_TUNING = 238, 239     # the pause page's line: class, (preset,) switch
+TXT_PAUSE_TUNING_CHANGED = 1418     # the same, smaller: "Maximale Energie (geändert)" would leave the screen
 TXT_PAUSE_VALUES = 229     # ... and the tuning values below it
 # The lists of tuning values (values_text_id): the text around them, how many of them stand in a line, and whether a comma
 # (behind a full line a new line too) follows for the top speed. Only values other than the default (250 cc) are in them,
@@ -525,7 +526,9 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_mix", 4), ("km_roll", 4),           # the Mix behind "Mix ?" (mix_roll); what the last draw of them began with (roll_new)
             ("km_kn", 4 * 2),             # the preset with which a list knows the seed, its time (seed_known)
             ("km_lvopen", 8),             # which levels are open, a bit each, from the last look at them (lv_scan)
-            ("km_svbuf", 4), ("km_svcap", 4), ("km_svn", 4), ("km_svp", 4), ("km_svrec", 4), ("km_svmix", 8),       # the saved challenges (challenge_saved.py)
+            ("km_svbuf", 4), ("km_svcap", 4), ("km_svn", 4), ("km_svp", 4), ("km_svrec", 4),       # the saved challenges (challenge_saved.py)
+            ("km_svlv", 4), ("km_svsel", 4),          # ... the entries of the level file behind them (sv_levels), the preset of the entry selected (-1: none; sv_shown)
+            ("km_svrank", SV_RANKS), ("km_svlist", SV_RANKS + 4),       # ... what the presets of an entry have (sv_fill), its picker (sv_mixes)
             ("km_svcnt", 4 * 4),          # the medals of their rows: bronze, silver, gold in 1..3 (chl_counts)
             ("km_rowcell", 4),            # the item of the first column behind the names of a list (ch_row_cells)
             # the tab "Level" (challenge_levels.py): the list shown (0 the levels, 1 this month, 2 the month before), per list its first row and the selected one

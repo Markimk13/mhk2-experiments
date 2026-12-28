@@ -1,7 +1,7 @@
 """The input that the challenge pages with a list have in common (list_input): the tabs Level (lv_update), Täglich (wk_update) and Gespeicherte (chl_update).
 
 One frame: Q / E and the tabs, "menu back", up and down through the page and round it, left and right on a row (the next group of CHL_ROWS, the same
-row of it), the row that the mouse went to, the driver, the pager, then "menu select" on a row and on the tabs. The page from top to bottom: the tabs, the
+row of it; only they change the group: up on its first row and down on its last one leave the list), the row that the mouse went to, the driver, the pager, then "menu select" on a row and on the tabs. The page from top to bottom: the tabs, the
 preset of Gespeicherte, the driver, the head of the list, the rows, the buttons. Each page brings what differs as routines with its prefix p:
   p_cur, p_total    eax = the place selected in the list, its length; both keep the others
   p_goto            selects place eax, shows its group and draws it; keeps every register
@@ -45,11 +45,11 @@ def list_input(a, p, page, tab):
     near(a, f"mov eax,{prev}; test edi,1; je {p}_update_notdown; cmp eax,{CHL_ROWS}; jb {p}_update_row_down; cmp eax,{CHL_ITEM_TAB0}; jb {p}_update_moved",
          f"cmp eax,{CHL_ITEM_DRIVER}; jb {p}_update_down_tab; je {p}_update_down_driver", *([f"cmp eax,{CHL_ITEM_PRESET}; je {p}_update_down_preset"] if saved else []), f"{p}_update_to_row:; {to('row')}",
          f"{p}_update_down_tab:; {to('first')}", f"{p}_update_down_driver:; {to('under')}", *([f"{p}_update_down_preset:; mov eax,{CHL_ITEM_DRIVER}; jmp {p}_update_to"] if saved else []),
-         f"{p}_update_row_down:; call {p}_cur; mov edx,eax; inc edx; call {p}_total; cmp edx,eax; jae {p}_update_to_next; mov eax,edx; jmp {p}_update_goto", f"{p}_update_to_next:; {to('next')}",
+         f"{p}_update_row_down:; call {p}_cur; mov edx,eax; inc edx; test edx,{CHL_ROWS - 1}; je {p}_update_to_next; call {p}_total; cmp edx,eax; jae {p}_update_to_next; mov eax,edx; jmp {p}_update_goto", f"{p}_update_to_next:; {to('next')}",
          # up: the same way back
          f"{p}_update_notdown:; test edi,2; je {p}_update_sides; cmp eax,{CHL_ROWS}; jb {p}_update_row_up; cmp eax,{CHL_ITEM_TAB0}; jb {p}_update_moved; cmp eax,{CHL_ITEM_DRIVER}; jae {p}_update_up_low; mov eax,{CHL_ITEM_BACK}; jmp {p}_update_to",
          f"{p}_update_up_low:; je {p}_update_up_driver", *([f"cmp eax,{CHL_ITEM_PRESET}; je {p}_update_to_tab"] if saved else []), to("lift"), f"{p}_update_to_tab:; mov eax,{tab_item}; jmp {p}_update_to",
-         f"{p}_update_up_driver:; {to('over')}", f"{p}_update_row_up:; call {p}_cur; test eax,eax; je {p}_update_to_head; dec eax; jmp {p}_update_goto", f"{p}_update_to_head:; {to('head')}",
+         f"{p}_update_up_driver:; {to('over')}", f"{p}_update_row_up:; call {p}_cur; test eax,{CHL_ROWS - 1}; je {p}_update_to_head; dec eax; jmp {p}_update_goto", f"{p}_update_to_head:; {to('head')}",
          # up or down (ecx) from a button to item eax: another button, up the row, down the tab
          f"{p}_update_ways:; cmp eax,{CHL_ITEM_SEED}; jb {p}_update_ways_far; cmp eax,{CHL_ITEM_BACK}; jbe {p}_update_to",
          f"{p}_update_ways_far:; test ecx,ecx; jne {p}_update_to_tab; {to('above')}",

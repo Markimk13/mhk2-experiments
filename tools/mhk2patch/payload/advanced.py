@@ -25,7 +25,7 @@ def erw_value(a, off, std, text_id):
 
 def emit_erw_texts(a):
     """The names of what is chosen: erw_tune_name, erw_opp, erw_items (the parts of the lines under the button "Erweitert")."""
-    # The name of the tuning values' preset ("Geändert" without one) into edx (20h bytes).
+    # The name of the tuning values' preset ("Geändert" without one; tune_row_name knows the one they come from) into edx (20h bytes).
     # ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("erw_tune_name")
     a.raw("52", "push        edx")
@@ -43,8 +43,8 @@ def emit_erw_texts(a):
     # Fahrer" / "Pro Item" on (and open in the walkthrough) the other settings and the chosen entry's
     # name, "Karts 49, Riesen", else the changed values, "Tempo 120 %, Karts 20". Returns eax = 0 (and no text) when nothing
     # is changed or the walkthrough has the part closed. ebx = GameParameters, ebp = tune_T, behind tune_defaults. Clobbers ecx, edx.
-    for p, on, std, preset, name in (("opp", "opp_perchar", CHARS_STD, CHARS_PRESET_VALUE, "figl_name"),
-                                     ("items", "items_peritem", ITEMS_STD, ITEM_PRESET_VALUE, "itml_name")):
+    for p, on, std, preset, name in (("opp", "opp_perchar", CHARS_STD, CHARS_PRESET_VALUE, "figl_row_name"),
+                                     ("items", "items_peritem", ITEMS_STD, ITEM_PRESET_VALUE, "itml_row_name")):
         lab = "erw_" + p
         a.label(lab)
         a.raw("56", "push        esi")
@@ -155,7 +155,7 @@ def emit_erw_line(a):
     t_mov(a, "ebx", GP_POINTER)
     t_store(a, "km_erwn", 0)
     ins(a, f"sub esp,{OPP_TEXT_BUF}; cmp [ebx+16],ecx; jne erw_text_opp",
-        f"mov edx,esp; call erw_tune_name; mov eax,{TXT_ERW_PART0}; call erw_part; erw_text_opp:")
+        f"mov edx,esp; call tune_row_name; mov eax,{TXT_ERW_PART0}; call erw_part; erw_text_opp:")
     for text, part in (("erw_opp", TXT_ERW_PART0 + 1), ("erw_items", TXT_ERW_PART0 + 2), ("resets_text", TXT_ERW_PART_RESET)):
         ins(a, f"mov edx,esp; call {text}; test eax,eax; je erw_text_no_{text}; mov eax,{part}; call erw_part; erw_text_no_{text}:")
     # (ecx = the lines without "Tuning". Own settings always have one: what the pages hide counts nowhere)

@@ -197,7 +197,7 @@ During a race, press Esc. The pause page shows:
   class's phantom (see [Phantom karts](phantom-karts.md)).
 - **Championship results:** the result pages of a championship name the preset that your
   values equal, such as *Tuning: Rocket* (*Tuning: Rakete*), the name of your own preset, or
-  *Tuning: Changed* (*Tuning: Geändert*) when they equal none. With your own settings of
+  the preset you started from, such as *Tuning: Rocket (changed)*, when they equal none. With your own settings of
   *Opponents* or *Items*, a second line says *custom settings* (*eigene Einstellungen*).
 - **Thrown power-ups:** the homing rocket (*Lenkrakete*) and the slime ball
   (*Glibberkugel*) get faster with

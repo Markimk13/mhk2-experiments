@@ -244,7 +244,7 @@ TEXTS = {
     "peritem_info": "Av: Specialföremål gäller för alla, föremålen som i spelet."
                     "<br>Annars: varje föremål har egna värden enligt den valda mallen."
                     "<br>Enter visar alla mallar.",
-    "itml_title": "Värden per föremål",
+    "itml_title": "Mallar per föremål",
     "item_names": ("Målsökare", "Slemkula", "Blåljus", "Sköld", "Svart hål", "Falsk låda", "X-fält", "Turboburk"),
     "itemd_cols": ("Andel", "Special", "Storlek", "Tid", "Kraft", "Träff", "Räckvidd", "Liggtid", "Fart"),
     "range_to": " till ",
@@ -349,7 +349,7 @@ TEXTS = {
                     "<br>David och Goljat med minst %d datorkartar." % DAVID_MIN,
         "cp_snowmen": "Bara Snögubbe är på:<br>alla datorkartar är snögubbar.",
         "cp_chaos": "Varje förare med egen storlek<br>och eget tempo."},
-    "chars_button": "Förare", "chars_title": "Motståndare per förare", "chars_heads": ("Tempo", "Bättre"),
+    "chars_button": "Förare", "chars_title": "Mallar per förare", "chars_heads": ("Tempo", "Bättre"),
     "yesno": ("Nej", "Ja"),
     "char_tempo_info": "Hur snabb är den här föraren? Som Tempo under Motståndare.<br>Gäller när Per förare är på.",
     "char_smart_info": "Kör den här föraren den inlärda linjen?<br>Gäller när Per förare är på.",

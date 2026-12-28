@@ -245,7 +245,7 @@ TEXTS = {
     "peritem_info": "No: Objetos especiales vale para todos, como en el juego."
                     "<br>Con plantilla: cada objeto tiene los valores de la plantilla elegida."
                     "<br>Intro muestra todas las plantillas.",
-    "itml_title": "Valores por objeto",
+    "itml_title": "Plantillas por objeto",
     "item_names": ("Misil guiado", "Bola viscosa", "Sirena", "Escudo", "Agujero negro", "Caja falsa", "Campo X", "Lata turbo"),
     "itemd_cols": ("Cuota", "Especial", "Tamaño", "Duración", "Empuje", "Impacto", "Alcance", "En pista", "Velocidad"),
     "range_to": " a ",
@@ -350,7 +350,7 @@ TEXTS = {
                     "<br>David y Goliat con %d karts de la CPU o más." % DAVID_MIN,
         "cp_snowmen": "Solo Muñeco está activo:<br>todos los karts de la CPU son muñecos de nieve.",
         "cp_chaos": "Cada piloto con su propio tamaño<br>y su propio ritmo."},
-    "chars_button": "Pilotos", "chars_title": "Rivales por piloto", "chars_heads": ("Ritmo", "Mejora"),
+    "chars_button": "Pilotos", "chars_title": "Plantillas por piloto", "chars_heads": ("Ritmo", "Mejora"),
     "yesno": ("No", "Sí"),
     "char_tempo_info": "¿Qué ritmo tiene este piloto? Como Ritmo en Rivales.<br>Vale mientras Por piloto está activo.",
     "char_smart_info": "¿Sigue este piloto la trazada aprendida?<br>Vale mientras Por piloto está activo.",

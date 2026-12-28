@@ -771,6 +771,18 @@ class Tabs(unittest.TestCase):
                     self.assertLess(text.count("<br>"), lines, (name, text))
                     self.assertEqual(text.count("%") + ("." in text), sum(a != b for a, b in zip(vals, std)), (name, text))
 
+    def test_saved_order(self):
+        """The picker of a saved seed: the driven presets by medal, equal ones in the usual order, then the others, a new Mix at the end."""
+        from mhk2patch import consts as c
+        from mhk2patch.model import challenge_saved_order as order
+        named, mix = c.CH_PRESET_ORDER[:-1], c.CH_PRESET_MIX
+        self.assertEqual(order({}), named)
+        a, b, d, e = named[7], named[2], named[11], named[0]
+        got = order({a: 1, b: 3, d: 3, mix + 5: 2, e: 0}, saved=(mix + 9, named[4]), new=mix + 60)
+        self.assertEqual(got[:5], (b, d, mix + 5, a, e))
+        self.assertEqual(got[5:], (*(p for p in named if p not in (a, b, d, e)), mix + 9, mix + 60))
+        self.assertEqual(c.SV_RANKS, len(order({}, saved=range(mix, mix + c.CH_SET_COUNT))))
+
     def test_preset_order(self):
         """The row "Vorlage" goes through the named presets as the tuning page lists them: its columns, top to bottom; at its end the Mix."""
         from mhk2patch import consts as c

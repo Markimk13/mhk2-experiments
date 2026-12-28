@@ -165,6 +165,7 @@ choice. Levels 1 to 8 have each of the 8 tracks once, and so do the next eight, 
 
 1. Press ↓ or Enter to go from the tab to *Driver*. Press it again for the choice of the list, and ↓ again to go to the levels.
 2. Choose a level with ↑ and ↓. ← and → go to the next 8 levels and stay in the same row. The arrows of *1-8 of 48* above the list do the same with the mouse. They are orange while ← and → work on them.
+   ↑ on the first row that you see and ↓ on the last one leave the list.
 3. Press Enter to go to *Next*. Press Enter again to start the race.
 
 ### Levels of the month
@@ -307,7 +308,7 @@ Choose the tab *Saved list* on the challenge page to see them. They have numbers
 next number. On other pages the name is *Saved 1* (*Gespeichert 1*). After you delete one, the numbers behind it go down by one. The page opens on the newest one.
 
 1. Press ↓ or Enter on the tab. The rows *Preset* and *Driver* are above the list. Change them with ← and →. A daily challenge has a fixed preset and driver, in grey.
-2. Press ↓ to go to the list. Press ↑ and ↓ to choose a challenge. ← and → go to the next 8 challenges and stay in the same row. In a shorter last
+2. Press ↓ to go to the list. Press ↑ and ↓ to choose a challenge. ↑ on the first row that you see and ↓ on the last one leave the list. ← and → go to the next 8 challenges and stay in the same row. In a shorter last
    group, they go to its last row. The arrows of *1-8 of 10* above the list do the same with the mouse. Beside them are your medals: how many challenges of the list have gold, silver and bronze, each with
    the preset in its row.
 3. Read the challenge: its values above the list, its medal times below it. The pictures
@@ -315,10 +316,16 @@ next number. On other pages the name is *Saved 1* (*Gespeichert 1*). After you d
 4. Press Enter on a challenge. The selection moves to *Next*, and the challenge stays chosen.
 5. Press Enter again to start the race, or ← for *Delete* (*Löschen*).
 
-The row *Preset* has the 20 built-in presets, then each [*Mix*](#mix) that you saved or drove with this seed, then a new *Mix*. *R* on a *Mix* takes another new one. The game keeps your choice
-for each challenge, also after you close it.
+The row *Preset* starts with the best preset of the challenge. The order is:
 
-Each row shows the number, the track, the preset you chose or drove last, and your best time with it in the colour of its medal: gold, silver or bronze. The chosen row is orange, and green while you are elsewhere on the page. A daily
+1. The presets that you drove with this seed: gold, silver, bronze, then those with a time but no medal.
+2. The other built-in presets, and each [*Mix*](#mix) that you saved but did not drive.
+3. A new *Mix*. *R* on a *Mix* takes another new one.
+
+Your choice stays while you stay on the challenge, also after a race. When you go to another challenge or open the tab again, the best
+preset is chosen. Without a time, it is the preset that you saved the challenge with.
+
+Each row shows the number, the track, the preset that you drove best, and your best time with it in the colour of its medal: gold, silver or bronze. The chosen row shows the preset that you chose. It is orange, and green while you are elsewhere on the page. A daily
 challenge has its date behind the preset, for example *200 cc (28/11/26)* (German: *200 cc (28.11.26)*). It can have a *Mix* there too: *Mix 41 (30/11/26)*.
 
 | Button | What it does |

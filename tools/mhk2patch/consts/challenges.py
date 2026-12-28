@@ -53,9 +53,8 @@ CHL_ENTRY = 0x20
 CHL_FIELDS = ("day", "seed", "best", "track", "metres", "start", "pick", "char")   # dwords; day 0 = random, best a float
 # "char": bits 0..7 who drove the best time, 8..15 the draw version, 16..23 the preset + 1 (0: a tuning set).
 CHL_VER_SHIFT, CHL_PRESET_SHIFT = 8, 16
-# "pick": in the oldest entry of a seed the preset chosen last on Gespeicherte or driven last, with SV_PICK_MAGIC in the high word (builds before 1.14-pre293 wrote
-# a speed there, in km/h). "metres" and "start" are 0 since then, nothing reads them.
-SV_PICK_MAGIC = 0x4B50
+# Nothing reads CHL_UNUSED, a new entry has 0 there (builds before 1.14-pre293 wrote the stretch and a speed, those up to pre315 the preset chosen last into "pick").
+CHL_UNUSED = ("metres", "start", "pick")
 SV_ROOM = 256                       # entries that the memory of the list has room for at first
 SV_TRIES = 400                      # so often a Mix is drawn that the seed does not have yet
 # A new file whenever its entries would be other challenges now: challenges.dat has seeds of the old draw, challenges2.dat

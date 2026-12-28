@@ -374,7 +374,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   show text 393 with the class's name (332 + class), formatted by STR_FORMAT at 0x4240D7 and
   0x4248B8 and placed by AddLabel(text, x, y) 0x413B10 at x 580 / 620, y 180. `res_class` builds
   the name instead: in the tuning class *Tuning: <preset>* (the preset the values equal, as the
-  tuning page's *Vorlage* row, or *Geändert*), with own settings (`ch_custom`) *, eigene Einstellungen*,
+  tuning page's *Vorlage* row, or *<base> (geändert)*: `tune_row_name`), with own settings (`ch_custom`) *, eigene Einstellungen*,
   in the tuning class as a second line. The text starts with `<halign right>` and the label's x is
   678 − 800, so it ends at the line under it. With two lines, `res_class_label` (at the two
   AddLabel calls) puts the label 22 units higher, so the second line stays in the row of the
@@ -634,7 +634,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Preset and driver** (1.14). A random challenge takes them from `CH_PICK` in the save (`ch_pick`): the preset 0 to 19, or 64 for a Mix, and the
   driver, or 255 for the player's own one. `CH_PRESET` (0x8851F4) holds the preset of the challenge drawn. The two rows are the
   arrow items 8 and 9 of page 22h (`ch_row_add`, `ch_row_input`). They stop at both ends. A change draws the same seed again and looks for its
-  entry in the list (`chl_find`). On the list page the preset is item `CHL_ITEM_PRESET`, and `sv_pick` keeps it in the list file, not in `CH_PICK`.
+  entry in the list (`chl_find`). On the list page the preset is item `CHL_ITEM_PRESET`, and `km_svsel` keeps it while the entry stays selected, not `CH_PICK`.
 - **The presets of the challenges** (1.14). `CH_PRESETS` in the patcher is the list for the levels, the days and the offers: the presets 0 to 18, without
   *Maximale Energie* (19). A random challenge can have 19 too, without medals, and 64 to 127: the tuning set `preset − 64` of the daily challenge, shown as
   *Mix 1* to *Mix 64* (`ch_known`, `ch_preset_name`). `CH_SET`, the column of the pace tables, is `CH_PRESET ^ 64`. So a Mix has the medals of its set.
@@ -652,7 +652,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The colours of the chosen row** (1.14). `ch_rows_look` runs before each picture of the menu and writes the colour into the texts of the row's cells: orange with the cursor on it, green without.
   The name has white in place of orange, for the menu tints the selected item itself. The arrows of the pager get their colour there too: orange while the cursor is on a row, because left and right change the group then.
 - **The medals above a list** (1.14). `ch_counts` draws three numbers. For the levels they come from `lv_scan` (`km_lvcnt`), for *Gespeicherte* from `chl_counts` (`km_svcnt`): each row with
-  the preset it shows, over the whole list. It takes the times from the entries in memory. Only a seed that is in `levels1.dat` too goes through `chl_find`, for a faster time there. So 900 entries take about 6 ms.
+  the preset it shows (`sv_shown`), over the whole list. It takes the times from the entries and from `levels1.dat`, both in memory.
 - **The choice on *Zufall*** (1.14). The mode is `CH_MODE` in the save (`ch_mode`). The save does not hold the offer chosen: `ch_offer_cur` finds `CH_PRESET` in the offers. Another seed or a change of the
   mode sets `CH_PRESET` again (`ch_pick_preset`): to the first offer, or to the preset in `CH_PICK`. The row of the mode is item 10 of page 22h, the chance of a Mix item 11, the
   offers are the buttons 12 to 14 (`ch_offer_row`, `ch_offer_input`). Item 8 is an empty label then. `ch_offer_row` keeps its first item in `km_choff`, so the page of two players uses it too.
@@ -686,7 +686,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   `ch_lines` draws the seed, values and medals for every page. For a locked level (`km_lvlock`), the reason stands in place of the medals (`TXT_LV_WHY`). `ch_best_line` adds the best time (`CH_Y_BEST`) on the pages without a list. A preset or driver that the player cannot change is a label (`ch_row_label`).
 - **Keys of both lists** (1.14). `list_input` in `payload/challenge_list_keys.py` writes the same input for the pages 23h and 30h: up and down by one
   entry, left and right by `CHL_ROWS` (8). The list shows fixed groups of 8. A jump keeps the row and goes to the last row of a shorter group.
-  It stops at the first and the last group, only two groups turn over (`ch_group`, `challenge_group()` in the patcher). From top to bottom: the tab, the preset (only on *Gespeicherte*), the driver, the head of the list, the rows, the buttons.
+  Up on the first row shown and down on the last row shown leave the list, in every group.
+  A jump stops at the first and the last group, only two groups turn over (`ch_group`, `challenge_group()` in the patcher). From top to bottom: the tab, the preset (only on *Gespeicherte*), the driver, the head of the list, the rows, the buttons.
 - **Rows of both lists** (1.14, `payload/challenge_rows.py`). Each page fills one record per row in `km_rows`: the name, the track, the preset, the time and a colour
   tag. `ch_rows` makes the rows from them. An item is the name with 30 letters of no opacity behind it (`CHL_ROW_FILL`), so the mouse finds the whole row. The other columns are
   labels. The row chosen has the green tag. `ch_rows_look` turns it to white while the row is selected, because the menu's orange would darken it.
@@ -865,18 +866,20 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **What a daily challenge skips.** `ch_draw_daily` draws the driver, the preset or the set again while its bit is set in
   `CH_CHAR_OUT`, `CH_PRESET_OUT` or `CH_PAIR_OUT` of the track.
 - **Saved challenges** (1.12). The list file `data\Phantom\challenges4.dat` (up to 1.13 `challenges.dat`, with the old seeds) holds 32 bytes per
-  seed and preset, oldest first: day (0 = random), seed, best time (float, 0 = none), track, two unused fields (metres and start, 0 since 1.14),
-  the preset chosen last, character. The preset chosen last is in the oldest entry of a seed, with the marker 4B50h in the high word; older builds have a speed there. The character is the driver of the best time. Bits 8 to 15 of its field hold the
+  seed and preset, oldest first: day (0 = random), seed, best time (float, 0 = none), track, three unused fields (metres, start and speed, 0 since 1.14),
+  character. The character is the driver of the best time. Bits 8 to 15 of its field hold the
   draw version, bits 16 to 23 the preset + 1 (0 = a set). Every draw looks for its day, seed,
   version and preset in the
   file (`chl_find`) and sets `CH_SAVED` (the place in the list, −1 = not saved), `km_svrec` (the entry, −1 = none with this preset) and `CH_BEST`. *Speichern*
   appends an entry (`sv_append`). `chl_drop` moves the later entries up by one, cuts the file with
   `SetEndOfFile` and deletes the phantom with `DeleteFileA` (found with `GetProcAddress`).
 - **One place per seed** (1.14). `sv_read` reads the whole file into memory and gives each entry its place: the random ones of one seed share the place of the oldest
-  of them, each daily one has its own. So the file did not change, and older lists need no conversion. `sv_preset` gives the preset that a place shows: the one chosen last,
-  else that of its newest entry. A new best time of a saved seed gets an entry of its own when its preset has none (`chl_set_best`). *Löschen* (`chl_delete`) drops all
+  of them, each daily one has its own. So the file did not change, and older lists need no conversion. `sv_best` gives the preset that a place shows: the one driven best (gold, silver,
+  bronze, a time without a medal; the first in the usual order among equal ones), else that of its newest entry. `sv_fill` finds the medal of each preset, also from `levels1.dat`.
+  For the selected row, `sv_shown` gives the preset chosen there (`km_svsel`). `chl_load` sets it to the best one again. A new best time of a saved seed gets an entry of its own when its preset has none (`chl_set_best`). *Löschen* (`chl_delete`) drops all
   entries of a place, the newest first. *Speichern* first saves the runs of `chal-current` when they had another preset of the same seed.
-- **The presets of a place** (1.14). `sv_step` goes through the named presets, the Mixes that have an entry (`km_svmix`, one bit each) and one new Mix (`km_mix`, `sv_mixes`).
+- **The presets of a place** (1.14). `sv_mixes` writes the row *Vorlage* of a place into `km_svlist`: the driven presets with the best first, the other named ones, the Mixes with an entry but
+  without a time, and one new Mix (`km_mix`). `sv_step` goes through this list. `challenge_saved_order()` in the patcher does the same in Python.
 - **Question page** (menu page 26h, `conf_build` / `conf_update`). *Löschen* on the list page and
   on an own preset sets `CONF_KIND` (0x8850A0: 1 challenge, 2 delete slot) and opens it. An own
   preset is not asked about otherwise: `edit_leave` stores it when its edit page is left. Item 0 is *Ja, …*, item 1
@@ -1242,7 +1245,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   and the keys lead on from it. "menu select" is not read in this state (`tune_pressed`, `read_hook`), so Enter and a click do nothing. When
   the selection leaves the item, it becomes a label.
 - **Lists.** The page of achievements (25h) takes left and right as up and down in its own input. The two lists of challenges
-  jump by eight entries instead (see *Keys of both lists* under [Challenges](#challenges)). All of them act as if all entries were visible: ↑ on the first entry
+  jump by eight entries instead (see *Keys of both lists* under [Challenges](#challenges)). The list of achievements acts as if all entries were visible, the lists of challenges only within a group: ↑ on the first entry
   goes to the page's last item (*Zurück*; on 23h and 30h, since 1.14, to the row above first), ↑ on a
   button below the list goes to the last entry, and ↓ on *Zurück* starts the list at its
   top. On 23h, 30h and 32h, the list keeps the chosen entry.

@@ -101,8 +101,9 @@ The first three tabs each have one row for a preset: *Preset* (*Vorlage*) on *Tu
   you back to the tab.
 - *All presets* (*Alle Vorlagen*) opens the list of all presets, with a text about each one.
 
-When you changed the values of a preset and did not save them, the row shows *Changed* (*Geändert*) or the name
-with *(changed)*. ← and → move on from there too. The tab keeps your values, right after the preset that they came
+When you changed the values of a preset and did not save them, the row shows the name of the preset
+with *(changed)*, such as *Giants (changed)*. The lines under the button *Advanced*, the pause page and the result pages of a
+championship show the same name. When you started from the game's values, it is only *Changed* (*Geändert*). ← and → move on from there too. The tab keeps your values, right after the preset that they came
 from: press ← or → until you see them again.
 
 - The tab keeps one set of values. When you change another preset and move on, the new values replace the old ones.

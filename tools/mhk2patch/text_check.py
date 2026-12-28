@@ -70,21 +70,22 @@ def buffer_faults(texts):
     fits(0x5C, len(t[TXT_EDIT_CHANGED_SMALL] % max(list_names, key=len)))
     fits(NAME_WIDE + 1, *(name_width(t[n]) for n in list_ids))
     fits(0x100, *(len(t[n] % ("x" * 15)) for n in (TXT_FIGL_INFO0 + FIGL_N, TXT_ITML_INFO0 + ITML_N)))
-    # the lines of "Erweitert": a name of each list (20h bytes each; an own name: 15 characters)
+    # the lines of "Erweitert": a name of each list, "Riesen (geändert)" (20h bytes each; an own name: 15 characters)
     tune_names = [t[preset_text_id(k)] for k in range(len(TUNE_PRESETS))]
+    list_name, tune_name = (max((t[TXT_CHG_CHANGED] % n for n in names), key=len) for names in (list_names, tune_names))
     fits(0x20, *map(len, tune_names + [t[TXT_PICK_CHANGED]]))
     resets = [t[TXT_ERW_V_LAPS] % LAPS_MAX] + [t[TXT_ERW_V_RESET0 + k] % (t[TXT_ITEMS_SECS + 1] % (9, 5)) for k in range(len(RESET_ROWS))]
     fits(0x20, *(len(t[n]) for n in (TXT_RESET_STD, TXT_RESET_NOW)))
     erw_opp = max([", ".join((t[TXT_ERW_V_TEMPO] % -100, t[TXT_ERW_V_NEW] % 49, t[TXT_ERW_V_KARTS] % kw,
                               t[TXT_ERW_V_START])),
-                   ", ".join((t[TXT_ERW_V_KARTS] % kw, t[TXT_ERW_V_START], max(list_names, key=len)))], key=len)
+                   ", ".join((t[TXT_ERW_V_KARTS] % kw, t[TXT_ERW_V_START], list_name))], key=len)
     erw_items = max([", ".join((t[TXT_ERW_V_SPECIAL] % 100,
                                 t[TXT_ERW_V_BOX] % (t[TXT_ITEMS_SECS + 1] % (4, 5)))),
-                     t[TXT_ERW_V_BOX] % (t[TXT_ITEMS_SECS + 1] % (4, 5)) + ", " + max(list_names, key=len)], key=len)
+                     t[TXT_ERW_V_BOX] % (t[TXT_ITEMS_SECS + 1] % (4, 5)) + ", " + list_name], key=len)
     fits(OPP_TEXT_BUF, len(erw_opp) + 5)      # (erw_add writes 4 bytes)
     fits(OPP_TEXT_BUF, len(erw_items) + 5)
     erw_lines = [t[TXT_ERW_PART0 + k] % part
-                 for k, part in enumerate((max(tune_names + ["x" * 15], key=len), erw_opp, erw_items))] + [t[TXT_ERW_PART_RESET] % ", ".join(resets)]
+                 for k, part in enumerate((tune_name, erw_opp, erw_items))] + [t[TXT_ERW_PART_RESET] % ", ".join(resets)]
     fits(OPP_TEXT_BUF, len(", ".join(resets)) + 5)
     fits(OPP_TEXT_BUF, *(len(t[n]) for n in (TXT_OPP_TAB, TXT_ITEMS_TAB)))      # (erw_row_*)
     # a small name: in the lists (0A0h bytes), in its row (tune_text_named: 60h; the row itself 80h)
@@ -109,6 +110,7 @@ def buffer_faults(texts):
     fits(0x200, len(all_values))
     fits(OWN_VALUES_BUF, len(t[TXT_OWN_VALUES] % all_values))
     fits(0x100, *(len(t[n] % (999, 999)) + len(t[TXT_TOP] % 999) for n in TXT_LIMIT + (TXT_LIMIT_LOW, TXT_LIMIT_OVER)))
+    fits(0x100, len(t[TXT_PAUSE_TUNING_CHANGED] % (name20, max(t[TXT_PHYS_OFF], t[TXT_PHYS_OFF + 1], key=len), tune_name)))      # the line at +60h
     fits(PAUSE_FRAME - 0x180, len(t[TXT_PAUSE_VALUES] % all_values) + len(t[TXT_TOP_PAUSE[0]] % 999) + len(t[TXT_PAUSE_LINES[0]] % "<br>".join(erw_lines[1:])))   # the text at +180h
     fits(PAUSE_FRAME - 0x180, len(t[TXT_PAUSE_VALUES] % all_values) + len(t[TXT_TOP_PAUSE[0]] % 999) + len(t[TXT_CH_P_DRAW] % (name20, 9999, 100, name20)) + len(t[TXT_CH_P_PRESET] % name20) + len(t[TXT_CH_P_MEDALS] % ((time,) * 3)))
     fits(0x80, *(len(t[TXT_CH_ROW0 + k] % name20) for k in range(2 * CH_ROWS)))

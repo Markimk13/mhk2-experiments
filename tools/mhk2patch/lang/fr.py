@@ -245,7 +245,7 @@ TEXTS = {
     "peritem_info": "Non : Objets spéciaux vaut pour tous, les objets sont comme dans le jeu."
                     "<br>Sinon : chaque objet a ses propres valeurs, selon le modèle choisi."
                     "<br>Entrée montre tous les modèles.",
-    "itml_title": "Réglages par objet",
+    "itml_title": "Modèles par objet",
     "item_names": ("Missile guidé", "Boule de glu", "Gyrophare", "Bouclier", "Trou noir", "Fausse caisse", "Champ X", "Canette turbo"),
     "itemd_cols": ("Part", "Spécial", "Taille", "Durée", "Poussée", "Impact", "Portée", "Au sol", "Vitesse"),
     "range_to": " à ",
@@ -350,7 +350,7 @@ TEXTS = {
                     "<br>David et Goliath dès %d karts de l'ordinateur." % DAVID_MIN,
         "cp_snowmen": "Seul Bonhomme participe :<br>tous les karts de l'ordinateur sont<br>des bonshommes de neige.",
         "cp_chaos": "Chaque pilote avec sa propre taille<br>et sa propre allure."},
-    "chars_button": "Pilotes", "chars_title": "Adversaires par pilote", "chars_heads": ("Allure", "Amélioré"),
+    "chars_button": "Pilotes", "chars_title": "Modèles par pilote", "chars_heads": ("Allure", "Amélioré"),
     "yesno": ("Non", "Oui"),
     "char_tempo_info": "Quelle est l'allure de ce pilote ? Comme Allure sous Adversaires.<br>Vaut tant que Par pilote est actif.",
     "char_smart_info": "Ce pilote suit-il la trajectoire apprise ?<br>Vaut tant que Par pilote est actif.",

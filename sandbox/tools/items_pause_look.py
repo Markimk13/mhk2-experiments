@@ -47,8 +47,9 @@ def i32w(g, off, v):
     g.write(g.gp + off, struct.pack("<i", v))
 
 
-def set_items(g, respawn, special=0, entry=None):
-    """"Items"; entry: "Pro Item" on with this entry of the list."""
+def set_items(g, respawn, special=0, entry=None, base=0):
+    """"Items"; entry: "Pro Item" on with this entry of the list; base: where the values of "Geändert" come from (0: unknown)."""
+    i32w(g, P.ITML_LAST, base)
     i32w(g, P.ITEM_RESPAWN_VALUE, respawn)
     i32w(g, P.ITEM_SPECIAL_VALUE, special)
     i32w(g, P.ITEM_PERITEM_VALUE, int(entry is not None))
@@ -59,7 +60,7 @@ def set_items(g, respawn, special=0, entry=None):
     g.write(g.gp + P.ITEMS3_MARK, struct.pack("<I", P.ITEMS3_MAGIC))
 
 
-def set_opp(g, karts=7, back=0, tempo=C.OPP_STD, improved=0, entry=None, resets=P.RESET_DEFAULTS, smart=0, laps=P.LAPS_STD):
+def set_opp(g, karts=7, back=0, tempo=C.OPP_STD, improved=0, entry=None, resets=P.RESET_DEFAULTS, smart=0, laps=P.LAPS_STD, base=0):
     """"Gegner" and the resets; entry: "Pro Fahrer" on with this entry of "Fahrer" (its values: the game's, the first `smart` characters improved)."""
     for k, value in enumerate(P.char_preset_values(P.CHARS_STD)):
         i32w(g, P.CHAR_TEMPO_VALUES + 4 * k, value)
@@ -76,6 +77,7 @@ def set_opp(g, karts=7, back=0, tempo=C.OPP_STD, improved=0, entry=None, resets=
         g.write(g.gp + off, struct.pack("<I", magic))
     i32w(g, P.PERCHAR_VALUE, int(entry is not None))
     i32w(g, P.CHARS_PRESET_VALUE, entry or 0)
+    i32w(g, P.FIGL_LAST, base)
 
 
 def set_tour(g, step, done=0):
@@ -104,6 +106,8 @@ def cases(t, humans=1):
             ("reset", (30,), dict(resets=(P.RESET_DEFAULTS[0], 10, 0)), "", "", t[P.TXT_ERW_V_RESET0 + 1] % secs(t, 10)),
             ("laps", (30,), dict(laps=2), "", "", t[P.TXT_ERW_V_LAPS] % 2),
             ("opp_items", (10, 0, P.ITEMS_CHANGED), dict(entry=fig), figs[fig], box(10) + ", " + names[0], ""),
+            ("opp_items_base", (45, 0, P.ITEMS_CHANGED, long), dict(karts=50, back=1, entry=P.CHARS_CHANGED, base=fig), ", ".join((karts(50), back, t[P.TXT_CHG_CHANGED] % figs[fig])),
+             box(45) + ", " + t[P.TXT_CHG_CHANGED] % names[long], ""),
             ("opp_reset", (30,), dict(WIDE, **out), wide, "", reset),
             ("items_reset", (10,), out, "", box(10), reset),
             ("all", (45, 100, long), dict(karts=50, back=1, entry=fig, **out),
@@ -218,6 +222,8 @@ def run(exe, t, out, step):
     try:
         C.set_i32(g, C.UNLOCKED, 5)
         C.set_tune(g, C.TUNE_DEFAULT if step in ("champ", "doc") else WIDE_TUNE)
+        i32w(g, P.TUNE_LAST, max(range(len(P.TUNE_PRESETS)), key=lambda k: len(t[P.preset_text_id(k)])) if step == "tuning" else 0)     # the longest name (geändert)
+        g.write(g.gp + P.PRE20_MARK, struct.pack("<I", P.PRE20_MAGIC))
         if step == "champ":
             champ_page(g, t, out)
         elif step == "doc":

@@ -645,6 +645,8 @@ assert all(p == len(TUNE_PRESETS) + k for k, (p, c, _) in enumerate(PICK_ENTRIES
 TUNE_ORDER = tuple(p for col in visual_columns([col for _, col in PICK_COLUMNS], PICK_X) for p in col if p != PICK_CHANGED)
 # the row "Vorlage" of a random challenge goes the same way (user, 2026-12-24), at its end the Mix
 CH_PRESET_ORDER = tuple(p for p in TUNE_ORDER if p < CH_N_NAMED) + (CH_PRESET_MIX,)
+SV_RANKS = CH_N_NAMED + CH_SET_COUNT      # every preset of a random challenge: the named ones in this order, the Mixes (sv_rank)
+assert SV_RANKS % 4 == 0
 assert sorted(CH_PRESET_ORDER) == [*range(CH_N_NAMED), CH_PRESET_MIX] and CH_N_NAMED + OWN_SLOTS <= CH_PRESET_MIX
 
 

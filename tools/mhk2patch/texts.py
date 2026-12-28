@@ -250,7 +250,7 @@ TEXTS = {
         "peritem_info": "Aus: Spezial-Items gilt für jedes Item, die Items wie im Spiel."
                         "<br>Sonst: jedes Item hat eigene Werte, nach der gewählten Vorlage."
                         "<br>Enter zeigt alle Vorlagen.",
-        "itml_title": "Items pro Item",
+        "itml_title": "Vorlagen pro Item",
         "item_names": ("Lenkrakete", "Glibberkugel", "Blaulicht", "Schutzschild", "Wurfloch", "Fakebox", "X-Feld",
                        "Turbodose"),
         "itemd_cols": ("Anteil", "Spezial", "Größe", "Dauer", "Schub", "Treffer", "Reichweite", "Liegezeit", "Tempo"),
@@ -359,7 +359,7 @@ TEXTS = {
                         "<br>David gegen Goliath ab %d Computer-Karts." % DAVID_MIN,
             "cp_snowmen": "Nur Schneemann ist an:<br>alle Computer-Karts sind Schneemänner.",
             "cp_chaos": "Jeder Fahrer mit eigener Größe<br>und eigenem Tempo."},
-        "chars_button": "Fahrer", "chars_title": "Gegner pro Fahrer", "chars_heads": ("Tempo", "Verbessert"),
+        "chars_button": "Fahrer", "chars_title": "Vorlagen pro Fahrer", "chars_heads": ("Tempo", "Verbessert"),
         "yesno": ("Nein", "Ja"),
         "char_tempo_info": "Wie schnell ist dieser Fahrer? Wie Tempo auf Gegner.<br>Gilt, solange Pro Fahrer an ist.",
         "char_smart_info": "Nimmt dieser Fahrer die gelernte Linie?<br>Gilt, solange Pro Fahrer an ist.",
@@ -638,7 +638,7 @@ TEXTS = {
         "peritem_info": "Off: special items applies to every item, the items as in the game."
                         "<br>Else: each item has its own values, as the chosen preset says."
                         "<br>Enter shows all presets.",
-        "itml_title": "Items per item",
+        "itml_title": "Presets per item",
         "item_names": ("Homing missile", "Slime ball", "Siren", "Shield", "Black hole", "Fake box", "X-field",
                        "Power can"),
         "itemd_cols": ("Share", "Special", "Size", "Time", "Push", "Hit", "Reach", "Lying", "Speed"),
@@ -744,7 +744,7 @@ TEXTS = {
                         "<br>David and Goliath with %d computer karts or more." % DAVID_MIN,
             "cp_snowmen": "Only Snowman is on:<br>every computer kart is a snowman.",
             "cp_chaos": "Each driver with a size<br>and pace of its own."},
-        "chars_button": "Drivers", "chars_title": "Opponents per driver", "chars_heads": ("Pace", "Improved"),
+        "chars_button": "Drivers", "chars_title": "Presets per driver", "chars_heads": ("Pace", "Improved"),
         "yesno": ("No", "Yes"),
         "char_tempo_info": "How fast is this driver? As Pace on Opponents.<br>Counts while Per driver is on.",
         "char_smart_info": "Does this driver take the learned line?<br>Counts while Per driver is on.",
@@ -968,8 +968,9 @@ def text_overrides(lang="de", version=None):
         (271, "<scale 0.6>%s</scale>" % t["empty"]),
         (TXT_PAUSE_PLAIN, "<scale 0.6>%s %%s, %s %%s</scale>" % (TXT_GROUP % (t["class"] + ":"),
                                                                     TXT_GROUP % (t["phys"] + ":"))),
-        (TXT_PAUSE_TUNING, "<scale 0.6>%s %%s, %s %%s, %s %%s</scale>" % (
-            TXT_GROUP % (t["class"] + ":"), TXT_GROUP % (t["phys"] + ":"), TXT_GROUP % (t["preset"] + ":"))),
+        *((n, "<scale %s>%s %%s, %s %%s, %s %%s</scale>" % (
+            scale, TXT_GROUP % (t["class"] + ":"), TXT_GROUP % (t["phys"] + ":"), TXT_GROUP % (t["preset"] + ":")))
+          for n, scale in ((TXT_PAUSE_TUNING, 0.6), (TXT_PAUSE_TUNING_CHANGED, 0.48))),
         (TXT_PAUSE_VALUES, "<scale 0.5>%s</scale>"),
         (TXT_TOP, "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_TOP_PAUSE[0], "<scale 0.5><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),

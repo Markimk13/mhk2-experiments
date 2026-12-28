@@ -244,7 +244,7 @@ TEXTS = {
     "peritem_info": "No: Oggetti speciali vale per ogni oggetto, come nel gioco."
                     "<br>Altrimenti: ogni oggetto ha i suoi valori, secondo il modello scelto."
                     "<br>Invio mostra tutti i modelli.",
-    "itml_title": "Valori per oggetto",
+    "itml_title": "Modelli per oggetto",
     "item_names": ("Missile guidato", "Palla viscida", "Sirena", "Scudo", "Buco nero", "Cassa finta", "Campo X", "Lattina turbo"),
     "itemd_cols": ("Quota", "Speciale", "Taglia", "Durata", "Spinta", "Colpo", "Portata", "A terra", "Velocità"),
     "range_to": " - ",
@@ -349,7 +349,7 @@ TEXTS = {
                     "<br>Davide e Golia da %d kart del computer in su." % DAVID_MIN,
         "cp_snowmen": "Solo Pupazzo è attivo:<br>tutti i kart del computer sono pupazzi di neve.",
         "cp_chaos": "Ogni pilota con la sua taglia<br>e il suo ritmo."},
-    "chars_button": "Piloti", "chars_title": "Avversari per pilota", "chars_heads": ("Ritmo", "Migliorato"),
+    "chars_button": "Piloti", "chars_title": "Modelli per pilota", "chars_heads": ("Ritmo", "Migliorato"),
     "yesno": ("No", "Sì"),
     "char_tempo_info": "Quanto è veloce questo pilota? Come Ritmo sotto Avversari.<br>Vale finché Per pilota è attivo.",
     "char_smart_info": "Questo pilota segue la traiettoria imparata?<br>Vale finché Per pilota è attivo.",

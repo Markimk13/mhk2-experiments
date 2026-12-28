@@ -145,6 +145,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenge_list.emit_file(a)
     challenge_list.emit_save_delete(a)
     challenge_saved.emit_saved(a)
+    challenge_saved.emit_saved_best(a)
     challenge_saved.emit_saved_mix(a)
     challenge_list.emit_seed(a)
     challenge_list_page.emit_list_page(a)

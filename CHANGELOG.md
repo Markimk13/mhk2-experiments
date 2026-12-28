@@ -81,7 +81,8 @@ versions stay.
   already have.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Championship:** the result pages name the tuning preset next to the class, such as *Tuning:
-  Rakete*, the name of your own preset, or *Tuning: Geändert* when your values equal no preset.
+  Rakete*, or the name of your own preset. When you changed values, they name the preset you started from: *Tuning: Rakete
+  (geändert)*.
   Before, they showed only *Tuning*. A championship with your own *Gegner* settings shows
   *eigene Einstellungen* there too, such as *250 cc, eigene Einstellungen*.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
@@ -167,7 +168,8 @@ versions stay.
   only *Startplatz*, a grey line says *Zählt in den Bestenlisten als Standard*. The pause page of a championship shows
   the same lines without the grey one, below a gap. The tab says what its preset does. For your own presets, it lists what differs from the
   game, the largest change first: *Ohne Hank; Pumpkin: Größe 200 %, Tempo 150 %*. For changed values, the
-  row names the preset you started from, such as *Riesen (geändert)*, and the text lists only your changes.
+  row names the preset you started from, such as *Riesen (geändert)*, and the text lists only your changes. The lines under the button and
+  on the pause page use the same name.
   On each tab, *Zufall* draws the settings that you see there, such as the preset and the number of computer karts,
   and *Standardwerte* goes back to the original game. If values that you did not save would be lost, the game asks first.
   → [Advanced](docs/advanced.md)
@@ -223,10 +225,16 @@ versions stay.
   → [Challenges](docs/challenges.md#how-to-use-it)
 - **Challenges:** the lists of the levels and of the saved challenges show 8 rows at a time: 1-8, 9-16 and so on. ← and → go to the next 8 and stay in
   the same row, as the arrows of *9-16 von 48* above the list show. The arrows are orange while ← and → work on them. The chosen row is orange, with its track and preset, and green while you are elsewhere on the page.
+  ↑ on the first row that you see and ↓ on the last one leave the list, in every group.
   Above the list are your gold, silver and bronze medals, and above them the preset and the driver.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
 - **Challenges:** *Gespeicherte* shows each seed once, and you can choose every preset for it. Each preset keeps its own best time and phantom. A race with
   another preset is kept without saving again. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
+- **Challenges:** each row of *Gespeicherte* shows the preset that you drove best: gold, silver, bronze, then a time without a medal. The row *Vorlage*
+  (preset) starts with the presets that you drove, in the same order. When you go to another challenge, its best preset is chosen again.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
+- **Presets per item and per driver:** the lists of the presets have the titles *Vorlagen pro Item* and *Vorlagen pro Fahrer* now.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
 - **Challenges:** the saved challenges have numbers, *Nr. 1* (no. 1) is the oldest one. The pause page shows the number too, and for a saved
   level both names. A saved daily one shows its date behind the preset: *200 cc (24.12.26)*. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
 - **Challenges:** all tabs and the page of two players have the same things in the same places: preset, driver, seed or date, tuning values,

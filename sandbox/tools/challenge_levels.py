@@ -240,6 +240,14 @@ def keys(g, out):
     check("up twice: the button above it, the row", C.sel(g) == 7 and state(g)[1] == 48, repr(state(g)))
     TB.key(g, "right")
     check("right in the last group: nothing", state(g)[:2] == (7, 48), repr(state(g)))
+    goto(g, 8)
+    TB.key(g, "down")
+    check("down on level 8, the last row shown: out of the list, the level stays", C.sel(g) == k.CHL_ITEM_BACK and state(g)[1] == 8, repr(state(g)))
+    goto(g, 9)
+    TB.key(g, "up")
+    check("up on level 9, the first row shown: the choice of the list, the level stays", C.sel(g) == k.LV_ITEM_LIST and state(g)[1] == 9, repr(state(g)))
+    TB.key(g, "down")
+    check("down again: level 9", state(g)[:2] == (0, 9), repr(state(g)))
     goto(g, 1)
     seen = []
     for _ in range(3):

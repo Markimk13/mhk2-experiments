@@ -714,7 +714,7 @@ def emit_rows(a):
     # goes from end to end, and a new one draws new offers. Row 4 (CH_ROW_TRAPS) is "Fallen" on the page of two players, off or on.
     # Then the challenge is drawn again with it. "equal": nothing pressed; else the page has to be built anew.
     # Clobbers eax, ecx, edx.
-    # On Gespeicherte the preset is that of the entry (sv_pick), its row has the Mixes that the list has of the seed (sv_step).
+    # On Gespeicherte the preset is one of the entry's: its row begins with the driven ones, the best first (sv_step).
     ins(a, f"ch_pick_here:; call ch_pick; cmp [esi+0x140],{PAGE_CHL}; jne ch_pick_here_out; mov eax,[ebp+{at(a, CH_PRESET)}]; cmp eax,{CH_PRESET_MIX}; jb ch_pick_here_out; mov eax,{CH_PRESET_MIX}", "ch_pick_here_out:; ret")
     ins(a, f"ch_row_input:; push edi; mov edi,eax; call hot_take; test eax,eax; je. ch_row_keys; cmp eax,{HOT_STD}; je. ch_row_std; cmp edi,{CH_ROW_MODE}; je. ch_row_flip; ja. ch_row_chance_r",
         f"call ch_pick_here; test edi,edi; mov edx,ecx; mov ecx,eax; mov eax,7; jne ch_row_random; cmp ecx,{CH_PRESET_MIX}; je. ch_row_mix; mov edx,ecx; mov eax,{CH_N_NAMED}", "ch_row_random:; call random_preset; jmp. ch_row_set",
@@ -734,9 +734,9 @@ def emit_rows(a):
         # eax = the new one: into CH_PICK, and the preset into CH_PRESET
         f"ch_row_set:; test edi,edi; jne ch_row_pick; cmp [esi+0x140],{PAGE_CHL}; je. ch_row_own", "ch_row_pick:; push eax; call ch_pick_get; pop eax; test edi,edi; jne ch_row_set_driver; and ecx,0xFFFFFF00; or ecx,eax; jmp ch_row_store",
         "ch_row_set_driver:; and ecx,0xFFFF00FF; shl eax,8; or ecx,eax", f"ch_row_store:; mov edx,[ebp+{at(a, 'km_tpoff')}]; mov [ebx+edx+{CH_PICK}],ecx; test edi,edi; jne ch_row_draw; jmp. ch_row_first",
-        f"ch_row_mix:; mov eax,[ebp+{at(a, CH_SEED0)}]; cmp [esi+0x140],{PAGE_CHL}; je ch_row_mix_own; call mix_roll; jmp ch_row_first", "ch_row_mix_own:; call sv_new",
+        f"ch_row_mix:; mov eax,[ebp+{at(a, CH_SEED0)}]; cmp [esi+0x140],{PAGE_CHL}; je ch_row_mix_own; call mix_roll; jmp ch_row_first", f"ch_row_mix_own:; call sv_new; mov [ebp+{at(a, CH_PRESET)}],eax; call sv_mixes",
         # Gespeicherte: the preset of the entry, not the choice of Zufall
-        f"ch_row_own:; mov [ebp+{at(a, CH_PRESET)}],eax; call sv_pick; jmp ch_row_draw", "ch_row_first:; call ch_pick_preset",
+        f"ch_row_own:; mov [ebp+{at(a, CH_PRESET)}],eax; jmp ch_row_draw", "ch_row_first:; call ch_pick_preset",
         f"ch_row_draw:; mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_draw; call chl_find; call play_toggle; or eax,1; pop edi; ret",
         "ch_row_none:; xor eax,eax; pop edi; ret",
         # the choice: the other one, or eax (0 all presets); the preset is then the player's own or the first offer

@@ -47,16 +47,15 @@ def emit_pause_info(a):
     a.raw("83 C4 08", "add         esp,8")
     a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
     a.jcc_near("jne", "pause_info_plain")
-    a.call("tune_match")
     a.raw("8D 54 24 40", "lea         edx,[esp+40h]")
-    a.call("tune_preset_name")
+    a.call("tune_row_name")
     a.raw("8D 44 24 40", "lea         eax,[esp+40h]")                      # the preset
     a.raw("50", "push        eax")
     a.raw("8D 44 24 24", "lea         eax,[esp+24h]")                      # "An" / "Aus"
     a.raw("50", "push        eax")
     a.raw("8D 44 24 08", "lea         eax,[esp+8]")                        # the class
     a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_PAUSE_TUNING), "push        %s" % _imm(TXT_PAUSE_TUNING))
+    ins(a, f"call tune_match; test eax,eax; mov eax,{TXT_PAUSE_TUNING}; jns. pause_info_head; mov eax,{TXT_PAUSE_TUNING_CHANGED}", "pause_info_head:; push eax")
     a.raw("8D 44 24 70", "lea         eax,[esp+70h]")
     a.raw("50", "push        eax")
     a.call("tune_printf")

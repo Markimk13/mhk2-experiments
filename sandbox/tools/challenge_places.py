@@ -5,8 +5,9 @@ usage: challenge_places.py <build dir> <out dir> [list] [keys] [mouse] [race] [z
 
 <build dir>: a build of the working tree, German or English. Pictures in <out dir>.
 
-list:    a file with several presets of one seed: a place per seed, numbered by the oldest, each daily one by itself; the row has the preset chosen last and its time;
-         the picker goes through the named presets, the Mixes that the seed has and a new one, each with its time, medals and phantom; the choice is kept after a restart.
+list:    a file with several presets of one seed: a place per seed, numbered by the oldest, each daily one by itself; the row has the preset driven best and its time;
+         the picker goes through the driven presets by their medals, the other named ones, the other Mixes of the seed and a new one, each with its time, medals and phantom;
+         the choice stays while the entry is selected, another one selected and the tab opened anew bring the best one back.
 keys:    the tab, the preset, the driver, the rows, up and down; R and Entf; a daily one is fixed and grey.
 mouse:   the arrows of the row of the preset.
 race:    a race with a preset that the entry does not have: its time and phantom are kept with the entry; the way back; a new Mix gets its number in the picker.
@@ -15,7 +16,7 @@ delete:  a seed in the middle goes with all its presets, files and drivers' time
 many:    600 entries of 300 seeds: the page, a step and the deletion are quick, every row is right.
 year:    saved days of 2026 and 2027 with the game's day in 2027: "200 cc (24.12.26)", the longest presets and a Mix, all with a time.
 head:    the arrows of the choice of the list and of the pager: always there, orange only while left and right change that one; the medals of 300 places.
-old:     a file that the game of an older build wrote (its entries have a speed where the choice is now): nothing is lost, the newest preset is shown.
+old:     a file that the game of an older build wrote (its entries have a speed in "pick"): nothing is lost, the preset driven best is shown, else the newest one.
 release: a file of the release 1.13 stays as it is, the list is empty.
 """
 import os
@@ -51,11 +52,9 @@ def phantom(seed, preset):
     return os.path.join(T.PH, "chal-%d-%d.mhk2" % (seed, preset))
 
 
-def put(entries, pick=()):
-    """entries: (day, seed, preset, time, driver); pick: {number of the entry: preset chosen last}. Each with a time gets a phantom of its own."""
+def put(entries):
+    """entries: (day, seed, preset, time, driver). Each with a time gets a phantom of its own."""
     raw = [bytearray(L.entry(d, s, p, P.challenge_draw(s, d, p)[0] if p >= 0 else P.challenge_draw(s, d)[0], t, c)) for d, s, p, t, c in entries]
-    for n, p in dict(pick).items():
-        struct.pack_into("<I", raw[n], 24, P.SV_PICK_MAGIC << 16 | p)
     L.put_file(FILE, raw)
     src = open(os.path.join(T.PH, sorted(f for f in os.listdir(T.PH) if not f.startswith("chal"))[0]), "rb").read()
     for d, s, p, t, c in entries:
@@ -64,16 +63,46 @@ def put(entries, pick=()):
 
 
 def recs():
-    """[(day, seed, preset, time, driver, preset chosen or None)] of the file."""
+    """[(day, seed, preset, time, driver)] of the file."""
     if not os.path.exists(FILE):
         return []
     d = open(FILE, "rb").read()
     check("the file has whole entries", len(d) % P.CHL_ENTRY == 0) if len(d) % P.CHL_ENTRY else None
     out = []
     for k in range(0, len(d), P.CHL_ENTRY):
-        day, seed, best, _, _, _, pick, char = struct.unpack_from("<IIfiiiIi", d, k)
-        out.append((day, seed, (char >> P.CHL_PRESET_SHIFT & 0xFF) - 1, round(best, 2), char & 0xFF, pick & 0xFFFF if pick >> 16 == P.SV_PICK_MAGIC else None))
+        day, seed, best, _, _, _, _, char = struct.unpack_from("<IIfiiiIi", d, k)
+        out.append((day, seed, (char >> P.CHL_PRESET_SHIFT & 0xFF) - 1, round(best, 2), char & 0xFF))
     return out
+
+
+def medal_of(seed, preset, seconds):
+    """3 gold .. 1 bronze, 0 a time without one."""
+    return next((3 - k for k, m in enumerate(P.challenge_medals(seed, 0, preset)) if seconds <= m + 0.005), 0)
+
+
+def order(seed, new=None):
+    """The picker of a seed, as the file has it now."""
+    mine = [x for x in recs() if x[:2] == (0, seed)]
+    return P.challenge_saved_order({p: medal_of(seed, p, t) for _, _, p, t, _ in mine if t}, [x[2] for x in mine if not x[3]], new)
+
+
+def best(seed):
+    """The preset of a seed that its row shows while it is not selected: the one driven best, else the one saved last."""
+    mine = [x for x in recs() if x[:2] == (0, seed)]
+    return order(seed)[0] if any(x[3] for x in mine) else mine[-1][2]
+
+
+def go_preset(g, p):
+    """The preset p of the entry selected, with the keys."""
+    TB.put(g, PRESET)
+    for key in ("left", "right"):
+        for _ in range(90):
+            now = i32(g, P.CH_PRESET)
+            if now == p:
+                return
+            if step(g, key) == now:
+                break
+    check("the picker has %s" % CP.name_of(p), False, repr(i32(g, P.CH_PRESET)))
 
 
 def rows(g):
@@ -106,10 +135,10 @@ def counted(g, what):
             continue
         seen.append(key)
         mine = [x for x in file if x[:2] == r[:2]] if r[0] == 0 else [r]
-        preset = r[5] if r[0] == 0 and r[5] is not None else mine[-1][2]
-        best = next((x[3] for x in mine if x[2] == preset), 0)
+        preset = r[2] if r[0] else i32(g, P.CH_PRESET) if len(seen) - 1 == g.u32(P.CHL_SEL) else best(r[1])
+        time_ = next((x[3] for x in mine if x[2] == preset), 0)
         medals = P.challenge_medals(r[1], r[0], None if r[0] else preset) if r[0] else P.challenge_medals(r[1], 0, preset)
-        k = next((k for k in range(3) if best and medals and best <= medals[k] + 0.005), None)
+        k = next((k for k in range(3) if time_ and medals and time_ <= medals[k] + 0.005), None)
         if k is not None:
             want[k] += 1
     check("%s: %s" % (what, want), L.counts(g) == tuple(want), repr(L.counts(g)))
@@ -211,9 +240,11 @@ def shown(g, what, seed, preset, seconds, place, driver=None):
 # places: A 1 (three presets, a Mix), daily 2, B 3 (two), A's daily twin 4, D 5
 day_preset = lambda d: P.challenge_day_tuning(d, P.challenge_draw(P.challenge_daily_seed(d), d)[0])[1] - P.CH_SET_COUNT
 DAY = next(d for d in range(TB.today() - 3, 0, -1) if day_preset(d) >= 0 and day_preset(d - 1) < 0)            # with a preset, the day before with a tuning set
-ENTRIES = [(0, A, 4, 25.11, 2), (0, A, MIX + 11, 0.0, 0), (DAY, P.challenge_daily_seed(DAY), day_preset(DAY), 0.0, 0), (0, B, 9, 31.5, 3), (0, A, 7, 22.22, 5),
-           (DAY - 1, P.challenge_daily_seed(DAY - 1), -1, 0.0, 0), (0, B, MIX + 40, 28.75, 1), (0, A, MIX + 3, 24.0, 6), (0, D, 11, 0.0, 0)]
-FIVE = {0: 7}
+at_medal = lambda s, p, k: round(P.challenge_medals(s, 0, p)[k] - 0.05, 2)                                        # a time with gold (0), silver, bronze
+A4, A7, A3, B40 = at_medal(A, 4, 2), at_medal(A, 7, 0), at_medal(A, MIX + 3, 1), at_medal(B, MIX + 40, 2)
+B9 = round(P.challenge_medals(B, 0, 9)[2] + 5, 2)                                                                   # ... without one
+ENTRIES = [(0, A, 4, A4, 2), (0, A, MIX + 11, 0.0, 0), (DAY, P.challenge_daily_seed(DAY), day_preset(DAY), 0.0, 0), (0, B, 9, B9, 3), (0, A, 7, A7, 5),
+           (DAY - 1, P.challenge_daily_seed(DAY - 1), -1, 0.0, 0), (0, B, MIX + 40, B40, 1), (0, A, MIX + 3, A3, 6), (0, D, 11, 0.0, 0)]
 
 
 def year_entries():
@@ -248,7 +279,7 @@ def files(part):
     elif part == "zufall":
         put([(0, B, 9, 31.5, 3)])
     else:
-        put(ENTRIES, FIVE)
+        put(ENTRIES)
 
 
 def open_list(g):
@@ -269,25 +300,22 @@ def go_row(g, k):
         now = g.u32(P.CHL_SEL)
         if now == k:
             return
-        TB.key(g, "down" if now < k else "up")
+        TB.key(g, ("right" if now < k else "left") if now // P.CHL_ROWS != k // P.CHL_ROWS else "down" if now < k else "up")
 
 
 def list_(g, out):
     open_list(g)
     check("five places", g.u32(P.CHL_COUNT) == 5 and g.u32(P.CHL_SEL) == 4, repr((g.u32(P.CHL_COUNT), g.u32(P.CHL_SEL))))
     got = rows(g)
-    check("their numbers, presets and times", len(got) == 5 and same(got[::2], [row(1, 7, 22.22), row(3, MIX + 40, 28.75), row(5, 11, 0)])
+    check("their numbers, presets and times", len(got) == 5 and same(got[::2], [row(1, 7, A7), row(3, MIX + 40, B40), row(5, 11, 0)])
           and [got[k][0] for k in (1, 3)] == [no(2), no(4)] and all(re.search(r"^\S.* \(\d\d[./]\d\d[./]\d\d\)$", got[k][1]) for k in (1, 3)), repr(got))
     go_row(g, 0)
     L.shot(g, out, "list_first")
-    shown(g, "the first one with the preset chosen last", A, 7, 22.22, 0, 5)
-    times = {4: 25.11, 7: 22.22, MIX + 3: 24.0}
+    shown(g, "the first one with the preset driven best", A, 7, A7, 0, 5)
+    times = {4: A4, 7: A7, MIX + 3: A3}
     drivers = {4: 2, 7: 5, MIX + 3: 6}
     # to the left end, then all the way to the right
-    for _ in range(25):
-        if step(g, "left") == NAMED[0]:
-            break
-    check("the left end", step(g, "left") == NAMED[0], repr(i32(g, P.CH_PRESET)))
+    check("the left end: the one with gold", step(g, "left") == 7, repr(i32(g, P.CH_PRESET)))
     seen = [i32(g, P.CH_PRESET)]
     for _ in range(40):
         now = step(g, "right")
@@ -298,34 +326,43 @@ def list_(g, out):
             shown(g, "right", A, now, times.get(now, 0.0), 0, drivers.get(now))
             L.shot(g, out, "list_%d" % now) if now in (7, 5, MIX + 3) else None
     new = seen[-1]
-    check("the named presets, the two Mixes of the seed by their numbers, a new one", seen[:-1] == [*NAMED, MIX + 3, MIX + 11] and new >= MIX and new not in (MIX + 3, MIX + 11), repr(seen))
+    check("gold, silver, bronze, the other named presets, the other Mix of the seed, a new one", seen[:4] == [7, MIX + 3, 4, seen[3]] and seen[:-1] == list(order(A)) and new >= MIX and new not in (MIX + 3, MIX + 11), repr(seen))
     L.shot(g, out, "list_newmix")
     back = []
     for _ in range(3):
         back.append(step(g, "left"))
-    check("left: back over them", back == [MIX + 11, MIX + 3, NAMED[-1]], repr(back))
-    check("right again: the same new one", [step(g, "right") for _ in range(3)] == [MIX + 3, MIX + 11, new])
+    check("left: back over them", back == list(order(A)[:-4:-1]), repr(back))
+    check("right again: the same new one", [step(g, "right") for _ in range(3)] == [*order(A)[-2:], new])
     before = recs()
     check("no preset without a time became an entry", len(before) == len(ENTRIES) and [r[:5] for r in before] == [(d, s, p, round(t, 2), c) for d, s, p, t, c in ENTRIES], repr(before))
-    check("the choice is kept in the file", before[0][5] == new, repr(before[0]))
+    TB.put(g, DRIVER)
+    shown(g, "on the driver: the new Mix still", A, new, 0.0, 0)
     go_row(g, 2)
-    shown(g, "down to the third", B, MIX + 40, 28.75, 2, 1)
+    shown(g, "down to the third", B, MIX + 40, B40, 2, 1)
+    check("the first one shows its best again", same(rows(g)[:1], [row(1, 7, A7)]), repr(rows(g)))
+    L.shot(g, out, "list_third")
     go_row(g, 0)
-    shown(g, "back on the first: the new Mix still", A, new, 0.0, 0)
-    step(g, "left")
-    step(g, "left")
-    shown(g, "a Mix with a time", A, MIX + 3, 24.0, 0, 6)
-    CP.G_kill_race(g)
-    open_list(g)
-    check("after a restart: its row", same(rows(g)[:1], [row(1, MIX + 3, 24.0)]), repr(rows(g)))
+    shown(g, "back on the first: its best", A, 7, A7, 0, 5)
+    step(g, "right")
+    shown(g, "a Mix with a time", A, MIX + 3, A3, 0, 6)
+    TB.put(g, P.CHL_ITEM_DELETE)
+    press(g, P.CHL_ITEM_DELETE, wait=1.0)
+    press(g, P.CONF_ITEM_NO, wait=1.0)
+    shown(g, "Löschen, Abbrechen: the choice stays", A, MIX + 3, A3, 0, 6)
+    open_level_and_back(g)
     go_row(g, 0)
-    shown(g, "... and drawn", A, MIX + 3, 24.0, 0, 6)
+    shown(g, "another tab and back: the best", A, 7, A7, 0, 5)
     TB.to_tab(g, P.CH_TAB_LEVEL)
     open_list(g)
     TB.put(g, 0)
     # the choice of Zufall is another one
     TB.to_tab(g, P.CH_TAB_RANDOM)
     check("the preset of Zufall is its own", i32(g, P.CH_PRESET) != MIX + 3 or i32(g, P.CH_SEED0) != A, repr(i32(g, P.CH_PRESET)))
+
+
+def open_level_and_back(g):
+    TB.to_tab(g, P.CH_TAB_LEVEL)
+    open_list(g)
 
 
 def keys(g, out):
@@ -346,7 +383,7 @@ def keys(g, out):
     L.shot(g, out, "keys_preset")
     check("on the preset the row of the list is green", "120 230 120" in CS.raw_rows(g)[0], repr(CS.raw_rows(g)[0]))
     CP.hot(g, CP.DEL)
-    shown(g, "Entf: 250 cc", A, P.TUNE_PRESET_DEFAULT, {4: 25.11, 7: 22.22}.get(P.TUNE_PRESET_DEFAULT, 0.0), 0)
+    shown(g, "Entf: 250 cc", A, P.TUNE_PRESET_DEFAULT, {4: A4, 7: A7}.get(P.TUNE_PRESET_DEFAULT, 0.0), 0)
     seen = set()
     for _ in range(12):
         now = i32(g, P.CH_PRESET)
@@ -387,7 +424,7 @@ def keys(g, out):
     TB.put(g, LIST_TAB)
     TB.key(g, "down")
     check("down from the tab with a daily one: its row", C.sel(g) == 1 and drawn_all(g) == was, repr((C.sel(g), was, drawn_all(g))))
-    check("nothing was written but the choice", [r[:5] for r in recs()] == [(d, s, p, round(t, 2), c) for d, s, p, t, c in ENTRIES], repr(recs()))
+    check("nothing was written", [r[:5] for r in recs()] == [(d, s, p, round(t, 2), c) for d, s, p, t, c in ENTRIES], repr(recs()))
 
 
 def drawn_all(g):
@@ -399,6 +436,7 @@ def mouse(g, out):
     go_row(g, 0)
     move, off, _, click = TB.mouse_tools(g)
     y = (P.CH_Y_PRESET + 14) * 0.88
+    go_preset(g, order(A)[4])
 
     def scan():
         got = {}
@@ -418,7 +456,7 @@ def mouse(g, out):
             if C.sel(g) == PRESET:
                 break
         click()
-        want = NAMED[NAMED.index(7) + k]
+        want = order(A)[4 + k]
         check("a click on arrow %d: %s" % (arrow, CP.name_of(want)), i32(g, P.CH_PRESET) == want and g.u32(P.CH_SEED0) == A, repr(i32(g, P.CH_PRESET)))
     off()
 
@@ -434,11 +472,8 @@ def go_race(g, item, new=None):
 def race(g, out):
     open_list(g)
     go_row(g, 0)
-    CP.hot(g, CP.DEL) if C.sel(g) == PRESET else None
-    while i32(g, P.CH_PRESET) != NAMED[2]:
-        if step(g, "left" if i32(g, P.CH_PRESET) >= MIX or NAMED.index(i32(g, P.CH_PRESET)) > 2 else "right") == NAMED[2]:
-            break
-    p = NAMED[2]
+    p = next(k for k in NAMED[2:] if k not in (4, 7))
+    go_preset(g, p)
     shown(g, "a preset that the entry has no time of", A, p, 0.0, 0)
     who = CP.drawn(g)[1]
     n = len(recs())
@@ -447,7 +482,6 @@ def race(g, out):
     check("the race made one entry more, at the end, with its time and driver", len(r) == n + 1 and r[-1][:3] == (0, A, p) and abs(r[-1][3] - t) < 0.02 and r[-1][4] == who, "%r, run %r" % (r[-1], t))
     check("its phantom", os.path.exists(phantom(A, p)))
     check("the other entries are as before", [x[:5] for x in r[:n]] == [(d, s, q, round(x, 2), c) for d, s, q, x, c in ENTRIES], repr(r))
-    check("the oldest entry has the choice", r[0][5] == p, repr(r[0]))
     CP.again(g)
     CP.go(g)
     time.sleep(0.5)
@@ -478,16 +512,15 @@ def race(g, out):
         open_list(g)
         go_row(g, 0)
     shown(g, "back: the Mix with its time", A, new, recs()[-1][3], 0, who)
-    order = [new]
-    while order[-1] >= MIX:
-        order.append(step(g, "left"))
-    order = order[:-1]
-    for _ in range(9):
-        now = i32(g, P.CH_PRESET)
-        if step(g, "right") == now:
+    go_preset(g, order(A)[0])
+    got = [i32(g, P.CH_PRESET)]
+    while len(got) < 90:
+        got.append(step(g, "right"))
+        if got[-1] == got[-2]:
             break
-    mixes = sorted((MIX + 3, MIX + 11, new))
-    check("the picker has the three Mixes, a fourth is new", i32(g, P.CH_PRESET) not in mixes and i32(g, P.CH_PRESET) >= MIX and [step(g, "left") for _ in range(3)] == mixes[::-1], repr((mixes, order)))
+    check("the picker in the order of the medals now, with a fourth, new Mix", got[:-2] == list(order(A)) and got[-1] >= MIX and got[-1] not in order(A), repr((got, order(A))))
+    go_row(g, 2)
+    check("another entry selected: the row has the best one", same(rows(g)[:1], [row(1, order(A)[0], next(x[3] for x in recs() if x[1:3] == (A, order(A)[0])))]), repr(rows(g)[:1]))
 
 
 def save_item(g):
@@ -502,15 +535,16 @@ def zufall(g, out):
         CP.seed_page(g, B)
         check("a saved seed with %s: 'Gespeichert'" % CP.name_of(p), save_item(g) == saved and C.items(g)[P.CH_ITEM_SAVE][0] == 0, repr(save_item(g)))
         L.shot(g, out, "zufall_%d" % p)
-    check("looking at it writes nothing", recs() == [(0, B, 9, 31.5, 3, None)], repr(recs()))
+    check("looking at it writes nothing", recs() == [(0, B, 9, 31.5, 3)], repr(recs()))
     t = go_race(g, P.CH_ITEM_NEXT)
     r = recs()
-    check("a race with the other preset is kept with the entry", len(r) == 2 and r[1][:3] == (0, B, 6) and abs(r[1][3] - t) < 0.02 and r[1][4] == 1 and r[0][5] == 6 and os.path.exists(phantom(B, 6)), repr(r))
+    check("a race with the other preset is kept with the entry", len(r) == 2 and r[1][:3] == (0, B, 6) and abs(r[1][3] - t) < 0.02 and r[1][4] == 1 and os.path.exists(phantom(B, 6)), repr(r))
     F.leave(g)
     time.sleep(1.0)
     open_list(g)
     check("one place in the list", g.u32(P.CHL_COUNT) == 1, repr(g.u32(P.CHL_COUNT)))
-    shown(g, "Gespeicherte: the preset driven last", B, 6, r[1][3], 0, 1)
+    p = best(B)
+    shown(g, "Gespeicherte: the preset driven best", B, p, {6: r[1][3], 9: 31.5}[p], 0, {6: 1, 9: 3}[p])
     # a run with one preset, then "Speichern" with another
     TB.to_tab(g, P.CH_TAB_RANDOM)
     CP.choose(g, 4, 2)
@@ -529,12 +563,12 @@ def zufall(g, out):
     check("the other preset of the seed drawn", (g.u32(P.CH_SEED0), i32(g, P.CH_PRESET)) == (D, 11), repr((g.u32(P.CH_SEED0), i32(g, P.CH_PRESET))))
     press(g, P.CH_ITEM_SAVE, wait=0.6)
     r = recs()
-    check("'Speichern' keeps the run with the first preset too", len(r) == 4 and r[2][:3] == (0, D, 4) and abs(r[2][3] - t) < 0.02 and r[2][4] == 2 and r[3][:4] == (0, D, 11, 0.0) and r[2][5] == 11 and os.path.exists(phantom(D, 4)), repr(r))
+    check("'Speichern' keeps the run with the first preset too", len(r) == 4 and r[2][:3] == (0, D, 4) and abs(r[2][3] - t) < 0.02 and r[2][4] == 2 and r[3][:4] == (0, D, 11, 0.0) and os.path.exists(phantom(D, 4)), repr(r))
     check("... and stays with the one chosen", (g.u32(P.CH_SEED0), i32(g, P.CH_PRESET), i32(g, P.CH_SAVED), save_item(g)) == (D, 11, 1, saved))
     CP.choose(g, 4, 2)
     check("the first one has its time", i32(g, P.CH_PRESET) == 4 and abs(f32(g, P.CH_BEST) - t) < 0.02 and g.u32(P.CH_BESTCHAR) == 2, repr((i32(g, P.CH_PRESET), f32(g, P.CH_BEST))))
     open_list(g)
-    shown(g, "Gespeicherte: the one chosen at 'Speichern'", D, 11, 0.0, 1)
+    shown(g, "Gespeicherte: the one that was driven", D, 4, r[2][3], 1, 2)
 
 
 def delete(g, out):
@@ -564,7 +598,7 @@ def delete(g, out):
     got = rows(g)
     check("four places, the numbers close up", g.u32(P.CHL_COUNT) == 4 and [x[0] for x in got] == [no(k + 1) for k in range(4)] and same(got[3:], [row(4, 11, 0)]), repr(got))
     go_row(g, 0)
-    shown(g, "the first one as before", A, 7, 22.22, 0, 5)
+    shown(g, "the first one as before", A, 7, A7, 0, 5)
     press(g, P.CHL_ITEM_DELETE, wait=1.0)
     press(g, P.CONF_ITEM_YES, wait=1.0)
     check("the first seed with its four presets", [x[1] for x in recs()] == [P.challenge_daily_seed(DAY), P.challenge_daily_seed(DAY - 1), D], repr(recs()))
@@ -590,7 +624,10 @@ def many(g, out):
     TB.to_tab(g, P.CH_TAB_LIST)
     print("  the list opened after %.2f s" % (time.time() - t0))
     check("300 places of 600 entries", g.u32(P.CHL_COUNT) == 300 and g.u32(P.CHL_SEL) == 299, repr((g.u32(P.CHL_COUNT), g.u32(P.CHL_SEL))))
-    want = lambda k: row(k + 1, 8, MANY[300 + 299 - k][3])
+    def want(k):
+        one, two = MANY[k], MANY[300 + 299 - k]
+        got = P.challenge_saved_order({x[2]: medal_of(x[1], x[2], x[3]) for x in (one, two) if x[3]})[0]
+        return row(k + 1, got, next(x[3] for x in (one, two) if x[2] == got))
     for _ in range(5):
         top = g.u32(P.CHL_TOP)
         check("the rows from %d on" % (top + 1), same(rows(g), [want(k) for k in range(top, min(top + 8, 300))]), repr(rows(g)[:3]))
@@ -598,8 +635,10 @@ def many(g, out):
         TB.key(g, "left")
     L.shot(g, out, "many")
     TB.put(g, PRESET)
+    for _ in range(2):
+        step(g, "right")
     n0 = i32(g, P.CH_PRESET)
-    g.write(TB.O.MENU_INJ + 4 * TB.O.KEYS["left"], struct.pack("<f", 1.0))
+    g.write(TB.O.MENU_INJ + 4 * TB.O.KEYS["right"], struct.pack("<f", 1.0))
     t0 = time.perf_counter()
     while i32(g, P.CH_PRESET) == n0 and time.perf_counter() - t0 < 10:
         time.sleep(0.001)
@@ -618,7 +657,7 @@ def many(g, out):
     CP.G_kill_race(g)
     TB.to_tab(g, P.CH_TAB_LIST)
     time.sleep(0.4)
-    check("after a restart", g.u32(P.CHL_COUNT) == 299 and same(rows(g)[-1:], [row(299, 8, MANY[300][3])]), repr(rows(g)))
+    check("after a restart", g.u32(P.CHL_COUNT) == 299 and same(rows(g)[-1:], [(no(299),) + want(299)[1:]]), repr(rows(g)))
 
 
 def old_game(build, fn):
@@ -660,22 +699,15 @@ def old(g, out, build):
     old_game(build, write)
     raw = open(FILE, "rb").read()
     r = recs()
-    check("the old build wrote %d entries, with a speed where the choice is now" % len(want), [x[:4] for x in r] == want and all(x[5] is None for x in r) and struct.unpack_from("<i", raw, 24)[0] > 20, repr(r))
+    check("the old build wrote %d entries, with a speed" % len(want), [x[:4] for x in r] == want and struct.unpack_from("<i", raw, 24)[0] > 20, repr(r))
     g = g()
     try:
         open_list(g)
         got = rows(g)
-        check("three places by the oldest, each with its newest preset", same(got, [row(1, 15, 0), row(2, 3, 33.3), row(3, 11, 0)]), repr(got))
+        check("three places by the oldest, each with the preset driven best", same(got, [row(1, 7, 22.22), row(2, best(B), {9: 31.5, 3: 33.3}[best(B)]), row(3, 11, 0)]), repr(got))
         L.shot(g, out, "old")
         check("opening the list does not change the file", open(FILE, "rb").read() == raw)
         go_row(g, 0)
-        for _ in range(25):
-            if step(g, "left") == 7:
-                break
-            if i32(g, P.CH_PRESET) == NAMED[0]:
-                while step(g, "right") != 7:
-                    pass
-                break
         shown(g, "its older time", A, 7, 22.22, 0)
         go_row(g, 1)
         seen = {}
