@@ -553,6 +553,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # left (0: none), the second it shows
             ("km_tptaken", 4), ("km_tplab", 4), ("km_tpsec", 4), ("km_tpwon", 4), ("km_tprace", 4),        # the last try has beaten the first player's time; the race state
             ("km_tptie", 4),                                           # the item of the result page that says "Gleichstand" (0: none)
+            ("km_tphead", 4),                                          # ... and the one of the headline, "Spieler 2 ist dran" or "Verloren"
+            ("km_tpask", 4),                                           # 1: three offers and the first player has not chosen one yet (tp_ask)
+            ("km_trapnew", 4),                                         # how many traps the last new best time has added (trap_store)
+            ("km_chwon", 4),                                           # the last try of one player: 0 no new medal, 1 a new one, else also the number of the level that it opens (ch_won)
             ("km_racenext", 4), ("km_racesel", 4),                     # behind the finish line: the place that "Nächstes Level" starts (0: no such button, -1: a grey one); 1: it is selected
             # the best time of each driver (challenge_drivers.py): of the challenge drawn, behind them one byte each (1: the store has it); seed, key and times
             # of the random challenge that chal-current is of; an entry of the store; the time of the line that is drawn; seed and key of an

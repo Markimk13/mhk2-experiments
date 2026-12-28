@@ -290,6 +290,7 @@ def part_two(g, over):
     time.sleep(0.5)
     F.open_two(g)
     n0, t0 = g.init_count(), time.time()
+    F.press(g, P.TP_ITEM_OFFER0, wait=0.4)                                # (a new round asks for one of the offers)
     F.press(g, P.CHL_ITEM_NEXT, wait=0.2)
     while g.init_count() == n0 and time.time() - t0 < 90:
         time.sleep(0.2)

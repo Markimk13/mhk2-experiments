@@ -769,15 +769,17 @@ def lines(g, out):
     """The medal times are set for the run that has just been driven, the pages are built after that."""
     run = lambda: f32(g, g.gp + P.PHANTOM_RUN + 0x58)
     medals = lambda *t: g.write(P.CH_MEDALS, struct.pack("<3f", *t))
+    won_ = lambda n: g.write(C.km_field("km_chwon"), struct.pack("<i", n))      # 1 a new medal, 8: which opens level 8 too
     at = lambda n: (int(run() * 100) + n + P.CH_MEDAL_UP) / 100                 # a medal n hundredths above the run
-    def second(name, won, new=None):
+    def second(name, won, new=None, medal=0):
+        won_(medal)
         if new is not None:
             g.write(P.CH_NEWBEST, struct.pack("<i", new))
         g.select(0)
         time.sleep(0.8)
         check("%s: the medal" % name, F.result_lines(g, name) == won)
         g.shot(os.path.join(out, "lines_%s.png" % name))
-    def first(name, after, won, *t, new=None):
+    def first(name, after, won, *t, new=None, medal=0):
         """Through the finish; the first page is there after 4 s and more."""
         g.write(P.CH_LEN, struct.pack("<f", 0.006))
         L.hold(g, after)
@@ -787,6 +789,7 @@ def lines(g, out):
             time.sleep(0.02)
         g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 0.0))
         time.sleep(0.5)
+        won_(medal)
         medals(*(t and [at(n) for n in t] or (0.0, 0.0, 0.0)))
         if new is not None:
             g.write(P.CH_NEWBEST, struct.pack("<i", new))
@@ -800,14 +803,14 @@ def lines(g, out):
     F.put_pick(g, 14, 4)
     L.open_level(g)
     L.start(g)
-    first("silver", 0.0, 1, -33, 200, 400)
-    second("silver_list", 1)
+    first("silver", 0.0, 1, -33, 200, 400, medal=1)
+    second("silver_list", 1, medal=8)
     again(g)
     first("gold_new", 0.0, 0, 0, 200, 400, new=1)
-    second("gold_new_list", 0)
+    second("gold_new_list", 0, medal=48)
     again(g)
-    first("bronze_slower", 2.0, 2, -500, -1, 5)
-    medals(at(-3000), at(-2000), at(-60))
+    first("bronze_slower", 2.0, 2, -390, -1, 5)
+    medals(at(-200), at(-100), at(-60))
     second("none_list", 3)
     again(g)
     best = f32(g, P.CH_BEST)                          # (from the file again)

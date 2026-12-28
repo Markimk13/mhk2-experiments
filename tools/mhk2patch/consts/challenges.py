@@ -234,6 +234,11 @@ TXT_CH_R_GOLD, TXT_CH_R_NONE = 173, 176                 # the headlines: 173..17
 TXT_CH_R_TIME, TXT_CH_R_TIME_NEW, TXT_CH_R_NEW = 1340, 1430, 1431      # a time, a new best one; the line of a new best time
 TXT_CH_R_NAME = 1433                                    # the names of the times: this try, player 1, player 2, the best one
 TXT_CH_R_MEDAL, TXT_CH_R_NEW_HEAD = 1439, 1442          # ... 1439..1441: gold, silver, bronze; "Neue Bestzeit" as the headline
+TXT_CH_R_WON = 1443                                     # a new medal; 1444: which also opens a level
+TXT_CH_R_TIME_MEDAL = 1445                              # 1445..1447: a time in the colour of gold, silver, bronze
+TXT_TP_R_LOST = 1448                                    # the headline of the second player when the time is up
+TXT_TP_FIN_WON = 1449                                   # 1449..1451: won, lost, tied, big behind the finish line
+TXT_TP_ASK = 1452                                       # three offers: the first player has to choose
 # The three medal times: the challenge page (171), the pause page (TXT_CH_P_MEDALS)
 TXT_CH_MEDALS = 171
 # At the finish line the HUD shows the medal won ("Gold!!!", 127..129 for gold..bronze; nothing
@@ -242,6 +247,7 @@ TXT_CH_MEDALS = 171
 # units of 600 (user, 2026-12-02: "it first shows nothing, only after a few secs the result").
 TXT_CH_FIN_GOLD = 127
 CH_FIN_Y = 170.0
+CH_WON_Y = 240.0                                        # below it a new medal and what it opens (race_hud)
 # gold, silver, bronze: saturated, so they stand out from the white text and the orange of a selected
 # item (1.12; the first silver 200 205 215 looked white)
 CH_MEDAL_COLORS = ("215 175 40 255", "150 175 215 255", "205 110 40 255")

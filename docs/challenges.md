@@ -223,7 +223,7 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
   race starts again at once. Your time, medal and phantom are already saved. Without a press, the result page follows. For a level, a level of the
   month or a saved challenge, *Next level* (*Nächstes Level*) is beside it. It is grey when the next one is locked, and after the last one of the list. Else press ← or → to choose, then press Enter or click. A steering key that you still hold does nothing.
 - **The finish.** The race ends after the stretch. The result page shows the medal that you won. Below it are the time of this run (*Time*, *Zeit*), the time of the
-  next medal and your best time (*Best time*, *Bestzeit*). A new best time is green. The last line says how much is missing to [the next medal](#medals). *Next* leads to the same lines with the buttons
+  next medal and your best time (*Best time*, *Bestzeit*) in the colour of its medal. A new medal or a new best time has [a green line](#medals). The last line says how much is missing to [the next medal](#medals). *Next* leads to the same lines with the buttons
   *Repeat Race*, *Save* and *Challenges* (*Herausforderungen*). No
   highscore list follows. *Repeat Race* starts the same stretch again. *Save* saves
   the challenge with your best time and its phantom.
@@ -242,21 +242,27 @@ the pause page show them. The result page shows the medal that your time won:
 
 | Your time | The result page shows |
 | --- | --- |
-| Gold time or faster | *Gold medal* (*Goldmedaille*) |
-| Silver time or faster | *Silver medal* (*Silbermedaille*), the gold time and for example *0.33 s short of gold* (*Es fehlen 0.33 s zu Gold*) |
-| Bronze time or faster | *Bronze medal* (*Bronzemedaille*), the silver time and how much is missing to silver |
+| Gold time or faster | *Gold medal ★★★* (*Goldmedaille*) |
+| Silver time or faster | *Silver medal ★★* (*Silbermedaille*), the gold time and for example *0.33 s short of gold* (*Es fehlen 0.33 s zu Gold*) |
+| Bronze time or faster | *Bronze medal ★* (*Bronzemedaille*), the silver time and how much is missing to silver |
 | Slower than bronze | *No medal* (*Keine Medaille*), the bronze time and how much is missing to bronze |
 
-With a preset without medal times, the page shows only the times, and *New best time* (*Neue Bestzeit*) when it is one.
+A green line below the medal says what you won:
 
-At the finish line, the race shows the medal that you won, big and in its colour: *Gold!!!*,
-*Silver!!!* or *Bronze!!!*. Without a medal, it shows nothing.
+- **A better medal than before:** *New medal* (*Neue Medaille*). When it opens the next level, the line says that too, for example
+  *New medal, level 8 unlocked* (*Neue Medaille, Level 8 freigeschaltet*).
+- **Only a faster time:** *New best time* (*Neue Bestzeit*).
+
+With a preset without medal times, the page shows only the times, and *New best time* when it is one.
+
+At the finish line, the race shows the medal that you won, big and in its colour: *Gold!!! ★★★*,
+*Silver!!! ★★* or *Bronze!!! ★*. The line about a new medal is below it. Without a medal, it shows nothing.
 
 With a medal, your driver cheers at the finish. Without a medal, the game plays the sound of a
 lost race, and your driver does not cheer.
 
-Your best time has the colour of the best medal it reaches: on the challenge page and on the pause
-page. Without a medal, it stays white.
+Your best time has the colour of the best medal it reaches: on the challenge page, the pause
+page and the result page. Without a medal, it stays white.
 
 The times come from races of computer karts on the same track with the same tuning values. A
 good run with the power can is about as fast as these computer karts, and that wins silver. For
@@ -368,7 +374,8 @@ Then press Enter on *Challenge* (*Herausforderung*).
 
 ![two players](../screenshots/37-two-players.png)
 
-1. The page says who starts. This player chooses a [preset and a driver](#preset-and-driver) as on *Random*.
+1. The page says who starts. This player chooses a [preset and a driver](#preset-and-driver) as on *Random*. With *Three offers*, none of them is chosen at first:
+   select one with ← and →, then press Enter or click it. *Next* leads to the offers until you have chosen.
 2. Press Enter on *Next* and drive. For another try, press Enter behind the finish line, or use *Restart* (*Neustart*) on the pause page.
 3. Choose *Done* (*Fertig*) on the result page after your last try.
 4. The other player chooses a driver and presses *Next*. The phantom in the race is the best run of the first player.
@@ -385,8 +392,8 @@ The grey line below the button *Rules* (*Regeln*) sums up the [rules](#the-rules
   next countdowns. Only the pause page and the loading stop it. The race shows it in the middle at the top. The result pages show it as
   *Time left* (*Restzeit*).
 - **Between the tries.** The result page says whose turn it is and how much time is left. Below that are the time of the try (*Time*, *Zeit*) and the best one
-  (*Best time*, *Bestzeit*), for the second player the time of the first one too. A new best time is green, with *New best time* (*Neue Bestzeit*) below it.
-  The second player sees how much is missing there, for example *0.97 s behind* (*Es fehlen 0.97 s*).
+  (*Best time*, *Bestzeit*), for the second player the time of the first one too. A new best time of the first player is green, with *New best time* (*Neue Bestzeit*) below it.
+  The second player's best time is green only when it wins. Otherwise the line says how much is missing, for example *0.97 s behind* (*Es fehlen 0.97 s*).
   With the same time, it says *Tied, drive faster!* (*Gleichstand, fahr schneller!*), and only *Tied* (*Gleichstand*) when the time is up.
 - **The times to beat.** The top right of the race shows your best time. The second player sees the time of the other player above it,
   for example *Player 1* (*Spieler 1*), so the faster time is always on top. A time that does not exist yet is *--:--:--*.
@@ -396,6 +403,8 @@ The grey line below the button *Rules* (*Regeln*) sums up the [rules](#the-rules
   first player. Any other finish gets boos, also one with the same time.
 - **The round is decided.** When the second player beats the first one, the round is over at once. There is no other try. If the first player
   has no time, the first finish of the second player ends the round.
+- **Won or lost.** The second player sees it at once behind the finish line: *You win* (*Gewonnen*) for a faster time, and *You lose* (*Verloren*) for a slower one after the time is up.
+  With the same time, it says *Tied* then. *You lose* is also on the result page. While there is time for another try, nothing is lost: the page says only how much is missing.
 - **Behind the finish line.** *Repeat Race* starts your next try at once. When you have no other try, it
   is grey, and *Done* (*Fertig*) beside it leads on.
 - **Traps.** Switch them on in [the rules](#the-rules), they are off by default. The first player then finds item
@@ -403,7 +412,7 @@ The grey line below the button *Rules* (*Regeln*) sums up the [rules](#the-rules
   All traps that stand on the road at the end of the first player's best try lie at the same places for the second player, and in the later tries of the first player too.
   So they add up with each new best time: two traps, then two more, make four. Each trap works once per round.
   The second player has no item boxes, so every box on the road is a fake one. The phantom drives through the traps.
-  When the first player drives a new best time, *3 traps set* (*3 Fallen gesetzt*) shows behind the finish line. The result page has it beside *New best time*. The line *Traps* at the top right shows how many the second player
+  When the first player drives a new best time with new traps, *3 traps set* (*3 Fallen gesetzt*) shows in green behind the finish line. It counts only the new ones. The result page has it beside *New best time*. The line *Traps* at the top right shows how many the second player
   gets, and in the second player's turn how many are left. The traps stay when you close the game during a round.
 - **The points.** The better time gets 1 point. With the same time, both players get 1 point. A player without a finished try gets none.
 - **Another stretch.** *New stretch* (*Neue Strecke*) draws another one before the round starts. *Enter seed* takes one that you know. With the seed of a level, the page shows its name.

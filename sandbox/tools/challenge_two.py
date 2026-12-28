@@ -1,5 +1,5 @@
 """The challenge of two players (Rennmodus: "2 Spieler", Herausforderung; 1.14, issue #45) in a sandbox game: two players, one after the other. No keyboard, focus or mouse.
-usage: challenge_two.py <build dir> <out dir> [--prepared] [prep] [mode] [look] [keys] [round] [clock] [finish] [done] [rule] [ends] [give] [killed1] [killed2] [save] [reset] [others] [mouse] [levels] [traprow] [settings] [old] [intro] [series] [hud] [between]     (German or English build)
+usage: challenge_two.py <build dir> <out dir> [--prepared] [prep] [mode] [look] [keys] [round] [clock] [finish] [done] [rule] [ends] [give] [killed1] [killed2] [save] [reset] [others] [mouse] [levels] [traprow] [settings] [old] [intro] [series] [hud] [between] [ask]     (German or English build)
 
 mode    the tabs "1 Spieler" | "2 Spieler" on Rennmodus: keys, Q / E and mouse, the items of both, the game's own two, the way back.
 look    pictures of the page in every phase, the question, the race, the result pages, the pause page.
@@ -22,7 +22,8 @@ levels  the random level of a round, a typed seed, the offers with each chance o
 traprow the row "Fallen": keys, R, Entf, the next rounds, the game closed.
 settings  the block of the two players' settings: apart from those of Zufall, blocks that cannot be, an open round, the game closed.
 old     files of an open round from builds before the levels.
-between the result pages between the tries: whose turn, the time left, the times, the line below them, with pictures.
+between the result pages between the tries: whose turn or lost, the time left, the times, the line below them; won and lost behind the finish line, with pictures.
+ask     three offers: a new round begins without one chosen, "Weiter" leads to them; keys, R, the page left and opened, "Regeln".
 intro   the name and the preset at the start of a challenge, every tab, one player and two.
 hud     pictures of the race's display: both turns with and without the times, a tie, a win, the countdown; --res WxH: another window.
 mouse   the buttons and the offers with the test build's simulated mouse.
@@ -155,8 +156,8 @@ def offers(g):
     return list(g.read(fld("km_tpoffers"), 3))
 
 
-def fresh(g, points_=(0, 0), start=0, offer=True, chance=P.CH_CHANCE_DEFAULT):
-    """The tab with a new round: these points, this starter, a stretch with a straight start, three offers (or all presets)."""
+def fresh(g, points_=(0, 0), start=0, offer=True, chance=P.CH_CHANCE_DEFAULT, chosen=True):
+    """The tab with a new round: these points, this starter, a stretch with a straight start, three offers, the first one chosen (or all presets)."""
     F.put_set(g, offer, chance)
     if g.menu_state() == P.PAGE_TP:
         press(g, BACK, wait=0.5)
@@ -168,6 +169,8 @@ def fresh(g, points_=(0, 0), start=0, offer=True, chance=P.CH_CHANCE_DEFAULT):
         os.remove(ROUND)
     open_tab(g)
     type_seed(g, STRAIGHT)
+    if chosen:
+        choose(g)
 
 
 def type_seed(g, seed):
@@ -179,8 +182,20 @@ def type_seed(g, seed):
     g.write(g.menu + 0x17C, bytes(s))
     g.write(g.menu + 0x174, struct.pack("<i", len(data)))
     press(g, 0, wait=0.5)
-    check("a typed seed: back on the tab with it, 'Weiter' selected", (g.menu_state(), g.u32(P.CH_SEED0), C.sel(g), km(g, "km_tpphase")) == (P.PAGE_TP, seed, NEXT, P.TP_FIRST),
+    check("a typed seed: back on the tab with it, 'Weiter' or the first offer selected", (g.menu_state(), g.u32(P.CH_SEED0), C.sel(g), km(g, "km_tpphase")) == (P.PAGE_TP, seed, OFFER0 if asking(g) else NEXT, P.TP_FIRST),
           "%02X %d %d" % (g.menu_state(), g.u32(P.CH_SEED0), C.sel(g)))
+
+
+def asking(g):
+    """Three offers, and the first player has not chosen one yet."""
+    return km(g, "km_tp") == 1 and km(g, "km_tpphase") == P.TP_FIRST and F.get_set(g)[0] == 1 and km(g, "km_tpask") == 1
+
+
+def choose(g, k=0):
+    """... who does it now, if it is still to do."""
+    if asking(g):
+        press(g, OFFER0 + k, wait=0.4)
+        check("offer %d is chosen" % (k + 1), not asking(g) and i32(g, P.CH_PRESET) == km(g, "km_tppreset") == offers(g)[k] and C.sel(g) == OFFER0 + k, "%d" % C.sel(g))
 
 
 def driver(g, char):
@@ -207,6 +222,7 @@ def wait_go(g):
 
 def start(g, length=0.012):
     """"Weiter": the race of this turn, until the green light."""
+    choose(g)
     n0 = g.init_count()
     throttle(g, 0.0)
     press(g, NEXT, wait=0.2)
@@ -605,7 +621,9 @@ def result_page(g, what, run, line=None):
         if int(a + 0.99) == int(left(g) + 0.99):
             break
     said_ = [C.untag(t) for t in its]
-    want = [says(P.TXT_TP_NEXT, who + 1), says(P.TXT_TP_R_LEFT, *ms(a)) if a > 0 else says(P.TXT_TP_R_OVER)]
+    other = kf(g, "km_tptime", 1 - who) if second else 0.0
+    cents = model.two_player_cents
+    want = [says(P.TXT_TP_R_LOST) if second and a <= 0 and cents(own) > cents(other) else says(P.TXT_TP_NEXT, who + 1), says(P.TXT_TP_R_LEFT, *ms(a)) if a > 0 else says(P.TXT_TP_R_OVER)]
     for name, t in rows:
         want += [name, shown_time(model.two_player_cents(t)) if t else "--:--:--"]
     want += [line] if line else []
@@ -613,6 +631,7 @@ def result_page(g, what, run, line=None):
     lines = {says(n) for n in (P.TXT_CH_R_NEW, P.TXT_TP_R_TIE, P.TXT_TP_R_TIE + 1)} | {t for t in said_ if t.startswith(says(P.TXT_CH_R_NEW)) or re.fullmatch(says(P.TXT_TP_R_LACK).replace("%d.%02d", r"[0-9.]+"), t)}
     check("the result page, %s: %s" % (what, " | ".join(want)), said_[at:at + len(want)] == want and (line or not lines & set(said_)), repr(said_))
     green = text(P.TXT_CH_R_TIME_NEW, shown_time(model.two_player_cents(own)))
+    new = own < other if second else new                          # (the second player's is green only when it wins)
     check("... the best time is %s" % ("green" if new else "white"), (green in its) == new, repr(its))
 
 
@@ -625,6 +644,13 @@ def between(g):
         time.sleep(0.8)
         result_page(g, name, run, line)
         shot(g, "between_" + name)
+    def second_turn():
+        fresh(g)
+        start(g)
+        drive(g, 0.0)
+        out_of_race(g)
+        start(g)
+        set_time(g, 0, 0.5)
     fresh(g)
     start(g)
     both("new", drive(g, 0.0, to_list=False), says(P.TXT_CH_R_NEW))
@@ -637,13 +663,35 @@ def between(g):
     both("up", run)
     out_of_race(g)
     start(g)
-    set_time(g, 0, 1.0)
-    lack = lambda: says(P.TXT_TP_R_LACK, *divmod(model.two_player_cents(kf(g, "km_tptime", 1)) - model.two_player_cents(1.0), 100))
+    set_time(g, 0, 0.5)
+    lack = lambda: says(P.TXT_TP_R_LACK, *divmod(model.two_player_cents(kf(g, "km_tptime", 1)) - model.two_player_cents(0.5), 100))
     run = drive(g, 0.0, to_list=False)
     both("second", run, lack())
     begin(g, lambda: g.select(0))
     run = drive(g, 1.0, to_list=False)
     both("second_slower", run, lack())
+    # behind, and the time ends on the open page: lost
+    begin(g, lambda: g.select(0))
+    run = cross(g)
+    shot(g, "between_behind_line")
+    ok, _ = F.finish_state(g)
+    check("the result pages, behind with time left", ok)
+    both("behind", run, lack())
+    g.write(fld("km_tptaken"), struct.pack("<f", P.TP_LIMIT))
+    time.sleep(0.4)
+    result_page(g, "lost, the time ends on the page", run, lack())
+    shot(g, "between_lost_ends")
+    out_of_race(g)
+    second_turn()
+    run = cross(g)
+    g.write(fld("km_tptaken"), struct.pack("<f", P.TP_LIMIT))                 # ... and behind the finish line
+    shot(g, "between_lost_line")
+    ok, _ = F.finish_state(g)
+    check("the result pages, lost", ok)
+    both("lost", run, lack())
+    out_of_race(g)
+    second_turn()
+    drive(g, 0.0)
     # the same time as the first player: a call to beat it, until the time ends on the open page
     begin(g, lambda: g.select(0))
     run = cross(g)
@@ -669,6 +717,81 @@ def between(g):
     check("the result pages of a tie, the time is up", ok)
     both("tie_up", run, says(P.TXT_TP_R_TIE + 1))
     out_of_race(g)
+    fresh(g)                                          # the second player wins
+    start(g)
+    drive(g, 0.0)
+    out_of_race(g)
+    start(g)
+    set_time(g, 0, 60.0)
+    n0 = g.init_count()
+    cross(g)
+    shot(g, "between_won_line")
+    decided(g, n0)
+
+
+def ask(g):
+    """Three offers: the first player has to choose one, in every new round."""
+    hint = says(P.TXT_TP_ASK)
+    on = text(P.TXT_CH_OFFER_ON).split("<color ")[1].split(">")[0]
+    green = lambda: [k for k in range(3) if on in raw(g)[OFFER0 + k][2]]
+    open_ = lambda what, sel=OFFER0: check("%s: no offer chosen, the page says so" % what, asking(g) and green() == [] and hint in said(g) and C.sel(g) == sel, "%d %r %d %r" % (asking(g), green(), C.sel(g), said(g)))
+    def taken(what, k):
+        check("%s: offer %d chosen, its values are there" % (what, k + 1), not asking(g) and green() == [k] and hint not in said(g) and i32(g, P.CH_PRESET) == km(g, "km_tppreset") == offers(g)[k] and C.sel(g) == OFFER0 + k, "%r %d %r" % (green(), C.sel(g), said(g)))
+    def go(way):
+        TB.key(g, way)
+        time.sleep(0.2)
+        return C.sel(g)
+    fresh(g, chosen=False)
+    open_("a new round")
+    shot(g, "ask_open")
+    n0 = g.init_count()
+    press(g, NEXT, wait=1.0)
+    check("'Weiter' leads to the offers, no race", g.menu_state() == P.PAGE_TP and g.init_count() == n0 and km(g, "km_tpphase") == P.TP_FIRST)
+    open_("... then")
+    check("right and left only move", [go("right"), go("right"), go("right"), go("left")] == [OFFER0 + 1, OFFER0 + 2, OFFER0, OFFER0 + 2] and asking(g) and green() == [], "%d" % C.sel(g))
+    shot(g, "ask_third")
+    press(g, OFFER0 + 2, wait=0.4)
+    taken("Enter on the third", 2)
+    shot(g, "ask_taken")
+    check("... now left takes the next one", go("left") == OFFER0 + 1 and green() == [1])
+    press(g, NEXT, wait=0.2)
+    t0 = time.time()
+    while g.init_count() == n0 and time.time() - t0 < 60:
+        time.sleep(0.2)
+    check("'Weiter' starts the race", g.init_count() > n0)
+    wait_go(g)
+    pause_leave(g, pause(g)[0])
+    check("the second player: nothing to choose, 'Weiter' or the driver", km(g, "km_tpphase") == P.TP_SECOND and not asking(g) and hint not in said(g))
+    press(g, MID, wait=0.5)                                                  # "Aufgeben"
+    press(g, NEXT, wait=0.5)
+    open_("'Weiter' after the result")
+    shot(g, "ask_next")
+    press(g, OFFER0, wait=0.4)
+    taken("the first one is a choice too", 0)
+    press(g, MID, wait=0.5)
+    open_("'Neue Strecke'", MID)
+    g.write(g.menu + 0x148, struct.pack("<i", OFFER0 + 1))
+    time.sleep(0.2)
+    TB.tap(g, 1 << min(P.HOT_KEYS))                                          # R: one at random
+    check("R is a choice too", not asking(g) and len(green()) == 1 and C.sel(g) == OFFER0 + green()[0], "%r %d" % (green(), C.sel(g)))
+    press(g, MID, wait=0.5)
+    press(g, BACK, wait=0.5)
+    open_tab(g)
+    open_("the page left and opened")
+    press(g, OFFER0 + 1, wait=0.4)
+    press(g, BACK, wait=0.5)
+    open_tab(g)
+    check("chosen, the page left and opened: still chosen", not asking(g) and green() == [1])
+    rules(g)
+    g.write(g.menu + 0x148, struct.pack("<i", MODE))
+    go("right")
+    home(g)
+    check("all presets: nothing to choose", not asking(g) and raw(g)[OFFER0][0] == 3 and hint not in said(g))
+    rules(g)
+    g.write(g.menu + 0x148, struct.pack("<i", MODE))
+    go("right")
+    home(g)
+    open_("three offers again", RULES)
 
 
 def clock(g):
@@ -1647,6 +1770,7 @@ def intro(g):
         time.sleep(0.8)
     fresh(g)
     type_seed(g, P.CH_LEVELS[21][0])
+    choose(g)
     for name in ("two_1", "two_2"):
         got = begin_race(name)
         check("... the level's name", got[0] == says(P.TXT_LV_NAME, 22), repr(got))
@@ -1657,6 +1781,7 @@ def series(g):
     """Pictures of the name and the preset through the whole countdown of player 1, some more after the green light: series_NN_<phase>_<seconds left>.png."""
     fresh(g)
     type_seed(g, P.CH_LEVELS[21][0])
+    choose(g)
     n0 = g.init_count()
     throttle(g, 0.0)
     press(g, NEXT, wait=0.2)
@@ -1718,7 +1843,7 @@ def hud(g):
         shot(g, "hud_second_" + name)
 
 
-PARTS = {"series": series, "between": between, "mode": mode, "look": look, "keys": keys, "round": rounds, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "levels": levels, "traprow": trap_row, "settings": two_settings, "old": old_round, "intro": intro, "hud": hud}
+PARTS = {"series": series, "between": between, "ask": ask, "mode": mode, "look": look, "keys": keys, "round": rounds, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "levels": levels, "traprow": trap_row, "settings": two_settings, "old": old_round, "intro": intro, "hud": hud}
 
 
 def main():

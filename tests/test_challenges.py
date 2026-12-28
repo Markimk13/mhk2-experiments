@@ -668,7 +668,7 @@ class TwoPlayersInput(unittest.TestCase):
         ways = re.findall(r"([^;\"]+); jmp tp_update_(?:show|to)\b", source)
         self.assertGreaterEqual(len(ways), 5)
         for before in ways:
-            self.assertRegex(before.strip(), r"^(tp_\w+:$|mov eax,|cmp eax,|call tp_below$)")
+            self.assertRegex(before.strip(), r"^(tp_\w+:$|mov eax,|cmp eax,|call tp_below$|call tp_first$)")
 
 
 class Tabs(unittest.TestCase):

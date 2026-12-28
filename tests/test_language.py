@@ -15,6 +15,7 @@ from mhk2patch.game_texts import CREDIT_ROLES, GAME_TEXTS, game_lines, game_text
 from mhk2patch.kana_glyphs import KANA_GLYPHS
 from mhk2patch.payload.font_letters import kana_tables, letter_table
 from mhk2patch.payload.language import KANA_LEAD, KANA_TRAIL, KANA_TRAILS, kana_bytes
+from mhk2patch.star_glyph import STAR_GLYPH
 from mhk2patch.text_check import FONT_CHARS, HEADING_CHARS, buffer_faults, file_faults, read_texts, tags, text_signature
 from mhk2patch.texts import TEXTS, text_overrides
 
@@ -125,6 +126,14 @@ class Kana(unittest.TestCase):
             w, y, h, runs = KANA_GLYPHS[c]
             self.assertEqual(sum((r >> 4) + 1 for r in runs), w * h, c)
             self.assertTrue(w <= 40 and y + h <= 45 < K.FONT_HEIGHT and max(r & 15 for r in runs) <= 12, c)
+
+    def test_star(self):
+        """The star of the medals fits the fonts as the kana do; its character is no other glyph, in no language."""
+        w, y, h, runs = STAR_GLYPH
+        self.assertEqual(sum((r >> 4) + 1 for r in runs), w * h)
+        self.assertTrue(w <= 40 and y + h <= 45 and max(r & 15 for r in runs) <= 12)
+        self.assertNotIn(K.FONT_STAR, set(LETTERS_TEXT) | set(LETTERS_HEADING) | set(kana.GLYPHS))
+        self.assertLess(ord(K.FONT_STAR), min(kana.BYTES))
 
     def test_only_kana(self):
         """No kanji and no sign that the fonts lack; the file names its encoding and the font's licence."""

@@ -277,15 +277,19 @@ def overlay_texts(g):
 
 
 def result_lines(g, name):
-    """The lines of a result page for one player, as they stand there: the medal of this try, the times from fast to slow, what is missing. The page must
-    show the try, the best time and the medal times that are in the memory. Returns the medal: 0 gold .. 2 bronze, 3 none."""
+    """The lines of a result page for one player, as they stand there: the medal of this try, what is new, the times from fast to slow (the best one in the colour of its
+    medal), what is missing. The page must show the try, the best time and the medal times that are in the memory. Returns the medal: 0 gold .. 2 bronze, 3 none."""
     run, best, medals, new = f32(g, g.gp + P.PHANTOM_RUN + 0x58), f32(g, P.CH_BEST), struct.unpack("<3f", g.read(P.CH_MEDALS, 12)), i32(g, P.CH_NEWBEST) == 1
     cents = model.two_player_cents
     clock = lambda t: "%02d:%02d:%02d" % (t // 60, t % 60, cents(t) % 100)
     won = next((k for k in range(3) if run <= medals[k]), 3)
-    rows = [(best, TEXT[P.TXT_CH_R_NAME + 3], TEXT[P.TXT_CH_R_TIME_NEW if new else P.TXT_CH_R_TIME])]
+    of_best = next((k for k in range(3) if best <= medals[k]), 3)
+    rows = [(best, TEXT[P.TXT_CH_R_NAME + 3], TEXT[P.TXT_CH_R_TIME_MEDAL + of_best if of_best < 3 else P.TXT_CH_R_TIME])]
+    got_medal = i32(g, C.km_field("km_chwon"))                      # 1: a new medal, else also the level that it opens
     if medals[0]:
-        head, line = [TEXT[P.TXT_CH_R_GOLD + won]], [TEXT[P.TXT_CH_R_NEW]] * (new and won == 0)
+        head, line = [TEXT[P.TXT_CH_R_GOLD + won]], []
+        if got_medal or new:
+            head.append(TEXT[P.TXT_CH_R_WON + 1] % got_medal if got_medal > 1 else TEXT[P.TXT_CH_R_WON if got_medal else P.TXT_CH_R_NEW])
         if won:
             rows.append((medals[won - 1], TEXT[P.TXT_CH_R_MEDAL + won - 1], TEXT[P.TXT_CH_R_TIME]))
             gap = max(cents(run) - cents(medals[won - 1]), 1)
@@ -295,8 +299,8 @@ def result_lines(g, name):
     rows = [(run, TEXT[P.TXT_CH_R_NAME], TEXT[P.TXT_CH_R_TIME])] + sorted(rows, key=lambda r: r[0])
     want = head + [s for t, what, time_ in rows for s in (what, time_ % clock(t))] + line
     texts = overlay_texts(g)
-    ours = {TEXT[n] for n in (P.TXT_CH_R_NEW, P.TXT_CH_R_NEW_HEAD, *range(P.TXT_CH_R_GOLD, P.TXT_CH_R_NONE + 1), *range(P.TXT_CH_R_NAME, P.TXT_CH_R_NAME + 4), *range(P.TXT_CH_R_MEDAL, P.TXT_CH_R_MEDAL + 3))}
-    pattern = re.compile("|".join(re.escape(TEXT[n]).replace("%d", "[0-9]+").replace("%02d", "[0-9]+").replace("%s", "[0-9:-]+") for n in (P.TXT_CH_R_TIME, P.TXT_CH_R_TIME_NEW, *range(P.TXT_CH_R_LACK, P.TXT_CH_R_LACK + 3))))
+    ours = {TEXT[n] for n in (P.TXT_CH_R_NEW, P.TXT_CH_R_NEW_HEAD, P.TXT_CH_R_WON, *range(P.TXT_CH_R_GOLD, P.TXT_CH_R_NONE + 1), *range(P.TXT_CH_R_NAME, P.TXT_CH_R_NAME + 4), *range(P.TXT_CH_R_MEDAL, P.TXT_CH_R_MEDAL + 3))}
+    pattern = re.compile("|".join(re.escape(TEXT[n]).replace("%d", "[0-9]+").replace("%02d", "[0-9]+").replace("%s", "[0-9:-]+") for n in (P.TXT_CH_R_WON + 1, P.TXT_CH_R_TIME, P.TXT_CH_R_TIME_NEW, *range(P.TXT_CH_R_TIME_MEDAL, P.TXT_CH_R_TIME_MEDAL + 3), *range(P.TXT_CH_R_LACK, P.TXT_CH_R_LACK + 3))))
     got = [t for t in texts if t in ours or pattern.fullmatch(t)]
     check("%s: %s" % (name, " | ".join(map(C.untag, want))), got == want, repr((texts, run, best, medals, new)) if got != want else "")
     return won

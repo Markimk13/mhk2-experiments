@@ -32,6 +32,7 @@ import mouse_pages as M        # noqa: E402
 from mhk2patch import kana          # noqa: E402
 from mhk2patch.game_texts import text_bytes          # noqa: E402
 from mhk2patch.kana_glyphs import KANA_GLYPHS          # noqa: E402
+from mhk2patch.star_glyph import STAR_GLYPH            # noqa: E402
 from mhk2patch.text_check import read_texts, text_signature          # noqa: E402
 
 P = C.P
@@ -330,7 +331,7 @@ def part_fonts(out):
             glyphs, text = F.load("fnt30px_" + name)
             own = re.search("charset ([^\r\n]*)", text)[1]          # (with ü twice)
             new = LETTERS_HEADING if name == "redoutline" else LETTERS_TEXT
-            fonts.setdefault("".join([own, *new]) + chr(P.FONT_KANA) * len(KANA_GLYPHS), []).append((name, [F.width(glyphs[c]) - 1 for c in own], own.index("ü"), [w - 1 for w, _ in new.values()] + [glyph[0] - 1 for glyph in KANA_GLYPHS.values()]))
+            fonts.setdefault("".join([own, *new]) + chr(P.FONT_KANA) * len(KANA_GLYPHS) + P.FONT_STAR, []).append((name, [F.width(glyphs[c]) - 1 for c in own], own.index("ü"), [w - 1 for w, _ in new.values()] + [glyph[0] - 1 for glyph in (*KANA_GLYPHS.values(), STAR_GLYPH)]))
         for chars, of in fonts.items():
             text = chars.encode("cp1252") + b"\0"
             places = [base + m.start() for base, data in regions for m in re.finditer(re.escape(text), data)]

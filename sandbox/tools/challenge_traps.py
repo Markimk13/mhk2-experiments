@@ -161,6 +161,7 @@ def lay_run(g, plan=(), wait=0.0):
     time.sleep(wait)
     t1 = g.race_time()
     best = CT.kf(g, "km_tptime", CT.turn(g)) if km(g, "km_tpphase") == P.TP_FIRST else -1.0
+    stood = [h for h in held(g) if h]
     CT.throttle(g, 1.0)
     for t, kind in plan:
         t0 = time.time()
@@ -169,13 +170,13 @@ def lay_run(g, plan=(), wait=0.0):
         S.fire(g, g.car(), kind)
     run = CT.cross(g)
     at_finish = on_road(g)
-    set_ = sum(1 for h in held(g) if h) if best == 0.0 or run < best else 0
+    set_ = sum(1 for h in held(g) if h and not any(same([h], [s]) for s in stood)) if best == 0.0 or run < best else 0
     if PICTURE:                                                          # behind the finish line
         time.sleep(0.3)
         shot(g, PICTURE + "_line")
     ok, _ = CT.F.finish_state(g)
     check("the result pages", ok)
-    want = CT.says(P.TXT_TP_R_NEW_TRAPS, CT.says(P.TXT_TRAPS_SET + (set_ > 1), set_))                   # how many are set: with a new best time of the first player only
+    want = CT.says(P.TXT_TP_R_NEW_TRAPS, CT.says(P.TXT_TRAPS_SET + (set_ > 1), set_))                   # how many this try has added: with a new best time of the first player only
     said = [CT.C.untag(t) for _, t in CT.PL.items(g, g.overlay())]
     check("the result page: %s" % (repr(want) if set_ else "no line about the traps"), (want in said) if set_ else not any(re.search(CT.says(P.TXT_TRAPS_SET + k).replace("%d", r"\d+"), t) for k in (0, 1) for t in said), repr(said))
     if PICTURE:
@@ -235,6 +236,12 @@ def lay_part(g):
     time.sleep(0.5)
     restart(g)
     check("broken off on the pause page: these again", same(on_road(g), left) and same(held(g), left), show(on_road(g)))
+    CT.set_time(g, 0, 60.0)
+    PICTURE = "lay_none"
+    run, end = lay_run(g, (), 0.0)
+    check("a new best time that adds none", same([h for h in held(g) if h], end), show(held(g)))
+    left = [h for h in held(g) if h]
+    CT.again(g)
     CT.set_time(g, 0, 60.0)
     PICTURE = "lay_one"
     run, end = lay_run(g, [(0.0, P.PU_XFIELD)], 0.6)

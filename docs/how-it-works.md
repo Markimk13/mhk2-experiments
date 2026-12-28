@@ -704,7 +704,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The level of a round** (1.14). `tp_new` takes a random one of the 96 numbers of `lv_all` and only the seed from `lv_of`, and the next one when that is the stretch of now. `tp_level` finds the level of a seed again (`km_tplevel`,
   0: none), so a typed seed and an open round from the file have it too. `tp_name` gives the name for the page, the pause page and the start of the race.
 - **The preset of a round** (1.14). `tp_round` draws the offers and the Mix as *Zufall* does (`ch_pick_new`). `tp_keep` copies the preset, the offers and the Mix into the round's own fields after each change, and
-  `tp_draw` copies them back, because *Zufall* uses the same ones. The offers and the driver are those of *Zufall* (`ch_row_input`).
+  `tp_draw` copies them back, because *Zufall* uses the same ones. With *Drei Angebote*, each draw of offers sets `km_tpask`. While it is set, no offer is green, *Weiter* selects the first offer (`tp_ask`), and only a choice clears it.
+  It is not in a file: a round that has not begun is drawn anew after a start of the game. The offers and the driver are those of *Zufall* (`ch_row_input`).
 - **The page *Regeln*** (1.14, page 33h, `payload/challenge_rules_page.py`). It has the settings of two players and the reset of the points. Its rows are those of *Zufall* too. After the first phase
   they are grey labels (`ch_row_label`). The page of two players has its button (`TP_Y_BUTTON`) and one line about them below it, one text for each mode and state of the traps (`TXT_TP_SUM`).
 - **The settings of two players** (1.14). *Auswahl*, *Mix-Chance* and *Fallen* are one block of 4 bytes in the save (`TP_SET`), apart from those of *Zufall* and from the round. `tp_set_get` reads it, and only `tp_set` writes it.
@@ -714,7 +715,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   to `km_tptaken` from the first green light on (phase [state + 118h] = 2), then also in later countdowns. The game limits a frame to 0.3 s, so loading adds almost nothing.
   A game that is minimized, or not in front in full screen, runs no frames. Then the clock stands. `tp_left` is 90 s minus `km_tptaken`. When nothing is left before the green light, the hook jumps to the game's own way out of the race (0x406A5D). In phase 5, `tp_page_left` writes the time left into the result page once a second.
 - **The result pages of a challenge** (1.14, `payload/challenge_result.py`). One player and two have the same layout (`CH_R_*`). `ch_result_lines` writes the medal, the times and the gap to the next medal, in hundredths as
-  they are shown. `tp_result_lines` writes `TXT_TP_NEXT` and the time left. The times stand in two columns
+  they are shown. `ch_won` runs in `ch_promote`, before the old best time is overwritten, and keeps in `km_chwon` if the medal is better than that of the old time, and which level it opens (the next of the 48, when it was locked). `ch_won_text`
+  makes the green line of it, for `race_hud` too. `tp_result_lines` writes `TXT_TP_NEXT` and the time left. `tp_verdict` says if the player who drives has won, lost or tied, or if it is still open. The times stand in two columns
   (`ch_result_row`: the names `TXT_CH_R_NAME`, as on the race's display, left-aligned, the times right-aligned) and one line. The order of the times of two players is that of the display (`tp_row_won`).
 - **The button behind the finish line** (1.14, every challenge, `payload/race_state.py`). In phase 4 the state waits 4 s ([state + 138h]). `race_hud` draws
   *Rennen wiederholen* then, and `race_tick` reads "menu select" (Enter, Space, the left mouse button). A press jumps to the restart of
@@ -727,7 +729,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   allows them in the race of the first player. `trap_item` replaces the item that the game draws with one of the three that lie on the road. When the first player has a new best time, `trap_store` keeps the kind,
   place and rotation of up to 32 traps on the road, the new ones and those of the tries before. `trap_tick` makes them again in the first frame of every later try. It drops a trap when its object is gone or no longer armed. The phantom touches none: the game's
   hit tests skip it. `trap_hud` writes the number of traps below the times. `traps_set` makes the text *3 Fallen gesetzt* for `race_hud` (phase 4) and for the result
-  pages, after a new best time only. The traps, their number, the option and a checksum stand in `two-round.dat` behind the best time they belong to, written together with it at each new best time and each
+  pages, after a new best time only. It takes the number of the new ones, which `trap_store` counts (`km_trapnew`). The traps, their number, the option and a checksum stand in `two-round.dat` behind the best time they belong to, written together with it at each new best time and each
   hit. A block that is missing, damaged or of another time counts as no traps; the round goes on.
 - **An open round** (1.14). A turn that has begun counts. `tp_return` ends it after every way out of the race and after *Aufgeben*. `tp_store` writes the
   round to `data\Phantom\two-round.dat` (13 dwords, `TPR_FIELDS`) at each start of a race, after a better time and at the end of a turn. `tp_load`
@@ -1324,6 +1326,7 @@ from the first 111 only, so German and English look the same as before.
   So they look like the game's letters in each of its four menu fonts. `sandbox/tools/kana_font.py` writes the table.
 - **When.** `font_scan` adds the kana in every language, because the fonts stay loaded when the player changes the language. They count only while the language is
   Japanese (`km_lang`). The pictures of the fonts are 1024 x 512 pixels instead of 512 x 512.
+- **The star** of the medals is one more such glyph (`star_glyph.py`, drawn by `sandbox/tools/star_font.py`). It is the character `*`, in every language.
 
 The menu adds » « to the selected button inside its text (fn 0x411300): around the text, or at
 two `<marker>` tags when the text has them. The rows of the saved challenges and the update

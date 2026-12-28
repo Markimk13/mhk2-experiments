@@ -73,8 +73,8 @@ The game's fonts have these characters:
 
 The large headings also have `°`, but no `< > [ ]`.
 
-The fonts have no other characters. For example, `ø`, `ý`, `ł`, `č`, `*` and `=` are not there, and
-neither are Greek or Cyrillic letters. Use a letter without the accent instead.
+The fonts have no other characters. For example, `ø`, `ý`, `ł`, `č` and `=` are not there, and
+neither are Greek or Cyrillic letters. Use a letter without the accent instead. The character `*` shows as the star of the medals (★).
 
 Japanese is different. The patch has its own kana for the file `text-ja.csv`, which has the encoding Shift-JIS (`# encoding: shift_jis`).
 It can have hiragana, katakana, `ー 、 。 「 」 ・` and the characters above without accents, but no kanji. While the game is in Japanese, it shows an accented

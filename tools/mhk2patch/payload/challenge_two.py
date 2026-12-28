@@ -159,12 +159,18 @@ def emit_two_race(a):
          f"tp_finish_has:; test eax,eax; je tp_finish_good; call tp_cents; cmp ebx,eax; jb tp_finish_good; xor eax,eax; pop ebx; ret",
          f"tp_finish_good:; xor eax,eax; inc eax; pop ebx; cmp {phase},{TP_SECOND}; jne tp_finish_out; mov [ebp+{m('km_tpwon')}],eax", "tp_finish_out:; ret")
 
+    # How the round stands for the player who drives: eax = 1 won, 2 lost, 3 tied (behind the finish line and on the result pages, with no time
+    # left), 0: it is not decided. Only the second player can win or lose while driving. Clobbers ecx, edx.
+    near(a, f"tp_verdict:; xor eax,eax; cmp {phase},{TP_SECOND}; jne tp_verdict_out; cmp [ebp+{m('km_tpwon')}],0; jne tp_verdict_won; call tp_left; test eax,eax; mov eax,0; jne tp_verdict_out",
+         f"call tp_own; test eax,eax; je tp_verdict_lost; call tp_cents; push eax; call tp_beat; call tp_cents; pop ecx; cmp eax,ecx; jne tp_verdict_lost; mov eax,3; ret", "tp_verdict_won:; mov eax,1; ret", "tp_verdict_lost:; mov eax,2", "tp_verdict_out:; ret")
+
     # The time left on the result pages (edi = the race state): the label's text, once a second; when the time is up, no other try.
     # Clobbers eax, ecx, edx, esi.
     near(a, f"tp_page_left:; cmp [ebp+{m('km_tplab')}],0; je tp_page_out; mov esi,[edi+{RACE_MENU}]; mov eax,[esi+0x140]; cmp eax,{PAGE_OVERLAY}; je tp_page_there; cmp eax,{PAGE_RLIST}; jne tp_page_out",
          f"tp_page_there:; call tp_left_ms; imul ecx,eax,60; add ecx,edx; cmp ecx,[ebp+{m('km_tpsec')}]; je tp_page_out; mov [ebp+{m('km_tpsec')}],ecx",
          f"sub esp,0x100; test ecx,ecx; je tp_page_up; push edx; push eax; push {TXT_TP_R_LEFT}; lea eax,[esp+12]; push eax; call tune_printf; add esp,16; jmp tp_page_set",
-         f"tp_page_up:; push {TXT_TP_R_OVER}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8; cmp [esi+0x140],{PAGE_RLIST}; jne tp_page_tie; call tp_no_try",
+         f"tp_page_up:; push {TXT_TP_R_OVER}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8; cmp [esi+0x140],{PAGE_RLIST}; jne tp_page_verdict; call tp_no_try",
+         f"tp_page_verdict:; call tp_verdict; cmp eax,2; jne tp_page_tie; sub esp,0x100; push {TXT_TP_R_LOST}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8; mov eax,[ebp+{m('km_tphead')}]; mov edx,esp; call item_setstr; add esp,0x100",
          f"tp_page_tie:; cmp [ebp+{m('km_tptie')}],0; je tp_page_set; sub esp,0x100; push {TXT_TP_R_TIE + 1}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8; mov eax,[ebp+{m('km_tptie')}]; mov edx,esp; call item_setstr; add esp,0x100",
          f"tp_page_set:; mov eax,[ebp+{m('km_tplab')}]; mov edx,esp; call item_setstr; add esp,0x100", "tp_page_out:; ret")
     # "Rennen wiederholen" of the result list turns grey; while it is selected it stays so, as sel_fix holds it. esi = menu. Clobbers eax, ecx, edx.
@@ -188,7 +194,7 @@ def emit_two_race(a):
          f"tp_top_one:; push {TXT_CH_TOP}; jmp top_text_have")
 
     # In place of ch_promote (ebp = tune_T, inside phantom_promote's pushad): the best time of the turn, with its phantom.
-    near(a, f"tp_promote:; mov [ebp+{m(CH_NEWBEST)}],0")
+    a.label("tp_promote")
     t_mov(a, "ebx", GP_POINTER)
     near(a, f"call tp_now; mov edi,eax; mov esi,[ebx+{PHANTOM_RUN + 0x58}]; mov eax,[ebp+edi*4+{m('km_tptime')}]; test eax,eax; je tp_promote_take; cmp esi,eax; jae phantom_promote_done",       # positive floats: as integers
          f"tp_promote_take:; mov [ebp+edi*4+{m('km_tptime')}],esi; mov eax,[ebx+0x58]; mov [ebp+edi*4+{m('km_tpchar')}],eax; mov [ebp+{m(CH_NEWBEST)}],1; call trap_store",

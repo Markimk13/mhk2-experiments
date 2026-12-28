@@ -154,7 +154,7 @@ TEXTS = {
         "tp_rules": "Jeder hat %d:%02d Minuten am Stück, die beste Zeit zählt",
         "tp_new": "Neue Strecke", "tp_giveup": "Aufgeben", "tp_reset": "Punkte zurücksetzen",
         "tp_conf": ("Punkte zurücksetzen?", "Der Punktestand geht auf 0 : 0.<br>Spieler 1 fängt die nächste Runde an."), "tp_end": "Fertig",
-        "tp_hud": ("%d:%02d", "Zeit um"), "trap_hud": "Fallen", "race_again": "Rennen wiederholen", "tp_r": ("Restzeit %d:%02d", "Die Zeit ist um", "Es fehlen %d.%02d s"), "tp_r_tie": ("Gleichstand, fahr schneller!", "Gleichstand"),
+        "tp_hud": ("%d:%02d", "Zeit um"), "trap_hud": "Fallen", "race_again": "Rennen wiederholen", "tp_r": ("Restzeit %d:%02d", "Die Zeit ist um", "Es fehlen %d.%02d s"), "tp_r_tie": ("Gleichstand, fahr schneller!", "Gleichstand"), "tp_fin": ("Gewonnen", "Verloren"), "tp_ask": "Wähle eine der drei Vorlagen",
         "tp_sum": ("Alle Vorlagen, %s", "Drei Angebote, Mix %%d %%%%, %s"), "tp_sum_traps": ("Fallen aus", "Fallen an"), "traps_set": ("%d Falle gesetzt", "%d Fallen gesetzt"),
         "tr_title": "Regeln", "tr_fixed": "Änderbar vor dem Start der nächsten Runde",
         "trap_row": "Fallen:", "tp_p_head": "Spieler %d, Restzeit %d:%02d",
@@ -163,7 +163,7 @@ TEXTS = {
         "ch_best": "Deine Bestzeit heute: %s", "ch_best_none": "Heute noch keine Zeit",
         "ch_p_daily": "Tägliche Herausforderung", "ch_p_random": "Zufällige Herausforderung:",
         "ch_p_date": "%02d.%02d.%d", "ch_l_date": "%02d.%02d.%02d", "ch_p_best": "Bestzeit:", "ch_p_best_none": "noch keine Zeit",
-        "ch_r_new": "Neue Bestzeit", "ch_r_lack": ("Es fehlen %d.%02d s zu Gold", "Es fehlen %d.%02d s zu Silber", "Es fehlen %d.%02d s zu Bronze"),
+        "ch_r_new": "Neue Bestzeit", "ch_r_won": ("Neue Medaille", "Neue Medaille, Level %d freigeschaltet"), "ch_r_lack": ("Es fehlen %d.%02d s zu Gold", "Es fehlen %d.%02d s zu Silber", "Es fehlen %d.%02d s zu Bronze"),
         "ch_save": "Speichern", "ch_saved": "Gespeichert", "ch_list": "Gespeicherte",
         "conf": ("Herausforderung löschen?", "Vorlage löschen?"),
         "conf_delete": "Ja, löschen", "conf_overwrite": "Ja, überschreiben", "conf_cancel": "Abbrechen",
@@ -545,7 +545,7 @@ TEXTS = {
         "tp_rules": "%d:%02d minutes in one go for each, the best time counts",
         "tp_new": "New stretch", "tp_giveup": "Give up", "tp_reset": "Reset points",
         "tp_conf": ("Reset points?", "The score goes back to 0 : 0.<br>Player 1 starts the next round."), "tp_end": "Done",
-        "tp_hud": ("%d:%02d", "Time up"), "trap_hud": "Traps", "race_again": "Repeat Race", "tp_r": ("Time left %d:%02d", "The time is up", "%d.%02d s behind"), "tp_r_tie": ("Tied, drive faster!", "Tied"),
+        "tp_hud": ("%d:%02d", "Time up"), "trap_hud": "Traps", "race_again": "Repeat Race", "tp_r": ("Time left %d:%02d", "The time is up", "%d.%02d s behind"), "tp_r_tie": ("Tied, drive faster!", "Tied"), "tp_fin": ("You win", "You lose"), "tp_ask": "Choose one of the three presets",
         "tp_sum": ("All presets, %s", "Three offers, Mix %%d %%%%, %s"), "tp_sum_traps": ("traps off", "traps on"), "traps_set": ("%d trap set", "%d traps set"),
         "tr_title": "Rules", "tr_fixed": "You can change them before the next round starts",
         "trap_row": "Traps:", "tp_p_head": "Player %d, time left %d:%02d",
@@ -554,7 +554,7 @@ TEXTS = {
         "ch_best": "Your best time today: %s", "ch_best_none": "No time yet today",
         "ch_p_daily": "Daily challenge", "ch_p_random": "Random challenge:",
         "ch_p_date": "%02d/%02d/%d", "ch_l_date": "%02d/%02d/%02d", "ch_p_best": "Best time:", "ch_p_best_none": "no time yet",
-        "ch_r_new": "New best time", "ch_r_lack": ("%d.%02d s short of gold", "%d.%02d s short of silver", "%d.%02d s short of bronze"),
+        "ch_r_new": "New best time", "ch_r_won": ("New medal", "New medal, level %d unlocked"), "ch_r_lack": ("%d.%02d s short of gold", "%d.%02d s short of silver", "%d.%02d s short of bronze"),
         "ch_save": "Save", "ch_saved": "Saved", "ch_list": "Saved list",
         "conf": ("Delete challenge?", "Delete preset?"),
         "conf_delete": "Yes, delete", "conf_overwrite": "Yes, overwrite", "conf_cancel": "Cancel",
@@ -1035,7 +1035,7 @@ def text_overrides(lang="de", version=None):
         (TXT_TR_BUTTON, t["tr_title"]), (TXT_TR_TITLE, title % t["tr_title"]), (TXT_TR_RESET_OFF, "<color %s>%s</color>" % (BUTTON_GREY, t["tp_reset"])),
         *((n, "<scale 0.8><color %s>%s %%s</color></scale>" % (CH_TAB_GREY, t[k])) for n, k in ((TXT_TR_MODE, "ch_choice"), (TXT_TR_CHANCE, "ch_chance"))), (TXT_TR_FIXED, "<scale 0.6>%s</scale>" % (DESC_GREY % t["tr_fixed"])),
         *((TXT_TP_SUM + 2 * k + on, "<scale 0.6>%s</scale>" % (DESC_GREY % (text % t["tp_sum_traps"][on]))) for k, text in enumerate(t["tp_sum"]) for on in (0, 1)),
-        *((TXT_TRAPS_SET + k, "<scale 0.7>%s</scale>" % text) for k, text in enumerate(t["traps_set"])),
+        *((TXT_TRAPS_SET + k, CH_R_NEW_COLOR % ("<scale 0.7>%s</scale>" % text)) for k, text in enumerate(t["traps_set"])),
         (TXT_TP_RULES, "<scale 0.6>%s</scale>" % DESC_GREY % (t["tp_rules"] % divmod(int(TP_LIMIT), 60))),
         (TXT_TP_END, t["tp_end"]), (TXT_TP_GIVEUP, t["tp_giveup"]),
         (TXT_TP_NEW, t["tp_new"]),
@@ -1052,14 +1052,19 @@ def text_overrides(lang="de", version=None):
         *((TXT_CH_R_NAME + k, "<halign left><scale 0.7><color 255 170 0 255>%s</color></scale></halign>" % name)
           for k, name in enumerate((game_texts(lang)[102], t["tp_player"] % 1, t["tp_player"] % 2, game_texts(lang)[TXT_HUD_BEST]))),
         *((TXT_CH_R_MEDAL + k, "<halign left><scale 0.7><color %s>%s</color></scale></halign>" % (c, medal)) for k, (c, medal) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))),
-        *((TXT_CH_R_GOLD + k, "<scale 0.8><color %s>%s</color></scale>" % (c, medal)) for k, (c, medal) in enumerate(zip(CH_MEDAL_COLORS, t["ch_r_medals"]))),
+        *((TXT_CH_R_GOLD + k, "<scale 0.8><color %s>%s %s</color></scale>" % (c, medal, FONT_STAR * (3 - k))) for k, (c, medal) in enumerate(zip(CH_MEDAL_COLORS, t["ch_r_medals"]))),
         (TXT_CH_R_NONE, "<scale 0.8>%s</scale>" % t["ch_r_none"]), (TXT_CH_R_NEW_HEAD, CH_R_NEW_COLOR % ("<scale 0.8>%s</scale>" % t["ch_r_new"])),
         *((TXT_CH_R_LACK + k, "<scale 0.7>%s</scale>" % lack) for k, lack in enumerate(t["ch_r_lack"])),
         (TXT_CH_R_TIME, "<halign right><scale 0.7>%s</scale></halign>"),
         (TXT_CH_R_TIME_NEW, "<halign right><scale 0.7>%s</scale></halign>" % CH_R_NEW_COLOR),
         *((n, "<scale 0.7>%s</scale>" % name) for n, name in zip((TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_LACK, TXT_TP_R_TIE, TXT_TP_R_TIE + 1), t["tp_r"] + t["tp_r_tie"])),
         (TXT_CH_R_NEW, CH_R_NEW_COLOR % ("<scale 0.7>%s</scale>" % t["ch_r_new"])),
-        (TXT_TP_R_NEW_TRAPS, CH_R_NEW_COLOR % ("<scale 0.7>%s, </scale>%%s" % t["ch_r_new"])),        # (TXT_TRAPS_SET has its scale)
+        (TXT_TP_R_NEW_TRAPS, (CH_R_NEW_COLOR % "<scale 0.7>%s, </scale>") % t["ch_r_new"] + "%s"),        # (TXT_TRAPS_SET has its colour and its scale)
+        *((TXT_CH_R_WON + k, CH_R_NEW_COLOR % ("<scale 0.7>%s</scale>" % won)) for k, won in enumerate(t["ch_r_won"])),
+        *((TXT_CH_R_TIME_MEDAL + k, "<halign right><scale 0.7><color %s>%%s</color></scale></halign>" % c) for k, c in enumerate(CH_MEDAL_COLORS)),
+        (TXT_TP_R_LOST, "<scale 0.8>%s</scale>" % t["tp_fin"][1]),
+        *((TXT_TP_FIN_WON + k, "<scale 2>%s</scale>" % text) for k, text in enumerate((CH_R_NEW_COLOR % t["tp_fin"][0], t["tp_fin"][1], t["tp_r_tie"][1]))),
+        (TXT_TP_ASK, "<scale 0.7><color 255 210 60 255>%s</color></scale>" % t["tp_ask"]),
         (TXT_TP_P_HEAD, PAUSE_GAP + "<scale 0.6><br>%s, %s</scale>" % (TXT_GROUP % t["tp_p_head"].split(", ")[0], t["tp_p_head"].split(", ")[1])),
         (TXT_TP_NAME, t["ch_mode"]), (TXT_TP_LEVEL, "<scale 0.6>%s</scale>" % (TXT_GROUP % "%s")),
         *((base + k, look % (t["trap_row"], t[name])) for base, look in ((TXT_TRAP_ROW, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % "%s")), (TXT_TRAP_LABEL, "<scale 0.8><color %s>%%s %%s</color></scale>" % CH_TAB_GREY))
@@ -1110,7 +1115,7 @@ def text_overrides(lang="de", version=None):
             "<color %s>%s</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
     ] + [(TXT_DR_HUD + k, "<scale %s>%s</scale>" % ("0.45" if len(name) > 9 else "0.5", name)) for k, name in enumerate(t["chars"])] + [(TXT_CH_HUD_MEDAL + k, "<scale 0.5><color %s>%s</color></scale>" % (c, m))      # beside the game's labels (102..104)
          for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))] + [
-        (TXT_CH_FIN_GOLD + k, "<scale 2><color %s>%s!!!</color></scale>" % (c, m))
+        (TXT_CH_FIN_GOLD + k, "<scale 2><color %s>%s!!! %s</color></scale>" % (c, m, FONT_STAR * (3 - k)))
         for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))] + [
         (TXT_PAUSE_MUSIC, ""), (TXT_PAUSE_MUSIC + 1, t["volumes"][0] + ": %d %%"),
         (TXT_PAUSE_MUSIC + 2, ""), (TXT_PAUSE_MUSIC + 3, t["volumes"][1] + ": %d %%"),

@@ -1,6 +1,6 @@
 """The challenge of two players: its page (tp_build) and the input there (tp_update). The round: challenge_two.
 
-One page for the three phases of a round (km_tpphase): who starts picks the preset, as on Zufall, and a driver; the other one drives the same
+One page for the three phases of a round (km_tpphase): who starts picks the preset, as on Zufall (of three offers none is chosen before), and a driver; the other one drives the same
 preset and picks only the driver; the result. An item that a phase does not have is an empty label, so the numbers stay. The settings are on a
 page of their own, "Regeln" (challenge_rules_page); one line here sums them up.
 """
@@ -74,7 +74,11 @@ def emit_two_page(a):
     near(a, "tp_build_lines:; call ch_lines",
          f"cmp {phase},{TP_RESULT}; jne tp_build_title; mov [ebp+{m('km_chpics', 4)}],0",           # (nobody's driver)
          f"tp_build_title:; mov eax,{TXT_CH_TITLE}; call tune_title; call hot_hint",
-         f"mov {SEL},{CHL_ITEM_NEXT}; add esp,{FRAME}; popad; ret 4")
+         f"call tp_first; mov {SEL},eax; add esp,{FRAME}; popad; ret 4")
+    # eax = the item selected when the page opens: "Weiter", or the first offer while the player still has to choose one. Clobbers nothing else.
+    near(a, f"tp_first:; mov eax,{CHL_ITEM_NEXT}; call tp_ask; je tp_first_out; mov eax,{TP_ITEM_OFFER0}", "tp_first_out:; ret")
+    # "Not equal": the first player starts a round with three offers and has not chosen one yet (km_tpask). Keeps every register.
+    near(a, f"tp_ask:; push eax; cmp [ebp+{m('km_tp')}],0; je tp_ask_no; cmp {phase},{TP_FIRST}; jne tp_ask_no; call ch_mode; test eax,eax; je tp_ask_no; cmp [ebp+{m('km_tpask')}],0; pop eax; ret", "tp_ask_no:; cmp eax,eax; pop eax; ret")
 
     # eax = the first thing to choose: the preset (the offer chosen), the driver, "Weiter". Clobbers ecx, edx.
     near(a, f"tp_below:; cmp {phase},{TP_FIRST}; jne tp_below_driver; call ch_mode; test eax,eax; je tp_below_preset; call ch_offer_cur", f"tp_below_preset:; add eax,{TP_ITEM_OFFER0}; ret", f"tp_below_driver:; mov eax,{CHL_ITEM_DRIVER}; cmp {phase},{TP_SECOND}; je tp_below_out; mov eax,{CHL_ITEM_NEXT}", "tp_below_out:; ret")
@@ -118,8 +122,8 @@ def emit_two_input(a):
          f"tp_update_new:; cmp {phase},{TP_FIRST}; jne tp_update_giveup; call tp_new; call play_toggle; mov eax,{SEL}; jmp tp_update_show",
          f"tp_update_giveup:; call tp_return; call play_toggle; mov eax,{CHL_ITEM_NEXT}; jmp tp_update_show", "tp_update_rules:")
     ch_page(a, PAGE_TR)
-    near(a, "jmp tp_update_out", f"tp_update_go:; cmp {phase},{TP_RESULT}; jne tp_update_race; call tp_new; call play_toggle; mov eax,{CHL_ITEM_NEXT}; jmp tp_update_show",
-         f"tp_update_race:; call tp_clock; mov eax,{PAGE_TP}; call ch_start; jmp. tune_out")
+    near(a, "jmp tp_update_out", f"tp_update_go:; cmp {phase},{TP_RESULT}; jne tp_update_race; call tp_new; call play_toggle; call tp_first; jmp tp_update_show",
+         f"tp_update_race:; call tp_ask; je tp_update_start; call pick_sound; call tp_first; jmp tp_update_to", f"tp_update_start:; call tp_clock; mov eax,{PAGE_TP}; call ch_start; jmp. tune_out")
 
     # "Herausforderung" with 2 players (from mode_update, with the registers of a page's input pushed).
     ins(a, "tp_open:; call tp_enter")

@@ -292,22 +292,26 @@ versions stay.
   A turn that has begun always counts, also when you leave the race or close the game.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** each round for two players takes the stretch of a random level: one of the 48 levels or of the levels of this month and the month before, also a
-  locked one. The player who starts chooses the preset as on *Zufall*, from all of them or from three offers. The page and the pause page show the name of the level.
+  locked one. The player who starts chooses the preset as on *Zufall*, from all of them or from three offers. Of the offers, none is chosen at the start of a round, so nobody takes the first one by mistake. The page and the pause page show the name of the level.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** the settings of two players are on a page of their own, *Regeln* (rules): *Auswahl* (choice), *Mix-Chance* (Mix chance), *Fallen* (traps) and *Punkte zurücksetzen* (reset points).
   One grey line below the button sums them up. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-rules)
 - **Challenges:** in a challenge for two players, the first player can set traps for the second one. Switch on *Fallen* (traps) under *Regeln*. The first player then finds
-  item boxes that give only the black hole, the fake box and the X-field, and what lies on the road at the end of the best try is there for the second player:
-  *3 Fallen gesetzt* (3 traps set).
+  item boxes that give only the black hole, the fake box and the X-field, and what lies on the road at the end of the best try is there for the second player.
+  *3 Fallen gesetzt* (3 traps set) counts the new ones after each best time.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** in a challenge for two players, the second player sees the time of the first one above *Bestzeit* (best time) at the top right, so the faster time is on top.
   A missing time shows as *--:--:--*. *Auswahl* (choice) and *Mix-Chance* (Mix chance) of two players are settings of their own, apart from those of *Zufall* (random).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
-- **Challenges:** in a challenge for two players, the result page between the tries says whose turn it is and how much time is left. The times stand below each other, a new best time is green,
-  and the second player sees how much is missing (*Es fehlen 0.97 s*, 0.97 s behind). With the same time, it says *Gleichstand, fahr schneller!* (tied, drive faster!).
+- **Challenges:** in a challenge for two players, the result page between the tries says whose turn it is and how much time is left. The times stand below each other, and the second player sees how much is missing
+  (*Es fehlen 0.97 s*, 0.97 s behind). With the same time, it says *Gleichstand, fahr schneller!* (tied, drive faster!). When the round is over, the second player sees
+  *Gewonnen* (you win) or *Verloren* (you lose) at once.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
-- **Challenges:** the result page of one player has the same layout. The medal stands on top, below it your time, the time of the next medal and your best time.
-  The line below says how much is missing (*Es fehlen 0.33 s zu Gold*, 0.33 s short of gold). A new best time is green.
+- **Challenges:** the result page of one player has the same layout. The medal stands on top, below it your time, the time of the next medal and your best time
+  in the colour of its medal. The line below says how much is missing (*Es fehlen 0.33 s zu Gold*, 0.33 s short of gold).
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
+- **Challenges:** a new medal has a green line of its own, also behind the finish line: *Neue Medaille* (new medal), with the level that it opens, for example
+  *Neue Medaille, Level 8 freigeschaltet* (new medal, level 8 unlocked). Bronze has one star behind its name, silver two and gold three.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** the countdown shows the name of the challenge and its preset, for example *Level 22* and *Glatteis*, until the *GO*. After *Neustart* (restart), it does not come again.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
