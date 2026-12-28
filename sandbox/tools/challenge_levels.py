@@ -366,9 +366,8 @@ def start(g, item=None):
     return g.init_count() != n0 and T.wait_racing(g)
 
 
-def drive(g, name, after):
-    """Finishes the shortened stretch after `after` seconds of its time. The kart is held until then (on a slope it rolls away)."""
-    g.write(P.CH_LEN, struct.pack("<f", 0.006))
+def hold(g, after):
+    """The kart stands still until `after` seconds of the race (on a slope it rolls away)."""
     cm = g.u32(0x5E8520)
     t0 = time.time()
     while f32(g, cm + 0x20) <= after and time.time() - t0 < after + 60:
@@ -376,6 +375,12 @@ def drive(g, name, after):
         g.write(v, struct.pack("<f", 0.0))
         g.write(v + 8, struct.pack("<f", 0.0))
         time.sleep(0.005)
+
+
+def drive(g, name, after):
+    """Finishes the shortened stretch after `after` seconds of its time."""
+    g.write(P.CH_LEN, struct.pack("<f", 0.006))
+    hold(g, after)
     g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
     ok, _ = F.finish_state(g)
     g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 0.0))

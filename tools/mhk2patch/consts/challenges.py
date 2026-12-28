@@ -223,17 +223,19 @@ TXT_VALUES_NONE = 1286          # a list of tuning values where all are the defa
 (TXT_CH_MODE, TXT_CH_TITLE, TXT_CH_RANDOM, TXT_CH_DAILY, TXT_CH_DRAW, TXT_CH_BEST,
  TXT_CH_BEST_NONE) = range(150, 157)
 TXT_CH_CHAR0 = 160              # 160..166: the names of the seven characters (karts.txt order)
-# The result overlay in a challenge: "Deine Zeit: %s", then (daily) "Bestzeit: %s" or the green
-# "Neue Bestzeit!".
-TXT_CH_R_TIME, TXT_CH_R_BEST, TXT_CH_R_NEW = 168, 169, 170
-CH_R_Y = (220, 270, 320)
-CH_R_Y_NONE = 270                # ... without medal times (not measured): in the medal's place
-CH_R_Y_BEST2 = 370              # the best time's line below a two-line medal line (silver, bronze, none: the next medal's time)
+# The result pages in a challenge (challenge_result.py), one layout for one player and for two: a headline (the medal won or that there is none,
+# without medal times a new best one; whose turn it is), below it the time left of two players, then the times in two columns (their names from the
+# left edge CH_R_X_NAME on, the times up to the right edge 800 + CH_R_X_TIME), CH_R_STEP apart, and one line CH_R_GAP below them.
+CH_R_Y_HEAD, CH_R_Y_LEFT, CH_R_Y_ROWS, CH_R_STEP, CH_R_GAP = 138, 172, 220, 34, 10
+CH_R_X_NAME, CH_R_X_TIME = 242.0, -242.0
 CH_R_NEW_COLOR = "<color 80 255 80 255>%s</color>"
-# Medals: the challenge page (171) and the pause page (TXT_CH_P_MEDALS) show the three times; the result shows
-# the medal won (173..175, in this order) or "no medal" with the bronze time (176).
+TXT_CH_R_LACK = 168                                     # 168..170: how much is missing to gold, silver, bronze
+TXT_CH_R_GOLD, TXT_CH_R_NONE = 173, 176                 # the headlines: 173..175 the medal, 176 none
+TXT_CH_R_TIME, TXT_CH_R_TIME_NEW, TXT_CH_R_NEW = 1340, 1430, 1431      # a time, a new best one; the line of a new best time
+TXT_CH_R_NAME = 1433                                    # the names of the times: this try, player 1, player 2, the best one
+TXT_CH_R_MEDAL, TXT_CH_R_NEW_HEAD = 1439, 1442          # ... 1439..1441: gold, silver, bronze; "Neue Bestzeit" as the headline
+# The three medal times: the challenge page (171), the pause page (TXT_CH_P_MEDALS)
 TXT_CH_MEDALS = 171
-TXT_CH_R_GOLD, TXT_CH_R_NONE = 173, 176
 # At the finish line the HUD shows the medal won ("Gold!!!", 127..129 for gold..bronze; nothing
 # without one) big and centred, the way the two-player races show "Gewinner!!!" (stock 147, fn
 # 0x418ED0 at 0x419AF6): font fields +34h / +38h = 2 while it draws. y is the text's middle, in
@@ -506,11 +508,10 @@ CH_RESULT_ORIG = "53 53 E8 A6 F1 FD FF"
 RESULT_ITEM_MENU = 2             # its button "Hauptmenü"
 # In a list (Level, a month, Gespeicherte) the page has a fourth button, "Nächstes Level": item 2 starts the next one (grey: none is open), item 3
 # is the way out, below the game's line at 540. Three buttons stand between the lines of the result and that line, where the game has
-# two (440, 490): the lines move up by RESULT_LINES_UP.
+# two (440, 490).
 RESULT_ITEM_NEXT, RESULT_ITEM_OUT = 2, 4             # (3 is the line)
 RESULT_Y_NEXT = (410, 450, 490, 550)                 # the four buttons
 RESULT_Y_LINE = 540
-RESULT_LINES_UP = 30
 TXT_CH_NEXT = 1314               # "Nächstes Level", for a level of the month and a saved challenge too (1315, 1316: TXT_RACE_PAIR)
 TXT_CH_NEXT_LOCKED = 1318        # "Nächstes Level", grey
 # The same button on the pause page (0Bh; 0Ah without "Neustart"): in place of the way out, which moves down (added behind the title).
@@ -697,22 +698,17 @@ REAR_POLL = 0x004032B0
 REAR_CAM_HOOK, REAR_CAM_ORIG, REAR_CAM_BACK, REAR_CAM_SKIP = 0x0040338B, "8B 06 8B 4F 28", 0x00403390, 0x004033CF
 REAR_PLAYER_HOOK, REAR_PLAYER_ORIG, REAR_PLAYER_BACK, REAR_PLAYER_SKIP = 0x0040330F, "55 8D 44 24 24", 0x00403314, 0x00403539
 TP_HUD_Y = 16.0                                         # the time left in the middle at the top (times the HUD's y scale)
-# The result pages of a turn: whose it is and the time left, then the times in two columns (their names from the left edge X_NAME on, the times up to
-# the right edge 800 + X_TIME), TP_R_STEP apart, and one line TP_R_GAP below them
-TP_R_Y_HEAD, TP_R_Y_LEFT, TP_R_Y_ROWS, TP_R_STEP, TP_R_GAP = 138, 172, 220, 34, 10
-TP_R_X_NAME, TP_R_X_TIME = 242.0, -242.0
 (TXT_TP_POINTS, TXT_TP_STARTS, TXT_TP_NEXT, TXT_TP_WINS, TXT_TP_TIE, TXT_TP_NOBODY, TXT_TP_TIME, TXT_TP_TIME_NONE,
  TXT_TP_RULES, TXT_RACE_DONE, TXT_TP_NEW, TXT_TP_GIVEUP, _, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
- TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, _, TXT_TP_R_TIME, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_LACK, TXT_TP_P_HEAD,
- _) = range(1320, 1346)                                  # (1345: TXT_RACE_PAIR)
+ TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, _, _, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_LACK, TXT_TP_P_HEAD,
+ _) = range(1320, 1346)                                  # (1340: TXT_CH_R_TIME, 1345: TXT_RACE_PAIR)
 TXT_TP_NAME, TXT_TP_LEVEL = 1374, 1375                  # what a round is called that is no level; the level's name on the page
 TXT_TRAP_ROW, TXT_TRAP_LABEL = 1376, 1378               # "Fallen": the row off, on; the label off, on
 # The page "Regeln": its button and title, the reset that is off, why nothing can be changed, "Auswahl" and "Mix-Chance" as labels; the line on the page of
 # two players: all presets with "Fallen" off, on, three offers with them off, on; how many traps a new best time leaves: one, more.
 TXT_TR_BUTTON, TXT_TR_TITLE, TXT_TR_RESET_OFF, TXT_TR_FIXED, TXT_TR_MODE, TXT_TR_CHANCE, TXT_TP_SUM = range(1418, 1425)
 TXT_TRAPS_SET = 1428
-TXT_TP_R_TIME_NEW, TXT_TP_R_NEW, TXT_TP_R_NEW_TRAPS = range(1430, 1433)         # a new best time: the time, the line, the line with the traps it leaves
-TXT_TP_R_NAME = 1433                                    # the names of the times: this try, player 1, player 2, the best one
+TXT_TP_R_NEW_TRAPS = 1432                               # a new best time with the traps it leaves
 TXT_TP_R_TIE = 1437                                     # the same time as the first player, while there is another try; 1438: when the time is up
 TRAPS_SET_Y = CH_START_Y0 = 84.0                        # behind the finish line, below the time left (units of 800 x 600, times the HUD's y scale)
 # At the start of a challenge its name and its preset (race_hud), once: not after a restart (km_chintro). Through the whole countdown

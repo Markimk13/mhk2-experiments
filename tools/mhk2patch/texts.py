@@ -163,7 +163,7 @@ TEXTS = {
         "ch_best": "Deine Bestzeit heute: %s", "ch_best_none": "Heute noch keine Zeit",
         "ch_p_daily": "Tägliche Herausforderung", "ch_p_random": "Zufällige Herausforderung:",
         "ch_p_date": "%02d.%02d.%d", "ch_l_date": "%02d.%02d.%02d", "ch_p_best": "Bestzeit:", "ch_p_best_none": "noch keine Zeit",
-        "ch_r_time": "Deine Zeit: %s", "ch_r_best": "Bestzeit: %s", "ch_r_new": "Neue Bestzeit!",
+        "ch_r_new": "Neue Bestzeit", "ch_r_lack": ("Es fehlen %d.%02d s zu Gold", "Es fehlen %d.%02d s zu Silber", "Es fehlen %d.%02d s zu Bronze"),
         "ch_save": "Speichern", "ch_saved": "Gespeichert", "ch_list": "Gespeicherte",
         "conf": ("Herausforderung löschen?", "Vorlage löschen?"),
         "conf_delete": "Ja, löschen", "conf_overwrite": "Ja, überschreiben", "conf_cancel": "Abbrechen",
@@ -236,7 +236,7 @@ TEXTS = {
                           " %d Computer-Karts, alle mit Größe %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
         "medals": ("Gold", "Silber", "Bronze"),
         "volumes": ("Lautstärke Musik", "Lautstärke Effekte"),
-        "ch_r_medals": ("Goldmedaille!", "Silbermedaille!", "Bronzemedaille!"),
+        "ch_r_medals": ("Goldmedaille", "Silbermedaille", "Bronzemedaille"),
         "ch_r_none": "Keine Medaille",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank"),
         "new_row": "Verbesserte Gegner", "karts_row": "Computer-Karts",
@@ -554,7 +554,7 @@ TEXTS = {
         "ch_best": "Your best time today: %s", "ch_best_none": "No time yet today",
         "ch_p_daily": "Daily challenge", "ch_p_random": "Random challenge:",
         "ch_p_date": "%02d/%02d/%d", "ch_l_date": "%02d/%02d/%02d", "ch_p_best": "Best time:", "ch_p_best_none": "no time yet",
-        "ch_r_time": "Your time: %s", "ch_r_best": "Best time: %s", "ch_r_new": "New best time!",
+        "ch_r_new": "New best time", "ch_r_lack": ("%d.%02d s short of gold", "%d.%02d s short of silver", "%d.%02d s short of bronze"),
         "ch_save": "Save", "ch_saved": "Saved", "ch_list": "Saved list",
         "conf": ("Delete challenge?", "Delete preset?"),
         "conf_delete": "Yes, delete", "conf_overwrite": "Yes, overwrite", "conf_cancel": "Cancel",
@@ -626,7 +626,7 @@ TEXTS = {
                           " all at size %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
         "medals": ("Gold", "Silver", "Bronze"),
         "volumes": ("Music volume", "Effects volume"),
-        "ch_r_medals": ("Gold medal!", "Silver medal!", "Bronze medal!"),
+        "ch_r_medals": ("Gold medal", "Silver medal", "Bronze medal"),
         "ch_r_none": "No medal",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"),
         "new_row": "Improved opponents", "karts_row": "Computer karts",
@@ -1048,14 +1048,18 @@ def text_overrides(lang="de", version=None):
         *((n, "<scale 0.8><color %s>%s</color></scale>" % (BUTTON_GREY, t[k])) for n, k in zip(TXT_RACE_OFF, ("race_again", "ch_next"))),
         # the tabs of Rennmodus: the open one, the other one
         *((base + k, "<marker> %s <marker>" % (look % name)) for base, look in ((TXT_MODE_PLAYERS, TAB_ON), (TXT_MODE_PLAYERS_OFF, TAB_OFF)) for k, name in enumerate(t["mode_players"])),
-        # the result pages of a turn: the names of the times are those of the race's display, which has them smaller
-        *((TXT_TP_R_NAME + k, "<halign left><scale 0.7><color 255 170 0 255>%s</color></scale></halign>" % name)
+        # the result pages: the names of the times are those of the race's display, which has them smaller
+        *((TXT_CH_R_NAME + k, "<halign left><scale 0.7><color 255 170 0 255>%s</color></scale></halign>" % name)
           for k, name in enumerate((game_texts(lang)[102], t["tp_player"] % 1, t["tp_player"] % 2, game_texts(lang)[TXT_HUD_BEST]))),
-        (TXT_TP_R_TIME, "<halign right><scale 0.7>%s</scale></halign>"),
-        (TXT_TP_R_TIME_NEW, "<halign right><scale 0.7>%s</scale></halign>" % CH_R_NEW_COLOR),
+        *((TXT_CH_R_MEDAL + k, "<halign left><scale 0.7><color %s>%s</color></scale></halign>" % (c, medal)) for k, (c, medal) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))),
+        *((TXT_CH_R_GOLD + k, "<scale 0.8><color %s>%s</color></scale>" % (c, medal)) for k, (c, medal) in enumerate(zip(CH_MEDAL_COLORS, t["ch_r_medals"]))),
+        (TXT_CH_R_NONE, "<scale 0.8>%s</scale>" % t["ch_r_none"]), (TXT_CH_R_NEW_HEAD, CH_R_NEW_COLOR % ("<scale 0.8>%s</scale>" % t["ch_r_new"])),
+        *((TXT_CH_R_LACK + k, "<scale 0.7>%s</scale>" % lack) for k, lack in enumerate(t["ch_r_lack"])),
+        (TXT_CH_R_TIME, "<halign right><scale 0.7>%s</scale></halign>"),
+        (TXT_CH_R_TIME_NEW, "<halign right><scale 0.7>%s</scale></halign>" % CH_R_NEW_COLOR),
         *((n, "<scale 0.7>%s</scale>" % name) for n, name in zip((TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_LACK, TXT_TP_R_TIE, TXT_TP_R_TIE + 1), t["tp_r"] + t["tp_r_tie"])),
-        (TXT_TP_R_NEW, CH_R_NEW_COLOR % ("<scale 0.7>%s</scale>" % t["ch_r_new"].strip("¡! "))),
-        (TXT_TP_R_NEW_TRAPS, CH_R_NEW_COLOR % ("<scale 0.7>%s, </scale>%%s" % t["ch_r_new"].strip("¡! "))),        # (TXT_TRAPS_SET has its scale)
+        (TXT_CH_R_NEW, CH_R_NEW_COLOR % ("<scale 0.7>%s</scale>" % t["ch_r_new"])),
+        (TXT_TP_R_NEW_TRAPS, CH_R_NEW_COLOR % ("<scale 0.7>%s, </scale>%%s" % t["ch_r_new"])),        # (TXT_TRAPS_SET has its scale)
         (TXT_TP_P_HEAD, PAUSE_GAP + "<scale 0.6><br>%s, %s</scale>" % (TXT_GROUP % t["tp_p_head"].split(", ")[0], t["tp_p_head"].split(", ")[1])),
         (TXT_TP_NAME, t["ch_mode"]), (TXT_TP_LEVEL, "<scale 0.6>%s</scale>" % (TXT_GROUP % "%s")),
         *((base + k, look % (t["trap_row"], t[name])) for base, look in ((TXT_TRAP_ROW, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % "%s")), (TXT_TRAP_LABEL, "<scale 0.8><color %s>%%s %%s</color></scale>" % CH_TAB_GREY))
@@ -1102,15 +1106,10 @@ def text_overrides(lang="de", version=None):
          for k, unit in enumerate(ACH_UNITS)] + [
     ] + [(TXT_ACH_NAME0 + k, t["ach"][key][0]) for k, (key, _) in enumerate(ACHIEVEMENTS)] + [
         (TXT_ACH_DESC0 + k, t["ach"][key][1]) for k, (key, _) in enumerate(ACHIEVEMENTS)] + [
-        (TXT_CH_R_TIME, t["ch_r_time"]), (TXT_CH_R_BEST, t["ch_r_best"] % "%s%s%s"),
-        (TXT_CH_R_NEW, CH_R_NEW_COLOR % t["ch_r_new"]),
         (TXT_CH_MEDALS, "<scale 0.6>%s</scale>" % "   ".join(
             "<color %s>%s</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
     ] + [(TXT_DR_HUD + k, "<scale %s>%s</scale>" % ("0.45" if len(name) > 9 else "0.5", name)) for k, name in enumerate(t["chars"])] + [(TXT_CH_HUD_MEDAL + k, "<scale 0.5><color %s>%s</color></scale>" % (c, m))      # beside the game's labels (102..104)
          for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))] + [
-    ] + [(TXT_CH_R_GOLD + k, (m if k == 3 else "<color %s>%s</color>" % (CH_MEDAL_COLORS[k], m))
-          + ("<br><scale 0.7><color %s>%s:</color> %%s</scale>" % (CH_MEDAL_COLORS[k - 1], t["medals"][k - 1]) if k else ""))
-         for k, m in enumerate(t["ch_r_medals"] + (t["ch_r_none"],))] + [
         (TXT_CH_FIN_GOLD + k, "<scale 2><color %s>%s!!!</color></scale>" % (c, m))
         for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))] + [
         (TXT_PAUSE_MUSIC, ""), (TXT_PAUSE_MUSIC + 1, t["volumes"][0] + ": %d %%"),

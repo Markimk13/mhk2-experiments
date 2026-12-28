@@ -595,10 +595,10 @@ class TwoPlayers(unittest.TestCase):
         for lang in ("de", "en"):
             texts = dict(text_overrides(lang, "1.14"))
             self.assertEqual(texts[c.TXT_CH_TOP_TWO].replace("%d / %d", "%d"), texts[c.TXT_CH_TOP])
-        # the result pages of a turn: the lines in their order, also with three times, above the line of values
-        ys = (c.TP_R_Y_HEAD, c.TP_R_Y_LEFT, *(c.TP_R_Y_ROWS + k * c.TP_R_STEP for k in range(3)), c.TP_R_Y_ROWS + 3 * c.TP_R_STEP + c.TP_R_GAP, c.RS_Y_TP, 440)
+        # the result pages: the lines in their order, also with three times, above the line of values
+        ys = (c.CH_R_Y_HEAD, c.CH_R_Y_LEFT, *(c.CH_R_Y_ROWS + k * c.CH_R_STEP for k in range(3)), c.CH_R_Y_ROWS + 3 * c.CH_R_STEP + c.CH_R_GAP, c.RS_Y_CH, 440)
         self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])))
-        self.assertEqual(c.TP_R_X_NAME, -c.TP_R_X_TIME)
+        self.assertEqual(c.CH_R_X_NAME, -c.CH_R_X_TIME)
 
     def test_settings(self):
         from mhk2patch import consts as c
@@ -833,7 +833,7 @@ class Tabs(unittest.TestCase):
         ys = c.RESULT_Y_NEXT
         self.assertGreaterEqual(min(b - a for a, b in zip(ys, ys[1:])), 40)
         self.assertGreaterEqual(c.RESULT_Y_LINE - (ys[c.RESULT_ITEM_NEXT] + 30), 20)             # (a line of text is 30 high)
-        self.assertGreaterEqual(ys[0] - (c.CH_R_Y_BEST2 - c.RESULT_LINES_UP + 30), 20)
+        self.assertGreaterEqual(ys[0] - (c.CH_R_Y_ROWS + 3 * c.CH_R_STEP + c.CH_R_GAP + 30), 20)
         for lang, t in TEXTS.items():
             texts = dict(text_overrides(lang, "1.14"))
             # one text for a level, a stretch and a saved challenge (user 2026-12-26)

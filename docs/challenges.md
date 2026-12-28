@@ -222,8 +222,8 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
 - **Behind the finish line.** You do not drive any more. Press Enter or click for *Repeat Race* (*Rennen wiederholen*) at the bottom: the
   race starts again at once. Your time, medal and phantom are already saved. Without a press, the result page follows. For a level, a level of the
   month or a saved challenge, *Next level* (*Nächstes Level*) is beside it. It is grey when the next one is locked, and after the last one of the list. Else press ← or → to choose, then press Enter or click. A steering key that you still hold does nothing.
-- **The finish.** The race ends after the stretch. The result page shows *Your time* (*Deine Zeit*) and the medal that you won. The line below shows your best time of the challenge, or
-  *New best time!* (*Neue Bestzeit!*) in green. *Next* leads to the same lines with the buttons
+- **The finish.** The race ends after the stretch. The result page shows the medal that you won. Below it are the time of this run (*Time*, *Zeit*), the time of the
+  next medal and your best time (*Best time*, *Bestzeit*). A new best time is green. The last line says how much is missing to [the next medal](#medals). *Next* leads to the same lines with the buttons
   *Repeat Race*, *Save* and *Challenges* (*Herausforderungen*). No
   highscore list follows. *Repeat Race* starts the same stretch again. *Save* saves
   the challenge with your best time and its phantom.
@@ -242,10 +242,12 @@ the pause page show them. The result page shows the medal that your time won:
 
 | Your time | The result page shows |
 | --- | --- |
-| Gold time or faster | *Gold medal!* (*Goldmedaille!*) |
-| Silver time or faster | *Silver medal!* (*Silbermedaille!*) and the gold time |
-| Bronze time or faster | *Bronze medal!* (*Bronzemedaille!*) and the silver time |
-| Slower than bronze | *No medal* (*Keine Medaille*) and the bronze time |
+| Gold time or faster | *Gold medal* (*Goldmedaille*) |
+| Silver time or faster | *Silver medal* (*Silbermedaille*), the gold time and for example *0.33 s short of gold* (*Es fehlen 0.33 s zu Gold*) |
+| Bronze time or faster | *Bronze medal* (*Bronzemedaille*), the silver time and how much is missing to silver |
+| Slower than bronze | *No medal* (*Keine Medaille*), the bronze time and how much is missing to bronze |
+
+With a preset without medal times, the page shows only the times, and *New best time* (*Neue Bestzeit*) when it is one.
 
 At the finish line, the race shows the medal that you won, big and in its colour: *Gold!!!*,
 *Silver!!!* or *Bronze!!!*. Without a medal, it shows nothing.
@@ -253,8 +255,8 @@ At the finish line, the race shows the medal that you won, big and in its colour
 With a medal, your driver cheers at the finish. Without a medal, the game plays the sound of a
 lost race, and your driver does not cheer.
 
-Your best time has the colour of the best medal it reaches: on the challenge page, on the pause
-page and on the result page. Without a medal, it stays white.
+Your best time has the colour of the best medal it reaches: on the challenge page and on the pause
+page. Without a medal, it stays white.
 
 The times come from races of computer karts on the same track with the same tuning values. A
 good run with the power can is about as fast as these computer karts, and that wins silver. For

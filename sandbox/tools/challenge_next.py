@@ -1,7 +1,7 @@
 """From a challenge's result page straight to the next one (1.14, issue #45) in a sandbox game: the levels, the stretches of the
 month, the saved challenges. No keyboard, focus or mouse.
 usage: challenge_next.py <build dir> <out dir> [level] [last] [month] [saved] [others] [mouse] [pause] [pause_saved] [saving]
-       [finish] [finish_held] [finish_many] [finish_month] [finish_month2] [finish_saved]     (German or English build)
+       [lines] [finish] [finish_held] [finish_many] [finish_month] [finish_month2] [finish_saved]    
 
 level   level 1 without a medal: the button grey; "Rennen wiederholen", bronze: the button, "Rennen wiederholen" stays selected; level 2 as
         if it was chosen on the page; its time, medal and phantom are its own; on to 3 (with a phantom) and 4; the keys; the ways back.
@@ -9,6 +9,7 @@ last    level 47 -> 48, the button grey behind 48; "Alles freigeschaltet" withou
 month   level 1 of the month -> 2; 23 -> 24, grey behind it; the month ends during the race: 5 follows 4 in the list of
         the month before; in that list, two months on, none follows.
 saved   the list from the top: random, a daily one of an earlier day, random ... down to the last one, grey behind it.
+lines   what the result pages say, with pictures of both: each medal, none, a new best time or not, no medal times, a time a hair above the medal's.
 others  Täglich, Zufall: three buttons as before.
 mouse   a click on the button and one on the way out.
 pause   the same button on the pause page: grey, open, level 48, the month; the try left does not count. pause_saved: the list, Täglich, Zufall.
@@ -36,6 +37,7 @@ import ghostlib as G
 import ghosttest as T
 import pause_look as PL
 import race_state_test as R
+from mhk2patch.texts import TEXTS
 from challenge_back import by_pause
 from challenge_two import pause_press
 
@@ -54,9 +56,11 @@ def snap(g):
 
 
 def on_list(g, out, name):
-    """From the overlay to the result list; its buttons."""
+    """From the overlay to the result list; its buttons. Both pages have the same lines."""
+    won = F.result_lines(g, name + ", the first page")
     g.select(0)
     time.sleep(0.8)
+    check("%s: the same medal on the second one" % name, F.result_lines(g, name) == won)
     g.shot(os.path.join(out, name + ".png"))
     menu = g.overlay()
     begin, end = struct.unpack("<II", g.read(menu + 0x134, 8))
@@ -761,7 +765,62 @@ def finish_saved(g, out):
         by_pause(g, out, "finish_" + ("daily", "random")[tab == P.CH_TAB_RANDOM], True)
 
 
-PARTS = {"level": level, "last": last, "month": month, "saved": saved, "others": others, "mouse": mouse, "pause": pause, "pause_saved": pause_saved, "saving": saving,
+def lines(g, out):
+    """The medal times are set for the run that has just been driven, the pages are built after that."""
+    run = lambda: f32(g, g.gp + P.PHANTOM_RUN + 0x58)
+    medals = lambda *t: g.write(P.CH_MEDALS, struct.pack("<3f", *t))
+    at = lambda n: (int(run() * 100) + n + P.CH_MEDAL_UP) / 100                 # a medal n hundredths above the run
+    def second(name, won, new=None):
+        if new is not None:
+            g.write(P.CH_NEWBEST, struct.pack("<i", new))
+        g.select(0)
+        time.sleep(0.8)
+        check("%s: the medal" % name, F.result_lines(g, name) == won)
+        g.shot(os.path.join(out, "lines_%s.png" % name))
+    def first(name, after, won, *t, new=None):
+        """Through the finish; the first page is there after 4 s and more."""
+        g.write(P.CH_LEN, struct.pack("<f", 0.006))
+        L.hold(g, after)
+        g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
+        t0 = time.time()
+        while R.phase(g) != 4 and time.time() - t0 < 40:
+            time.sleep(0.02)
+        g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 0.0))
+        time.sleep(0.5)
+        medals(*(t and [at(n) for n in t] or (0.0, 0.0, 0.0)))
+        if new is not None:
+            g.write(P.CH_NEWBEST, struct.pack("<i", new))
+        if new:
+            g.write(P.CH_BEST, struct.pack("<f", run()))
+        while g.overlay_state() != 0x0E and time.time() - t0 < 40:
+            time.sleep(0.05)
+        time.sleep(0.5)
+        check("%s: the medal" % name, F.result_lines(g, name) == won)
+        g.shot(os.path.join(out, "lines_%s.png" % name))
+    F.put_pick(g, 14, 4)
+    L.open_level(g)
+    L.start(g)
+    first("silver", 0.0, 1, -33, 200, 400)
+    second("silver_list", 1)
+    again(g)
+    first("gold_new", 0.0, 0, 0, 200, 400, new=1)
+    second("gold_new_list", 0)
+    again(g)
+    first("bronze_slower", 2.0, 2, -500, -1, 5)
+    medals(at(-3000), at(-2000), at(-60))
+    second("none_list", 3)
+    again(g)
+    best = f32(g, P.CH_BEST)                          # (from the file again)
+    first("gold_slower", 2.5, 0, 5, 200, 400)
+    medals(*(struct.unpack("<f", struct.pack("<I", struct.unpack("<I", struct.pack("<f", run()))[0] - 1))[0] + k for k in (0, 1, 2)))
+    second("hair_list", 1)
+    check("the slower run is no best time", f32(g, P.CH_BEST) == best)
+    again(g)
+    first("no_medals_new", 0.0, 3, new=1)
+    second("no_medals_list", 3, 0)
+
+
+PARTS = {"lines": lines, "level": level, "last": last, "month": month, "saved": saved, "others": others, "mouse": mouse, "pause": pause, "pause_saved": pause_saved, "saving": saving,
          "finish": finish, "finish_held": finish_held, "finish_many": finish_many, "finish_month": finish_month, "finish_month2": lambda g, out: finish_month(g, out, (2,)), "finish_saved": finish_saved}
 
 
@@ -770,11 +829,11 @@ def main():
     os.makedirs(out, exist_ok=True)
     F.use_words(build)
     L.LAB.update(F.labels(build))
-    check("the button's text", F.TEXT[P.TXT_CH_NEXT] == {"de": "Nächstes Level", "en": "Next level"}[F.LANG[0]] and F.TEXT[P.TXT_CH_NEXT] in F.TEXT[P.TXT_CH_NEXT_LOCKED], F.TEXT[P.TXT_CH_NEXT])
+    check("the button's text", F.TEXT[P.TXT_CH_NEXT] == TEXTS[gametexts.language(T.GAME)]["ch_next"] and F.TEXT[P.TXT_CH_NEXT] in F.TEXT[P.TXT_CH_NEXT_LOCKED], F.TEXT[P.TXT_CH_NEXT])
     subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
     kept_texts = gametexts.install(build, T.GAME)
     try:
-        for part in sys.argv[3:] or ("level", "last", "month", "saved", "others", "mouse", "pause", "pause_saved", "saving", *(p for p in PARTS if p.startswith("finish"))):
+        for part in sys.argv[3:] or ("level", "lines", "last", "month", "saved", "others", "mouse", "pause", "pause_saved", "saving", *(p for p in PARTS if p.startswith("finish"))):
             T.restore(tour=True)
             L.put_file(CHL, [D.entry(*e) for e in D.SAVED] if part in ("saved", "pause_saved", "finish_saved") else [])
             if part == "last":

@@ -53,6 +53,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     second_phantom       the own best run of the driver chosen as a second phantom
     challenge_list_keys  the input that the tabs Level, Täglich and Gespeicherte have in common
     challenge_rows       the rows of their lists
+    challenge_result     the lines of its result pages, for one player and for two
     challenge_two        two players one after the other: the round, its clock, the points
     traps                the first player's traps in a challenge of two players
     challenge_two_page   the page of a challenge of two players
@@ -71,7 +72,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     data                 the tables, numbers and strings behind the code
 """
 from . import (
-    advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_rows, challenge_saved, challenge_rules_page, challenge_two, challenge_two_page, challenge_week, challenges, chars_list, classes, common, data,
+    advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_result, challenge_rows, challenge_saved, challenge_rules_page, challenge_two, challenge_two_page, challenge_week, challenges, chars_list, classes, common, data,
     debug_hud, driver_list, driver_trial, finish_times, font_letters, gegner_ach, highscores, hud, items, items_list, kart_size, language, laps, limit, list_slots, logo, menu,
     grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, race_state, second_phantom, stats, tab_look,
     stats_finish, stats_pages, tabs, tour, traps, tuning_input, tuning_pages, update_check, variants, variants_page, water)
@@ -195,6 +196,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenge_two.emit_two(a)
     challenge_two.emit_two_file(a)
     challenge_two.emit_two_race(a)
+    challenge_result.emit_result_lines(a)
     race_state.emit_views(a)
     race_state.emit_race_tick(a)
     traps.emit_traps(a)

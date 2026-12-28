@@ -597,11 +597,11 @@ def result_page(g, what, run, line=None):
     """The result page of a turn: whose it is, the time left, the times from fast to slow, one line (or none)."""
     who, second, new = turn(g), km(g, "km_tpphase") == P.TP_SECOND, i32(g, P.CH_NEWBEST) == 1
     own = kf(g, "km_tptime", who)
-    rows = [(says(P.TXT_TP_R_NAME + 2 - who), kf(g, "km_tptime", 1 - who))] * second + [(says(P.TXT_TP_R_NAME + 3), own)]         # (a tie: the other one first)
-    rows = [(says(P.TXT_TP_R_NAME), run)] + sorted(rows, key=lambda r: r[1] or 1e9)
+    rows = [(says(P.TXT_CH_R_NAME + 2 - who), kf(g, "km_tptime", 1 - who))] * second + [(says(P.TXT_CH_R_NAME + 3), own)]         # (a tie: the other one first)
+    rows = [(says(P.TXT_CH_R_NAME), run)] + sorted(rows, key=lambda r: r[1] or 1e9)
     for _ in range(3):                                # (the text changes once a second)
         a = left(g)
-        its = [t for _, t in PL.items(g, g.overlay())]
+        its = F.overlay_texts(g)
         if int(a + 0.99) == int(left(g) + 0.99):
             break
     said_ = [C.untag(t) for t in its]
@@ -610,9 +610,9 @@ def result_page(g, what, run, line=None):
         want += [name, shown_time(model.two_player_cents(t)) if t else "--:--:--"]
     want += [line] if line else []
     at = said_.index(want[0]) if want[0] in said_ else 0
-    lines = {says(n) for n in (P.TXT_TP_R_NEW, P.TXT_TP_R_TIE, P.TXT_TP_R_TIE + 1)} | {t for t in said_ if t.startswith(says(P.TXT_TP_R_NEW)) or re.fullmatch(says(P.TXT_TP_R_LACK).replace("%d.%02d", r"[0-9.]+"), t)}
+    lines = {says(n) for n in (P.TXT_CH_R_NEW, P.TXT_TP_R_TIE, P.TXT_TP_R_TIE + 1)} | {t for t in said_ if t.startswith(says(P.TXT_CH_R_NEW)) or re.fullmatch(says(P.TXT_TP_R_LACK).replace("%d.%02d", r"[0-9.]+"), t)}
     check("the result page, %s: %s" % (what, " | ".join(want)), said_[at:at + len(want)] == want and (line or not lines & set(said_)), repr(said_))
-    green = text(P.TXT_TP_R_TIME_NEW, shown_time(model.two_player_cents(own)))
+    green = text(P.TXT_CH_R_TIME_NEW, shown_time(model.two_player_cents(own)))
     check("... the best time is %s" % ("green" if new else "white"), (green in its) == new, repr(its))
 
 
@@ -627,7 +627,7 @@ def between(g):
         shot(g, "between_" + name)
     fresh(g)
     start(g)
-    both("new", drive(g, 0.0, to_list=False), says(P.TXT_TP_R_NEW))
+    both("new", drive(g, 0.0, to_list=False), says(P.TXT_CH_R_NEW))
     begin(g, lambda: g.select(0))
     both("slower", drive(g, 1.0, to_list=False))
     begin(g, lambda: g.select(0))

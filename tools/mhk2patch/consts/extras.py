@@ -218,12 +218,11 @@ def dbg_lines():
         assert x <= 720, (line[0][0], x)                # fits the screen from the left edge of "Runde"
         out.append(fields)
     return out
-# The line: below "Gesamt" (y 310), or below a challenge's lines (the best time at up to 370);
-# a time trial (mode 0) without power-ups. The overlay's common end (0x4233B5, the title) is
+# The line: below "Gesamt" (y 310), or below a challenge's lines (at up to 332); a time
+# trial (mode 0) without power-ups. The overlay's common end (0x4233B5, the title) is
 # reached by every race; duel and two players (modes 2, 3) have their own layout and no line.
 RS_HOOK, RS_ORIG, RS_BACK = 0x004233B5, "53 8D 8C 24 64 07 00 00", 0x004233BD
-RS_Y_TP = 392                    # ... for two players
-RS_Y, RS_Y_CH, RS_Y_CH_GOLD, RS_Y_CH_NONE = 375, 430, 380, 330      # a gold medal's result has one line less (no next medal), one without medal times two
+RS_Y, RS_Y_CH = 375, 392
 TXT_RS_TT, TXT_RS_RACE = 117, 118
 # Power-up hits (1.12): who fired what. PU_TAB holds the power-ups the player fired (and the
 # computer karts' rockets): object, type, race clock and place of the shot, flags. The five
