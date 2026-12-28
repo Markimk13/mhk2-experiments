@@ -5,7 +5,7 @@ TEXTS = {
     "language": ("Lingua", "Italiano"),
     "phys": "Fisica a 60 FPS", "off": "No", "on": "Sì", "tuning": "Tuning",
     "unlock_all": "Tutto sbloccato",
-    "v11": "Dati V1.1", "v11_builtin": "Sì (dati del gioco)", "restart": "(riavvio)", "res": "Risoluzione", "res_button": "Scegli",
+    "v11": "Dati V1.1", "v11_builtin": "Sì (del gioco)", "restart": "(riavvio)", "res": "Risoluzione", "res_button": "Scegli",
     "upd": "Cerca aggiornamenti", "upd_button": "Aggiornamento %s disponibile", "groups": ("Audio e video", "Gioco"),
     "opt_volumes": ("Musica", "Effetti"), "quality": "Qualità", "qualities": ("Bassa", "Media", "Alta"),
     "rows": ("Rapporti", "Potenza", "Aderenza", "Peso", "Freni", "Sterzo", "Deportanza", "Gravità"),

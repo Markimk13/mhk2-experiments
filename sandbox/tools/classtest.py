@@ -929,7 +929,7 @@ def scenario_v11_builtin():
         g.page(1)
         time.sleep(0.5)
         it = items(g)[P.OPTIONS_ITEM_V11]
-        check("the options line: a label 'An (Spieldaten)', grey", (it[0], "An (Spieldaten)" in it[2], "<color 150 150 150 255>" in it[2]),
+        check("the options line: a label 'An (Spieldaten)', grey", (it[0], "An (Spieldaten)" in it[2], "<color 160 160 160 255>" in it[2]),
               (0, True, True))
         for key in ("select", "left", "right"):
             options_key(g, P.OPTIONS_ITEM_V11, key)
@@ -1093,7 +1093,7 @@ def set_tune(g, values):
 
 
 # the line at the defaults (as plain() leaves it), with the top speed of the fixture's character (Moorhuhn)
-LIMIT_DEFAULT = "<color 190 190 190 255>Anspruch 0 (Am Limit ab 24), Risiko 0<br>Top speed: ca. 220 km/h"
+LIMIT_DEFAULT = "Anspruch 0 (Am Limit ab 24), Risiko 0<br>Top speed: ca. 220 km/h"
 
 
 def p9(k):

@@ -18,7 +18,7 @@ paths:
   game's own pages (≥ 20 units of 800 x 600 between a text and a line, buttons evenly spaced).
   A label's y is its top, and a text with `<br>` grows downward. Check every changed page on a
   screenshot of a test build before showing it, in each state that changes the height (one or
-  two lines, German and English).
+  two lines, in all languages: `text_widths.py` lists the texts wider than the German and English ones).
 - Every text that a player can select and that has a `<scale>` needs two `<marker>` tags inside the
   scale: buttons (» «) and arrow items (◀ ▶, the value cells of a page) alike. Without them the menu
   draws its arrows at full size and far out. `test_scaled_markers` checks every text; put an id into its
@@ -34,12 +34,14 @@ paths:
 | Module | Content |
 | --- | --- |
 | `consts/` | Every constant: addresses in the game, offsets, the patch's fields in `settings.dat` and in memory, text ids, page layouts. Eight modules in this order: `tuning`, `challenges`, `presets`, `levels` (the table of the 48 levels), `extras`, `game`, `traps` (the traps of two players), `menu`. Each can use the modules before it. |
-| `texts.py` | `TEXTS` (German and English) and `text_overrides()`, the patch's texts. A new text goes into both languages. |
-| `game_texts.py` | The game's own texts in the patch's own words (never the game's wording: public repository) and `text_file()`, the content of `text-de.csv` and `text-en.csv` |
+| `texts.py` | `TEXTS` (German and English) and `text_overrides()`, the patch's texts. A new text goes into both languages and into every file of `lang/`. |
+| `lang/` | One module per further language (`es`, `fr`, `it`, `sv`): `TEXTS` with the keys of `texts.py`, `GAME`, `ROLES`, `END` for `game_texts.py`. A missing text is the English one, and `test_language.py` names it. The rules (terms, how to add a language) are in `lang/__init__.py`. |
+| `game_texts.py` | The game's own texts in the patch's own words (never the game's wording: public repository) and `text_file()`, the content of a `text-XX.csv` |
 | `text_check.py` | The checks of a language file: the buffers, placeholders, tags, the fonts' characters |
 | `model.py` | What the game computes with the patch's code, in Python: *Am Limit*, the top speed, a challenge's draw and medals. The tests compare the game with these functions. |
 | `asm.py` | `Asm` (instruction bytes with their listing text, labels, branches), `_le`, `_imm`, `emit_table` |
 | `payload/` | The new code of the section `.mod200`, one module per feature. `payload/ops.py` has `ins(a, "mov eax,[ebx]; jne label", ...)`, a short way to write instructions (`jne. label` is a near jump); its listing goes through the same dumpbin check. `payload/__init__.py` has `build_payload` and the list of the modules. The section grows with the code (`section_size()` in `consts/tuning.py`: the code rounded up to 4 KB); no size to raise by hand. |
+| `font_letters.py` | How each letter with an accent is put together from the game's glyphs (numbers only, never a picture). `font_accents.py --table` writes it; never edit it by hand. |
 | `geo_driver.py`, `hide_faces.py`, `seam_normal.py` | Code tables that `asm2py.py` writes from the `.asm` files. Never edit them by hand. |
 | `sites.py` | `site_patches()`: every change of the exe's own bytes |
 | `pe.py`, `settings.py`, `version.py` | The exe file and `patch_exe()`. The commands that change a `settings.dat`. `patch_version()`. |
@@ -66,7 +68,7 @@ paths:
   where you need it (`tdisp(a, "pick_tab")`), or make it a constant in `consts/`.
 - Keep each `emit_` function below about 300 lines. Split it at a routine's first comment.
 
-- A row of tabs: a row in `TAB_LOOK` (`consts/menu.py`), the texts from `TAB_ON` / `TAB_OFF`, `call tab_place` (eax = page) at the end of the page's build. The places, the lines and *Q / E* come from there.
+- A row of tabs: a row in `TAB_LOOK` (`consts/menu.py`), the texts from `TAB_ON` / `TAB_OFF`, `call tab_place` (eax = page) at the end of the page's build. The places, the lines and *Q / E* come from there. The places count from the middle of the screen; with long names *Q / E* stops at `TAB_X_KEYS_MIN` so that it does not leave the screen.
 - A picture on a page of the menu: `payload/pics.py`. Ask for the raster with `pic_tex` each time the page is built, draw it with
   `pic_draw` from the hook `menu_pics`. Never keep a raster over a race. The drivers' and tracks' pictures: from the menu's own
   pointers (`MENU_DRIVER_PICS`, `MENU_TRACK_PICS`), as `ch_lines` does.

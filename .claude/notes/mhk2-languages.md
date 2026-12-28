@@ -32,7 +32,8 @@ einen keinen mix mehr an sprachen gibt und man weitere sprachen unterstützen ka
   choice yet, then Windows (GetLocaleInfoA, `LOCALE_SISO639LANGNAME`), if it has a file, else English. An old save has 120.0f there (the default of the
   unused entry), not 0.
 - The row is item `OPTIONS_ITEM_LANG` (7), the first of the group *Spiel*. The items behind it moved by one: tests use `P.OPTIONS_ITEM_*`.
-- `lang_step`: FindFirstFileA over `text-??.csv`, only two small letters; the next one in the order of the letters. Two languages turn over at the ends (left and right
+- `lang_step`: FindFirstFileA over `text-??.csv`, only two small letters; the next one in the order German, English, then the alphabet of the languages' own names
+  (`lang_key`: text 1399 of each file, lstrcmpiA). Two languages turn over at the ends (left and right
   both change), from three on the ends stop, Enter goes round.
 
 ## The texts
@@ -40,8 +41,8 @@ einen keinen mix mehr an sprachen gibt und man weitere sprachen unterstützen ka
 - **Never copy the wording of the game's `text.csv`** into git. `game_texts.py` has the patch's own words. Many single words are the same
   (*Zurück*, *Rennmodus*), because there is only one word for them.
 - Texts that are one sentence of the patch in several places (*Du hast die … freigeschaltet!*, the places, the lap times) are computed.
-- A new text goes into both languages of `TEXTS`; `test_language.py` finds a missing one, other placeholders, characters that the fonts lack.
-- The fonts lack accented capitals except É and Î, `¿`, `ì`, `ã`, `ø`, `*`, `=`: `FONT_CHARS`, `HEADING_CHARS` in `text_check.py`.
+- A new text goes into both languages of `TEXTS` and into `lang/*.py`; `test_language.py` finds a missing one, other placeholders, characters that the fonts lack.
+- The game's fonts lack accented capitals except É and Î, `¿`, `ì`, `ã`, `ø`, `*`, `=`; the patch adds the letters of `font_letters.py`: `FONT_CHARS`, `HEADING_CHARS` in `text_check.py`.
 - `patch_200cc.py --check-text FILE` is the check for translators (`docs/translating.md`).
 
 ## Tests
@@ -53,7 +54,16 @@ einen keinen mix mehr an sprachen gibt und man weitere sprachen unterstützen ka
 - The user's folder for the English game: `deploy_build.py` copies both files. A save without a choice follows Windows (German), so the English folder needs
   *Einstellungen → Sprache* once.
 
-## More languages (a check on 2026-12-28, nothing built)
+## Spanish, French, Italian, Swedish (built 2026-12-28)
+
+- **Texts:** `lang/<code>.py`. `languages.filled` puts English where a text is missing. French gets its space before a colon from `spaced()`; code that writes a raw `": "`
+  in the exe (`changes.py`) has none.
+- **Letters:** `payload/font_letters.py`. `font_scan` stands in for the scan of the picture (call at 0x48C1B5) and adds the glyphs behind the game's own; `font_pack` (0x48C242)
+  packs with the old number for the width of the space, so German and English stay the same. The glyphs come from the player's own game at the start; no file is needed.
+- **Not read by native speakers.** Four independent proofreading passes were done by Claude.
+- **A language with its own font (kana, next step):** change the four path strings (below) by language and leave `font_scan` out for that font.
+
+## More languages (the check on 2026-12-28)
 
 User: "kann die sprachauswahl auch prüfen, ob Französisch, Italienisch, Spanisch möglich sind, ggf. weitere weit verbreitete Sprachen?" and
 "Japanisch wär natürlich noch cool weil ich damit gleich etwas Japanisch lernen könnte" (kana only).
