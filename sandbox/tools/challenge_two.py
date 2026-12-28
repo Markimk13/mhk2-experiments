@@ -971,10 +971,10 @@ def keys(g):
         check("... the page opens on the first thing to choose", C.sel(g) == below, "%d" % C.sel(g))
         if phase == P.TP_FIRST:
             check("... right and left take an offer", go("right") == OFFER0 + 1 and i32(g, P.CH_PRESET) == km(g, "km_tppreset") == offers(g)[1] and go("left") == OFFER0)
-            way = [DRIVER, NEXT, BACK, OFFER0]
+            way = [DRIVER, RULES, NEXT, BACK, OFFER0]
             got = [go("down") for _ in way]
-            check("... down: the driver, the buttons, round", got == way, repr(got))
-            got, way = [go("up") for _ in way], [BACK, MID] + ([OFFER0] + way[:-3])[::-1]
+            check("... down: the driver, 'Regeln', the buttons, round", got == way, repr(got))
+            got, way = [go("up") for _ in way], [BACK, MID, RULES, DRIVER, OFFER0]
             check("... up: the same way back (from Zurück the button above it)", got == way, repr(got))
             go("right"), go("down")
             check("... up from the driver: the offer chosen", go("up") == OFFER0 + 1 and go("left") == OFFER0)
@@ -982,10 +982,10 @@ def keys(g):
             check("... Enter on the offer chosen", C.sel(g) in (OFFER0, DRIVER), "%d" % C.sel(g))
         elif phase == P.TP_SECOND:
             got = [go(key) for key in ("down", "up", "up", "down")]
-            check("... down, up, up, down", got == [NEXT, DRIVER, BACK, DRIVER], repr(got))
+            check("... down, up, up, down", got == [RULES, DRIVER, BACK, DRIVER], repr(got))
         else:
-            got = [go(key) for key in ("up", "down", "down", "down")]
-            check("... up, down, round", got == [BACK, NEXT, BACK, NEXT], repr(got))
+            got = [go(key) for key in ("up", "down", "down", "down", "down")]
+            check("... up, down, round", got == [RULES, NEXT, BACK, RULES, NEXT], repr(got))
         seed = raw(g)[SEED]
         check("... 'Seed eingeben': %s" % ("a button", "grey", "none")[phase], (seed[0], seed[2]) == ((1, text(P.TXT_CHL_SEED)), (0, C.plain(text(P.TXT_GREY) % text(P.TXT_CHL_SEED))), (0, text(P.TXT_OPT_EMPTY)))[phase], repr(seed))
         g.write(g.menu + 0x148, struct.pack("<i", NEXT))
@@ -995,8 +995,13 @@ def keys(g):
         check("... right along the row of buttons, round", len(row) == 1 or got == row[:-1] + [NEXT] or got[-1] == NEXT, repr((row, got)))
         g.write(g.menu + 0x148, struct.pack("<i", BACK))
         time.sleep(0.1)
-        got = go("left"), go("right"), go("right"), go("left")
-        check("... left and right beside 'Zurück': 'Regeln'", got == (RULES, BACK, RULES, BACK), repr(got))
+        got = go("left")
+        want = [k for k in (SEED, MID, NEXT) if raw(g)[k][0] == 1]          # (another button alone in its row is no way out: grid_target)
+        check("... left from 'Zurück', alone in its row: the row above", got in (want if len(want) > 1 else [BACK]), repr(got))
+        g.write(g.menu + 0x148, struct.pack("<i", RULES))
+        time.sleep(0.1)
+        got = go("left"), go("right")
+        check("... left and right on 'Regeln': it stays", got == (RULES, RULES), repr(got))
         rules(g)
         rows = [k for k in range(7) if raw(g)[k][0]]
         g.write(g.menu + 0x148, struct.pack("<i", rows[0]))
@@ -1371,7 +1376,7 @@ def levels(g):
         TB.key(g, "left")
     check("Maximale Energie", i32(g, P.CH_PRESET) == km(g, "km_tppreset") == full)
     go = [TB.key(g, k) or C.sel(g) for k in ("down", "down", "up")]
-    check("... down: the driver, 'Weiter', up", go == [DRIVER, NEXT, DRIVER], repr(go))
+    check("... down: the driver, 'Regeln', up", go == [DRIVER, RULES, DRIVER], repr(go))
     turn_of(g, 0.0, None, "levels_full")
     check("... player 2 with it, no medals", i32(g, P.CH_PRESET) == full and g.u32(P.CH_MEDALS) == 0)
     g.write(g.menu + 0x148, struct.pack("<i", DRIVER))
@@ -1552,6 +1557,23 @@ def intro(g):
         pause_leave(g, pause(g)[0])
 
 
+def series(g):
+    """Pictures of the name and the preset through the whole countdown of player 1, some more after the green light: series_NN_<phase>_<seconds left>.png."""
+    fresh(g)
+    type_seed(g, P.CH_LEVELS[21][0])
+    n0 = g.init_count()
+    throttle(g, 0.0)
+    press(g, NEXT, wait=0.2)
+    t0 = time.time()
+    while g.init_count() == n0 and time.time() - t0 < 90:
+        time.sleep(0.05)
+    until(g, 1)
+    st, t0, n = g.u32(g.u32(0x5E851C) + 4), time.time(), 0
+    while time.time() - t0 < 6.0:
+        g.shot(os.path.join(OUT[0], "series_%02d_%d_%.2f.png" % (n, phase_of(g), max(f32(g, st + P.RACE_COUNT), 0.0))))
+        n += 1
+
+
 def way_out_of(its):
     """The pause page's item back to the challenges."""
     return next(k for k, (_, t) in enumerate(its) if C.untag(t).strip() == C.untag(F.TEXT[P.TXT_CH_RETURN]).strip())
@@ -1600,7 +1622,7 @@ def hud(g):
         shot(g, "hud_second_" + name)
 
 
-PARTS = {"mode": mode, "look": look, "keys": keys, "round": rounds, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "levels": levels, "traprow": trap_row, "settings": two_settings, "old": old_round, "intro": intro, "hud": hud}
+PARTS = {"series": series, "mode": mode, "look": look, "keys": keys, "round": rounds, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "levels": levels, "traprow": trap_row, "settings": two_settings, "old": old_round, "intro": intro, "hud": hud}
 
 
 def main():

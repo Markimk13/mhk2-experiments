@@ -706,7 +706,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The preset of a round** (1.14). `tp_round` draws the offers and the Mix as *Zufall* does (`ch_pick_new`). `tp_keep` copies the preset, the offers and the Mix into the round's own fields after each change, and
   `tp_draw` copies them back, because *Zufall* uses the same ones. The offers and the driver are those of *Zufall* (`ch_row_input`).
 - **The page *Regeln*** (1.14, page 33h, `payload/challenge_rules_page.py`). It has the settings of two players and the reset of the points. Its rows are those of *Zufall* too. After the first phase
-  they are grey labels (`ch_row_label`). The page of two players has one line about them, one text for each mode and state of the traps (`TXT_TP_SUM`).
+  they are grey labels (`ch_row_label`). The page of two players has its button (`TP_Y_BUTTON`) and one line about them below it, one text for each mode and state of the traps (`TXT_TP_SUM`).
 - **The settings of two players** (1.14). *Auswahl*, *Mix-Chance* and *Fallen* are one block of 4 bytes in the save (`TP_SET`), apart from those of *Zufall* and from the round. `tp_set_get` reads it, and only `tp_set` writes it.
   A block with an impossible value gives the defaults (`two_player_settings()` in the patcher is the same rule in Python). `ch_mode` and `mix_chance` take their value from it while `km_tp` is set.
   *Fallen* also goes into `km_trapon` until the first race of the round. From then on the round keeps its own, also in its file.

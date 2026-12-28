@@ -54,14 +54,14 @@ def emit_two_page(a):
     ins(a, empty(TP_Y_TIMES[0]), "tp_build_one:", empty(TP_Y_TIMES[1]), "tp_build_buttons:")
     ins(a, *([empty(TP_Y_TIMES[1])] * (CHL_ITEM_SEED - 4)))                     # (the other pages have CHL_ROWS rows in front of the buttons)
     # CHL_ITEM_SEED..: the four buttons, in the places they have on the other challenge pages; empty labels in place of the tabs there, the driver, the
-    # button "Regeln" beside "Zurück", the offers (TP_ITEM_OFFER0..). "Seed eingeben" is grey for who drives second
+    # button "Regeln" above its line, the offers (TP_ITEM_OFFER0..). "Seed eingeben" is grey for who drives second
     near(a, f"cmp {phase},{TP_RESULT}; jne tp_build_seed; {empty(CH_Y_BOTTOM)}; jmp tp_build_middle", f"tp_build_seed:; mov eax,{TXT_CHL_SEED}; mov edx,{CH_Y_BOTTOM}; call tune_button; cmp {phase},{TP_FIRST}; je tp_build_seed_x; call grey_last; tp_build_seed_x:; mov eax,{f32(CH_X_BOTTOM[0])}; call st_last_x",
          f"tp_build_middle:; mov eax,{TXT_TP_NEW}; mov ecx,{f32(TP_X_NEW)}; cmp {phase},{TP_SECOND}; jb tp_build_middle_add; mov eax,{TXT_TP_GIVEUP}; mov ecx,{f32(TP_X_GIVEUP)}; je tp_build_middle_add; {empty(CH_Y_BOTTOM)}; jmp tp_build_next",
          f"tp_build_middle_add:; push ecx; mov edx,{CH_Y_BOTTOM}; call tune_button; pop eax; call st_last_x",
          f"tp_build_next:; mov eax,{TXT_NEXT}; mov ecx,{f32(CH_X_BOTTOM[2])}; cmp {phase},{TP_RESULT}; jne tp_build_next_add; mov eax,{TXT_TP_ROUND}; mov ecx,{f32(TP_X_ROUND)}", f"tp_build_next_add:; push ecx; mov edx,{CH_Y_BOTTOM}; call tune_button; pop eax; call st_last_x",
          f"mov eax,{TXT_BACK}; mov edx,{CH_Y_BACK}; call tune_button", *([empty(CH_Y_BACK)] * CH_TABS),
          f"cmp {phase},{TP_RESULT}; je tp_build_nodriver; mov eax,1; mov edx,{CH_Y_DRIVER}; call ch_row_add; jmp tp_build_regeln", f"tp_build_nodriver:; {empty(CH_Y_DRIVER)}",
-         f"tp_build_regeln:; mov eax,{TXT_TR_BUTTON}; mov edx,{CH_Y_BACK}; call tune_button; mov eax,{f32(CH_X_BOTTOM[0])}; call st_last_x",
+         f"tp_build_regeln:; mov eax,{TXT_TR_BUTTON}; mov edx,{TP_Y_BUTTON}; call tune_button",
          # the offers, the row of the preset, or the preset that the round has
          f"cmp {phase},{TP_FIRST}; jne tp_build_preset; call ch_mode; test eax,eax; je tp_build_all; call ch_offer_row; jmp tp_build_sum", f"tp_build_all:; xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_add; jmp tp_build_fill",
          f"tp_build_preset:; xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_label", "tp_build_fill:", *([empty(CH_Y_PRESET)] * (CH_N_OFFERS - 1)),

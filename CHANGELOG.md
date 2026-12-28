@@ -294,7 +294,7 @@ versions stay.
   locked one. The player who starts chooses the preset as on *Zufall*, from all of them or from three offers. The page and the pause page show the name of the level.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** the settings of two players are on a page of their own, *Regeln* (rules): *Auswahl* (choice), *Mix-Chance* (Mix chance), *Fallen* (traps) and *Punkte zurücksetzen* (reset points).
-  One grey line on the page of two players sums them up. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-rules)
+  One grey line below the button sums them up. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-rules)
 - **Challenges:** in a challenge for two players, the first player can set traps for the second one. Switch on *Fallen* (traps) under *Regeln*. The first player then finds
   item boxes that give only the black hole, the fake box and the X-field, and what lies on the road at the end of the best try is there for the second player:
   *3 Fallen gesetzt* (3 traps set).

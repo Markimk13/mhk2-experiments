@@ -374,7 +374,7 @@ Then press Enter on *Challenge* (*Herausforderung*).
    *Next round* (*Nächste Runde*) draws a new stretch.
    The other player starts that round.
 
-The grey line above the buttons sums up the [rules](#the-rules).
+The grey line below the button *Rules* (*Regeln*) sums up the [rules](#the-rules).
 
 - **The stretch.** Each round takes the stretch of a random level: one of the 48 [levels](#levels), of the [levels of the month](#levels-of-the-month) or of the month before.
   Locked levels come too. The page and the pause page show its name. Only the stretch comes from the level, the preset is your choice.

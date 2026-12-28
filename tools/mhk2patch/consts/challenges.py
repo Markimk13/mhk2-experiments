@@ -670,8 +670,10 @@ TR_Y_INFO, TR_Y_FIXED = 396, 424
 # The middle button beside "Seed eingeben" ("Neue Strecke") and without it ("Aufgeben"), "Nächste Runde": a little beside CH_X_BOTTOM,
 # so that these longer texts stay clear of their neighbours and of the edge
 TP_X_NEW, TP_X_GIVEUP, TP_X_ROUND = 28.0, CH_X_BOTTOM[1], 225.0
-# The same places in every phase: the points, who is next or has won, the times; one line about the rules above the buttons
-TP_Y_POINTS, TP_Y_STATUS, TP_Y_TIMES, TP_Y_RULES = 308, 350, (386, 414), 474
+# The same places in every phase: the points, who is next or has won, the times; the button "Regeln" and the line about the rules below it, as
+# "Erweitert" and its lines on the championship page
+TP_Y_POINTS, TP_Y_STATUS, TP_Y_TIMES, TP_Y_RULES = 298, 340, (372, 400), 474
+TP_Y_BUTTON = TP_Y_RULES - (CHAMP_Y_ERW_LINE - CHAMP_Y_ERW)
 # The clock: from the first green light of a turn on every frame counts (race_tick, in the race update behind its pause branch: no pause, no
 # loading), over the finish, the result pages and a restart. A countdown (or the camera before it) that still runs when the time is up
 # ends the turn as "Fertig" does (the race state's way out). A try of the second

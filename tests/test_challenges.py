@@ -579,8 +579,11 @@ class TwoPlayers(unittest.TestCase):
         # "Regeln": the rows in the order of ch_row_input's numbers
         self.assertEqual([c.TR_ITEM_MODE - c.CH_ROW_MODE + row for row in (c.CH_ROW_MODE, c.CH_ROW_CHANCE, c.CH_ROW_TRAPS)], [c.TR_ITEM_MODE, c.TR_ITEM_CHANCE, c.TR_ITEM_TRAPS])
         # both pages have room between their lines
-        for ys in ((c.CH_Y_HEAD, c.TP_Y_POINTS, c.TP_Y_STATUS, *c.TP_Y_TIMES, c.TP_Y_RULES, c.CH_Y_BOTTOM), (*c.TR_Y_ROWS, c.TR_Y_RESET, c.TR_Y_INFO, c.TR_Y_FIXED, c.MENU_Y_BACK)):
+        for ys in ((c.CH_Y_HEAD, c.TP_Y_POINTS, c.TP_Y_STATUS, *c.TP_Y_TIMES, c.TP_Y_BUTTON, c.TP_Y_RULES, c.CH_Y_BOTTOM), (*c.TR_Y_ROWS, c.TR_Y_RESET, c.TR_Y_INFO, c.TR_Y_FIXED, c.MENU_Y_BACK)):
             self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)
+        # "Regeln" above its line as "Erweitert" above its lines, clear of the times
+        self.assertEqual(c.TP_Y_RULES - c.TP_Y_BUTTON, c.CHAMP_Y_ERW_LINE - c.CHAMP_Y_ERW)
+        self.assertGreaterEqual(c.TP_Y_BUTTON + 8 - (c.TP_Y_TIMES[1] + 24), 20)
         # the points stand on one line with the names, larger than them
         from mhk2patch.texts import text_overrides
         for lang in ("de", "en"):
@@ -867,7 +870,7 @@ class Tabs(unittest.TestCase):
         for name in ("Level", "Gespeicherte"):
             self.assertIn("call ch_pager", pages[name])
             self.assertRegex(pages[name], "call ch_rows.*(?s:.*)call ch_row_cells")
-        self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_TIMES", "TP_Y_RULES"})
+        self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_TIMES", "TP_Y_BUTTON", "TP_Y_RULES"})
         # glyphs: a 0.8 text about 22 units high, a 0.6 row 17, a line of the values 19 (three of them)
         ys = [c.CH_Y_TABS, c.CH_Y_PRESET, c.CH_Y_DRIVER, c.CH_Y_VALUES]
         self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)

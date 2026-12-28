@@ -125,9 +125,9 @@ def saved(g):
 
 def two(g):
     W.fresh(g, (3, 2))
-    row(g, "two first", P.CHL_ITEM_NEXT)
+    row(g, "two first", P.TP_ITEM_RULES)
     W.turn_of(g, 0.0, 2)
-    row(g, "two second", P.CHL_ITEM_NEXT)
+    row(g, "two second", P.TP_ITEM_RULES)
 
 
 def winter(g):
