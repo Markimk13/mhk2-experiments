@@ -993,7 +993,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   list of settings), the buttons *Fahrer: Riesen* / *Items: Chaos* (no other setting), the challenges (no preset).
 - Positions: a window picture of 688 x 528 shows the 800 x 600 units at 0.86 / 0.88. A button's letters go from
   y + 8 to y + 35, a small line's from y + 5 to y + 21; a line of scale 0.6 is 27 high, of 0.5 25.
-- The pause page has no gap between *Top speed* and *Gegner* any more, and its volumes and buttons do not move (2026-12-28, menu rule 25;
+- The pause page has half a line between *Top speed* and *Gegner* (`PAUSE_GAP`), and its volumes and buttons do not move (2026-12-28, menu rule 25;
   test: `items_pause_look.py`).
 - *Zufall* (until 1.14-pre172 *Alles Zufall*, for all tabs at once): the lists' own draws (`tune_random`, `random_preset`); since 2026-12-21 (user: "should also
   draw the Gegner/Item settings that are not in presets (except the ProFigure/Item switch itself)") the rows
@@ -1214,7 +1214,7 @@ User: "ausgegraute buttons sollten generell keinen focus bekommen", "ausnahme si
 - **Grey in its place** (user, 2026-12-28: "sollte der "Neue Variante" button nicht verschwinden, sondern grau sein"; menu rule 27, 71fefda): `grey_item` (eax = the item) and `grey_last` (the last one added)
   make a button a label with its own text in grey (`TXT_GREY` around it), also for the game's texts such as *Neustart*. Used by *Neue Variante* with five, *Löschen* / *Weiter* of an empty *Gespeicherte*,
   *Seed eingeben* in the second player's turn, *Rennen wiederholen* / *Neustart* with the time up. Looked through all pages for others: *Speichern* on *Zufall* is empty only without a challenge drawn, which the page
-  never shows; *Umbenennen* / *Löschen* of built-in presets, *Tuning* before the walkthrough opens it and the row that *Fahrer* / *Items* replace follow the rule. Test for all pages: `grey_focus.py`.
+  never shows; *Umbenennen* / *Löschen* of built-in presets, *Tuning* before the walkthrough opens it and the row that *Fahrer* / *Items* replace follow the rule. Test for all pages: `grey_focus.py`, also for a button alone in its row and off the middle (`lone`).
 - **Size**: grey buttons have the full size (*Gespeichert*, *Nächstes Level* locked, *Gesperrt* in place of *Weiter*). Smaller ones left: rows, cells, tabs, hints.
 - **Two traps found**: a field name used twice in `KART_MEM` gives both features one address (a unit test checks it now, `test_no_field_twice`). With nothing selected (-1, the mouse
   beside the items), a click on *Level* or the two players' page took "offer -1" and drew another preset (`ch_offer_input` checks it now). `real_press` looks up an address in

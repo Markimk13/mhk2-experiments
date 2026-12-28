@@ -1131,7 +1131,7 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
 - **After a race** *Weiter* is selected on every tab (Gespeicherte had the row); on a locked level *Zurück*.
 - **Kept different, with a reason**: down from the tab *Level* goes to the choice of the list first (Gespeicherte has none); Enter on a row goes to *Weiter* (on one of the month to its offers until package 6c);
   after *Löschen* the entry in its place is selected; two players have no tabs, so the page opens on the first thing to choose.
-- **Two players**: full-size buttons; the longer texts are a little beside `CH_X_BOTTOM` (`TP_X_NEW`, `TP_X_ROUND`; *Aufgeben* is in the middle place, `TP_X_GIVEUP`). *Punkte zurücksetzen* is on *Regeln* since 2026-12-28, at full size.
+- **Two players**: full-size buttons; the longer texts are a little beside `CH_X_BOTTOM` (`TP_X_NEW`; *Aufgeben* is in the middle place, `TP_X_GIVEUP`). After a round *Seed eingeben* and *Neue Strecke* are grey beside *Weiter* (3ef8371); *Nächste Runde* is gone, it was too wide beside them in every language. *Punkte zurücksetzen* is on *Regeln* since 2026-12-28, at full size.
   The result shows the top speeds of both drivers, "ca. 182 / 180 km/h", one number if equal (`tp_top_text`, `TXT_CH_TOP_TWO` 1276; `tune_top_of` in `limit.py`: the speed for character ecx).
 - **Test**: `challenge_layout.py` (pictures of every page, the heights read from the menu, a sheet). `--res 680x382` is a wide window that starts; 1280x720 and 1360x768 do not reach the menu.
 - **Trap**: the menu picks its background at random after each race. With Winter the textures `snow.bmp` and `Tanne_UV.bmp` are loaded; `challenge_pics.py race` ignores them.
@@ -1345,25 +1345,29 @@ User: "alle 96 sind dann über den multiplayer möglich", "also levels bleiben a
   `tp_set_get` reads (an impossible value: all defaults), `tp_set` (eax = the block) is the only writer, `tp_set_part` changes one byte. `ch_mode` / `mix_chance` answer from it while `km_tp` is set. Zufall's own stay as they are.
   Python: `two_player_settings()`.
 - **The name at the start:** every challenge. `ch_start` (eax = page) is the one way into the race from a page (level, daily and Zufall, Gespeicherte, two) and sets `km_chintro` = 2; `ch_intro` in `ch_grid` counts down at each start and restart, at 1 it writes both texts
-  (`km_chintxt`), `race_hud` draws them in phase 1 until the countdown (+13Ch, 4.0 down to 0) is at 1 s: 3 s. y 84 and 118, between the time left at the top and the numbers. **In phase 0** (the camera, the real game waits there for Enter) the game draws no display, so nothing can stand there without a new hook.
+  (`km_chintxt`), `race_hud` draws them through phase 1, the whole countdown (+13Ch, 4.0 down to 0), so they go when the *GO* comes with phase 2 (user, 2026-12-28; 6c582ec; before: 3 s). y 84 and 118, between the time left at the top and the numbers. **In phase 0** (the camera, the real game waits there for Enter) the game draws no display, so nothing can stand there without a new hook.
   The test builds skip phase 0 (`prep_fps.py`, 0x407081); its bytes written back live show it.
 - **Top right for the second player** (menu rule 18): the first player's time, then the own best one (`tp_row_first`, `tp_row_second`), then *Fallen*. A missing time is -1.0 = "--:--:--", never a missing row (user, 2026-12-27). Behind the finish line a faster own time stands first; a tie keeps the order.
-  The result page has the time, the one to beat, the own best one, the time left.
+  The result pages of a turn (89fc016, `tp_result_lines`, both pages): "Spieler 1 ist dran" in gold, the time left; two columns (`tp_result_row`) with *Zeit*, then the first player's time and *Bestzeit*
+  from fast to slow (`tp_row_won`), a new best time green; one line: "Neue Bestzeit" (with traps ", 3 Fallen gesetzt") or, for the second player, "Es fehlen 0.97 s". The second player never sees a win there:
+  the round leaves the race before. The names have texts of their own (`TXT_TP_R_NAME`): the display's 102, 104 have a scale, and the inner scale counts in this game, nested ones do not multiply.
 - **`ins` and shifts by cl:** `shl edx,cl` was assembled as `shl edx,1` without an error, and the patch-check cannot see that (listing and bytes agree). Now it is right, another register as the count is an error (`tests/test_asm.py`).
 - **Tests:** `challenge_two.py` levels, traprow, settings, old, intro (new parts).
 
-### The pause page is short, the page *Regeln*, the number of traps (1.14, #45, 2026-12-28: 90ad454, d3d4dc7)
+### The pause page is short, the page *Regeln*, the number of traps (1.14, #45, 2026-12-28: 90ad454, d3d4dc7, c495c99, 0dba6e2)
 
 User: "im pause menü stehen zu viele infos", "die 2 spieler seite finde ich etwas voll/unübersichtlich", "neue seite regeln für 2 spieler ist ne gute idee".
 
-- **Pause page:** all lines are one label (`pause_info`), scale 0.6, the first at `PAUSE_Y_HEAD` (121), 30.5 units each. There is room for five in every mode, so the volumes and buttons do not
-  move any more (`PAUSE_Y_NEW`: 282 / 318, 382 / 422 / 462, a fourth button `PAUSE_Y_WAY` 502). `pause_ch_items` writes the challenge's lines, `pause_opp` those of a championship.
-  Texts: `TXT_PAUSE_*`, `TXT_CH_P_*`. `pause_look.lines()` reads them for the tests.
+- **Pause page:** all lines are one label (`pause_info`), scale 0.6, the first at `PAUSE_Y_HEAD` (121), 30.5 units each, below the second one a gap of half a line (`PAUSE_GAP`: a line of scale 0.3 with an invisible dot, in front of
+  `TXT_PAUSE_LINES`, `TXT_CH_P_BEST`, `TXT_CH_P_BEST_NONE`, `TXT_TP_P_HEAD`). There is room for five and the gap in every mode, so the volumes and buttons do not
+  move any more (`PAUSE_Y_NEW`: 294 / 330, 394 / 434 / 474, a fourth button `PAUSE_Y_WAY` 514). The best time beside the medals would leave the screen in French. `pause_ch_items` writes the challenge's lines, `pause_opp` those of a championship.
+  Texts: `TXT_PAUSE_*`, `TXT_CH_P_*`. `pause_look.lines()` reads them for the tests, `gap_at()` says where the gap is.
 - **Page 33h, *Regeln*** (`PAGE_TR`, `payload/challenge_rules_page.py`): items 0 *Auswahl*, 1 *Mix-Chance*, 2 *Fallen* (rows 2..4 of `ch_row_input`), 3 *Punkte zurücksetzen*, 4, 5 two lines, 6 *Zurück*. After
   `TP_FIRST` the rows are grey labels with "Änderbar vor dem Start der nächsten Runde"; no reset in `TP_SECOND`, as before. With all presets *Mix-Chance* is a grey label, so there is no hole.
-- **Page 31h now:** 17 *Regeln* (`TP_ITEM_RULES`, left of *Zurück*, so down from the driver still leads to *Weiter*), 18..20 the offers; the points, the status, the times and the line about the rules
+- **Page 31h now:** 17 *Regeln* (`TP_ITEM_RULES`, at `TP_Y_BUTTON` above the line about the rules, as far as *Erweitert* above its lines; down from the driver, or Enter there, leads to it, then to
+  *Weiter*; left and right stay on it), 18..20 the offers; the points, the status, the times and the line about the rules
   (`TXT_TP_SUM` + 2 x mode + traps) have the same places in every phase.
-- **"3 Fallen gesetzt":** `traps_set` (traps.py) gives the text only to the first player after a new best time with traps. Behind the finish line (`race_hud`, y 84) and on the result pages below the best time.
+- **"3 Fallen gesetzt":** `traps_set` (traps.py) gives the text only to the first player after a new best time with traps. Behind the finish line (`race_hud`, y 84) and on the result pages in the line "Neue Bestzeit, 3 Fallen gesetzt".
 - **Tests:** `challenge_two.py` (`rules()`, `home()`, `sums()`), `challenge_traps.py lay` (the line and pictures), `menu_markers.py two`, `items_pause_look.py`, `challenge_layout.py pause`.
   Text ids 1418..1424 and 1425..1427 (`TXT_TP_SUM`), 1428, 1429 are taken; free: 1430 and up. Free page: 34h.
 

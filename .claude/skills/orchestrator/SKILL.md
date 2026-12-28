@@ -47,7 +47,12 @@ it with `set_session_title` when the skill starts, if the title doesn't have it 
   other files than the one beside it. Its `sandbox/local.json` has absolute paths and no `deploy`; it commits on
   its branch, the orchestrator merges when `main` is quiet and has it tested again. The test games of all
   checkouts share the PC's limit; the point on `main` gets the larger part.
-- **Test what the change touches while building, the whole row once before the commit.**
+- **Per commit only the tests that the change touches** (user, 2026-12-28), once with the final build; the table is in the skill
+  [game-test](../game-test/SKILL.md), section 2. The orchestrator runs the whole row once at the end of a round and before a release.
+- **Archive finished sub-sessions** (user, 2026-12-28, a standing yes): from about 10 on, by itself, those that are finished for
+  sure: on `main`, notes applied, no follow-up to expect. Archive, never delete, and name them in the report. Their worktree and
+  branch go with them, only when the branch is wholly in `main`, `git status` is clean and the ignored files (`.claude/issues/`,
+  notes, results) hold nothing that the main folder does not have.
 - **Flaky tests** go into the report and from there into `.claude/notes/mhk2-flaky-tests.md`. A session of its own
   repairs them between two points, never inside one.
 - **Health check** (decided 2026-12-27: "passt, fix so hinterlegen"): before each release and after each large round,

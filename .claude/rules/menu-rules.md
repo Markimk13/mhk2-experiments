@@ -52,15 +52,21 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
     the group. Decided 2026-12-28 (CH, "The best preset on Gespeicherte").
 24. A changed preset is named "<preset> (geändert)" wherever its name stands: tab, line under *Erweitert*, pause page, result pages. Only
     values without a known base, or with the game's as the base, say *Geändert*. Decided 2026-12-28.
-25. The pause page has the same order in every mode: name (a challenge: as at the start of the race, or its seed), class or preset; *Top speed*; then
-    what the mode adds (best time and medals, who drives, *Gegner* / *Items* / *Strecke* when changed). Two or three lines, five at most. No tuning
-    values, no track, no driver; *60-FPS-Fahrphysik* only when it is off. Decided 2026-12-28 (CH, "The pause page is short").
-26. The settings of two players are on the page *Regeln*, their page only sums them up in one grey line. Decided 2026-12-28 ("neue seite regeln
-    für 2 spieler ist ne gute idee").
+25. The pause page has two blocks. Above, the same in every mode: name (a challenge: as at the start of the race, or its seed) with class or preset;
+    *Top speed*, behind it *60-FPS-Fahrphysik* only when it is off. Then half a line of room and what the mode adds: best time, medals; who drives
+    and the time left; *Gegner* / *Items* / *Strecke* when changed; a time trial or a duel nothing. Five lines at most, no tuning values, no track, no
+    driver. Decided 2026-12-28 ("oben allg. sachen, unten modus-spezifisch"; CH, "The pause page is short").
+26. The settings of two players are on the page *Regeln*, their page only sums them up in one grey line, with the button *Regeln* right above it
+    as *Erweitert* stands above its lines. Decided 2026-12-28 ("neue seite regeln für 2 spieler ist ne gute idee", "regeln button sollte analog
+    "Erweitert" button sein, also direkt oberhalb der beschreibung davon").
 27. A button that cannot be used now stays in its place, grey (rule 17) and without focus. It is missing only where the mode or the preset
     can never have it (*Umbenennen* with a built-in preset, *Nächstes Level* on *Zufall*, what the walkthrough has not opened). Decided
     2026-12-28 ("nur dort button sichtbar und grau, wenn es in dem modus/vorlage sie überhaupt geben kann"). In the code: `tune_button`, then `grey_last`
     (or `grey_item` with the item); no second text is needed. Behind the finish line, which has no items: `TXT_RACE_OFF`.
+    A button alone in its row and not in the middle is a sign that others are missing there. User, 2026-12-28: "generell ist es merkwürdig, wenn der
+    einzige button der zeile z.b. ganz rechts steht. das ist im normalfall immer ein indiz, dass die anderen buttons grau statt unsichtbar sein
+    sollten." `grey_focus.py` fails for one on every page (`lone`), but not in the columns of the preset lists (1Dh, 20h, 29h). Example: *Seed eingeben*
+    and *Neue Strecke* beside *Weiter* after a round of two players.
 
 ## Built in more than one way
 
