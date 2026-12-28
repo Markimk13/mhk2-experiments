@@ -83,7 +83,7 @@ def sample(t, step):
 
 
 class Map:
-    def __init__(self, track, cell):
+    def __init__(self, track, cell, blocked=()):
         self.cell, self.line = cell, Line(track, step=2.0)
         f = files(track)
         self.floor, self.wall, self.bad = {}, {}, {}
@@ -108,6 +108,11 @@ class Map:
                         if where is self.wall and rwmesh.normal(*t[:3])[1] > 0.55:
                             continue
                         self.add(where, t)
+        for x, y, z in blocked:                          # places where karts got stuck or were set back (route_learn.py)
+            for a in range(-3, 4):
+                for b in range(-3, 4):
+                    if a * a + b * b < 11:
+                        self.bad.setdefault(self.key(x + a, z + b), set()).add(round(y * 2))
         self.nodes()
 
     def key(self, x, z):
@@ -166,6 +171,12 @@ class Map:
             if best and best[0] < (self.line.width[best[1]] / 2) ** 2:
                 self.road[k] = best[1]
         self.links = [None] * n
+        self.tight = [0] * n                            # how many of the 8 cells around have no floor to drive on: keep clear
+        for k, p in enumerate(self.pos):
+            i, j = self.key(p[0], p[2])
+            for a, b in self.STEPS[:8]:
+                if not any(-3 < self.pos[m][1] - p[1] < 2 for m in self.at.get((i + a, j + b), ())):
+                    self.tight[k] += 1
 
     STEPS = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1),
              (2, 1), (2, -1), (-2, 1), (-2, -1), (1, 2), (1, -2), (-1, 2), (-1, -2)]
@@ -205,15 +216,17 @@ def angle(a, b):
     return math.degrees(math.acos(max(-1, min(1, (a[0] * b[0] + a[1] * b[1]) / d)))) if d else 0.0
 
 
-def find(track, cell, least):
-    m = Map(track, cell)
+def find(track, cell, least, blocked=()):
+    m = Map(track, cell, blocked)
     ln = m.line
     at, lap, sp = road_time(track, ln)
     byline = {}
     for k, i in enumerate(m.road):
         if i >= 0:
             byline.setdefault(i // 5, []).append(k)
-    cost = [1 / speed_of(r) for r in m.res]
+    pure = [1 / speed_of(r) for r in m.res]
+    near = [max([m.tight[k]] + [m.tight[n] // 2 for n, _ in m.near(k)]) for k in range(len(m.pos))]
+    cost = [c * (1 + 0.3 * t) for c, t in zip(pure, near)]
     ways = []
     for g, ks in sorted(byline.items()):
         i0 = g * 5
@@ -225,7 +238,7 @@ def find(track, cell, least):
         ends = {}
         while q:
             t, k = heapq.heappop(q)
-            if t > dist[k] or t > 9:
+            if t > dist[k] or t > 12:
                 continue
             if t > 0 and m.road[k] >= 0:
                 ends.setdefault(m.road[k] // 5, (t, k))
@@ -243,12 +256,13 @@ def find(track, cell, least):
             if not 10 < di < ln.n * 0.5:
                 continue
             tr = (at[i1] - at[i0]) % lap
-            if tr - t < least:
-                continue
             path = [k]
             while path[-1] in prev:
                 path.append(prev[path[-1]])
             path.reverse()
+            t = sum(math.dist(m.pos[a], m.pos[b]) * pure[b] for a, b in zip(path, path[1:]))
+            if tr - t < least:
+                continue
             P = [m.pos[c] for c in path]
             s = m.road[path[0]]
             w = min(4, len(P) - 1)
@@ -277,7 +291,7 @@ def smooth(pts, rounds):
     return pts
 
 
-def to_route(track, line, sp, way, name, lead=30.0, tail=62.0, side=30.0, brake=20.0):
+def to_route(track, line, sp, way, name, lead=30.0, tail=62.0, side=55.0, brake=25.0):
     """a way -> a route: a piece of the road before and behind it, smoothed, with speeds (bends: side units/s^2)"""
     n, st = line.n, line.step
     i0, i1 = int(round(way["k0"] * n)), int(round(way["k1"] * n))
@@ -288,7 +302,7 @@ def to_route(track, line, sp, way, name, lead=30.0, tail=62.0, side=30.0, brake=
     for a, b in zip(raw, raw[1:]):                      # one point per 2 units, then the corners of the grid go
         k = max(1, int(math.dist(a, b) / 2))
         dense += [tuple(a[c] + (b[c] - a[c]) * j / k for c in range(3)) for j in range(k)]
-    pts = smooth(dense + [raw[-1]], 12)
+    pts = smooth(dense + [raw[-1]], 30)
     v = []
     for i, p in enumerate(pts):
         a, b = pts[max(0, i - 3)], pts[min(len(pts) - 1, i + 3)]
