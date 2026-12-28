@@ -9,7 +9,7 @@ Where several tries of a way ended at the same place beside the road, something 
 blocked and route_find.py looks again, so the ways of the next round go round it.
 A variant's value is its mean time over ALL its tries (a failed one counts with its real time, at most 45 s) against the
 mean on the road; a way with less than --least s of gain or under half its tries through is dropped at the end of a round
-with 6 tries or more. The rest is written as learned_tN.json, a spec for route_build.py, chance 1/3.
+with 6 tries or more (after the first round only with under a third of its tries through: other speeds may help). The rest is written as learned_tN.json, a spec for route_build.py, chance 1/3.
 Starts its games through ai_race.py (gameslot), one per folder in --folders at once.
 """
 import argparse, json, math, os, statistics as S, subprocess, sys
@@ -48,6 +48,8 @@ def tries(csvs, inc, track):
         for k, rows in RR.karts(f).items():
             if k:
                 for p in RR.passes(rows, routes, track):
+                    if p["t0"] < 20:                    # the crowd of the start says little about the way
+                        continue
                     if p["tried"] and not p["done"]:    # where it ended: the last place on the way
                         on = [r for r in rows[p["i0"]:p["i1"]] if r[5] == p["route"]]
                         p["end"] = on[-1][1:4] if on else None
@@ -119,6 +121,7 @@ def main():
         for q in RB.decode(RB.read_inc(a.start)):
             if q["track"] == a.track:
                 q["name"] = "t%d-%.3f" % (a.track, q["entry"])
+                q["end"] -= 5                           # rounding made the way a little shorter
                 ways.append(dict(name=q["name"], guess=0, variants=[dict(q, label="start")], best=None))
     elif a.found:
         found = json.load(open(a.found))
@@ -173,7 +176,7 @@ def main():
                 print("  %s: never tried (or no kart on the road there)" % w["name"])
                 continue
             best = max(seen, key=lambda v: v["gain"] - (1.0 if v["tries"] < 4 else 0))
-            if best["tries"] >= 6 and (best["gain"] < (a.least if rnd else -1.0) or best["done"] < 0.5 * best["tries"] and best["gain"] < 1.0) or not best["done"]:
+            if best["tries"] >= 6 and (best["gain"] < (a.least if rnd else -1.0) or best["done"] < 0.5 * best["tries"] and best["gain"] < 1.0) and not (rnd == 0 and best["done"] * 3 >= best["tries"]) or not best["done"]:
                 print("  %s: dropped" % w["name"])
                 continue
             w["best"] = {k: v for k, v in best.items() if k != "quick"}

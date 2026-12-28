@@ -1,6 +1,6 @@
 r"""What the routes of the computer karts (geo_driver.asm, "Routes") did in runs of ai_race.py --routes.
 
-usage: route_report.py <run.csv> ... [--routes geo_routes.inc] [--each]
+usage: route_report.py <run.csv> ... [--routes geo_routes.inc] [--each] [--after 20]
 
 Per route: tries and how they ended (done = the kart reached the route's end), the time from the route's entry to its
 end point for the tries and for the karts that passed on the road, resets (a jump of more than 8 units in a frame) on the
@@ -79,6 +79,11 @@ def main():
         inc = a[k + 1]
         del a[k:k + 2]
     each = "--each" in a
+    after = 0.0
+    if "--after" in a:                                  # only passes that began after this race time (without the crowd of the start)
+        k = a.index("--after")
+        after = float(a[k + 1])
+        del a[k:k + 2]
     routes = RB.decode(RB.read_inc(inc))
     al = []
     for f in [x for x in a if not x.startswith("--")]:
@@ -88,6 +93,8 @@ def main():
         for k, rows in ks.items():
             if k:
                 for p in passes(rows, routes, track):
+                    if p["t0"] < after:
+                        continue
                     al.append(p)
                     if each and p["tried"]:
                         print("%-28s kart %2d route %d at %5.1f v %2.0f  %s  %5.1f s  resets %d hits %d  way %3.0f/%3.0f" % (
