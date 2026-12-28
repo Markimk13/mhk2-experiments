@@ -145,7 +145,7 @@ and (only *Täglich*) the best time of the day; *Weiter* races against the best-
   counts no lap, so `ch_finish` writes the lap timer car+250h as lap 1.
 - **Daily:** `ch_promote` (in `phantom_promote`) copies new-phantom.mhk2 to
   `data\Phantom\daily-<day>.mhk2` when faster than the day's best, and keeps marker `DAYC` (`DAY4` since the presets have medals), day,
-  time at gp+`DAILY_ENTRY` (0x2BB0; file 0x2BAC; 50 cc "track 60", never reached). The ghost
+  time at gp+`DAILY_ENTRY` (0x2BB0; file 0x2BAC; 50 cc "track 60", never reached; since package 10 only read, the times are in `week1.dat`, see "The week"). The ghost
   hooks load that file (random: an empty name). Old days' files stay.
 - **Restart** ("Rennen wiederholen") runs the grid hook again: same start, done 0. Tested.
 - Section `.mod200` grew to 0x7000.
@@ -560,6 +560,7 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
 `challenge_tabs.py`):
 
 - **Since point 5 of the rework four tabs** (*Level* first, page 30h, preselected; texts 1287..1294; items on page 22h one higher): "The tab Level". Below: the three of the first build.
+- **Since package 10 *Täglich* is page 32h**, and 22h is only *Zufall*: "The week" at the end. `ch_update_daily` is gone.
 - **Two pages that look like one.** Page 22h shows the tabs *Täglich* and *Zufall*, page 23h
   *Gespeicherte*; both build the same tab row (`ch_tabs`, eax = the active tab): three buttons
   at y `CH_Y_TABS` 116, x -200/0/200 (since 2026-12-27 `tab_place` sets the x and the active one is a yellow heading), texts 730..732 (grey 160, `<scale 0.8>` with
@@ -1336,7 +1337,7 @@ User: "alle 96 sind dann über den multiplayer möglich", "also levels bleiben a
 - **Top right for the second player** (menu rule 18): the first player's time, then the own best one (`tp_row_first`, `tp_row_second`), then *Fallen*. A missing time is -1.0 = "--:--:--", never a missing row (user, 2026-12-27). Behind the finish line a faster own time stands first; a tie keeps the order.
   The result page has the time, the one to beat, the own best one, the time left.
 - **`ins` and shifts by cl:** `shl edx,cl` was assembled as `shl edx,1` without an error, and the patch-check cannot see that (listing and bytes agree). Now it is right, another register as the count is an error (`tests/test_asm.py`).
-- **Tests:** `challenge_two.py` levels, traprow, settings, old, intro (new parts). Text ids 1374..1382 are taken; free: 1383 and up.
+- **Tests:** `challenge_two.py` levels, traprow, settings, old, intro (new parts). Text ids 1374..1398 are taken; free: 1399 and up.
 
 ### For an online mode later (nothing is built)
 
@@ -1347,6 +1348,28 @@ User (2026-12-27): "später online sollen die multiplayers settings am anfang ei
   the draw version (`CH_DRAW_VERSION`) and the patch version, who starts; from each turn the driver and the best time (float, compared by `tp_cents`), the phantom of that run, and the traps (`TRAP_HEAD` + up to 32 entries).
   `two-round.dat` holds all of it but the phantom and the versions (`TPR_FIELDS`, then the block of the traps).
 - **Not sent:** the offers and the chance's draw; only the starter's PC draws them, the other one gets the preset.
+
+## The week: *Täglich* as a list (1.14-pre301, 658d681, #45, 2026-12-28, package 10)
+
+- **User:** the proposal was answered with "ja, so bauen". 7 days Monday to Sunday and the sum in the 8th row, this week and the last one, missed days until the week ends, only the day itself counts for
+  the streak and *Eine Woche*. The arrows of the picker are always there, "aber orange nur wenn ein rechts/links druck grad diesen picker verändert".
+- **Page 32h** (`PAGE_WK`, `payload/challenge_week.py`), items as on 23h / 30h: rows 0..7, buttons 8..11, tabs 12..15, driver 16, the week 17 (`LV_ITEM_LIST`, two choices, turns over). `list_input(a, "wk", ...)` with the
+  routines `wk_row`, `wk_total`, `wk_over`...; `challenge_rows.py` got `R_LABEL` (the row is a label) and `R_NAME` (its name as a text). Page 22h is only *Zufall* now.
+- **A day to come** is never drawn: "???", grey, no focus. `wk_total` counts only up to today, so the keys stop there.
+- **The file** `data\Phantom\week1.dat`, 128 bytes: `WK_MAGIC`, `CH_DRAW_VERSION`, the Monday on which the last week was shown first, 14 slots (day, best time) at day % 14, a checksum. Damaged or of another
+  draw = empty. `wk_read` takes over a time of today in `DAY4` (`DAILY_ENTRY`) from a build before; the entry of 1.13 (`DAYC`) has another draw and is not taken. Old `daily-<day>.mhk2` files stay, as those of the months do.
+- **What counts:** `ch_grid` writes `km_runday` at each start and restart (UTC day). Best time and phantom: when the challenge's day is in the same week as that day and not later (`wk_open`, `wk_run`). Streak, days with gold,
+  *Eine Woche*: only when both are the same day (`st_challenge`). A made-up day counts as a challenge with its medal. A restart after the week's end counts nowhere, unless the day is saved. A saved day keeps counting under *Gespeicherte*.
+- **Eine Woche:** `st_week` writes `a_week` (the field of `a_beststreak`): the days from Monday to the last one when the streak reaches back to that Monday, else 0. Whoever has the achievement keeps it.
+- **Last week first:** once per week, only when it has a time. After a race over the week's end the way back shows the last week with the day selected, and counts as shown.
+- **Not there:** *Nächstes Level* on *Täglich* (decision of the session).
+- **Level:** the picker says "Vormonat 11/2026" for the month before; the pause page and *Zufall* still say "Monat 11/2026, Level 7".
+- **Tests:** `challenge_week.py`; Python: `challenge_week_*` in `model.py`, class `Week` in `tests/test_challenges.py`. A test sets the day by writing `ch_today` (`L.set_day`), never the PC's clock.
+  The game writes `settings.dat` only when a race starts: a test of an older build must start a second race before it kills the game.
+- **The tabs after a race** stood one over the other in the middle, on every challenge page (since the tabs in the game's style): `ch_return` builds the page before the menu's first frame, so
+  the menu had no scale yet (`MENU_SCALE_X`, 0) and the text renderer still had the race's (`HUD_FONT` +4Ch, +50h). `ch_return` sets both now, as 0x41494F and 0x415B77 do. A page built before the menu's first frame needs that.
+- **English weekdays** have two letters (Mo Tu We ...): with three, the marker « of a selected row touches the track.
+- **1.13** has another challenge page (three buttons, *Täglich* is item 1, *Weiter* item 4): `challenge_week.py old:<build>` knows both.
 
 ## The challenge rework: agreed concept (user, 2026-12-23/24; #44, #45, #37)
 

@@ -29,6 +29,9 @@ An entry says: tool and check, what it saw, how often, the suspected cause.
 - **The test game is gone in the middle** (like the first entry, no crash in the Windows log): `challenge_next.py finish` while the next race loaded, once of four runs,
   and `challenge_traps.py second` at the result pages, once (both package 7, 2026-12-28).
 - **`challenge_two.py mouse`**, "the mouse on an offer, a click": the offer was not taken, once of three runs (package 5).
+- **`grey_focus.py held`**, "level: a click on it": the mouse on *Gespeichert* selected nothing (-1), once of two runs with six games (package 10).
+- **`challenge_week.py ach`**: hung once at the start with no picture for 5 minutes and was stopped, then three good runs (package 10). Cause unknown.
+- **`e2e_race.py`** with a challenge: the game's computer driver stays stuck on Winter at about 0.91 of the lap, on *Täglich* (28.12.2026) and on *Zufall* 341720 alike (package 10). The tool, not the patch: try another seed.
 - **`mouse_pages.py <out> ways 30`**, "Level (30h): every arrow key goes that way": `(13, 'down', 15)`, every time (package 5). Not the game: with real key presses down
   from every tab goes to *Fahrer*. The tool opens the page directly, without choosing its tab, and forces the selection onto a tab that is not open.
 

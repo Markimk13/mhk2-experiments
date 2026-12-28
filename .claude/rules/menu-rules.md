@@ -42,6 +42,8 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
 19. The chosen row of a list is orange as a whole while the cursor is on it, green while the cursor is elsewhere; times keep the colour of their medal. Decided 2026-12-27.
 20. The head of a list: the arrows of the choice of the list and of the groups are always there, orange only while left / right changes that one. Decided 2026-12-28.
 
+21. Not decided yet (package 10): rows of a list that cannot be chosen (the days to come, the sum on *Täglich*) are labels. They take no focus and no click; days to come have the grey of the tabs (`CH_TAB_GREY`), the sum is white.
+
 ## Built in more than one way
 
 Only a list (user, 2026-12-27: "ja, erstmal nur auflisten"). Unify one when its code is changed anyway, not on its own.
