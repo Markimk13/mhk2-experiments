@@ -806,7 +806,7 @@ Box: 1s" (same order as Gegner)".
   y 262 on down by PAUSE_Y_CHAMP (48): volumes 310 / 346, buttons 418 / 458 / 498. Time trial,
   duel and challenge keep 262..450. The mouse follows (it reads the items' y).
 - **Tests:** `items_pause_look.py` (texts, rows and pictures: class, tuning, two players, time
-  trial, duel, championship page; `--lang en`), `classtest.py` pause and gegner,
+  trial, duel, championship page; `MHK2_LANG=en`), `classtest.py` pause and gegner,
   `tests/test_items.py` test_line. Pictures `results/items43p`. Step `doc` makes
   `screenshots/15-pause-info.png`; `champ_own.png` is `17-championship-page.png`.
 

@@ -39,8 +39,8 @@ files moved into this one, without its history (first drafted on 2026-11-22, don
   other than "Marki13" in screenshots, fixtures or notes (never write the user's real name), commits under the GitHub noreply address
   (set in this repo's git config). `07-phantom-name.png` had the name replaced by the game's "-".
 - **Release:** `py tools\make_release.py "<original exe>"` writes
-  `dist\mhk2-patch-<PATCH_VERSION>-de.zip` and `-en.zip` (same exe; `data/MK2/text-20.csv` in
-  the language; LIESMICH.txt / README.txt with the unlock and build commands;
+  `dist\mhk2-patch-<PATCH_VERSION>.zip` (since 1.14 one zip: both language files in `data/MK2`;
+  LIESMICH.txt and README.txt with the unlock and build commands;
   `tools/patch_200cc.py` with its package `tools/mhk2patch/` (since the split of 2026-12-06), so
   `py tools\patch_200cc.py --unlock settings.dat` works in the game folder).
   The user copies the release page text from a draft, `dist\release-<version>.md`
@@ -48,14 +48,14 @@ files moved into this one, without its history (first drafted on 2026-11-22, don
   `CHANGELOG.md` at the tag; since 2026-12-02 it starts with that section's *In short* line, and
   `make_release.py` writes it; up to 1.9 it repeated the unlock and build commands, which the
   README keeps prominent (2026-11-22). The zips go to a GitHub Release, not into git. `release_check.py` (jobs group
-  `release`) builds both zips with `make_release.py` and checks them; `make_release.py` refuses
+  `release`) builds the zip with `make_release.py` and checks them; `make_release.py` refuses
   to build without a `## <release>` section in CHANGELOG.md, so that check fails on purpose
   until the first commit after a release adds the next section (the changelog grows with each
   commit since 2026-11-26).
 - **Related projects** in the README (SKevo's idlemod with its Cheat Engine tables, mhk-os):
   checked on 2026-11-22, the patch took no code or knowledge from them, so
   the section is a courtesy, not a credit.
-- **English:** `--lang en` / `TEXTS["en"]` translates only the patch's ~60 texts; the stock
+- **English** (up to 1.13; since 1.14 every text is in both languages, see [[mhk2-languages]]): `--lang en` / `TEXTS["en"]` translated only the patch's ~60 texts; the stock
   texts (menu titles, the stock pages' buttons) stay German. Since 2026-12-01 the patch's pages
   and the engine menu take *Weiter* / *Zurück* from the patch's own texts 125 / 124 (*Next* /
   *Back*); before, they used the stock 392 / 323 and showed German in the English build. The game's own `text.csv` has 383 lines
@@ -81,8 +81,8 @@ files moved into this one, without its history (first drafted on 2026-11-22, don
   18/18 on German data). The extraction found the text-id clash: 110 and 120 are
   stock (*Falsche Richtung!*, countdown *GO*); the patcher now knows the 189 stock ids
   (`STOCK_TEXT_IDS`) and refuses other overrides.
-- Language number 20: the game builds `text-NN.csv` with the format `%s-%02d.%s` (call at
-  0x491A96); where NN comes from was not traced.
+- The game built `text-NN.csv` with the format `%s-%02d.%s` (call at 0x491A96) in a loop over NN = 1 to 99. Since 1.14
+  the patch's loop over the languages is there ([[mhk2-languages]]).
 
 - **Version numbers** (user, 2026-11-22; suffix 2026-11-23: "1.10-pre2 instead of 1.9.2 ... a
   pre-suffix which is removed on release"): `PATCH_RELEASE` in the patcher is the last release

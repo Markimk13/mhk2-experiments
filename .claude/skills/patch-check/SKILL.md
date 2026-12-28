@@ -41,7 +41,7 @@ overlap with a relocation) and the layout of the package are in `.claude/rules/p
 ## A change that must not change the output
 
 A move, a rename or a cleanup of patcher code has a stricter check: the patcher must build the
-same bytes as before. `build_identical.py` compares the exe, `text-20.csv` and the listing of
+same bytes as before. `build_identical.py` compares the exe, both text files and the listing of
 five variants (German, English, `--hs-version-all`, the release number, other class factors),
 the commands that change a `settings.dat`, and the names the tools use as `P.NAME`.
 

@@ -18,8 +18,7 @@ Then run:
 py tools\patch_200cc.py "<original MHK2-XXL.exe>" out
 ```
 
-The command writes `out\MHK2-XXL.exe` and `out\data\MK2\text-20.csv`. `--lang en` writes the
-English texts.
+The command writes `out\MHK2-XXL.exe` and the texts in `out\data\MK2`: `text-de.csv` and `text-en.csv`.
 
 ## Set up the sandbox for tests
 

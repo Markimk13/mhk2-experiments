@@ -106,7 +106,7 @@ Why it was traced: in the user's tuning-class championship of 2026-11-26 (Insel,
 ## Archives
 
 - `data\mhk2-NN.dat`, mounted newest first, later files replace earlier ones (V1.1 = `mhk2-01.dat`). Format (`datlist.py`): 0x40 header (magic "Moorhuhn Kart 2" padded to 0x20, count, alignment 0x100), then per entry 0x80 bytes (name to 0x68, offset, size, rest zero), data aligned to 0x100. The writer `datpack.py` exists (used for the Insel post test, see above).
-- Texts: the patch already ships `text-20.csv`; a track or championship name goes there (ids 408.., 484..).
+- Texts: the patch ships a file per language (`text-de.csv`); a track or championship name goes there (ids 408.., 484..).
 
 ## Track variants: files or settings (2026-12-14, user asked for 1.15)
 

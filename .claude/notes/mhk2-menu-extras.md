@@ -964,7 +964,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   details". The button *Erweitert* replaces *Gegner* and *Items* on the championship page (item 9,
   its lines item 10). Planned on top of it: the walkthrough that opens the settings step by step.
 - Page 2Ch, `payload/advanced.py`; items ERW_ITEM_*: the row *Tuning* (0, 1) is two empty labels
-  outside the tuning class. Texts from 1000: ids above 999 work in `text-20.csv`.
+  outside the tuning class. Texts from 1000: ids above 999 work in the text files.
 - `km_erw` = 1 while the tuning page was opened from there (*Weiter* / *Zurück* come back);
   `class_selected` clears it, so the way over the class menu stays as it was.
 - The lines under the button (user, 2026-12-20: "same order as everywhere else (tuning, gegner, items) and each in
