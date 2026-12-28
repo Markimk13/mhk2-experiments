@@ -526,7 +526,8 @@ versions stay.
   without it: the values of the single *Eigene* become the own preset *Eigene 1*, once, in both lists.
   *Tempo* of the *Lenkrakete* of the own presets of *Items* is apart, a word per slot at 0xA568.
 - Texts: `text-de.csv` and `text-en.csv` in `data\MK2` replace `text-20.csv`, and the game reads no numbered text file. The patcher's
-  option `--lang` is gone. The new option `--check-text FILE` checks the file of a language. `settings.dat` holds the
+  option `--lang` is gone. The new option `--check-text FILE` checks the file of a language. The file can name another encoding
+  than Windows-1252 (`# encoding: windows-1250`). `settings.dat` holds the
   language at 0x2BE4, with the marker `LG`. → [How it works](docs/how-it-works.md#texts)
 
 ## 1.13

@@ -139,7 +139,7 @@ def km(name):
 
 def write_texts(lang, texts):
     with open(os.path.join(FOLDER, "text-%s.csv" % lang), "wb") as f:
-        f.write("".join("%d;%s\r\n" % (n, t) for n, lines in texts.items() for t in lines).encode("cp1252"))
+        f.write(b"# encoding: windows-1252\r\n" + "".join("%d;%s\r\n" % (n, t) for n, lines in texts.items() for t in lines).encode("cp1252"))
 
 
 def part_first(out):

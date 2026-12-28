@@ -69,11 +69,29 @@ class Check(unittest.TestCase):
                 (b">Lap %d/3<", b">Lap %s/3<", "text 100: other placeholders than the English text (%d, %s, their order; a percent sign is %%)"),
                 (b">Lap %d/3<", b">Lap %d/3 100%<", "text 100: other placeholders than the English text (%d, %s, their order; a percent sign is %%)"),
                 (b"\r\n201;Race Mode", b"\r\n201;<b>Race Mode", "text 201: other tags than the English text (<...>)"),
+                (b"\r\n201;Race Mode", b"\r\n201;<scale 0.8>Race Mode", "text 201: a <scale ...> without its </scale>"),
                 (b"\r\n201;Race Mode", "\r\n201;Čačka".encode("cp1250"), "text 201: the game's font has no È"),
                 (b"\r\n201;Race Mode", b"\r\n201 Race Mode", "line")):
             found = self.faults(old, new)
             self.assertTrue(any(f.startswith(fault) for f in found), (fault, found))
         self.assertIn("saved as UTF-8", file_faults(b"\xEF\xBB\xBF" + ENGLISH, ENGLISH)[0])
+
+    def test_smaller(self):
+        """A translator may make a long text smaller: a size of its own is no fault."""
+        for new in (b"\r\n201;<scale 0.8>Race Mode</scale>", b"\r\n201;<scale 0.8>Race</scale> Mode"):
+            self.assertEqual(self.faults(b"\r\n201;Race Mode", new), [])
+
+    def test_encoding(self):
+        """A language outside Windows-1252 names its encoding in a # line, which the game skips."""
+        polish = "203;Łódź".encode("cp1250")
+        for line in (b"# encoding: windows-1250\r\n", b"5;a\n#Encoding:Windows-1250 \n"):
+            texts, faults = read_texts(line + polish)
+            self.assertEqual((texts[203], faults), (["Łódź"], []))
+        self.assertEqual(read_texts(polish)[0][203], [polish[4:].decode("cp1252")])
+        self.assertIn("only windows-1250", read_texts(b"# encoding: utf-8\r\n" + polish)[1][0])
+        self.assertEqual(file_faults(b"# encoding: windows-1252\r\n" + ENGLISH, ENGLISH), [])
+        found = file_faults(b"# encoding: windows-1250\r\n" + ENGLISH.replace(b"\r\n203;Settings", b"\r\n" + polish), ENGLISH)
+        self.assertEqual(found, ["text 203: the game's font has no ó Ł ź"])
 
     def test_too_long(self):
         """Every text whose length the patch's memory limits is named when it is too long."""

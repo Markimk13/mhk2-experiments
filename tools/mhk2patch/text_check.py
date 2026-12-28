@@ -151,9 +151,20 @@ def buffer_faults(texts):
     return t.faults
 
 
+def encoding(data):
+    """(the encoding of a language file, its fault or None): the line "# encoding: windows-1250", or else windows-1252. The game skips
+    the line and has one byte per character in any case, so only the one-byte Windows encodings are possible."""
+    found = re.search(rb"^#[ \t]*encoding:[ \t]*([^\r\n]*?)[ \t]*\r?$", data, re.I | re.M)
+    name = found[1].decode("ascii", "replace").lower() if found else "windows-1252"
+    if re.fullmatch("windows-125[0-8]", name):
+        return name.replace("windows-", "cp"), None
+    return "cp1252", "encoding %s: only windows-1250 to windows-1258 are possible" % name
+
+
 def read_texts(data):
     """The texts of a language file as the game reads them: {id: its lines}, and the faults of the file itself."""
-    texts, faults = {}, []
+    code, fault = encoding(data)
+    texts, faults = {}, [fault] if fault else []
     if data[:3] == b"\xEF\xBB\xBF":
         faults.append("saved as UTF-8: save it as ANSI (Windows-1252)")
     for no, line in enumerate(re.split(b"[\r\n]+", data), 1):
@@ -165,14 +176,14 @@ def read_texts(data):
             continue
         if len(line) >= LINE_MAX:
             faults.append("line %d: longer than %d characters" % (no, LINE_MAX - 1))
-        text = re.match(r'(?:""|"(?:[^"]|"")*(?:"|$)|[^";])*', found[2].decode("cp1252", "replace"))[0]
+        text = re.match(r'(?:""|"(?:[^"]|"")*(?:"|$)|[^";])*', found[2].decode(code, "replace"))[0]
         texts.setdefault(int(found[1]), []).append(re.sub('"("?)', r"\1", text))
     return texts, faults
 
 
 def tags(text):
-    """The tags of a text that change its look or hold a place, <br> left out."""
-    return [tag for tag in re.findall("<[^<>]*>", text) if tag != "<br>"]
+    """The tags of a text that change its look or hold a place. Left out: <br>, and the sizes (a translator may make a long text smaller)."""
+    return [tag for tag in re.findall("<[^<>]*>", text) if tag != "<br>" and not re.match("</?scale", tag)]
 
 
 def file_faults(data, english):
@@ -190,6 +201,8 @@ def file_faults(data, english):
             faults.append("text %d: other placeholders than the English text (%%d, %%s, their order; a percent sign is %%%%)" % n)
         if len(tags(text)) != len(tags(model)):
             faults.append("text %d: other tags than the English text (<...>)" % n)
+        if text.count("<scale ") != text.count("</scale>"):
+            faults.append("text %d: a <scale ...> without its </scale>, or the other way round" % n)
     for n, lines in sorted(texts.items()):
         for text in lines:
             chars = HEADING_CHARS if "_redoutline>" in text else FONT_CHARS
