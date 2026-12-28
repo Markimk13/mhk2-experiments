@@ -607,9 +607,10 @@ DR_ROW = 80.0                                           # its height (with gold 
 LV_ITEM_LIST = CHL_ITEM_DRIVER + 1                      # behind the items of the list page: the choice of the list, the pager, the offers
 LV_ITEM_PAGER, LV_ITEM_OFFER0 = LV_ITEM_LIST + 1, LV_ITEM_LIST + 2
 CHL_ITEM_PRESET = LV_ITEM_LIST                          # Gespeicherte has the row of the preset there
-LV_X_LIST, LV_X_PAGER = -205.0, 250.0                   # (the pager also on Gespeicherte)
+LV_X_LIST, LV_X_COUNTS, LV_X_COUNTS_WIDE, LV_X_PAGER = -215.0, 26.0, -6.0, 262.0       # the head of a list: its choice, the medals (with 100 or more, only on Gespeicherte), the pager
+LV_FILE_MAX = LV_LEVELS + 2 * LV_MONTHLY * CH_N_OFFERS   # the entries that STR_LV_FILE can have
 TXT_CHL_NAME, TXT_CHL_NAME_ALSO, TXT_CH_DAILY_NAME, TXT_CHL_NAME_DAILY = range(1355, 1359)      # a saved one: its name, the same behind a level's name; the day's, the same saved
-(TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, TXT_LV_STATUS_MONTH, TXT_LV_ROW, TXT_LV_PAGER_ONE, TXT_CHL_CELL,
+(TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, _, TXT_LV_ROW, TXT_LV_PAGER_ONE, TXT_CHL_CELL,
  TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, TXT_LV_MEDALS, TXT_LV_PAUSE, TXT_LV_WHY, TXT_LV_NAME, TXT_LV_NAME_MONTH) = range(1295, 1310)
 # The challenge of two players (1.14, #45; payload/challenge_two.py, challenge_two_page.py) on one PC, one after the other, page 31h. A
 # round: the same stretch and preset for both, TP_LIMIT seconds of driving for each. Its phases (km_tpphase): the starter picks the

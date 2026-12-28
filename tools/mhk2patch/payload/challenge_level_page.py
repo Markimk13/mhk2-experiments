@@ -55,14 +55,10 @@ def emit_level_page(a):
     near(a, f"lv_build_pager:; call lv_total; mov ecx,eax; mov eax,[ebp+{m('km_lvlist')}]; mov eax,[ebp+eax*4+{m('km_lvtop')}]; call ch_pager")
     # the offers of a level of a month, the preset of the others
     near(a, f"cmp [ebp+{m('km_lvlist')}],0; je lv_build_preset; call ch_offer_row; jmp lv_build_status", f"lv_build_preset:; xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_label", "lv_build_status:")
-    # in the middle of the head: how many medals of each kind; until when the list of a month stays: the end of the month now, for the month
-    # before too
-    near(a, f"cmp [ebp+{m('km_lvlist')}],0; jne lv_build_until")
-    add_text(a, TXT_LV_STATUS, [cnt(3), cnt(2), cnt(1)], CH_Y_STATUS)
-    near(a, f"jmp lv_build_lines", f"lv_build_until:; mov eax,[ebp+{m('km_lvmonth')}]; cmp [ebp+{m('km_lvlist')}],2; jne lv_build_until_this; inc eax", f"lv_build_until_this:; xor edx,edx; mov ecx,12; div ecx; inc edx; mov [esp+{NUM}],edx")
-    add_text(a, TXT_LV_STATUS_MONTH, [f"[ebp+{m('km_lvlast')}]", (NUM,)], CH_Y_STATUS)
+    # in the middle of the head: how many medals of each kind
+    ins(a, f"mov eax,{cnt(3)}; mov ecx,{cnt(2)}; mov edx,{cnt(1)}; call ch_counts")
     # the lines of the challenge drawn, the columns of the rows
-    near(a, f"lv_build_lines:; call ch_lines; call ch_row_cells; mov eax,{TXT_CH_TITLE}; call tune_title; mov eax,{PAGE_LV}; call tab_place; call hot_hint",
+    near(a, f"call ch_lines; call ch_row_cells; mov eax,{TXT_CH_TITLE}; call tune_title; mov eax,{PAGE_LV}; call tab_place; call hot_hint",
          f"call lv_next; mov {SEL},eax; add esp,{FRAME}; popad; ret 4")
 
     # eax = a medal (lv_medal; other bits: none): eax -> its opening colour tag, edx -> the closing one. Every colour closes, a grey

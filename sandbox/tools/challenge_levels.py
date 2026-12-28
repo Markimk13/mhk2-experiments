@@ -17,6 +17,7 @@ mouse   clicks on a row, the pager, the list, an offer, the tabs.
 """
 import os
 import shutil
+import re
 import struct
 import subprocess
 import sys
@@ -153,6 +154,13 @@ def shot(g, out, name):
 
 def texts(g):
     return [t for _, _, t in C.items(g, raw=True)]
+
+
+def counts(g):
+    """The medals in the head of the list on the screen: gold, silver, bronze."""
+    want = re.sub(r"%d", r"(\\d+)", re.escape(C.untag(F.TEXT[P.TXT_LV_STATUS])))
+    got = [m for _, y, t in C.items(g, raw=True) if round(y) == P.CH_Y_STATUS for m in [re.fullmatch(want, C.untag(t))] if m]
+    return tuple(int(v) for v in got[0].groups()) if len(got) == 1 else None
 
 
 def look(g, out, part):
@@ -560,18 +568,14 @@ def month(g, out):
         time.sleep(0.2)
         raw = struct.unpack("<72I", g.read(C.km_field("km_lvkey", C.MOUSE_EXE), 288))
         got = [(v & (1 << P.LV_KEY_SHIFT) - 1, v >> P.LV_KEY_SHIFT) for v in raw]
-        last = max(x for x in range(28, 32) if P.challenge_date(day - d + x)[1] == m)
-        check("%d-%02d-%02d: 24 levels and their offers as in Python" % (y, m, d), got == [month_key(no, k, o) for k in range(24) for o in range(3)] and (km(g, "km_lvmonth"), km(g, "km_lvlast")) == (no, last),
-              repr((got[:4], km(g, "km_lvlast"), last)))
-        line = [C.plain(t) for t in texts(g)]
-        check("... the page says until when", any("%02d.%02d." % (last, m) in t or "%02d/%02d" % (last, m) in t for t in line), repr(line[-14:]))
+        check("%d-%02d-%02d: 24 levels and their offers as in Python" % (y, m, d), got == [month_key(no, k, o) for k in range(24) for o in range(3)] and km(g, "km_lvmonth") == no, repr(got[:4]))
+        check("... the medals in its head", counts(g) == (0, 0, 0), repr(counts(g)))
         to_list(g, 2)
         time.sleep(0.2)
         raw = struct.unpack("<72I", g.read(C.km_field("km_lvkey", C.MOUSE_EXE), 288))
         line = [C.plain(t) for t in texts(g)]
-        check("... those of the month before, until the same day", [(v & (1 << P.LV_KEY_SHIFT) - 1, v >> P.LV_KEY_SHIFT) for v in raw] == [month_key(no - 1, k, o) for k in range(24) for o in range(3)]
-              and km(g, "km_lvmonth") == no - 1 and any("%d/%d" % ((no - 1) % 12 + 1, (no - 1) // 12) in t for t in line)
-              and any("%02d.%02d." % (last, m) in t or "%02d/%02d" % (last, m) in t for t in line), repr(line[-14:]))
+        check("... those of the month before", [(v & (1 << P.LV_KEY_SHIFT) - 1, v >> P.LV_KEY_SHIFT) for v in raw] == [month_key(no - 1, k, o) for k in range(24) for o in range(3)]
+              and km(g, "km_lvmonth") == no - 1 and any("%d/%d" % ((no - 1) % 12 + 1, (no - 1) // 12) in t for t in line), repr(line[-14:]))
     # full files of November and December 2026, then January
     dec, jan = P.challenge_month(day_of(2026, 12, 24)), P.challenge_month(day_of(2027, 1, 1))
     rows = full(dec) + full(dec - 1)
@@ -585,7 +589,7 @@ def month(g, out):
         for which in (1, 2):
             to_list(g, which)
             medal = want[which - 1]
-            check("%d-%02d, list %d: %s" % (y, m, which, "all gold" if medal else "no time shown"), medals_of(g, 72) == [medal] * 72 and km(g, "km_lvcnt", 3) == (24 if medal else 0), repr(medals_of(g, 72)[:9]))
+            check("%d-%02d, list %d: %s" % (y, m, which, "all gold" if medal else "no time shown"), medals_of(g, 72) == [medal] * 72 and counts(g) == (72 if medal else 0, 0, 0), repr((medals_of(g, 72)[:9], counts(g))))
             goto(g, 4)
             check("... level 4: %s" % ("time and driver" if medal else "nor a phantom"), (f32(g, P.CH_BEST) > 0 and g.u32(P.CH_BESTCHAR) == 0 and km(g, "km_lvsrc") != 0) if medal
                   else (f32(g, P.CH_BEST), km(g, "km_lvsrc")) == (0, 0), repr(f32(g, P.CH_BEST)))

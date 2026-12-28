@@ -17,10 +17,10 @@ VER, PRE = F["char"] + 1, F["char"] + 2
 def emit_saved(a):
     m = lambda name, off=0: at(a, name, off)
     n, places, buf, cap = (f"[ebp+{m(name)}]" for name in ("km_svn", "km_svp", "km_svbuf", "km_svcap"))
-    # The file into memory: km_svbuf the records, behind the room for km_svcap of them the place of each; km_svn records, km_svp places.
+    # The file into memory: km_svbuf the records, behind the room for km_svcap of them the place of each, then LV_FILE_MAX dwords for chl_counts; km_svn records, km_svp places.
     # The memory only grows (twice as much) and stays. eax = km_svn. Clobbers ecx, edx.
     near(a, f"sv_read:; push ebx; push esi; push edi; mov {n},0; mov {places},0; call chl_open; cmp eax,-1; je sv_read_out; mov ebx,eax; call chl_count; mov edi,eax",
-         f"cmp edi,{cap}; jbe sv_read_room; mov eax,{cap}; test eax,eax; jne sv_read_grow; mov eax,{SV_ROOM // 2}", f"sv_read_grow:; add eax,eax; cmp eax,edi; jb sv_read_grow; mov {cap},eax; lea eax,[eax+eax*8]; shl eax,2; push eax")
+         f"cmp edi,{cap}; jbe sv_read_room; mov eax,{cap}; test eax,eax; jne sv_read_grow; mov eax,{SV_ROOM // 2}", f"sv_read_grow:; add eax,eax; cmp eax,edi; jb sv_read_grow; mov {cap},eax; lea eax,[eax+eax*8]; shl eax,2; add eax,{4 * LV_FILE_MAX}; push eax")
     a.call(OP_NEW)
     near(a, f"pop ecx; mov {buf},eax", f"sv_read_room:; test edi,edi; je sv_read_close; mov eax,ebx; xor ecx,ecx; call chl_seek; push 0; mov ecx,esp; push 0; push ecx; mov eax,edi; shl eax,5; push eax; push {buf}; push ebx")
     t_call_import(a, IMP_READFILE)
@@ -60,6 +60,24 @@ def emit_saved(a):
     # "negative": the challenge drawn can be saved. On Level and its months each preset by itself (its time goes with the month), else one of a saved seed is
     # saved with it. Clobbers eax.
     near(a, f"sv_saved:; mov eax,[ebp+{m('km_svrec')}]; cmp [ebp+{m(CH_LEVEL)}],0; jne sv_saved_out; mov eax,[ebp+{m(CH_SAVED)}]", "sv_saved_out:; test eax,eax; ret")
+
+    # km_svcnt: how many of the rows of the whole list have a medal, each with the preset it shows: bronze, silver, gold in 1..3. After sv_read; ebx =
+    # GameParameters, ebp = tune_T. The challenge drawn is another one behind it. Keeps every register.
+    # The best time is the one of the record, when its version and preset are those drawn (as chl_find has it). Only a seed that the level file has too, where a faster time counts (lv_find), and the
+    # daily one of today go through chl_find: it reads both files.
+    best = f"[ebp+{m(CH_BEST)}]"
+    ins(a, "chl_counts:; pushad", *(f"mov [ebp+{m('km_svcnt', 4 * k)}],0" for k in range(4)), f"cmp {places},0; je. chl_counts_empty; xor edi,edi; push edi; push edi; push edi; call ch_today; mov [esp+4],eax; mov eax,{cap}; lea eax,[eax+eax*8]; shl eax,2; add eax,{buf}; mov [esp+8],eax; call lv_open; mov esi,eax")
+    #   frame: +0 the seeds of the level file, +4 today, +8 where they are
+    near(a, "cmp eax,-1; je chl_counts_places; call chl_count; mov edi,eax; mov eax,esi; xor ecx,ecx; call chl_seek",
+         f"chl_counts_seed:; mov ecx,[esp]; cmp ecx,edi; jae chl_counts_close; cmp ecx,{LV_FILE_MAX}; jae chl_counts_close; mov eax,esi; lea edx,[ebp+{m('km_lvent')}]; call chl_read; mov ecx,[esp]; mov eax,[ebp+{m('km_lvent', F['seed'])}]; mov edx,[esp+8]; mov [edx+ecx*4],eax; inc [esp]; jmp chl_counts_seed",
+         "chl_counts_close:; mov eax,esi; call chl_close", "chl_counts_places:; xor edi,edi",
+         f"chl_counts_place:; cmp edi,{places}; jae chl_counts_out; mov eax,edi; call sv_head; test eax,eax; je chl_counts_next; mov esi,eax; mov eax,edi; call sv_preset; call ch_known; jb chl_counts_known; test eax,eax; jns chl_counts_next; cmp [esi],0; je chl_counts_next",
+         f"chl_counts_known:; mov [ebp+{m(CH_PRESET)}],eax; mov ecx,[esi]; mov [ebp+{m(CH_DAY)}],ecx; test ecx,ecx; je chl_counts_random; cmp ecx,[esp+4]; je chl_counts_find; mov eax,esi; jmp chl_counts_time",
+         "chl_counts_random:; xor ecx,ecx", f"chl_counts_level:; cmp ecx,[esp]; jae chl_counts_record; mov edx,[esp+8]; mov edx,[edx+ecx*4]; cmp edx,[esi+{F['seed']}]; je chl_counts_find; inc ecx; jmp chl_counts_level",
+         f"chl_counts_record:; lea edx,[eax+1]; mov ecx,{n}", "chl_counts_back:; dec ecx; js chl_counts_next; call sv_place; cmp eax,edi; jne chl_counts_back; mov eax,ecx; shl eax,5",
+         f"add eax,{buf}; cmp byte [eax+{PRE}],dl; jne chl_counts_back", f"chl_counts_time:; cmp [eax+{F['best']}],0; je chl_counts_next; push [eax+{F['best']}]; push [eax+{F['char']}]; mov eax,[esi+{F['seed']}]; call ch_draw; call chl_key; pop ecx; xor ecx,eax; pop eax; cmp ecx,256; jae chl_counts_next; jmp chl_counts_medal",
+         f"chl_counts_find:; mov eax,[esi+{F['seed']}]; call ch_draw; call chl_find; mov eax,{best}", f"chl_counts_medal:; call lv_medal; inc [ebp+eax*4+{m('km_svcnt')}]", "chl_counts_next:; inc edi; jmp chl_counts_place",
+         "chl_counts_out:; add esp,12", "chl_counts_empty:; popad; ret")
 
 
 def emit_saved_mix(a):

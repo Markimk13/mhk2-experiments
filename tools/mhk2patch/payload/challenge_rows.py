@@ -1,6 +1,6 @@
 """The rows of a list on the challenge pages (Level, Gespeicherte): CHL_ROWS at a time, always a whole group (1-8, 9-16, ...), in columns: the
 name (the button), the track, the preset, the time. A page fills km_rows, a record of CHL_ROW_SIZE bytes per row (row_disp), and calls
-ch_rows (items 0..CHL_ROWS - 1) and, behind all items with a number, ch_row_cells. Also the pager in the head of the list and what builds a text (add_text).
+ch_rows (items 0..CHL_ROWS - 1) and, behind all items with a number, ch_row_cells. Also the pager and the medals in the head of the list and what builds a text (add_text).
 """
 import struct
 
@@ -78,12 +78,18 @@ def emit_rows_of_list(a):
          f"ch_rows_look_one:; call ch_row_at; cmp [edx],0; je ch_rows_look_next; lea eax,[ebp+{m('lv_tag_on')}]; cmp eax,[edx+{R_TAG}]; jne ch_rows_look_next; mov ebx,edx; mov eax,edi; lea edx,[ebp+{m('row_white')}]; call ch_rows_colour",
          *(f"lea eax,[edi+edi*2+{k}]; add eax,[ebp+{m('km_rowcell')}]; lea edx,[ebp+{m('row_orange')}]; call ch_rows_colour" for k in range(2)),
          f"cmp byte [ebx+{R_TIME}],0x3C; je ch_rows_look_next; lea eax,[edi+edi*2+2]; add eax,[ebp+{m('km_rowcell')}]; lea edx,[ebp+{m('row_orange')}]; call ch_rows_colour",
-         f"ch_rows_look_next:; inc edi; cmp edi,{CHL_ROWS}; jb ch_rows_look_one", "ch_rows_look_out:; popad; ret",
+         f"ch_rows_look_next:; inc edi; cmp edi,{CHL_ROWS}; jb ch_rows_look_one", 
+         # the arrows of the pager: orange while left and right change it, with the cursor on a row; else white (with the mouse on it the menu draws all of it orange)
+         f"mov ecx,[esi+0x134]; mov eax,[esi+0x138]; sub eax,ecx; cmp eax,{(LV_ITEM_PAGER + 1) * MENU_ITEM_SIZE}; jb ch_rows_look_out; add ecx,{LV_ITEM_PAGER * MENU_ITEM_SIZE}; cmp [ecx],3; jne ch_rows_look_out; add ecx,8")
+    a.call(STR_CSTR)
+    near(a, f"lea edx,[ebp+{m('row_white')}]; cmp [esi+0x148],{CHL_ROWS}; jae ch_rows_look_arrows; lea edx,[ebp+{m('row_orange')}]", f"ch_rows_look_arrows:; mov edi,eax; add eax,{len('<scale 0.6><color ')}; call ch_rows_rgb",
+         f"ch_rows_look_end:; inc edi; cmp byte [edi],0x5D; jne ch_rows_look_end; lea eax,[edi-{len('255 255 255 255>')}]; call ch_rows_rgb", "ch_rows_look_out:; popad; ret",
+         "ch_rows_rgb:", *(f"mov ecx,[edx+{4 * k}]; mov [eax+{4 * k}],ecx" for k in range(3)), "ret",
          # item eax of row edi: green, or the colour edx (three dwords of text) while the row is selected. Clobbers eax, ecx, edx.
          f"ch_rows_colour:; push edx; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; add ecx,8")
     a.call(STR_CSTR)
     near(a, f"pop edx; cmp [eax+{at_tag}],{struct.unpack('<I', b'<col')[0]}; jne ch_rows_colour_out; add eax,{at_tag + len('<color ')}; cmp edi,[esi+0x148]; je ch_rows_colour_sel", *(f"mov [eax+{4 * k}],{v}" for k, v in enumerate(rgb("120 230 120 "))),
-         "ch_rows_colour_out:; ret", "ch_rows_colour_sel:", *(f"mov ecx,[edx+{4 * k}]; mov [eax+{4 * k}],ecx" for k in range(3)), "ret")
+         "ch_rows_colour_out:; ret", "ch_rows_colour_sel:; jmp ch_rows_rgb")
 
     # edx = -1, 1: the group before or behind (challenge_group in model.py). eax = the place, ecx = the length of the list -> eax = the same row of that
     # group, in a shorter one its last row; the place as it was when no group is there. Two groups turn over. Keeps the others.
@@ -91,7 +97,12 @@ def emit_rows_of_list(a):
     near(a, f"ch_group:; push ebx; push edi; mov edi,eax; lea ebx,[ecx+{CHL_ROWS - 1}]; shr ebx,{shift}; shr eax,{shift}; add eax,edx; cmp eax,ebx; jb ch_group_to; cmp ebx,2; mov eax,edi; jne ch_group_out; shr eax,{shift}; xor eax,1",
          f"ch_group_to:; shl eax,{shift}; and edi,{CHL_ROWS - 1}; add eax,edi; cmp eax,ecx; jb ch_group_out; lea eax,[ecx-1]", "ch_group_out:; pop edi; pop ebx; ret")
 
-    # The pager in the head of the list, "9-16 von 50" between two arrows: left and right go to the next group. One group: only the text. eax = the first
+    # The medals in the head of the list: eax gold, ecx silver, edx bronze (esi = menu). Clobbers eax, ecx, edx.
+    ins(a, f"ch_counts:; sub esp,{FRAME}; mov [esp+{NUM}],eax; mov [esp+{TRACK}],ecx; mov [esp+{PRESET}],edx")
+    add_text(a, TXT_LV_STATUS, [(NUM,), (TRACK,), (PRESET,)], CH_Y_STATUS)
+    ins(a, f"mov eax,{f32(LV_X_COUNTS)}", *(f"cmp [esp+{k}],100; jae ch_counts_wide" for k in (NUM, TRACK, PRESET)), f"jmp ch_counts_x; ch_counts_wide:; mov eax,{f32(LV_X_COUNTS_WIDE)}; ch_counts_x:; call st_last_x; add esp,{FRAME}; ret")
+
+    # The pager in the head of the list, "9-16 von 50" between two arrows (their colour: ch_rows_look): left and right go to the next group. One group: only the text. eax = the first
     # place shown (from 0), ecx = the length of the list; esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
     near(a, f"ch_pager:; sub esp,{FRAME}; mov [esp+{PRESET}],ecx; inc eax; mov [esp+{NUM}],eax; add eax,{CHL_ROWS - 1}; cmp eax,ecx; jbe ch_pager_last; mov eax,ecx", f"ch_pager_last:; mov [esp+{TRACK}],eax; cmp ecx,{CHL_ROWS}; jbe ch_pager_one")
     add_text(a, TXT_LV_PAGER, [(NUM,), (TRACK,), (PRESET,)], CH_Y_HEAD, 3, LV_X_PAGER)

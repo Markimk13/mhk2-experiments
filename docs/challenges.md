@@ -139,12 +139,12 @@ choice. Levels 1 to 8 have each of the 8 tracks once, and so do the next eight, 
   locked level is grey and shows *Locked* (*Gesperrt*). You see its stretch and which level needs a bronze medal first, but you cannot start it.
 - **Everything unlocked.** This switch (*Alles freigeschaltet*, on the options page) opens all levels.
 - **The list.** It shows 8 levels at a time, one for each track: 1-8, 9-16 and so on. Each row has the track, the preset and your best time in the colour of its medal.
-  The page opens on the next level to do. The chosen level is orange, with its track and preset. While you are elsewhere on the page, it is green. The line above the list shows how many medals of each kind you have.
+  The page opens on the next level to do. The chosen level is orange, with its track and preset. While you are elsewhere on the page, it is green. Above the list are your medals of each kind.
 - **The next level.** The result page and the pause page have the button *Next level* (*Nächstes Level*). It starts the next level at
   once, with the same driver. While that level is locked, the button is grey. After your first medal on a level, *Challenges* leads back to the page with the next level chosen.
 
 1. Press ↓ or Enter to go from the tab to *Driver*. Press it again for the choice of the list, and ↓ again to go to the levels.
-2. Choose a level with ↑ and ↓. ← and → go to the next 8 levels and stay in the same row. The orange arrows of *1-8 of 48* above the list do the same with the mouse.
+2. Choose a level with ↑ and ↓. ← and → go to the next 8 levels and stay in the same row. The arrows of *1-8 of 48* above the list do the same with the mouse. They are orange while ← and → work on them.
 3. Press Enter to go to *Next*. Press Enter again to start the race.
 
 ### Levels of the month
@@ -156,7 +156,7 @@ month before (*Month 11/2026*). They are the same for all players, and all of th
   its own best time, medal and phantom.
 - **The medals.** The three letters behind a level are the medals of its three offers: *G* gold, *S* silver, *B* bronze and *-* none.
 - **The next level.** On the result page and the pause page, the button *Next level* (*Nächstes Level*) starts the next level of the same month at once, with its first offer.
-- **The end of the month.** The line above the list shows the last day, in UTC like the day of the daily challenge. Then 24 new levels come.
+- **The end of the month.** The levels stay until the last day of the month, in UTC like the day of the daily challenge. Then 24 new levels come.
   The old ones stay for one more month, as the month before, with their times and phantoms. Press *Save* to keep a level for longer: it stays on *Saved list*
   with its time and phantom.
 
@@ -288,14 +288,15 @@ next number. On other pages the name is *Saved 1* (*Gespeichert 1*). After you d
 
 1. Press ↓ or Enter on the tab. The rows *Preset* and *Driver* are above the list. Change them with ← and →. A daily challenge has a fixed preset and driver, in grey.
 2. Press ↓ to go to the list. Press ↑ and ↓ to choose a challenge. ← and → go to the next 8 challenges and stay in the same row. In a shorter last
-   group, they go to its last row. The orange arrows of *1-8 of 10* above the list do the same with the mouse.
+   group, they go to its last row. The arrows of *1-8 of 10* above the list do the same with the mouse. Beside them are your medals: how many challenges of the list have gold, silver and bronze, each with
+   the preset in its row.
 3. Read the challenge: its values above the list, its medal times below it. The pictures
    show its track and its driver.
 4. Press Enter on a challenge. The selection moves to *Next*, and the challenge stays chosen.
 5. Press Enter again to start the race, or ← for *Delete* (*Löschen*).
 
 The row *Preset* has the 20 built-in presets, then each [*Mix*](#mix) that you saved or drove with this seed, then a new *Mix*. *R* on a *Mix* takes another new one. The game keeps your choice
-for each challenge, also after you close it. Without a time for the chosen preset, the page says *no time yet* (*noch keine Zeit*).
+for each challenge, also after you close it.
 
 Each row shows the number, the track, the preset you chose or drove last, and your best time with it in the colour of its medal: gold, silver or bronze. The chosen row is orange, and green while you are elsewhere on the page. A daily
 challenge has its date behind the preset, for example *200 cc (28/11/26)* (German: *200 cc (28.11.26)*). It can have a *Mix* there too: *Mix 41 (30/11/26)*.

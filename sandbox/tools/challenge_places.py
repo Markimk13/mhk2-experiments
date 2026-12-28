@@ -1,6 +1,6 @@
 """One place per seed on Gespeicherte, with every preset (patch 1.14, issue #45), in a sandbox game (no keyboard, focus or mouse of the user).
 
-usage: challenge_places.py <build dir> <out dir> [list] [keys] [mouse] [race] [zufall] [delete] [many] [year] [old:<build dir of 1.14-pre282>] [release:<build dir of 1.13>]
+usage: challenge_places.py <build dir> <out dir> [list] [keys] [mouse] [race] [zufall] [delete] [many] [year] [head] [old:<build dir of 1.14-pre282>] [release:<build dir of 1.13>]
        (all without an old build, about 6 minutes)
 
 <build dir>: a build of the working tree, German or English. Pictures in <out dir>.
@@ -14,6 +14,7 @@ zufall:  a saved seed on Zufall says "Gespeichert" with every preset, a race wit
 delete:  a seed in the middle goes with all its presets, files and drivers' times, the question says how many; the others stay.
 many:    600 entries of 300 seeds: the page, a step and the deletion are quick, every row is right.
 year:    saved days of 2026 and 2027 with the game's day in 2027: "200 cc (24.12.26)", the longest presets and a Mix, all with a time.
+head:    the arrows of the choice of the list and of the pager: always there, orange only while left and right change that one; the medals of 300 places.
 old:     a file that the game of an older build wrote (its entries have a speed where the choice is now): nothing is lost, the newest preset is shown.
 release: a file of the release 1.13 stays as it is, the list is empty.
 """
@@ -95,6 +96,104 @@ def same(got, want):
     return len(got) == len(want) and all(a[:2] == b[:2] and abs(cs(a[2]) - cs(b[2])) < 2 for a, b in zip(got, want))
 
 
+def counted(g, what):
+    """The medals in the head of Gespeicherte against the file: each place with the preset that its row shows."""
+    file, seen, want = recs(), [], [0, 0, 0]
+    for r in file:
+        key = r[:2] if r[0] == 0 else r[:3]
+        if key in seen:
+            continue
+        seen.append(key)
+        mine = [x for x in file if x[:2] == r[:2]] if r[0] == 0 else [r]
+        preset = r[5] if r[0] == 0 and r[5] is not None else mine[-1][2]
+        best = next((x[3] for x in mine if x[2] == preset), 0)
+        medals = P.challenge_medals(r[1], r[0], None if r[0] else preset) if r[0] else P.challenge_medals(r[1], 0, preset)
+        k = next((k for k in range(3) if best and medals and best <= medals[k] + 0.005), None)
+        if k is not None:
+            want[k] += 1
+    check("%s: %s" % (what, want), L.counts(g) == tuple(want), repr(L.counts(g)))
+
+
+def arrows(g):
+    """(the choice of the list, the pager): what each has at the left end: the colour of its arrow; None: no arrow."""
+    its, got = C.items(g, raw=True), []
+    for n in (P.LV_ITEM_LIST, P.LV_ITEM_PAGER):
+        m = re.search(r"(?:<color ([0-9 ]+)>)?\[", its[n][2]) if len(its) > n and its[n][0] == 3 else None
+        got.append(m and tuple(int(v) for v in (m[1] or "255 255 255 255").split())[:3])
+    return got
+
+
+def head(g, out):
+    """The arrows of the choice of the list and of the pager: always there, orange only while left and right change that one. The menu draws the item selected in orange by
+    itself, so white is right for the one that has the cursor."""
+    white, orange = (255, 255, 255), (255, 170, 0)
+    def state(what, want, picture=None):
+        time.sleep(0.3)
+        check(what, arrows(g) == want, "%r, item %d" % (arrows(g), C.sel(g)))
+        L.shot(g, out, "head_" + picture) if picture else None
+    TB.to_tab(g, P.CH_TAB_LEVEL)
+    state("Level, on the tab: both white", [white, white])
+    TB.put(g, DRIVER)
+    state("on the driver: both white", [white, white], "driver")
+    TB.key(g, "down")
+    check("down: the choice of the list", C.sel(g) == P.LV_ITEM_LIST)
+    state("on the choice: the pager white", [white, white], "choice")
+    TB.key(g, "down")
+    check("down: a row", C.sel(g) < P.CHL_ROWS)
+    state("on a row: the pager orange", [white, orange], "row")
+    CP.side(g, "right", 0.35)
+    state("right: the next group, still orange", [white, orange])
+    for _ in range(10):
+        CP.side(g, "right", 0.35)
+    state("at the last group: the same", [white, orange], "end")
+    TB.put(g, P.LV_ITEM_PAGER)
+    state("the mouse on the pager: white, the menu draws it orange", [white, white], "pager")
+    TB.put(g, P.CHL_ITEM_NEXT)
+    state("on Weiter: both white", [white, white], "next")
+    TB.put(g, P.LV_ITEM_LIST)
+    CP.side(g, "right", 0.5)
+    state("the month: the same", [white, white], "month_choice")
+    TB.key(g, "down")
+    state("... on a row", [white, orange], "month_row")
+    open_list(g)
+    state("Gespeicherte, on the tab", [None, white], "saved_tab")
+    TB.put(g, g.u32(P.CHL_SEL) - g.u32(P.CHL_TOP))
+    state("... on a row", [None, orange], "saved_row")
+    counted(g, "300 places")
+    TB.put(g, PRESET)
+    state("... on the preset", [None, white])
+    # three digits in all of them beside the widest pager, and how long the page takes with 900 entries
+    seeds = [P.CH_SEED_FIRST + (k * 7919 + 29) % P.CH_SEED_COUNT for k in range(900)]
+    L.put_file(FILE, [L.entry(0, s, 5, 0, P.challenge_medals(s, 0, 5)[k % 3] - 0.02, k % 7) for k, s in enumerate(seeds)])
+    TB.to_tab(g, P.CH_TAB_LIST)
+    time.sleep(0.5)
+    TB.put(g, 0)
+    gold, begun, took = C.km_field("km_svcnt", C.MOUSE_EXE) + 12, None, None
+    g.write(TB.O.MENU_INJ + 4 * TB.O.KEYS["left"], struct.pack("<f", 1.0))
+    t0 = time.perf_counter()
+    while took is None and time.perf_counter() - t0 < 2:        # the page is built anew: the count begins at 0 again
+        n, now = g.u32(gold), time.perf_counter()
+        begun = now if n < 300 and begun is None else begun
+        took = now - begun if begun and n == 300 else None
+    print("  counting 900 entries: %s ms" % (took and round(took * 1000, 1)))
+    time.sleep(0.4)
+    TB.key(g, "right")
+    check("900 places: gold, silver, bronze", g.u32(P.CHL_COUNT) == 900 and L.counts(g) == (300, 300, 300), repr((g.u32(P.CHL_COUNT), L.counts(g))))
+    L.shot(g, out, "head_900")
+    # a level with a faster time in its own file, today's challenge, one of another day, one of a day with a preset that is not the day's (no time), one without a time
+    s, p = L.KEYS[0]
+    m, today = P.challenge_medals(s, 0, p), int(time.time()) // 86400 + 134774
+    day = lambda d, k: L.entry(d, P.challenge_daily_seed(d), max(day_preset(d), -1), 0, P.challenge_medals(P.challenge_daily_seed(d), d)[k] - 0.02)
+    L.put_file(L.FILE, [L.entry(0, s, p, 0, m[0] - 1)])
+    L.put_file(FILE, [L.entry(0, s, p, 0, m[2] - 0.02), day(today, 1), day(today - 9, 2), L.entry(today - 7, P.challenge_daily_seed(today - 7), 0, 0, 9.0), L.entry(0, seeds[5], 5, 0, 0.0)])
+    TB.to_tab(g, P.CH_TAB_LEVEL)
+    open_list(g)
+    tags = [next((k for k, c in enumerate(P.CH_MEDAL_COLORS) if "<color %s>" % c in t), None) for _, y, t in C.items(g, raw=True)[P.CHL_ITEM_BACK:] if P.CH_Y_ROW0 - 3 <= y and re.search(r"\d\d:\d\d:\d\d", t) and y < P.CH_Y_MEDALS - 3]
+    want = tuple(tags.count(k) for k in range(3))
+    check("a level's faster time counts, days too: as the rows' colours", L.counts(g) == want and sum(want) == 3 and want[0] >= 1, repr((L.counts(g), want)))
+    L.shot(g, out, "head_mixed")
+
+
 def shown(g, what, seed, preset, seconds, place, driver=None):
     """The entry drawn: the seed with the preset, its time, its medals; its row in the list says so too."""
     draw = P.challenge_draw(seed, 0, preset, CP.drawn(g)[1])
@@ -105,8 +204,7 @@ def shown(g, what, seed, preset, seconds, place, driver=None):
     if g.menu_state() == P.PAGE_CHL:
         k = place - g.u32(P.CHL_TOP)
         check("... its row", same(rows(g)[k:k + 1], [row(place + 1, preset, seconds)]), "%r, wanted %r" % (rows(g)[k], row(place + 1, preset, seconds)))
-        none = C.plain(F.TEXT[P.TXT_CH_BEST_ANY_NONE]) in [C.plain(t) for typ, y, t in C.items(g, raw=True) if typ == 0 and round(y) == P.CH_Y_HEAD]
-        check("... 'Noch keine Zeit' only without one", none == (not seconds), repr(none))
+        counted(g, "... the medals in the head")
 
 
 # places: A 1 (three presets, a Mix), daily 2, B 3 (two), A's daily twin 4, D 5
@@ -142,7 +240,7 @@ def year(g, out):
 
 
 def files(part):
-    if part == "many":
+    if part in ("many", "head"):
         put(MANY)
     elif part == "year":
         put(year_entries())
@@ -640,7 +738,7 @@ def main():
         g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
         return g
     try:
-        for part in sys.argv[3:] or ("list", "keys", "mouse", "race", "zufall", "delete", "many", "year"):
+        for part in sys.argv[3:] or ("list", "keys", "mouse", "race", "zufall", "delete", "many", "year", "head"):
             print("==", part, flush=True)
             part, _, arg = part.partition(":")
             T.restore(tour=True)

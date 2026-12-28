@@ -36,11 +36,8 @@ def emit_levels(a):
     # eax = the number of the month now (UTC; year * 12 + month - 1, challenge_month), km_lvnow = its tag. Clobbers ecx, edx.
     ins(a, "lv_now:; call ch_today; call ch_date; lea eax,[edx+edx*2]; lea eax,[ecx+eax*4-1]; mov ecx,eax",
         f"or ecx,{LV_MONTH_BIT}; mov [ebp+{m('km_lvnow')}],ecx; ret")
-    # The month of the list shown: km_lvmonth. The last day of the month now: km_lvlast (both lists of months stay until then). Keeps
-    # every register.
-    near(a, f"lv_month:; pushad; call lv_now; cmp [ebp+{m('km_lvlist')}],2; jne lv_month_this; dec eax", f"lv_month_this:; mov [ebp+{m('km_lvmonth')}],eax; call ch_today; mov edi,eax",
-         "lv_month_day:; mov eax,edi; call ch_date; mov esi,eax; inc edi; mov eax,edi; call ch_date; cmp eax,1; jne lv_month_day",
-         f"mov [ebp+{m('km_lvlast')}],esi; popad; ret")
+    # The month of the list shown: km_lvmonth. Keeps every register.
+    near(a, f"lv_month:; pushad; call lv_now; cmp [ebp+{m('km_lvlist')}],2; jne lv_month_this; dec eax", f"lv_month_this:; mov [ebp+{m('km_lvmonth')}],eax; popad; ret")
 
     # The list that the page shows: eax = its length. Keeps the others.
     near(a, f"lv_total:; mov eax,{LV_LEVELS}; cmp [ebp+{m('km_lvlist')}],0; je lv_total_out; mov eax,{LV_MONTHLY}", "lv_total_out:; ret")
@@ -226,7 +223,7 @@ def emit_level_scan(a):
     # The whole list: km_lvbest and km_lvmed per key (a level; an offer of one of a month), LV_LOCKED for a level that is not open: it is open
     # when it is the first, when it has a medal, when the one before has one, or with "Alles freigeschaltet". A faster time of the
     # same challenge under Gespeicherte counts for an open one: it goes into the file with its phantom, so it stays when that
-    # entry is deleted. km_lvcnt: how many have a medal, then bronze, silver, gold (one of a month: its best one). km_lvnext:
+    # entry is deleted. km_lvcnt: how many medals, then bronze, silver, gold (of a month every offer's). km_lvnext:
     # the first open one without a medal (0 when all have one). The settings must be armed (ch_arm). ebx = GameParameters,
     # ebp = tune_T. The challenge drawn is the same behind it. Keeps every register.
     #   frame: +0 the name of a phantom file (40h), +40h what the challenge drawn had
@@ -242,7 +239,7 @@ def emit_level_scan(a):
          f"cmp [ebp+{m('km_lvlist')}],0; je lv_scan_tag; mov eax,[ebp+{m('km_lvmonth')}]; or eax,{LV_MONTH_BIT}", f"lv_scan_tag:; mov [ebp+{m('km_lvwant')}],eax",
          f"call lv_open; lea edi,[ebp+{m('km_lvbest')}]; call lv_times; mov [ebp+{m('km_lvwant')}],0; call chl_open; lea edi,[ebp+{m('km_lvsav')}]; call lv_times",
          # the medals, one after the other
-         f"xor esi,esi", f"lv_scan_medal:; mov eax,[ebp+esi*4+{m('km_lvkey')}]; mov ecx,eax; shr ecx,{LV_KEY_SHIFT}; mov [ebp+{m(CH_PRESET)}],ecx; and eax,{(1 << LV_KEY_SHIFT) - 1}; call ch_draw",
+         *(f"mov [ebp+{m('km_lvcnt', 4 * k)}],0" for k in range(4)), f"xor esi,esi", f"lv_scan_medal:; mov eax,[ebp+esi*4+{m('km_lvkey')}]; mov ecx,eax; shr ecx,{LV_KEY_SHIFT}; mov [ebp+{m(CH_PRESET)}],ecx; and eax,{(1 << LV_KEY_SHIFT) - 1}; call ch_draw",
          f"cmp [ebp+{m('km_lvlist')}],0; jne lv_scan_open; test esi,esi; je lv_scan_open; test byte [ebp+esi+{m('km_lvmed', -1)}],3; jne lv_scan_open",
          f"cmp [ebx+{UNLOCK_MARK}],{UNLOCK_MAGIC}; je lv_scan_open; mov eax,[ebp+esi*4+{m('km_lvbest')}]; call lv_medal; test eax,eax; jne lv_scan_open",
          f"mov [ebp+esi*4+{m('km_lvbest')}],0; mov eax,{LV_LOCKED}; jmp lv_scan_store",
@@ -251,19 +248,19 @@ def emit_level_scan(a):
          f"lv_scan_id:; call lv_id; mov [ebp+{m(CH_LEVEL)}],eax; push [ebp+{m(CH_PRESET)}]; push [ebp+{m(CH_SEED0)}]; lea eax,[ebp+{m('ch_chal_fmt')}]; push eax; lea eax,[esp+12]; push eax")
     t_call_import(a, IMP_WSPRINTF)
     near(a, f"add esp,16; mov ecx,esp; movzx edx,byte [ebp+esi+{m('km_lvsav', 4 * LV_KEYS)}]; mov eax,[ebp+esi*4+{m('km_lvbest')}]; call lv_put",
-         f"lv_scan_have:; mov eax,[ebp+esi*4+{m('km_lvbest')}]; call lv_medal", f"lv_scan_store:; mov byte [ebp+esi+{m('km_lvmed')}],al; cmp [ebp+{m('km_lvlist')}],0; jne lv_scan_medal_next")
+         f"lv_scan_have:; mov eax,[ebp+esi*4+{m('km_lvbest')}]; call lv_medal", f"lv_scan_store:; mov byte [ebp+esi+{m('km_lvmed')}],al; test eax,3; je lv_scan_nomedal; inc [ebp+{m('km_lvcnt')}]; inc [ebp+eax*4+{m('km_lvcnt')}]", f"lv_scan_nomedal:; cmp [ebp+{m('km_lvlist')}],0; jne lv_scan_medal_next")
     # (which ones are open, for the other tabs)
     for op, code in (("btr", "B3"), ("bts", "AB")):
         a.raw("0F %s B5 " % code + le(tdisp(a, "km_lvopen")), "%-11s dword ptr [ebp+%08Xh],esi" % (op, tdisp(a, "km_lvopen")))
         if op == "btr":
             near(a, f"cmp eax,{LV_LOCKED}; je lv_scan_medal_next")
     near(a, f"lv_scan_medal_next:; inc esi; cmp esi,[ebp+{m('km_lvn')}]; jb lv_scan_medal",
-         # how many
-         *(f"mov [ebp+{m('km_lvcnt', 4 * k)}],0" for k in range(4)), f"mov [ebp+{m('km_lvnext')}],-1; xor esi,esi",
+         # the next one to do
+         f"mov [ebp+{m('km_lvnext')}],-1; xor esi,esi",
          f"lv_scan_count:; cmp [ebp+{m('km_lvlist')}],0; jne lv_scan_count_month; movzx eax,byte [ebp+esi+{m('km_lvmed')}]; jmp lv_scan_count_has",
          f"lv_scan_count_month:; lea edx,[esi+esi*2]; movzx eax,byte [ebp+edx+{m('km_lvmed')}]",
          *(f"movzx ecx,byte [ebp+edx+{m('km_lvmed', k)}]; cmp ecx,eax; jbe lv_scan_count_{k}; mov eax,ecx; lv_scan_count_{k}:" for k in range(1, CH_N_OFFERS)),
-         f"lv_scan_count_has:; test eax,3; je lv_scan_count_none; inc [ebp+{m('km_lvcnt')}]; inc [ebp+eax*4+{m('km_lvcnt')}]; jmp lv_scan_count_next",
+         f"lv_scan_count_has:; test eax,3; je lv_scan_count_none; jmp lv_scan_count_next",
          f"lv_scan_count_none:; cmp [ebp+{m('km_lvnext')}],0; jge lv_scan_count_next; mov [ebp+{m('km_lvnext')}],esi",
          f"lv_scan_count_next:; inc esi; call lv_total; cmp esi,eax; jb lv_scan_count; cmp [ebp+{m('km_lvnext')}],0; jge lv_scan_back; mov [ebp+{m('km_lvnext')}],0",
          "lv_scan_back:", *(f"mov eax,[esp+{0x40 + 4 * n}]; mov [ebp+{m(k)}],eax" for n, k in enumerate(keep)),

@@ -77,7 +77,7 @@ def emit_list_page(a):
          f"chl_build_preset:; mov edx,[esp+{REC}]; add edx,{R_PRESET}; cmp [esp+{e('day')}],0; je chl_build_name; lea edx,[esp+{WHAT}]", f"chl_build_name:; mov eax,[esp+{e('preset')}]; test eax,eax; js chl_build_set; call ch_preset_name; jmp chl_build_day", "chl_build_set:; call ch_set_name",
          f"chl_build_day:; mov eax,[esp+{e('day')}]; test eax,eax; je chl_build_next; call ch_date; sub edx,2000; push edx; push ecx; push eax; lea edx,[esp+{WHAT + 12}]; push edx; push {TXT_CHL_DAY}; mov edx,[esp+{REC + 20}]; add edx,{R_PRESET}; push edx; call tune_printf; add esp,24",
          f"chl_build_next:; inc edi; cmp edi,{CHL_ROWS}; jb chl_build_row; cmp [esp+{COUNT}],0; je chl_build_names; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_names",
-         f"mov eax,[esp+{DAY}]; mov {day},eax; mov eax,[esp+{PRE}]; mov {preset},eax; mov eax,[esp+{SEED}]; call ch_draw; call chl_find", f"chl_build_names:; mov eax,{TXT_CHL_ROW}; call ch_rows")
+         f"call chl_counts; mov eax,[esp+{DAY}]; mov {day},eax; mov eax,[esp+{PRE}]; mov {preset},eax; mov eax,[esp+{SEED}]; call ch_draw; call chl_find", f"chl_build_names:; mov eax,{TXT_CHL_ROW}; call ch_rows")
     for k, text_id in enumerate((TXT_CHL_SEED, TXT_CHL_DELETE, TXT_NEXT)):                  # items CHL_ROWS..
         ins(a, f"mov eax,{text_id}; mov edx,{CH_Y_BOTTOM}; call tune_button; mov eax,{f32(CH_X_BOTTOM[k])}; call st_last_x")
     near(a, f"mov eax,{TXT_BACK}; mov edx,{CH_Y_BACK}; call tune_button; mov eax,{CH_TAB_LIST}; call ch_tabs; cmp [esp+{COUNT}],0; jne chl_build_have")
@@ -85,9 +85,7 @@ def emit_list_page(a):
     ch_select(a, CHL_ITEM_SEED)
     # CHL_ITEM_DRIVER, CHL_ITEM_PRESET (where Level has the choice of its list), LV_ITEM_PAGER
     near(a, "jmp chl_build_title", f"chl_build_have:; mov eax,1; mov edx,{CH_Y_DRIVER}; call ch_row_add; xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_add",
-         f"mov eax,[ebp+{m(CHL_TOP)}]; mov ecx,[esp+{COUNT}]; call ch_pager; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_cells; call ch_lines", "chl_build_cells:; call ch_row_cells",
-         # beside the pager: the preset chosen has no time yet
-         f"cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_timed; cmp {best},0; jne chl_build_timed; mov eax,{TXT_CH_BEST_ANY_NONE}; mov edx,{CH_Y_HEAD}; call tune_label", "chl_build_timed:")
+         f"mov eax,[ebp+{m(CHL_TOP)}]; mov ecx,[esp+{COUNT}]; call ch_pager; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_cells; mov eax,[ebp+{m('km_svcnt', 12)}]; mov ecx,[ebp+{m('km_svcnt', 8)}]; mov edx,[ebp+{m('km_svcnt', 4)}]; call ch_counts; call ch_lines", "chl_build_cells:; call ch_row_cells")
     ch_select(a, CHL_ITEM_NEXT)                        # as on the other pages; whoever opens it may choose another item
     ins(a, f"chl_build_title:; mov eax,{TXT_CH_TITLE}; call tune_title; mov eax,{PAGE_CHL}; call tab_place; call hot_hint; add esp,{FRAME + CHL_ENTRY}; popad; ret 4")
 

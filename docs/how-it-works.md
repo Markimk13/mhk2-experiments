@@ -650,7 +650,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   looks through `challenges4.dat`, the open levels (`km_lvopen`, written by `lv_scan`) and both months for the same seed. It draws nothing: it only sets `CH_PRESET` and lets `chl_find` read the time.
   `known_line` then draws the challenge with the preset found, for the medal's colour, and draws the chosen one again.
 - **The colours of the chosen row** (1.14). `ch_rows_look` runs before each picture of the menu and writes the colour into the texts of the row's cells: orange with the cursor on it, green without.
-  The name has white in place of orange, for the menu tints the selected item itself.
+  The name has white in place of orange, for the menu tints the selected item itself. The arrows of the pager get their colour there too: orange while the cursor is on a row, because left and right change the group then.
+- **The medals above a list** (1.14). `ch_counts` draws three numbers. For the levels they come from `lv_scan` (`km_lvcnt`), for *Gespeicherte* from `chl_counts` (`km_svcnt`): each row with
+  the preset it shows, over the whole list. It takes the times from the entries in memory. Only a seed that is in `levels1.dat` too goes through `chl_find`, for a faster time there. So 900 entries take about 6 ms.
 - **Three offers of a month and of two players** (1.14). `ch_offers_here` takes these for a level of a month and for two players. `ch_offers` turns a seed into the address of its three presets. The table `CH_OFFERS` has 32 rows of three presets
   for each track. The row is `ch_mix(seed | 20000000h) & 31`. The table is a part of the draw: a new measurement of the lap times
   does not change it. `challenge_offers()` in the patcher does the same in Python. The mode is `CH_MODE` in the save (`ch_mode`). The save does not
@@ -682,7 +684,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   for the mouse, 19 to 21 the offers of a level of the month. For a level, 19 is its preset, a label.
 - **One layout for all challenge pages** (1.14). The heights are one set of constants in `consts/challenges.py`: the tabs `CH_Y_TABS`, the preset or the offers
   `CH_Y_PRESET`, the driver `CH_Y_DRIVER`, the values `CH_Y_VALUES`, the head of the list `CH_Y_HEAD`, the seed or the date
-  above the track's picture (`CH_Y_SEED`, `CH_X_SEED`), the state `CH_Y_STATUS`, the rows `CH_Y_ROW0` and the medals `CH_Y_MEDALS`. The pages with a list have the least room, so they set them.
+  above the track's picture (`CH_Y_SEED`, `CH_X_SEED`), the medals of the list `CH_Y_STATUS`, the rows `CH_Y_ROW0` and the medals `CH_Y_MEDALS`. The pages with a list have the least room, so they set them.
   `ch_lines` draws the seed, values and medals for every page. For a locked level (`km_lvlock`), the reason stands in place of the medals (`TXT_LV_WHY`). `ch_best_line` adds the best time (`CH_Y_BEST`) on the pages without a list. A preset or driver that the player cannot change is a label (`ch_row_label`).
 - **Keys of both lists** (1.14). `list_input` in `payload/challenge_list_keys.py` writes the same input for the pages 23h and 30h: up and down by one
   entry, left and right by `CHL_ROWS` (8). The list shows fixed groups of 8. A jump keeps the row and goes to the last row of a shorter group.
