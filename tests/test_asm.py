@@ -4,6 +4,7 @@ import unittest
 import helpers  # noqa: F401 - puts tools on sys.path
 from mhk2patch.asm import Asm, _imm, _le
 from mhk2patch.consts import section_size
+from mhk2patch.payload.ops import encode
 
 BASE = 0x8C0000
 
@@ -20,6 +21,13 @@ class Immediates(unittest.TestCase):
         self.assertEqual(_imm(0x10), "10h")
         self.assertEqual(_imm(0xFF), "0FFh")
         self.assertEqual(_imm(-1), "0FFFFFFFFh")
+
+
+class Shifts(unittest.TestCase):
+    def test_count(self):
+        self.assertEqual(encode("shl edx,cl")[0], bytes.fromhex("D3 E2"))
+        self.assertEqual(encode("shr eax,3")[0], bytes.fromhex("C1 E8 03"))
+        self.assertRaises(ValueError, encode, "shl edx,bl")
 
 
 class Branches(unittest.TestCase):

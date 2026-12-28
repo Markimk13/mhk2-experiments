@@ -524,8 +524,8 @@ class TwoPlayers(unittest.TestCase):
         from mhk2patch import consts as c
         # the save: behind CH_MODE, inside the highscore row of the daily best time
         self.assertGreaterEqual(c.TP_SAVE, c.CH_MODE + 4)
-        self.assertEqual((c.CH_MIX_SAVE, c.TRAP_SAVE), (c.TP_PICKS + 8, c.TP_PICKS + 12))
-        self.assertLessEqual(c.TRAP_SAVE + 4, c.DAILY_ENTRY + 0xB4)
+        self.assertEqual((c.CH_MIX_SAVE, c.TP_SET), (c.TP_PICKS + 8, c.TP_PICKS + 12))
+        self.assertLessEqual(c.TP_SET + 4, c.DAILY_ENTRY + 0xB4)
         self.assertEqual((c.TP_ITEM_RESET, c.TP_ITEM_OFFER0, c.TP_ITEM_MODE, c.TP_ITEM_CHANCE, c.TP_ITEM_TRAPS), tuple(c.CHL_ITEM_DRIVER + n for n in (1, 2, 5, 6, 7)))
         self.assertEqual([c.TP_ITEM_MODE - c.CH_ROW_MODE + row for row in (c.CH_ROW_CHANCE, c.CH_ROW_TRAPS)], [c.TP_ITEM_CHANCE, c.TP_ITEM_TRAPS])    # (ch_row_input's numbers)
         # the rows of Zufall in their places, "Fallen" below them, then what only two players have; the last line is small
@@ -545,6 +545,17 @@ class TwoPlayers(unittest.TestCase):
             texts = dict(text_overrides(lang, "1.14", lines_only=True))
             self.assertEqual(texts[c.TXT_CH_TOP_TWO].replace("%d / %d", "%d"), texts[c.TXT_CH_TOP])
         self.assertTrue(all(b - a >= 28 for a, b in zip(c.TP_R_Y + (c.RS_Y_TP, 440), c.TP_R_Y[1:] + (c.RS_Y_TP, 440))))
+
+    def test_settings(self):
+        from mhk2patch import consts as c
+        pack = lambda offers, chance, traps, magic=c.TP_SET_MAGIC: offers << c.TP_SET_MODE | chance << c.TP_SET_CHANCE | traps << c.TP_SET_TRAPS | magic << 24
+        for offers in (0, 1):
+            for chance in range(c.CH_CHANCES):
+                for traps in (0, 1):
+                    self.assertEqual(model.two_player_settings(pack(offers, chance, traps)), (offers, chance, traps))
+        default = (False, c.CH_CHANCE_DEFAULT, False)                       # all presets, 25 %, no traps
+        for bad in (0, pack(0, 1, 0), pack(2, 1, 0), pack(1, c.CH_CHANCES, 1), pack(1, 0, 2), pack(1, 2, 1, 0x54), 0xFFFFFFFF, 0x52540001):
+            self.assertEqual(model.two_player_settings(bad), default, hex(bad))
 
     def test_mode_page(self):
         from mhk2patch import consts as c

@@ -473,8 +473,8 @@ def emit_result(a):
     a.jmp(CH_HUDLAP_BACK)
     a.label("ch_hudlap_none")
     a.jmp(CH_HUDLAP_END)
-    # two players: the time to beat, else the own best one of the turn
-    ins(a, "ch_hudlap_two:; call tp_row_first; pop ebp; test eax,eax; je ch_hudlap_none; mov eax,edx; push edi; lea edx,[esp+0x28]; push eax")
+    # two players: tp_row_first
+    ins(a, "ch_hudlap_two:; call tp_row_first; pop ebp; mov eax,edx; push edi; lea edx,[esp+0x28]; push eax")
     a.jmp(CH_HUDLAP_BACK)
     ins(a, "ch_hudlap_game:; pop ebp")
     a.raw("57", "push        edi")                                               # displaced
@@ -502,7 +502,7 @@ def emit_result(a):
     a.jcc_near("je", HUD_TIME_TEXT)
     a.jmp(TIME_TEXT)
 
-    # The third line top right: for two players the own best time below the one to beat, or no line.
+    # The third line top right: for the second of two players tp_row_second, for the first one no line.
     ins(a, f"ch_hudbeat:; push ebp; call tune_base; cmp [ebp+{at(a, 'km_tp')}],0; jne ch_hudbeat_two; cmp [ebp+{at(a, 'km_drhud')}],0; pop ebp; jne ch_hudbeat_own; push edi; lea ecx,[esp+0x28]; push {TXT_HUD_BEST}")    # displaced
     a.jmp(CH_HUDBEAT_BACK)
     a.label("ch_hudbeat_own")                                  # ... or the driver's own time (dr_hud)

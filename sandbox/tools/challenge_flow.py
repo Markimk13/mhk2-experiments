@@ -152,6 +152,16 @@ def players(g, two):
     raise SystemExit("FAIL: the tab of the players stays on %d" % i32(g, field))
 
 
+def put_set(g, offers=True, chance=P.CH_CHANCE_DEFAULT, traps=False):
+    """The settings of the two players, as tp_set writes them."""
+    g.write(g.gp + P.TP_SET, struct.pack("<4B", offers, chance, traps, P.TP_SET_MAGIC))
+
+
+def get_set(g):
+    """(three offers, chance of a Mix, traps)"""
+    return P.two_player_settings(g.u32(g.gp + P.TP_SET))
+
+
 def open_two(g, wait=0.6):
     """The page of the challenge of two players, from anywhere in the menu."""
     players(g, 1)

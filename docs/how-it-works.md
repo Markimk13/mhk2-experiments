@@ -698,7 +698,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   0: none), so a typed seed and an open round from the file have it too. `tp_name` gives the name for the page, the pause page and the start of the race.
 - **The preset of a round** (1.14). `tp_round` draws the offers and the Mix as *Zufall* does (`ch_pick_new`). `tp_keep` copies the preset, the offers and the Mix into the round's own fields after each change, and
   `tp_draw` copies them back, because *Zufall* uses the same ones. The rows of the page are those of *Zufall* (`ch_row_input`).
-- **The row *Fallen*** (1.14). The setting is `TRAP_SAVE` in the save. A new round takes it into `km_trapon` (`trap_switch`), which belongs to the round and goes into its file.
+- **The settings of two players** (1.14). *Auswahl*, *Mix-Chance* and *Fallen* are one block of 4 bytes in the save (`TP_SET`), apart from those of *Zufall* and from the round. `tp_set_get` reads it, and only `tp_set` writes it.
+  A block with an impossible value gives the defaults (`two_player_settings()` in the patcher is the same rule in Python). `ch_mode` and `mix_chance` take their value from it while `km_tp` is set.
+  *Fallen* also goes into `km_trapon` until the first race of the round. From then on the round keeps its own, also in its file.
 - **The clock of a turn** (1.14). `race_tick` hooks the update of the race state at 0x406ADA. The paused frames leave before it. It adds the frame time
   to `km_tptaken` from the first green light on (phase [state + 118h] = 2), then also in later countdowns. The game limits a frame to 0.3 s, so loading adds almost nothing.
   A game that is minimized, or not in front in full screen, runs no frames. Then the clock stands. `tp_left` is 90 s minus `km_tptaken`. When nothing is left before the green light, the hook jumps to the game's own way out of the race (0x406A5D). In phase 5, `tp_page_left` writes the time left into the result page once a second.
@@ -721,7 +723,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   Each decided round changes the starter. So the round is still open only while both files have the same points and starter. `two_player_reopen()` in the
   patcher is the same rule in Python.
 - **The display of a race of two** (1.14). `race_hud` draws the time left with the game's own HUD font, in the middle at the top. The second and the third row at the top
-  right show the other player's time and the own best time (`tp_row_first`, `tp_row_second`, hook at 0x4195D2). A row without a time is not there.
+  right show the other player's time and the own best time (`tp_row_first`, `tp_row_second`, hook at 0x4195D2).
+  A missing time is -1.0, which the game writes as `--:--:--`. When the own time is faster, behind the finish line, it stands first.
 - **The name at the start** (1.14, every challenge). `ch_start` starts every race of a challenge from its page and sets `km_chintro` to 2. `ch_intro`, called with the grid of each start and restart, counts it down.
   At 1 it writes the name (`ch_start_name`) and the preset into `km_chintxt`, and `race_hud` draws both until the countdown ([state + 13Ch], from 4.0 down) is at 1 s. The game draws no display while the camera waits before the countdown.
 - **The finish of a race of two** (1.14). `ch_finish` calls `tp_finish`. It compares the time with the best one of the turn, or in the second turn with the
@@ -1418,4 +1421,5 @@ patch keeps its records.
   of that day (float, seconds). At + 10h (file offset 0x2BBC) is the choice for random challenges (1.14): the preset, the driver (255 = the
   player's own one) and `PC` in the upper 16 bits. At + 14h (file offset 0x2BC0) is `OFR3` while *Zufall* shows three offers. Any other value means
   all presets. From + 18h (file offset 0x2BC4) are the values of the challenge of two players: the marker `2PL1`, the points of both players, the player who starts (0 or 1) and
-  each player's preset and driver, in the form of the choice for random challenges. Behind them are the chance of a Mix (`CH_MIX_SAVE`) and *Fallen* (`TRAP_SAVE`: 0 or 1, `TR` in the upper 16 bits).
+  each player's preset and driver, in the form of the choice for random challenges. Behind them are the chance of a Mix on *Zufall* (`CH_MIX_SAVE`)
+  and the settings of two players (`TP_SET`): one byte each for *Auswahl* (1 = three offers), the chance of a Mix (0 to 4) and *Fallen*, then the marker 0x53.

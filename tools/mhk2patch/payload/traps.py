@@ -30,8 +30,6 @@ def emit_traps(a):
     a.call(RAND_MOD)
     ins(a, f"add esp,4; pop edx; pop ecx; add eax,{ITEM_TRAPS[0]}", "trap_item_out:; ret")
 
-    # eax = 1: "Fallen" is on for new rounds (TRAP_SAVE). ebx = GameParameters. Clobbers nothing else.
-    ins(a, f"trap_switch:; mov eax,[ebx+{TRAP_SAVE}]; xor eax,{TRAP_SAVE_MAGIC << 16}; cmp eax,1; jbe trap_switch_out; xor eax,eax", "trap_switch_out:; ret")
     # A new round has no traps yet (tp_round). Keeps every register.
     near(a, f"trap_clear:; pushad; lea edi,[ebp+{m('km_traps')}]; mov ecx,{TRAPS_N * TRAP_SIZE // 4}; xor eax,eax; rep stosd; popad; ret")
 

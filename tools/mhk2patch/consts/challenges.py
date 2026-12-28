@@ -634,10 +634,14 @@ TP_POINTS, TP_START, TP_PICKS = TP_SAVE + 4, TP_SAVE + 12, TP_SAVE + 16
 # ... and behind them the chance of a Mix (0..4) with a marker in the high word, for Zufall and for two players.
 CH_MIX_SAVE = TP_PICKS + 8
 CH_MIX_MAGIC = 0x584D                                   # "MX"
-# ... and behind it "Fallen" of the two players: 0 off (the default), 1 on, with a marker in the high word.
-TRAP_SAVE = CH_MIX_SAVE + 4
-TRAP_SAVE_MAGIC = 0x5254                                # "TR"
-assert TRAP_SAVE + 4 <= DAILY_ENTRY + 0xB4
+# ... and behind it the settings of the two players, one block of four bytes, apart from those of one player and from the state of a round, so that an
+# online mode can send it as a whole and fix it for a match: "Auswahl" (0 all presets, 1 three offers), the chance of a Mix (0..CH_CHANCES - 1),
+# "Fallen" (0, 1), the marker. tp_set_get reads it, tp_set is the only one that writes it (model.two_player_settings).
+TP_SET = CH_MIX_SAVE + 4
+TP_SET_MODE, TP_SET_CHANCE, TP_SET_TRAPS = 0, 8, 16     # the shift of each
+TP_SET_MAGIC = 0x53
+TP_SET_DEFAULT = TP_SET_MAGIC << 24 | CH_CHANCE_DEFAULT << TP_SET_CHANCE
+assert TP_SET + 4 <= DAILY_ENTRY + 0xB4
 STR_TP_FMT = "data\\Phantom\\two-%d.mhk2"               # the best run of this round of player 1, 2
 # The open round in a file of its own, one dword per field: what runs, then the points and the starter from before it, then the round.
 STR_TPR_FILE = "data\\Phantom\\two-round.dat"
@@ -682,7 +686,7 @@ REAR_POLL = 0x004032B0
 REAR_CAM_HOOK, REAR_CAM_ORIG, REAR_CAM_BACK, REAR_CAM_SKIP = 0x0040338B, "8B 06 8B 4F 28", 0x00403390, 0x004033CF
 REAR_PLAYER_HOOK, REAR_PLAYER_ORIG, REAR_PLAYER_BACK, REAR_PLAYER_SKIP = 0x0040330F, "55 8D 44 24 24", 0x00403314, 0x00403539
 TP_HUD_Y = 16.0                                         # the time left in the middle at the top (times the HUD's y scale)
-TP_R_Y = (210, 255, 300, 345)                           # the result: the time, the best one, the time left, the one to beat
+TP_R_Y = (210, 255, 300, 345)                           # the result, line by line: the time, the one to beat (second player), the best one, the time left
 (TXT_TP_POINTS, TXT_TP_STARTS, TXT_TP_NEXT, TXT_TP_WINS, TXT_TP_TIE, TXT_TP_NOBODY, TXT_TP_TIME, TXT_TP_TIME_NONE,
  TXT_TP_RULES, TXT_RACE_DONE, TXT_TP_NEW, TXT_TP_GIVEUP, TXT_TP_ROUND, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
  TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, TXT_TP_R_TIME, TXT_TP_R_BEST, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_BEAT, TXT_TP_P_HEAD,

@@ -1,5 +1,5 @@
 """The challenge of two players (Rennmodus: "2 Spieler", Herausforderung; 1.14, issue #45) in a sandbox game: two players, one after the other. No keyboard, focus or mouse.
-usage: challenge_two.py <build dir> <out dir> [--prepared] [prep] [mode] [look] [keys] [round] [clock] [finish] [done] [rule] [ends] [give] [killed1] [killed2] [save] [reset] [others] [mouse] [hud]     (German or English build)
+usage: challenge_two.py <build dir> <out dir> [--prepared] [prep] [mode] [look] [keys] [round] [clock] [finish] [done] [rule] [ends] [give] [killed1] [killed2] [save] [reset] [others] [mouse] [levels] [traprow] [settings] [old] [intro] [hud]     (German or English build)
 
 mode    the tabs "1 Spieler" | "2 Spieler" on Rennmodus: keys, Q / E and mouse, the items of both, the game's own two, the way back.
 look    pictures of the page in every phase, the question, the race, the result pages, the pause page.
@@ -18,7 +18,12 @@ killed1, killed2   the game killed in the first or second turn, on the pages, an
 save    the points, the starter and the open round after the game was closed and started again; an old save.
 reset   "Punkte zurücksetzen": no, yes.
 others  what a round may not change: the player's own best times, phantoms, lists, choice, challenge counters; the other tabs behind it.
-hud     pictures of the race's display: both turns with and without a time, the countdown; --res WxH: another window.
+levels  the random level of a round, a typed seed, the offers with each chance of a Mix, all presets.
+traprow the row "Fallen": keys, R, Entf, the next rounds, the game closed.
+settings  the block of the two players' settings: apart from those of Zufall, blocks that cannot be, an open round, the game closed.
+old     files of an open round from builds before the levels.
+intro   the name and the preset at the start of a challenge, every tab, one player and two.
+hud     pictures of the race's display: both turns with and without the times, a tie, a win, the countdown; --res WxH: another window.
 mouse   the buttons and the offers with the test build's simulated mouse.
 
 Up to three at once: each process claims its own game folder (game, game2, game3; MHK2_GAME picks one) and prepares the test build there.
@@ -125,9 +130,9 @@ def offers(g):
     return list(g.read(fld("km_tpoffers"), 3))
 
 
-def fresh(g, points_=(0, 0), start=0, offer=True):
+def fresh(g, points_=(0, 0), start=0, offer=True, chance=P.CH_CHANCE_DEFAULT):
     """The tab with a new round: these points, this starter, a stretch with a straight start, three offers (or all presets)."""
-    g.write(g.gp + P.CH_MODE, struct.pack("<I", P.CH_MODE_OFFERS if offer else 0))
+    F.put_set(g, offer, chance)
     if g.menu_state() == P.PAGE_TP:
         press(g, BACK, wait=0.5)
     g.write(g.gp + P.TP_SAVE, struct.pack("<4I", P.TP_MAGIC, *points_, start))
@@ -551,7 +556,7 @@ def clock(g):
     a = left(g)
     time.sleep(3.0)
     check("the pause takes no time", left(g) == a, "%.2f %.2f" % (a, left(g)))
-    check("the pause page: 'Fertig', the restart is there", its[6][1] == text(P.TXT_TP_END) and its[5][0] == 1 and any(text(P.TXT_TP_P_HEAD, 1, *ms(a)) == t for _, t in its), repr(its))
+    check("the pause page: 'Fertig', the restart is there", its[6][1] == text(P.TXT_TP_END) and its[5][0] == 1 and any(text(P.TXT_TP_P_HEAD, F.TEXT[P.TXT_TP_NAME], 1, *ms(a)) == t for _, t in its), repr(its))
     begin(g, lambda: pause_press(g, menu, 5))
     check("a restart: the clock went on", P.TP_LIMIT / 2 < left(g) < a - 1.0, "%.2f after %.2f" % (left(g), a))
     throttle(g, 1.0)
@@ -1042,7 +1047,6 @@ def others(g):
     TB.to_tab(g, P.CH_TAB_LEVEL)
     mine = settings(g)
     TB.to_tab(g, P.CH_TAB_LEVEL)
-    g.write(g.gp + P.CH_MODE, struct.pack("<I", P.CH_MODE_OFFERS))              # (as fresh sets it)
     before, was = files(), own(g)
     fresh(g)
     turn_of(g, 0.0, 2)
@@ -1309,7 +1313,53 @@ def levels(g):
     check("... another driver, the same preset", i32(g, P.CH_PRESET) == full == km(g, "km_tppreset"))
     turn_of(g, 0.5)
     shot(g, "levels_full_result")
-    g.write(g.gp + P.CH_MIX_SAVE, struct.pack("<I", 0))
+
+
+def two_settings(g):
+    """The settings of the two players: one block, apart from those of Zufall; a block that cannot be; an open round; the game closed."""
+    alone = lambda: g.read(g.gp + P.CH_MODE, 4) + g.read(g.gp + P.CH_MIX_SAVE, 4)
+    def on(item, *keys):
+        g.write(g.menu + 0x148, struct.pack("<i", item))
+        time.sleep(0.1)
+        for key in keys:
+            TB.key(g, key)
+    fresh(g)
+    was = alone()
+    check("the block at the start", F.get_set(g) == (True, P.CH_CHANCE_DEFAULT, False), repr(F.get_set(g)))
+    on(CHANCE, "right", "right")
+    check("Mix-Chance: 75 %", F.get_set(g) == (True, P.CH_CHANCE_DEFAULT + 2, False) and "75 %" in C.untag(raw(g)[CHANCE][2]), repr((F.get_set(g), raw(g)[CHANCE])))
+    on(TRAPS, "right")
+    on(MODE, "right")
+    check("Fallen, Auswahl: the others stay", F.get_set(g) == (False, P.CH_CHANCE_DEFAULT + 2, True) and km(g, "km_trapon") == 1, repr(F.get_set(g)))
+    check("... those of Zufall too", alone() == was, repr((was, alone())))
+    TB.to_tab(g, P.CH_TAB_RANDOM)
+    mine = F.get_set(g)
+    at = {P.CH_ITEM_MODE: 1, P.CH_ITEM_CHANCE: 2}
+    for item in at:
+        if raw(g)[item][0]:
+            on(item, "right", "left", "right")
+    check("Zufall changed: the block stays", alone() != was and F.get_set(g) == mine, repr((alone(), F.get_set(g))))
+    open_tab(g)
+    for name, block in (("empty", 0), ("Auswahl 2", P.TP_SET_DEFAULT | 2), ("chance 5", P.TP_SET_DEFAULT | 7 << P.TP_SET_CHANCE), ("Fallen 2", P.TP_SET_DEFAULT | 2 << P.TP_SET_TRAPS), ("another marker", 0x52540001)):
+        g.write(g.gp + P.TP_SET, struct.pack("<I", block))
+        press(g, MID, wait=0.4)
+        check("a block with %s: the defaults" % name, g.u32(g.gp + P.TP_SET) == P.TP_SET_DEFAULT and km(g, "km_trapon") == 0 and raw(g)[CHANCE][0] == 0, hex(g.u32(g.gp + P.TP_SET)))
+    fresh(g)
+    on(TRAPS, "right")
+    turn_of(g, 0.0)
+    F.put_set(g, False, 4, False)                       # (as an online match could send other settings: the open round keeps its own)
+    press(g, BACK, wait=0.5)
+    open_tab(g)
+    check("other settings in an open round: it keeps its traps", km(g, "km_trapon") == 1 and raw(g)[TRAPS][0] == 0 and raw(g)[MODE][0] == 0, repr(raw(g)[MODE:TRAPS + 1]))
+    press(g, BACK, wait=0.5)
+    close(g)
+    g = G.Game(C.MOUSE_EXE)
+    open_tab(g)
+    check("the game closed: the round and the settings", km(g, "km_trapon") == 1 and F.get_set(g) == (False, 4, False), repr(F.get_set(g)))
+    turn_of(g, 0.5)
+    press(g, NEXT, wait=0.5)
+    check("the next round takes them", km(g, "km_trapon") == 0 and raw(g)[OFFER0][0] == 3, repr(raw(g)[OFFER0:TRAPS + 1]))
+    return g
 
 
 def trap_row(g):
@@ -1438,6 +1488,7 @@ def hud(g):
     shot(g, "hud_go")
     time.sleep(1.5)
     shot(g, "hud_first_none")
+    g.write(fld("km_trapon"), struct.pack("<I", 1))
     g.write(P.CH_LEN, struct.pack("<f", 0.012))
     drive(g, 0.0)
     begin(g, lambda: g.select(0))
@@ -1448,14 +1499,24 @@ def hud(g):
     start(g)
     time.sleep(1.0)
     shot(g, "hud_second_none")
+    first = 1 - turn(g)
+    set_time(g, first, 0.0)
+    shot(g, "hud_second_nobody")
+    set_time(g, turn(g), 61.0)
+    shot(g, "hud_second_own_only")
+    set_time(g, turn(g), 0.0)
     set_time(g, 1 - turn(g), 1.0)                         # (out of reach: a faster first try would decide the round)
     drive(g, 0.0)
     begin(g, lambda: g.select(0))
     time.sleep(0.5)
     shot(g, "hud_second_best")
+    own_ = kf(g, "km_tptime", turn(g))
+    for name, other in (("tie", own_), ("won", own_ + 1.0)):             # (the moment behind the finish line)
+        set_time(g, first, other)
+        shot(g, "hud_second_" + name)
 
 
-PARTS = {"mode": mode, "look": look, "keys": keys, "round": rounds, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "levels": levels, "traprow": trap_row, "old": old_round, "intro": intro, "hud": hud}
+PARTS = {"mode": mode, "look": look, "keys": keys, "round": rounds, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "levels": levels, "traprow": trap_row, "settings": two_settings, "old": old_round, "intro": intro, "hud": hud}
 
 
 def main():

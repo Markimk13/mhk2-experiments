@@ -84,7 +84,7 @@ def pages(g):
     press(g, P.CHL_ITEM_DELETE, wait=0.5)
     shot(g, "6_frage")
     press(g, CONF_NO, wait=0.5)
-    W.fresh(g, (3, 2))
+    W.fresh(g, (3, 2), chance=0)                                        # (no Mix: TUNE_PRESETS below)
     shot(g, "7_zwei_spieler_start", best=False)
     W.turn_of(g, 0.0, 2)
     shot(g, "8_zwei_spieler_wechsel", best=False)

@@ -257,6 +257,7 @@ def part_menu(g):
 def two(g):
     """The page of two players: the start of a round, the second player, the result; wide points; the question of the reset."""
     phase = C.km_field("km_tpphase", EXE)
+    F.put_set(g)
     for name, n in (("the first player", P.TP_FIRST), ("the second player", P.TP_SECOND), ("the result", P.TP_RESULT)):
         F.open_two(g)
         g.write(g.gp + P.TP_POINTS, struct.pack("<2I", P.TP_MAX, P.TP_MAX))

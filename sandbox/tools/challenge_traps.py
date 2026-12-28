@@ -48,7 +48,7 @@ def fresh(g):
 def switch(g, on):
     """The row "Fallen": this round and the next ones."""
     g.write(fld("km_trapon"), struct.pack("<I", on))
-    g.write(g.gp + P.TRAP_SAVE, struct.pack("<I", P.TRAP_SAVE_MAGIC << 16 | on))
+    CT.F.put_set(g, False, traps=on)
 
 
 def vec(g, a):

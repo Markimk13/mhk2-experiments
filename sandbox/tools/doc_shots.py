@@ -175,7 +175,7 @@ def challenge_page(g, out, driver=3, preset=5):
     g.shot(os.path.join(out, "36-challenge-levels.png"))
     # 37-two-players.png: the page of two players at the start of a round on level 22, 3 : 2, three offers, "Fallen" on, Weiter selected
     g.write(g.gp + P.TP_SAVE, struct.pack("<4I", P.TP_MAGIC, 3, 2, 0))
-    g.write(g.gp + P.TRAP_SAVE, struct.pack("<I", P.TRAP_SAVE_MAGIC << 16 | 1))
+    F.put_set(g, traps=True)
     F.open_two(g, wait=1.0)
     import challenge_two as CT
     C.MOUSE_EXE = os.path.join(T.GAME, "doc_shots.exe")                   # (its fields)

@@ -345,13 +345,13 @@ Then press Enter on *Challenge* (*Herausforderung*).
 
 - **The stretch.** Each round takes the stretch of a random level: one of the 48 [levels](#levels), of the [levels of the month](#levels-of-the-month) or of the month before.
   Locked levels come too. The page and the pause page show its name. Only the stretch comes from the level, the preset is your choice.
-- **The preset.** The rows *Choice* and *Mix chance* are the same settings as on *Random*. With *All presets*, *Maximum Energy* and a [*Mix*](#mix) are there too.
+- **The preset.** The rows *Choice* and *Mix chance* work as on *Random*, but two players have their own settings. With *All presets*, *Maximum Energy* and a [*Mix*](#mix) are there too.
   The second player gets the same preset and cannot change it.
 - **The time.** The time starts with the green light of your first try and then runs without a stop. It also runs on the result pages and in the
   next countdowns. Only the pause page and the loading stop it. The race shows it in the middle at the top. The result pages show it as
   *Time left* (*Restzeit*).
 - **The times to beat.** The top right of the race shows your best time. The second player sees the time of the other player above it,
-  for example *Player 1* (*Spieler 1*).
+  for example *Player 1* (*Spieler 1*), so the faster time is always on top. A time that does not exist yet is *--:--:--*.
 - **The last try.** When the time is up in the race, it shows *Time up* (*Zeit um*). You can finish the try that you are driving, and it
   counts. There is no other try after it. When the time ends in a countdown, your turn ends at once.
 - **Applause or boos.** The first player gets applause for a new best time of this turn. The second player gets it only for a time that beats the
@@ -372,7 +372,7 @@ Then press Enter on *Challenge* (*Herausforderung*).
 - **Closing the game.** This ends the turn in the same way. After the next start of the game, open the page again: the other player is next, or the
   page shows the result and the points.
 - **Reset points** (*Punkte zurücksetzen*). The points go back to 0 : 0 and player 1 starts. The game asks before.
-- **What stays.** The points, the player who starts, the preset and the driver of each player, *Traps* and a round that has begun stay when you close the game.
+- **What stays.** The points, the player who starts, the preset and the driver of each player, *Choice*, *Mix chance*, *Traps* and a round that has begun stay when you close the game.
 
 These times are not your own best times. They give no medals and do not change the levels, the saved challenges or the daily challenge.
 The [Stats](stats.md) count the driving, for example the distance, but no challenge.

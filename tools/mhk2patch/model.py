@@ -345,6 +345,15 @@ def two_player_cents(t):
     return secs * 100 + int(single(single(t * 100) - secs * 100))
 
 
+def two_player_settings(block):
+    """(three offers instead of all presets, chance of a Mix 0..4, traps) of the settings block of the two players (mirrors tp_set_fit); a block with
+    a value that cannot be gives the defaults."""
+    offers, chance, traps, magic = (block >> k & 255 for k in (0, 8, 16, 24))
+    if offers > 1 or chance >= CH_CHANCES or traps > 1 or magic != TP_SET_MAGIC:
+        return two_player_settings(TP_SET_DEFAULT)
+    return bool(offers), chance, bool(traps)
+
+
 def two_player_round(first, second):
     """A round of two players (mirrors tp_score): (who won, the points of both) from the best times of player 1 and 2, 0 for none."""
     a, b = (two_player_cents(t) if t else None for t in (first, second))

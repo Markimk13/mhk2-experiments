@@ -757,21 +757,21 @@ def emit_rows(a):
         f"ch_row_draw:; mov eax,[ebp+{at(a, CH_SEED0)}]; call ch_draw; call chl_find; call play_toggle; or eax,1; pop edi; ret",
         "ch_row_none:; xor eax,eax; pop edi; ret",
         # the choice: the other one, or eax (0 all presets); the preset is then the player's own or the first offer
-        f"ch_row_flip:; call ch_mode; dec eax", f"ch_row_mode:; test eax,eax; je ch_row_mode_set; mov eax,{CH_MODE_OFFERS}",
+        f"ch_row_flip:; call ch_mode; dec eax", f"ch_row_mode:; cmp [ebp+{at(a, 'km_tp')}],0; je ch_row_mode_one; and eax,1; mov ecx,{TP_SET_MODE}; call tp_set_part; jmp. ch_row_first", f"ch_row_mode_one:; test eax,eax; je ch_row_mode_set; mov eax,{CH_MODE_OFFERS}",
         f"ch_row_mode_set:; mov [ebx+{CH_MODE}],eax; jmp. ch_row_first",
-        f"ch_row_chance:; or eax,{CH_MIX_MAGIC << 16}; mov [ebx+{CH_MIX_SAVE}],eax; mov eax,[ebp+{at(a, CH_SEED0)}]; call offers_roll; jmp. ch_row_first",
-        # "Fallen" of two players: the other one, or eax; for this round and the next ones
-        f"ch_row_traps:; call trap_switch; xor eax,1", f"ch_row_traps_set:; mov [ebp+{at(a, 'km_trapon')}],eax; or eax,{TRAP_SAVE_MAGIC << 16}; mov [ebx+{TRAP_SAVE}],eax; jmp. ch_row_draw")
+        f"ch_row_chance:; cmp [ebp+{at(a, 'km_tp')}],0; je ch_row_chance_one; mov ecx,{TP_SET_CHANCE}; call tp_set_part; jmp ch_row_chance_new", f"ch_row_chance_one:; or eax,{CH_MIX_MAGIC << 16}; mov [ebx+{CH_MIX_SAVE}],eax", f"ch_row_chance_new:; mov eax,[ebp+{at(a, CH_SEED0)}]; call offers_roll; jmp. ch_row_first",
+        # "Fallen" of two players: the other one, or eax
+        f"ch_row_traps:; call tp_set_get; shr eax,{TP_SET_TRAPS}; and eax,1; xor eax,1", f"ch_row_traps_set:; mov ecx,{TP_SET_TRAPS}; call tp_set_part; jmp. ch_row_draw")
 
 
 def emit_offers(a):
     """The three offers of Zufall and of two players (offers_roll) and their Mix (mix_roll), the offers'
     buttons (ch_offer_row) and their input (ch_offer_input). In Python: challenge_roll_offers(), challenge_roll_mix()."""
-    # eax = 1: Zufall and two players show the offers, 0: all presets. ebx = GameParameters. Clobbers nothing else.
-    ins(a, f"ch_mode:; xor eax,eax; cmp [ebx+{CH_MODE}],{CH_MODE_OFFERS}; jne ch_mode_out; inc eax", "ch_mode_out:; ret")
+    # eax = 1: the offers, 0: all presets; two players have their own setting (TP_SET). ebx = GameParameters, ebp = tune_T. Clobbers nothing else.
+    ins(a, f"ch_mode:; cmp [ebp+{at(a, 'km_tp')}],0; je ch_mode_one; push ecx; call tp_set_get; pop ecx; movzx eax,al; ret", f"ch_mode_one:; xor eax,eax; cmp [ebx+{CH_MODE}],{CH_MODE_OFFERS}; jne ch_mode_out; inc eax", "ch_mode_out:; ret")
 
-    # eax = the chance of a Mix, 0..4 (CH_MIX_SAVE). ebx = GameParameters. Clobbers nothing else.
-    ins(a, f"mix_chance:; mov eax,[ebx+{CH_MIX_SAVE}]; xor eax,{CH_MIX_MAGIC << 16}; cmp eax,{CH_CHANCES}; jb mix_chance_out; mov eax,{CH_CHANCE_DEFAULT}", "mix_chance_out:; ret")
+    # eax = the chance of a Mix, 0..4 (CH_MIX_SAVE; two players: TP_SET). ebx = GameParameters, ebp = tune_T. Clobbers nothing else.
+    ins(a, f"mix_chance:; cmp [ebp+{at(a, 'km_tp')}],0; je mix_chance_one; push ecx; call tp_set_get; pop ecx; movzx eax,ah; ret", f"mix_chance_one:; mov eax,[ebx+{CH_MIX_SAVE}]; xor eax,{CH_MIX_MAGIC << 16}; cmp eax,{CH_CHANCES}; jb mix_chance_out; mov eax,{CH_CHANCE_DEFAULT}", "mix_chance_out:; ret")
     # ch_next begins anew, from the tick count and what it began with before. Clobbers eax, ecx, edx.
     a.label("roll_new")
     t_call_import(a, IMP_TICKS)
