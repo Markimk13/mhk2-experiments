@@ -120,12 +120,17 @@ for _code, _module in languages.MODULES.items():
     CREDIT_ROLES[_code], CREDIT_END[_code] = languages.filled(_module.ROLES, CREDIT_ROLES["en"]), _module.END
 
 
+def person(name, lang):
+    """A name of the credits; without ü and ö where the language's file cannot have them."""
+    return name.replace("ü", "ue").replace("ö", "oe") if lang in languages.ENCODINGS else name
+
+
 def credit_lines(lang):
     """The lines of the credits: a heading, its names, an empty line."""
     out = [TITLE % "Moorhuhn Kart 2", "", ""]
     for role, people in zip(CREDIT_ROLES[lang], CREDIT_NAMES, strict=True):
         out += [TITLE % ("<scale 0.8>%s</scale>" % role)]
-        out += ["<scale 0.8>%s</scale>" % (GAME_TEXTS[lang][p] if isinstance(p, int) else p) for p in people] + [""]
+        out += ["<scale 0.8>%s</scale>" % (GAME_TEXTS[lang][p] if isinstance(p, int) else person(p, lang)) for p in people] + [""]
     return out + ["", TITLE % CREDIT_END[lang]] + [""] * 6
 
 
@@ -147,6 +152,14 @@ def game_lines(lang):
         (TXT_CREDITS, line) for line in credit_lines(lang)]
 
 
+# Lines at the top of a language file. The kana that the exe draws are those of a free font, so its copyright and licence go along.
+FILE_HEADS = {"ja": (
+    "# encoding: shift_jis",
+    "# Kana only, no kanji. The kana in MHK2-XXL.exe are drawn after the font Dela Gothic One, changed for this game:",
+    "# Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)",
+    "# SIL Open Font License, Version 1.1: https://openfontlicense.org, and tools/mhk2patch/OFL.txt in the patch.")}
+
+
 def text_name(lang):
     """The file of a language in the game's folder data\\MK2."""
     return "text-%s.csv" % lang
@@ -156,7 +169,12 @@ def text_file(lang, version=None):
     """The contents of a language file; version = the patch version on the main menu."""
     return "".join("%s\r\n" % line for line in (
         "# Moorhuhn Kart 2 - 200 cc / 250 cc / tuning mod: every text of the game in one language (docs/translating.md).",
-        "# id;text", *("%d;%s" % (n, csv_field(text)) for n, text in game_lines(lang) + text_overrides(lang, version))))
+        *(FILE_HEADS.get(lang, ())), "# id;text", *("%d;%s" % (n, csv_field(text)) for n, text in game_lines(lang) + text_overrides(lang, version))))
+
+
+def text_bytes(lang, version=None):
+    """The language file as it is on the disk."""
+    return text_file(lang, version).encode(languages.ENCODINGS.get(lang, "cp1252"))
 
 
 def csv_field(text):

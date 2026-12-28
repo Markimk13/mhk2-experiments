@@ -17,7 +17,7 @@ Short answers about the patch. The pages of the features have more.
   Only the tuning class with a high *Gearing* (*Übersetzung*) and a power-up is fast enough for
   this jump.
 - **Language.** *Settings → Language* (*Einstellungen → Sprache*) sets the language of all texts: German,
-  English, Spanish, French, Italian or Swedish. It works at once, with the German and with the English game. The voices of the drivers
+  English, Spanish, French, Italian, Swedish or Japanese. It works at once, with the German and with the English game. The voices of the drivers
   stay as they are in your game. You can add a language: [Languages](translating.md).
 - **Menu layout.** The options menu has one line for each setting. The names stand on the left,
   the values on the right. Two headings group the lines: *Sound and graphics* (*Ton und Bild*) and

@@ -205,6 +205,10 @@ def site_patches(labels):
     retarget(0x00491B0F, TEXT_PARSE, "lang_parse", "texts: drop what of a language file does not count")
     retarget(FONT_SCAN_CALL, FONT_SCAN, "font_scan", "fonts: add the letters with accents that they lack")
     retarget(FONT_PACK_CALL, FONT_PACK, "font_pack", "fonts: the space stays as wide as with the game's own letters")
+    for site in FONT_FIND_CALLS:
+        retarget(site, FONT_FIND, "font_find", "fonts: in Japanese a byte from 80h on is a kana, with a mark behind it another one")
+    for site in FONT_WIDTH_CALLS:
+        retarget(site, FONT_WIDTH, "font_width", "fonts: the mark behind a kana takes no room of its own")
     data(0x00491C7E, "83 F8 64", "83 F8 %02X" % (LANG_PASSES + 1), "texts: %d passes" % LANG_PASSES)
 
     # "60 FPS physics" switch

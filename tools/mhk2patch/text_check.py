@@ -3,6 +3,7 @@ complete and right (file_faults, for translators: patch_200cc.py --check-text)?
 """
 import re
 
+from . import kana
 from .consts import *
 from .font_letters import LETTERS_HEADING, LETTERS_TEXT
 
@@ -11,6 +12,7 @@ FONT_CHARS = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
                  "äöüÄÖÜßåÅéèôâœçÉÎàêëîïùûüÿñúí")
 HEADING_CHARS = FONT_CHARS - set("<>[]") | set("ó¡°á") | set(LETTERS_HEADING)
 FONT_CHARS |= set(LETTERS_TEXT)
+JAPANESE_CHARS = {c for c in FONT_CHARS if c < "\x80"} | set(kana.GLYPHS)       # (in all fonts; < > [ ] not in the headings)
 LINE_MAX = 10000                    # the game reads a line of a file into 2710h bytes
 
 
@@ -55,10 +57,15 @@ class Texts(dict):
         self.read = []
 
 
+def in_game(text):
+    """A text with a character for each byte that the game has of it: a kana with ゛ is two."""
+    return kana.pack(text).decode("cp1252", "replace") if any(c in kana.GLYPHS for c in text) else text
+
+
 def buffer_faults(texts):
     """What of the patch's texts {id: text} does not fit the memory it is put together in (a list of messages). The sizes are the
     buffers of the payload; a text over one would overwrite what lies behind it."""
-    t, name20, time = Texts(texts), "x" * 0x1F, "99:99:99"
+    t, name20, time = Texts({n: in_game(text) for n, text in texts.items()}), "x" * 0x1F, "99:99:99"
     fits = t.fits
     widest = (400, 1000, 400, 400, 400, 200, 800, 300)
     kw = max(str(KARTS_MAX - 1), t[TXT_KARTS_RANDOM], key=len)      # the karts (kart_text): a number or "Zufall"
@@ -157,12 +164,15 @@ def buffer_faults(texts):
 
 def encoding(data):
     """(the encoding of a language file, its fault or None): the line "# encoding: windows-1250", or else windows-1252. The game skips
-    the line and has one byte per character in any case, so only the one-byte Windows encodings are possible."""
+    the line and has one byte per character in any case, so only the one-byte Windows encodings are possible, and Shift-JIS for the kana
+    of text-ja.csv (kana.py)."""
     found = re.search(rb"^#[ \t]*encoding:[ \t]*([^\r\n]*?)[ \t]*\r?$", data, re.I | re.M)
     name = found[1].decode("ascii", "replace").lower() if found else "windows-1252"
     if re.fullmatch("windows-125[0-8]", name):
         return name.replace("windows-", "cp"), None
-    return "cp1252", "encoding %s: only windows-1250 to windows-1258 are possible" % name
+    if name in ("shift_jis", "shift-jis", "windows-932"):
+        return kana.ENCODING, None
+    return "cp1252", "encoding %s: only windows-1250 to windows-1258 are possible, and shift_jis for text-ja.csv" % name
 
 
 def read_texts(data):
@@ -193,6 +203,7 @@ def tags(text):
 def file_faults(data, english):
     """What is wrong with a language file (its bytes); english: the bytes of text-en.csv, which has every text."""
     texts, faults = read_texts(data)
+    japanese = encoding(data)[0] == kana.ENCODING
     known = read_texts(english)[0]
     faults += ["text %d: missing" % n for n in sorted(known.keys() - texts.keys())]
     faults += ["text %d: the game has no such text" % n for n in sorted(texts.keys() - known.keys())]
@@ -210,6 +221,8 @@ def file_faults(data, english):
     for n, lines in sorted(texts.items()):
         for text in lines:
             chars = HEADING_CHARS if "_redoutline>" in text else FONT_CHARS
+            if japanese:
+                chars = JAPANESE_CHARS & chars | set(kana.GLYPHS)
             missing = sorted(set(re.sub("<[^<>]*>", "", text)) - chars)
             if missing:
                 faults.append("text %d: the game's font has no %s" % (n, " ".join(missing)))

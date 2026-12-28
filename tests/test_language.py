@@ -8,17 +8,20 @@ import unittest
 import helpers  # noqa: F401 - puts tools on sys.path
 import mhk2patch.consts as K
 import race_recorder as R
+from mhk2patch import kana
 from mhk2patch import lang as languages
 from mhk2patch.font_letters import LETTERS_HEADING, LETTERS_TEXT
-from mhk2patch.game_texts import CREDIT_ROLES, GAME_TEXTS, game_lines, game_texts, text_file, text_name
-from mhk2patch.payload.font_letters import letter_table
+from mhk2patch.game_texts import CREDIT_ROLES, GAME_TEXTS, game_lines, game_texts, text_bytes, text_name
+from mhk2patch.kana_glyphs import KANA_GLYPHS
+from mhk2patch.payload.font_letters import kana_tables, letter_table
+from mhk2patch.payload.language import KANA_LEAD, KANA_TRAIL, KANA_TRAILS, kana_bytes
 from mhk2patch.text_check import FONT_CHARS, HEADING_CHARS, buffer_faults, file_faults, read_texts, tags, text_signature
 from mhk2patch.texts import TEXTS, text_overrides
 
 sys.path.insert(0, os.path.join(helpers.ROOT, "sandbox", "tools"))
 import gametexts                                               # noqa: E402
 
-FILES = {lang: text_file(lang, "1.14").encode("cp1252") for lang in TEXTS}
+FILES = {lang: text_bytes(lang, "1.14") for lang in TEXTS}
 ENGLISH, GERMAN = FILES["en"], FILES["de"]
 
 
@@ -67,7 +70,7 @@ class Files(unittest.TestCase):
 
     def test_own_language_name(self):
         self.assertEqual([dict(text_overrides(lang))[K.TXT_LANG_NAME] for lang in TEXTS],
-                         ["Deutsch", "English", "Español", "Français", "Italiano", "Svenska"])
+                         ["Deutsch", "English", "Español", "Français", "Italiano", "Svenska", "にほんご"])
 
     def test_probe(self):
         """The text that tells the language of the game's data is another one in each language."""
@@ -93,6 +96,49 @@ class Letters(unittest.TestCase):
         """All that French, Italian and Spanish are written with, in both fonts."""
         for chars in (FONT_CHARS, HEADING_CHARS):
             self.assertEqual(set("àâæçéèêëîïôœùûüÿÀÂÆÇÉÈÊËÎÏÔŒÙÛÜŸ" "àèéìòùÀÈÉÌÒÙ" "áéíñóúü¿¡ÁÉÍÑÓÚÜ" "åäöÅÄÖ") - chars, set())
+
+
+class Kana(unittest.TestCase):
+    """The kana of the Japanese texts (kana.py): two bytes in the file, one in the game, two with ゛ or ゜."""
+    def test_bytes(self):
+        """Each has a byte of its own, and none is a letter that a player types in a name."""
+        self.assertEqual(len(set(kana.KANA_CODES.values())), len(kana.KANA_CODES))
+        self.assertEqual(set("äöüÄÖÜßéè".encode("cp1252")) & set(kana.KANA_CODES.values()), set())
+        self.assertEqual(kana.unpack(kana.pack(kana.GLYPHS + "Mix 3 cc")), kana.GLYPHS + "Mix 3 cc")
+        self.assertEqual(kana.pack("が"), kana.pack("か") + kana.pack("゛"))
+
+    def test_as_the_game_reads_them(self):
+        """kana_bytes, by which the game makes its bytes out of Shift-JIS, gives those of pack; never more than in the file (the text shrinks in place)."""
+        table = kana_bytes()
+        for c in kana.GLYPHS:
+            lead, trail = c.encode(kana.ENCODING)
+            at = 2 * ((lead - KANA_LEAD) * KANA_TRAILS + trail - KANA_TRAIL)
+            self.assertEqual(table[at:at + 2].rstrip(b"\0"), kana.pack(c), c)
+
+    def test_glyphs(self):
+        """The fonts have a glyph for each, found by its bytes; its runs fill it."""
+        self.assertEqual(list(KANA_GLYPHS), list(kana.GLYPHS))
+        single, voiced = kana_tables()
+        for k, c in enumerate(kana.GLYPHS):
+            data = [b - 0x80 for b in kana.pack(c)]
+            self.assertEqual(single[data[0]] if len(data) == 1 else voiced[2 * data[0] + data[1]], k, c)
+            w, y, h, runs = KANA_GLYPHS[c]
+            self.assertEqual(sum((r >> 4) + 1 for r in runs), w * h, c)
+            self.assertTrue(w <= 40 and y + h <= 45 < K.FONT_HEIGHT and max(r & 15 for r in runs) <= 12, c)
+
+    def test_only_kana(self):
+        """No kanji and no sign that the fonts lack; the file names its encoding and the font's licence."""
+        text = FILES["ja"].decode(kana.ENCODING)
+        self.assertEqual({c for c in text if c > "\x7F"} - set(kana.GLYPHS), set())
+        self.assertIn("# encoding: shift_jis", text)
+        self.assertIn("Copyright 2020 The Dela Gothic Project Authors", text)
+
+    def test_check(self):
+        """--check-text names a kanji and a letter with an accent."""
+        old = "\r\n203;せってい".encode(kana.ENCODING)
+        self.assertEqual(FILES["ja"].count(old), 1)
+        found = file_faults(FILES["ja"].replace(old, "\r\n203;設定".encode(kana.ENCODING)), ENGLISH)
+        self.assertEqual(found, ["text 203: the game's font has no 定 設"])
 
 
 class Check(unittest.TestCase):
@@ -182,7 +228,7 @@ class Setting(unittest.TestCase):
 
     def test_names_of_files(self):
         """The game finds a file by "text-<two letters>.csv"; one of an older patch (text-20.csv) is none of them."""
-        self.assertEqual([text_name(lang) for lang in TEXTS], ["text-%s.csv" % lang for lang in ("de", "en", "es", "fr", "it", "sv")])
+        self.assertEqual([text_name(lang) for lang in TEXTS], ["text-%s.csv" % lang for lang in ("de", "en", "es", "fr", "it", "sv", "ja")])
 
 
 if __name__ == "__main__":

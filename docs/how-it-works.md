@@ -1305,7 +1305,7 @@ id). The game loads its texts at each change between the menu and a race.
 **The choice.** `lang_pick` reads the language from `settings.dat` ([Save file](#save-file)). Without one, or if its file is
 gone, it takes the language of Windows (GetLocaleInfoA), or else English. The row *Sprache* (`lang_step`) finds the files with
 FindFirstFileA (`text-??.csv`, two letters). It sorts them by a key (`lang_key`): German, English, then the others by their own names,
-which is text 1399 of each file. It takes the next one, loads the texts again and builds the page anew.
+which is text 1399 of each file, last the names that start with two bytes from 0x80 on (another script). It takes the next one, loads the texts again and builds the page anew.
 
 **The letters with accents** (1.14, `payload/font_letters.py`). The game's fonts have 111 characters. Letters such as `á`, `ì`, `Ñ` and `¿` are
 not there. A font is one picture with all characters in a row, and the game finds them by the empty columns between them (0x48B1F0).
@@ -1313,6 +1313,16 @@ not there. A font is one picture with all characters in a row, and the game find
 picture, and searches again. For example, `á` is `a` and the accent of `é`. The table `font_letters.py` has only the places of the parts. `sandbox/tools/font_accents.py --table` writes it. So the
 patch contains no picture of the font. The width of a space is the mean width of all characters. `font_pack` computes it
 from the first 111 only, so German and English look the same as before.
+
+**The kana** (1.14, `kana.py`, `kana_glyphs.py`). The game's text code knows one byte for each character.
+- **The bytes.** `text-ja.csv` is Shift-JIS. After the parser, `kana_pack` makes one byte of each kana: 0x82 and up, but not the bytes of `ä ö ü Ä Ö Ü ß é è`, which
+  typed names can have. A kana with ゛ or ゜ is two bytes, the plain kana and the mark (0x80, 0x81). `font_find` finds one glyph for
+  both, and the mark itself has no width.
+- **The glyphs** come from the font *Dela Gothic One* (SIL Open Font License, `OFL.txt`), as packed pictures in the exe (about 50 KB).
+  They have no color, only how much outline, letter and shadow a pixel has. `kana_draw` takes the colors from the `H` of the same game font.
+  So they look like the game's letters in each of its four menu fonts. `sandbox/tools/kana_font.py` writes the table.
+- **When.** `font_scan` adds the kana in every language, because the fonts stay loaded when the player changes the language. They count only while the language is
+  Japanese (`km_lang`). The pictures of the fonts are 1024 x 512 pixels instead of 512 x 512.
 
 The menu adds » « to the selected button inside its text (fn 0x411300): around the text, or at
 two `<marker>` tags when the text has them. The rows of the saved challenges and the update

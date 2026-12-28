@@ -66,7 +66,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     update_check         the update check and its button
     laps                 the number of laps of a championship race
     language             the language of the texts: which files the game loads, the row "Sprache"
-    font_letters         the letters with accents that the game's fonts lack
+    font_letters         the letters with accents that the game's fonts lack, and the kana
     logo                 the word EXPERIMENTS on the main menu's logo and the loading screens
     data                 the tables, numbers and strings behind the code
 """
@@ -255,6 +255,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     language.emit_lang_load(a)
     language.emit_lang_pick(a)
     font_letters.emit_font_letters(a)
+    font_letters.emit_kana(a)
     phantoms.emit_stamp_promote(a)
     phantoms.emit_names(a)
     phantoms.emit_data_version(a)

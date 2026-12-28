@@ -121,7 +121,7 @@ def main():
     args = ap.parse_args()
     if args.check_text:
         with open(args.check_text, "rb") as f:
-            faults = file_faults(f.read(), text_file("en").encode("cp1252"))
+            faults = file_faults(f.read(), text_bytes("en"))
         print("\n".join(faults) or "no faults")
         raise SystemExit(1 if faults else 0)
     if args.unlock or args.unlock_tuning:
@@ -165,7 +165,7 @@ def main():
     open(exe_out, "wb").write(patched)
     text_files = [os.path.join(args.outdir, "data", "MK2", text_name(lang)) for lang in TEXTS]
     for lang, path in zip(TEXTS, text_files):
-        open(path, "wb").write(text_file(lang, version).encode("cp1252"))
+        open(path, "wb").write(text_bytes(lang, version))
     if args.listing:
         with open(args.listing, "w", encoding="utf-8") as f:
             for va, text in listing:

@@ -5,7 +5,7 @@ from .menu import STOCK_TEXT_IDS, STOCK_TEXT_OVERRIDES
 # The language of the texts (1.14, payload/language.py): a file per language, data\MK2\text-<two letters>.csv. A language's number: both letters,
 # the first in the high byte. In settings.dat behind the settings of the two players: the number, the marker in the high word; without it
 # the language of Windows.
-LANG_DE, LANG_EN = 0x6465, 0x656E    # "de", "en"
+LANG_DE, LANG_EN, LANG_JA = 0x6465, 0x656E, 0x6A61    # "de", "en", "ja"
 LANG_MARK = TP_SET + 4
 LANG_MAGIC = 0x474C                 # "LG"
 assert LANG_MARK + 4 <= DAILY_ENTRY + 0xB4
@@ -34,6 +34,12 @@ FONT_SCAN, FONT_SCAN_CALL = 0x0048B1F0, 0x0048C1B5     # finds the glyphs in the
 FONT_PACK, FONT_PACK_CALL = 0x00489EF0, 0x0048C242     # puts them into a texture and computes the space
 FONT_CHARSET, FONT_RECTS, FONT_SPACE, FONT_GLYPH_SIZE = 0x3C, 0x5C, 0x78, 0x14
 FONT_GLYPHS = 111                                      # the menu's fonts and that of the headings (ü is twice in their lists); each has another last character
+FONT_HEIGHT = 50                                       # of their pictures; the small font of the debug display has the same list of characters
 FONT_LAST_TEXT, FONT_LAST_HEADING = 0xED, 0xE1         # í, á
 FONT_GAP = 8                                           # empty columns between two new glyphs; the game needs three
+FONT_WIDTH, FONT_WIDTH_CALLS = 0x0048A2B0, (0x0048C997, 0x0048E449)      # how wide a character is; its calls: for the width of a text, to draw it (edi = the character's place in the text)
+FONT_FIND, FONT_FIND_CALLS = 0x004947B0, (0x0048A2D3, 0x0048A33D, 0x0048A3CD)     # string::find(char, from): a character's place in the font's list, for its width, its texture, its size
+FONT_SPACING = 0x7C
+FONT_KANA = 1                                          # stands for each kana in the list of a font that has them, at its end
+FONT_H, FONT_H_ROW, FONT_H_COLUMNS = 7, 28, (1, 6, 9)  # the H: its place in the list; where it has the colours of the outline, of the letter, of its darker side
 FONT_ONE, FONT_SPACE_SCALE = 0x00595EA0, 0x00596000    # 1.0, the space as a part of the mean width of the glyphs

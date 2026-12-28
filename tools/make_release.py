@@ -26,12 +26,12 @@ RECORDER = ("race_recorder.pyw", "race_recorder.py", "procaudio.py")
 
 
 def patcher_files():
-    """The patcher's files, relative to tools/: patch_200cc.py and the modules of its package mhk2patch."""
+    """The patcher's files, relative to tools/: patch_200cc.py, the modules of its package mhk2patch and a licence."""
     out = ["patch_200cc.py"]
     for folder, subfolders, files in os.walk(os.path.join(HERE, "mhk2patch")):
         subfolders[:] = sorted(d for d in subfolders if d != "__pycache__")
         out += [os.path.relpath(os.path.join(folder, f), HERE).replace(os.sep, "/")
-                for f in sorted(files) if f.endswith(".py")]
+                for f in sorted(files) if f.endswith(".py") or f == "OFL.txt"]          # (the licence of kana_glyphs.py)
     return out
 
 
@@ -41,7 +41,7 @@ NOTES = {
           "Installation: den Inhalt des ZIPs in den Spielordner entpacken\r\n"
           "(vorher die originale MHK2-XXL.exe sichern). exe und data sind noetig.\r\n"
           "Das Spiel startet in der Sprache von Windows; umstellen unter Einstellungen -> Sprache\r\n"
-          "(Deutsch, Englisch, Spanisch, Franzoesisch, Italienisch, Schwedisch).\r\n"
+          "(Deutsch, Englisch, Spanisch, Franzoesisch, Italienisch, Schwedisch, Japanisch).\r\n"
           "\r\n"
           "Alles sofort freischalten: Hauptmenue -> Einstellungen -> Alles freigeschaltet: An.\r\n"
           "Das oeffnet alle Klassen (auch Tuning), Meisterschaften und Strecken. Der eigene\r\n"
@@ -65,7 +65,7 @@ NOTES = {
           "Install: unpack the zip into the game folder\r\n"
           "(keep a backup of the original MHK2-XXL.exe). The exe and data are both needed.\r\n"
           "The game starts in the language of Windows; change it under Settings -> Language\r\n"
-          "(German, English, Spanish, French, Italian, Swedish).\r\n"
+          "(German, English, Spanish, French, Italian, Swedish, Japanese).\r\n"
           "\r\n"
           "Unlock everything at once: Main menu -> Settings -> Everything unlocked: On.\r\n"
           "This opens all classes (Tuning too), championships and tracks. Your own progress\r\n"
@@ -128,7 +128,7 @@ def main():
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("MHK2-XXL.exe", patched)
         for lang in P.TEXTS:
-            z.writestr("data/MK2/" + P.text_name(lang), P.text_file(lang, version).encode("cp1252"))
+            z.writestr("data/MK2/" + P.text_name(lang), P.text_bytes(lang, version))
         z.writestr("data/mhk2-01.dat", v11_data)
         for f in patcher_files():                              # for building the exe and the other commands
             z.write(os.path.join(HERE, f), "tools/" + f)

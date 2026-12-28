@@ -15,6 +15,7 @@ import font_accents
 from mhk2patch import lang as languages
 from mhk2patch.font_letters import LETTERS_HEADING, LETTERS_TEXT
 from mhk2patch.game_texts import game_lines
+from mhk2patch.kana_glyphs import KANA_GLYPHS
 from mhk2patch.texts import text_overrides
 
 SPACING = -3
@@ -24,7 +25,7 @@ def font(name, new):
     glyphs, _ = font_accents.load(name)
     widths = {c: font_accents.width(g) + SPACING for c, g in glyphs.items()}
     widths[" "] = 0.5 * sum(w - SPACING + 1 for w in widths.values()) / len(widths)
-    return {**widths, **{c: w + SPACING for c, (w, _) in new.items()}}
+    return {**widths, **{c: w + SPACING for c, (w, _) in new.items()}, **{c: glyph[0] + SPACING for c, glyph in KANA_GLYPHS.items()}}
 
 
 def width(text, fonts):

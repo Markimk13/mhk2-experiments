@@ -7,6 +7,7 @@
     optest.py info                 menu state, selected item, item list, physics flag
     optest.py shot <png>           screenshot of the game window's own surface
 """
+import codecs
 import ctypes
 import ctypes.wintypes as wt
 import os
@@ -66,10 +67,13 @@ def start(exe):
     print("menu reached, pid", p.pid, "| game took the focus:", fg in mine, "| foreground unchanged:", fg == before)
 
 
+codecs.register_error("byte", lambda e: (e.object[e.start:e.end].decode("latin-1"), e.end))         # (bytes that cp1252 lacks; a kana in the game can be one)
+
+
 def read_str(h, a):
     size, cap = struct.unpack("<II", H.read(h, a + 0x14, 8))
     buf = a + 4 if cap < 16 else H.u32(h, a + 4)
-    return H.read(h, buf, min(size, 1024)).decode("cp1252", "replace")
+    return H.read(h, buf, min(size, 1024)).decode("cp1252", "byte")
 
 
 def info():

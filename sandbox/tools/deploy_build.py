@@ -146,7 +146,7 @@ def deploy():
             new_txt = False
             for lang in P.TEXTS:
                 new_txt |= write_if_changed(os.path.join(folder, "data", "MK2", P.text_name(lang)),
-                                            P.text_file(lang, version).encode("cp1252"))
+                                            P.text_bytes(lang, version))
             os.makedirs(os.path.join(folder, "recordings"), exist_ok=True)
             for f in RECORDER:                      # the race recorder: the same files as in the zip
                 with open(os.path.join(os.path.dirname(paths.PATCHER), f), "rb") as src:

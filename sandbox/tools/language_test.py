@@ -29,7 +29,9 @@ import gametexts               # noqa: E402
 import ghostlib as G           # noqa: E402
 import ghosttest as T          # noqa: E402
 import mouse_pages as M        # noqa: E402
-from mhk2patch.game_texts import text_file          # noqa: E402
+from mhk2patch import kana          # noqa: E402
+from mhk2patch.game_texts import text_bytes          # noqa: E402
+from mhk2patch.kana_glyphs import KANA_GLYPHS          # noqa: E402
 from mhk2patch.text_check import read_texts, text_signature          # noqa: E402
 
 P = C.P
@@ -38,7 +40,7 @@ EXE = os.path.join(T.GAME, "lang_test.exe")
 TEXTMGR = 0x5E8518
 MARK = lambda lang: P.LANG_MAGIC << 16 | ord(lang[0]) << 8 | ord(lang[1])
 NAME = {lang: t["language"][1] for lang, t in P.TEXTS.items()}
-ORDER = ["de", "en"] + sorted(set(NAME) - {"de", "en"}, key=NAME.get)          # of the row
+ORDER = ["de", "en"] + sorted(set(NAME) - {"de", "en", "ja"}, key=NAME.get) + ["ja"]          # of the row (another script comes last)
 SETTINGS = os.path.join(T.GAME, "settings.dat")
 FOLDER = os.path.join(T.GAME, "data", "MK2")
 
@@ -59,7 +61,7 @@ def stock():
 
 
 STOCK = stock()
-FILES = {lang: read_texts(text_file(lang).encode("cp1252"))[0] for lang in NAME}
+FILES = {lang: read_texts(text_bytes(lang))[0] for lang in NAME}
 DATA = "de" if STOCK[P.LANG_PROBE] == FILES["de"][P.LANG_PROBE] else "en"
 
 
@@ -78,10 +80,18 @@ def want(lang, texts=None):
     return out
 
 
+def shown(g, text):
+    """A text of the game (read_str) as it is in the file: in Japanese a byte is a kana."""
+    if g.u32(km("km_lang")) != P.LANG_JA:
+        return text
+    return kana.unpack(b"".join(c.encode("latin-1" if "\x80" <= c < "\xA0" else "cp1252") for c in text))
+
+
 def texts_of(g):
     """Every text the game has: {id: lines}, out of its text manager's map."""
     head = g.u32(g.u32(TEXTMGR) + 8)
     out, todo = [], [g.u32(head + 4)]
+    decode = kana.unpack if g.u32(km("km_lang")) == P.LANG_JA else lambda raw: raw.decode("cp1252")
 
     def walk(node):
         raw = g.read(node, 0x30)
@@ -91,7 +101,7 @@ def texts_of(g):
         walk(left)
         size, cap = struct.unpack_from("<2I", raw, 0x24)
         text = raw[0x14:0x14 + size] if cap < 16 else g.read(struct.unpack_from("<I", raw, 0x14)[0], size) if size else b""
-        out.append((n, text.decode("cp1252")))
+        out.append((n, decode(text)))
         walk(right)
     sys.setrecursionlimit(5000)
     walk(todo[0])
@@ -123,7 +133,7 @@ def start(lang=None, mark=None):
 def row(g):
     its = g.menu_items()
     k = P.OPTIONS_NAMED.index(P.OPTIONS_ITEM_LANG)
-    return its[P.OPTIONS_ITEM_LANG][1], re.sub("<[^>]*>", "", its[P.OPTIONS_ITEM_NAMES + k][1])
+    return shown(g, its[P.OPTIONS_ITEM_LANG][1]), shown(g, re.sub("<[^>]*>", "", its[P.OPTIONS_ITEM_NAMES + k][1]))
 
 
 def options(g):
@@ -147,7 +157,7 @@ def write_texts(lang, texts):
 
 def part_first(out):
     import ctypes
-    windows = {7: "de", 10: "es", 12: "fr", 16: "it", 29: "sv"}.get(ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF, "en")
+    windows = {7: "de", 10: "es", 12: "fr", 16: "it", 17: "ja", 29: "sv"}.get(ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF, "en")
     old = os.path.join(FOLDER, "text-20.csv")
     kept = open(old, "rb").read() if os.path.exists(old) else None
     with open(old, "wb") as f:
@@ -160,7 +170,7 @@ def part_first(out):
             check("... and the save stays without one", g.u32(g.gp + P.LANG_MARK) == mark)
             if not mark:
                 g.kill()
-        for lang, code in (("de", 0x6465), ("sv", 0x7376), ("en", P.LANG_EN), ("en", 0x7A7A), ("en", 1)):      # Windows in another language: asked anew
+        for lang, code in (("de", 0x6465), ("sv", 0x7376), ("ja", P.LANG_JA), ("en", P.LANG_EN), ("en", 0x7A7A), ("en", 1)):      # Windows in another language: asked anew
             g.write(km("km_langwin"), struct.pack("<I", code))
             g.start_time_trial(0, 0)                          # (a race loads the texts)
             time.sleep(1.0)
@@ -214,7 +224,7 @@ def part_switch(out):
         g.kill()
 
 
-ADDED = ("pt", "zz", "aa")                                      # languages that the test adds
+ADDED = ("pt", "zz", "aa", "ru")                                      # languages that the test adds
 NO_LANGUAGE = ("ptx", "f", "1a")                              # names of files that are none
 
 
@@ -229,6 +239,9 @@ def clear_added():
             os.replace(path, path[:-3] + "csv")
 
 
+RUSSIAN = "Русский".encode("cp1251").decode("cp1252")
+
+
 def part_files(out):
     third = {n: list(lines) for n, lines in FILES["en"].items()}
     third[P.TXT_LANG_NAME] = ["Português"]
@@ -237,7 +250,7 @@ def part_files(out):
     third[100] = ["<scale 0.75>Volta %s/3</scale>"]              # a wrong placeholder: English
     third[P.TXT_OPP_TAB] = ["100 %d errado"]
     third[987] = ["desconhecido"]                               # an unknown id: dropped
-    for n in (202, 222, P.TXT_LANG_NAME + 1):                   # missing: English
+    for n in (202, 204, P.TXT_LANG_NAME + 1):                   # missing: English
         del third[n]
     third[P.TXT_CREDITS] = ["Obrigado!"]
     aside = lambda *langs: [os.rename(os.path.join(FOLDER, "text-%s.csv" % x), os.path.join(FOLDER, "text-%s.off" % x)) for x in langs]
@@ -245,6 +258,7 @@ def part_files(out):
     try:
         write_texts("pt", third)
         write_texts("zz", {**third, P.TXT_LANG_NAME: ["algo"]})           # (small letters: before Español all the same)
+        write_texts("ru", {**third, P.TXT_LANG_NAME: [RUSSIAN]})          # (another script: last)
         write_texts("aa", {**third, P.TXT_LANG_NAME: ['"Zulu"']})
         g = start("pt")
         same("a language of the player's own, faulty", g, "pt", third)
@@ -252,7 +266,7 @@ def part_files(out):
         check("... what is wrong or missing is English", (got[100], got[202], got.get(987)) == (FILES["en"][100], FILES["en"][202], None), (got[100], got[202], got.get(987)))
         options(g)
         g.shot(os.path.join(out, "options_pt.png"))
-        names = sorted([NAME[lang] for lang in ORDER[2:]] + ["Português", "algo", "Zulu"], key=str.lower)
+        names = sorted([NAME[lang] for lang in ORDER[2:-1]] + ["Português", "algo", "Zulu"], key=str.lower) + [NAME["ja"], RUSSIAN]
         order = ["Deutsch", "English"] + names
         at = order.index("Português")
         for key in ["right"] * (len(order) - at) + ["left"] * len(order):
@@ -316,7 +330,7 @@ def part_fonts(out):
             glyphs, text = F.load("fnt30px_" + name)
             own = re.search("charset ([^\r\n]*)", text)[1]          # (with ü twice)
             new = LETTERS_HEADING if name == "redoutline" else LETTERS_TEXT
-            fonts.setdefault("".join([own, *new]), []).append((name, [F.width(glyphs[c]) - 1 for c in own], own.index("ü"), [w - 1 for w, _ in new.values()]))
+            fonts.setdefault("".join([own, *new]) + chr(P.FONT_KANA) * len(KANA_GLYPHS), []).append((name, [F.width(glyphs[c]) - 1 for c in own], own.index("ü"), [w - 1 for w, _ in new.values()] + [glyph[0] - 1 for glyph in KANA_GLYPHS.values()]))
         for chars, of in fonts.items():
             text = chars.encode("cp1252") + b"\0"
             places = [base + m.start() for base, data in regions for m in re.finditer(re.escape(text), data)]
@@ -359,7 +373,7 @@ def pages(g, out, lang, shots):
             time.sleep(0.5)
             if g.u32(TEXTMGR) == 0 or g.menu_state() != page:
                 check("%s: page %s stays" % (lang, name), False, "page %02X" % g.menu_state())
-            got[name] = (g.menu_state(), C.items(g, raw=True))
+            got[name] = (g.menu_state(), [(typ, y, shown(g, t)) for typ, y, t in C.items(g, raw=True)])
             if shots:
                 g.shot(os.path.join(out, "%s_%s.png" % (lang, name.replace(" ", "_").lower())))
         except Exception as e:
@@ -370,7 +384,7 @@ def pages(g, out, lang, shots):
 
 def part_pages(out, lang):
     """The pages of a game started in lang, with pictures, and those of it after a switch to the language beside it."""
-    key = "right" if lang == "de" else "left"
+    key = "right" if lang in ("de", "sv") else "left"
     other, seen = ORDER[ORDER.index(lang) + (1 if key == "right" else -1)], {}
     g = start(lang)
     try:
@@ -410,6 +424,7 @@ PARTS = {"first": part_first, "switch": part_switch, "files": part_files, "fonts
 
 def main():
     build, out = sys.argv[1:3]
+    sys.stdout.reconfigure(encoding="utf-8")
     os.makedirs(out, exist_ok=True)
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), EXE, "60"], check=True, stdout=subprocess.DEVNULL)
     kept = gametexts.install(build, T.GAME)

@@ -1,4 +1,4 @@
-"""The other languages of the texts (1.14, #45), a module for each: sv, fr, it, es. German and English are in texts.py and game_texts.py.
+"""The other languages of the texts (1.14, #45), a module for each: sv, fr, it, es, ja. German and English are in texts.py and game_texts.py.
 
 A module has
     TEXTS   the patch's texts, with the keys and the shape of TEXTS["en"] in texts.py
@@ -8,18 +8,22 @@ A module has
 
 A new text of the patch: add it to German and English, then to each module here. Until then the language shows the English one, and
 test_language.py names it (missing). The words are translated from the patch's own English texts, never taken from a text file of the game.
-A new language: a module here, its two letters in LANGS. Every text needs only characters that the fonts have (text_check.FONT_CHARS).
+A new language: a module here, its two letters in LANGS. Every text needs only characters that the fonts have (text_check.FONT_CHARS);
+Japanese is in kana (kana.py), its file in Shift-JIS.
 """
 import re
 from importlib import import_module
 
-LANGS = ("es", "fr", "it", "sv")                    # (in the order of their own names: Español, Français, Italiano, Svenska)
+LANGS = ("es", "fr", "it", "sv", "ja")              # (in the order of the row "Sprache": their own names Español, Français, Italiano, Svenska; another script last, menu rule 22)
+ENCODINGS = {"ja": "shift_jis"}                     # of the files; the others: windows-1252
 SPACE_BEFORE_COLON = ("fr",)                        # "Tempo : 100 %"
 MODULES = {code: import_module("." + code, __name__) for code in LANGS}
 
 
 def spaced(lang, text):
-    """The text with the space that the language has before a colon; not in a time (1:23)."""
+    """The text with the space that the language has before a colon; not in a time (1:23). Japanese: with one behind 、 and 。, whose glyphs have none."""
+    if lang == "ja":
+        return re.sub(r"(?<=[、。])(?=[^ <、。)]|<color)", " ", text)
     return re.sub(r"(?<=[^\s:]):(?=[ <]|$)", " :", text) if lang in SPACE_BEFORE_COLON else text
 
 

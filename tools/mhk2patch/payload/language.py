@@ -12,6 +12,7 @@ in the chosen language (its original wording stays), and in pass 3 each text tha
 placeholders (%d, %s) are others than there, because such a text would crash the game (text_check.text_signature).
 """
 from ..consts import *
+from ..kana import ENCODING, GLYPHS, pack
 from .challenge_levels import near
 from .common import *
 from .ops import at
@@ -62,9 +63,19 @@ def emit_lang_load(a):
         f"lea ecx,[edi+4]; call lang_find; je lang_filter_drop; cmp [ebx+0xC],{TXT_CREDITS}; je lang_filter_keep",
         f"mov esi,eax; call lang_sig; push eax; push edx; lea ecx,[ebx+0x10]; call {STR_CSTR:#x}; mov esi,eax; call lang_sig",
         "pop ecx; pop esi; cmp eax,esi; jne lang_filter_drop; cmp edx,ecx; ja lang_filter_drop",
-        f"lang_filter_keep:; push ebx; mov ecx,esp; call {TEXT_NEXT:#x}; pop ebx; jmp lang_filter_next",
+        f"lang_filter_keep:; cmp [ebp+{m('km_langpass')}],3; jne lang_filter_go; cmp [ebp+{m('km_lang')}],{LANG_JA}; jne lang_filter_go; lea ecx,[ebx+0x10]; call kana_pack",
+        f"lang_filter_go:; push ebx; mov ecx,esp; call {TEXT_NEXT:#x}; pop ebx; jmp lang_filter_next",
         f"lang_filter_drop:; push ebx; mov eax,esp; push ebx; push eax; lea ecx,[edi+0x10]; call {TEXT_ERASE:#x}; pop ebx; jmp. lang_filter_next",
         "lang_filter_done:; ret")
+    # ecx = a string in Shift-JIS: from now on a kana is one byte, one with ゛ or ゜ two (kana.py; kana.pack mirrors it). A sign that the fonts
+    # do not have goes away. Never longer than before. Keeps every register.
+    code(a, f"kana_pack:; pushad; mov ebx,ecx; call {STR_CSTR:#x}; mov esi,eax; mov edi,eax; push eax",
+        "kana_pack_next:; movzx eax,byte [esi]; inc esi; test eax,eax; je kana_pack_done; cmp eax,0x80; jb kana_pack_one",
+        f"movzx edx,byte [esi]; test edx,edx; je kana_pack_done; inc esi; sub eax,{KANA_LEAD}; jb kana_pack_next; cmp eax,{KANA_LEADS}; jae kana_pack_next; sub edx,{KANA_TRAIL}; jb kana_pack_next; cmp edx,{KANA_TRAILS}; jae kana_pack_next",
+        f"imul eax,eax,{KANA_TRAILS}; add edx,eax; movzx eax,byte [ebp+edx*2+{m('kana_bytes')}]; test eax,eax; je kana_pack_next; mov byte [edi],al; inc edi",
+        f"movzx eax,byte [ebp+edx*2+{at(a, 'kana_bytes', 1)}]; test eax,eax; je kana_pack_next",
+        "kana_pack_one:; mov byte [edi],al; inc edi; jmp kana_pack_next",
+        "kana_pack_done:; mov byte [edi],0; pop eax; sub edi,eax; mov [ebx+0x14],edi; popad; ret")
     # ecx = a map of texts, eax = an id -> eax = its (first) text, "e" if there is none. Clobbers ecx, edx.
     code(a, f"lang_find:; push ebx; push eax; mov ebx,ecx; mov edx,esp; push eax; mov eax,esp; push edx; push eax; call {TEXT_FIND:#x}",
         f"mov eax,[esp]; cmp eax,[ebx+4]; je lang_find_out; lea ecx,[eax+0x10]; call {STR_CSTR:#x}; test esp,esp",
@@ -101,7 +112,7 @@ def emit_lang_pick(a):
         "lang_windows_none:; mov eax,1", f"lang_windows_set:; mov [ebp+{m('km_langwin')}],eax", "lang_windows_known:; ret")
 
     # eax = a language's number, edi = room for LANG_KEY bytes: writes the text by which the row "Sprache" sorts the languages: 0 German, 1 English,
-    # 2 the others; the language's own name (text TXT_LANG_NAME of its file); its letters. Keeps every register.
+    # 2 the others, 3 those in another script (the name starts with two bytes from 80h on; Í in Íslenska is one alone); the language's own name (text TXT_LANG_NAME of its file); its letters. Keeps every register.
     block = 0x400
     code(a, f"lang_key:; pushad; mov byte [edi],0x32; cmp eax,{LANG_DE}; jne lang_key_en; mov byte [edi],0x30", f"lang_key_en:; cmp eax,{LANG_EN}; jne lang_key_open; mov byte [edi],0x31",
         "lang_key_open:; inc edi; push eax; mov ecx,eax; call lang_code; push eax", f"lea eax,[ebp+{m('lang_file')}]; push eax",
@@ -117,10 +128,12 @@ def emit_lang_pick(a):
         "lang_key_line:; cmp ebx,5; je lang_key_close; xor ebx,ebx",
         "lang_key_next:; inc edx; dec ecx; jne lang_key_byte; jmp lang_key_read",
         f"lang_key_close:; push esi; call import {IMP_CLOSEHANDLE:#x}; add esp,{block + 8}",
-        "lang_key_end:; pop eax; mov byte [edi],0x20; mov byte [edi+1],ah; mov byte [edi+2],al; mov byte [edi+3],0; popad; ret")
+        "lang_key_end:; pop eax; mov byte [edi],0x20; mov byte [edi+1],ah; mov byte [edi+2],al; mov byte [edi+3],0",
+         "mov ecx,[esp]; cmp byte [ecx],0x32; jne lang_key_out; cmp byte [ecx+1],0x80; jb lang_key_out; cmp byte [ecx+2],0x80; jb lang_key_out; mov byte [ecx],0x33",      # (the start: pushad's edi)
+         "lang_key_out:; popad; ret")
 
     # The row "Sprache": edx = +1 / -1, esi = menu. The languages are the files data\MK2\text-<two letters>.csv: German, English, then the others by
-    # their own names (lang_key; 2026-12-28). With two the row turns over, with more it stops at both ends (menu rule 16). The texts are loaded again and
+    # their own names, those in another script last (lang_key; 2026-12-28). With two the row turns over, with more it stops at both ends (menu rule 16). The texts are loaded again and
     # the page is built with them. Keeps ebx, esi, edi, ebp.
     found, count, way, other, own, best, key, handle, size = 0x140, 0x144, 0x148, 0x14C, 0x150, 0x190, 0x1D0, 0x210, 0x214        # behind WIN32_FIND_DATAA
     assert key - best == best - own == LANG_KEY
@@ -145,6 +158,19 @@ def emit_lang_pick(a):
     code(a, f"lang_step_none:; add esp,{size}; popad; ret")
 
 
+KANA_LEAD, KANA_LEADS, KANA_TRAIL, KANA_TRAILS = 0x81, 3, 0x40, 0xC0        # the first and the second byte of the kana in Shift-JIS
+
+
+def kana_bytes():
+    """Two bytes for each pair of Shift-JIS bytes: what the fonts take (0: nothing)."""
+    out = bytearray(2 * KANA_LEADS * KANA_TRAILS)
+    for c in GLYPHS:
+        lead, trail = c.encode(ENCODING)
+        at_ = 2 * ((lead - KANA_LEAD) * KANA_TRAILS + trail - KANA_TRAIL)
+        out[at_:at_ + 2] = pack(c).ljust(2, b"\0")
+    return bytes(out)
+
+
 def emit_lang_data(a):
     a.label("lang_own")
     a.data(bytes(sum((LANG_OWN0 + 8 * k + n in LANG_OWN) << n for n in range(8)) for k in range(LANG_OWN_N // 8)),
@@ -154,3 +180,5 @@ def emit_lang_data(a):
                         ("lang_kernel", "kernel32.dll"), ("lang_ui", "GetUserDefaultUILanguage")):
         a.label(label)
         a.data(text.encode("ascii") + b"\0", text)
+    a.label("kana_bytes")
+    a.data(kana_bytes(), "Shift-JIS %02X%02Xh to %02X%02Xh: the one or two bytes of each kana in the fonts" % (KANA_LEAD, KANA_TRAIL, KANA_LEAD + KANA_LEADS - 1, KANA_TRAIL + KANA_TRAILS - 1))

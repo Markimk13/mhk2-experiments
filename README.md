@@ -35,7 +35,7 @@ It also has a few switches for convenience:
 > *Einstellungen → Alles freigeschaltet*. Der Patch ist für die deutsche V1.0 von der
 > *10 Jahre Moorhuhn*-CD. Andere exe-Versionen: siehe
 > [Other versions of the exe](docs/building.md#other-versions-of-the-exe).
-> Die Sprache des ganzen Spiels (Deutsch, Englisch, Spanisch, Französisch, Italienisch, Schwedisch) wählt *Einstellungen → Sprache*.
+> Die Sprache des ganzen Spiels (Deutsch, Englisch, Spanisch, Französisch, Italienisch, Schwedisch, Japanisch) wählt *Einstellungen → Sprache*.
 > Die Beschreibung unten ist auf Englisch.
 
 ## Install
@@ -52,7 +52,7 @@ You need an installed **Moorhuhn Kart 2 XXL**. The patch does not contain the ga
 | File | What it is |
 | --- | --- |
 | `MHK2-XXL.exe` | The patched game |
-| `data\MK2\text-de.csv`, `text-en.csv`, `text-es.csv`, `text-fr.csv`, `text-it.csv`, `text-sv.csv` | All texts of the game and of the patch, one file for each language. Without `text-en.csv`, menu items can show `**TEXT*NOT*FOUND***`. |
+| `data\MK2\text-de.csv`, `text-en.csv`, `text-es.csv`, `text-fr.csv`, `text-it.csv`, `text-sv.csv`, `text-ja.csv` | All texts of the game and of the patch, one file for each language. Without `text-en.csv`, menu items can show `**TEXT*NOT*FOUND***`. |
 | `data\mhk2-01.dat` | The track data of the official V1.1 update. The game uses it only with the switch *V1.1 data* on. |
 | `tools\patch_200cc.py`, `tools\mhk2patch\` | The patcher, for the [commands](#commands-build-the-exe-unlock-the-classes) below. It needs Python 3. The script needs the folder `mhk2patch` next to it. |
 | `recordings\race_recorder.pyw` | The [race recorder](docs/recording.md), with `race_recorder.py` and `procaudio.py`. It needs Python 3. Your recordings go into the same folder. |
@@ -66,7 +66,7 @@ The patched game needs only four files:
 `data\mhk2-01.dat` is optional. It comes from the official V1.1 update of the game, and the zip
 has a copy. The game reads it only with the switch *V1.1 data* on.
 
-**Language.** The game is in German, English, Spanish, French, Italian or Swedish. One zip is for the German and
+**Language.** The game is in German, English, Spanish, French, Italian, Swedish or Japanese (kana only). One zip is for the German and
 the English game. At the first start, the game takes the language of Windows, or else English.
 *Settings → Language* (*Einstellungen → Sprache*) changes it at any time. More: [Languages](docs/translating.md).
 
@@ -286,4 +286,5 @@ Moorhuhn Kart 2 and everything in it belong to their rights holders. This is an 
 project, not connected to them. The release zips contain a modified copy of the game's exe and
 the data file of the official V1.1 update. They are of no use without an installed game. If a rights holder objects, the files will be taken
 down. The patcher script and the texts written for this project are under the MIT license
-([LICENSE](LICENSE)).
+([LICENSE](LICENSE)). The Japanese characters come from the font *Dela Gothic One* (Copyright 2020 The Dela Gothic Project Authors),
+which is under the SIL Open Font License ([OFL.txt](tools/mhk2patch/OFL.txt)).
