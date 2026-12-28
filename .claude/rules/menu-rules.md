@@ -38,7 +38,7 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
     (tabs, locked rows of a list, fixed rows, key hints, old entries of the highscores). 200 200 200 (`DESC_GREY`): explanations.
     Decided 2026-12-28 with a test picture: "würde 160 für fast alles nehmen. nur ausgegraute buttons, die man auch nicht
     selektieren kann, sollten 128 sein". The focus rule (`grey_text`) knows a grey button by 128: do not use it for anything else.
-18. Times below each other go from fast to slow; the running *Zeit* stands above them. So top right in a challenge: the next
+18. Times below each other go from fast to slow; the running *Zeit* stands above them, and on the result pages the time of this try. So top right in a challenge: the next
     medal, the best time, the driver's own time; for the second player the first player's time, then the own best time.
     At most four times, a number such as *Fallen* may come on top. Decided 2026-12-27 ("dass die zeiten von klein nach gross
     sortiert sind").

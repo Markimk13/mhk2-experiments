@@ -351,8 +351,7 @@ medal - 1, the new one + 1 (`st_medal`: st0 = time -> ecx 0..3). A slower run: n
 CH_BEST of a random challenge lives until the next draw (`chl_find` finds it again only for a
 saved one), so a random seed drawn again by *Seed eingeben* without saving counts again. Counts
 of pre9 and older (every run) stay. Test: `challenge_flow.py` (the repeated run adds nothing).
-The next medal's line on the result is `<scale 0.7>` (user: "should have a smaller font size"),
-the best line then at CH_R_Y_BEST2 = 370.
+The result pages of a challenge: `CH_R_*` ([challenges](mhk2-challenges.md), "Result lines").
 
 ## The <marker> tag (found 2026-11-30; user: "the arrows >><< for the saved challenges are too large")
 

@@ -198,9 +198,14 @@ and (only *Täglich*) the best time of the day; *Weiter* races against the best-
 - `challenge_flow.py` checks all of it (daily 33, random 26, tuned 33 checks).
 - Not changed: the HUD's *Bestzeit* (top right) stays "--:--:--" in a daily race, and the result
   list (0Fh) after *Weiter* shows the tuning class's normal highscore list of the track.
-- **Result lines (user, 2026-11-27):** "Deine Zeit: …" (header time gp+FB04h+58h), and in a daily
-  challenge "Bestzeit: …" or the green "Neue Bestzeit!" (texts 168..170, y 270 / 320; random: the
-  first line only). `ch_result` builds them and jumps to 0x4233B5, where all stock line blocks
+- **Result lines (new layout 2026-12-28, abec909, `payload/challenge_result.py`; user: "ein spieler, lieber im gleichen format wie es jetzt neu auch
+  im 2 spieler ist"):** both pages (0Eh, 0Fh), one player and two, one build. `ch_result_lines`: the medal of this try as the headline in its colour ("Keine Medaille" white; without
+  medal times "Neue Bestzeit" in green when it is one, else no headline), then *Zeit* (gp+FB04h+58h) and from fast to slow the next medal and *Bestzeit* (green when new, else white, no medal
+  colour any more), then one line: "Es fehlen 0.33 s zu Gold" (`TXT_CH_R_LACK`, one text per medal because of the grammar), with gold only "Neue Bestzeit". Places `CH_R_Y_*`,
+  `CH_R_X_*`; the line with the top speed always at `RS_Y_CH`. The gap is the difference of the hundredths shown (`tp_cents`); a medal is n.99, so it is 1 or more when the medal is missed, but for a
+  time within 0.0001 s above the medal: there it says 0.01 s. Test: `F.result_lines(g, name)` in `challenge_flow.py` compares a page with the memory (called on every result page
+  of `challenge_next.py`); `challenge_next.py lines` has all cases with pictures.
+  `ch_result` builds them and jumps to 0x4233B5, where all stock line blocks
   end. `ch_promote` sets CH_NEWBEST (CH_DATA+34h) when it copied a faster daily run (0 else), so
   a tie shows "Bestzeit".
 - **Result list and HUD (user, 2026-11-27, sixth commit):** page 0Fh builds its buttons
@@ -301,13 +306,8 @@ stretch from them at the draw.
   pause page, a fourth line (text 172) behind track and driver; the result (texts 173..175 for
   gold..bronze, 176 "Keine Medaille (Bronze: %s)"), compared with fcom: time <= medal wins.
   Since 1.12 (user: "when winning a silver/bronze medal, also show the next better medal's
-  time", then "show it in a separate line and color the Gold etc. also in the respective color",
-  "a little extra space above bestzeit") 174..176 end in "<br><color c>Gold:</color> %s" (Silber,
-  Bronze; 176 is "Keine Medaille" + the bronze line): `ch_result_lines` pushes
-  CH_MEDALS[text - 173 - 1] for 174..176 alike (`push [ebp+edi*4+disp]`). A label's y is its top
-  and a second line sits about 50 units lower, so the lines moved up (CH_R_Y 220 / 270 / 320; user:
-  "all texts a bit up, that they don't clash with the buttons below") and the best line goes to
-  CH_R_Y_BEST2 = 382 (370 since the next medal's line is <scale 0.7>) below a two-line medal text (the result list's buttons start near 465).
+  time", then "show it in a separate line and color the Gold etc. also in the respective color") the next medal's time stands there too; since 1.14 as a row of its own
+  (the result lines above).
   `challenge_flow.py --random` checks silver, the daily mode "Keine Medaille".
   Colours CH_MEDAL_COLORS (gold, silver grey, bronze), also used by the stats page (the former
   ST_MEDAL_COLOURS is merged into it). 2026-12-01 (user: the colours looked "not that much
@@ -407,8 +407,8 @@ stretch from them at the draw.
   t["medals"]; 127..129 are free in both stock text.csv files) centred at CH_FIN_Y = 170 x the
   y scale, right from the finish frame; no medal: nothing. Pictures: `result_look.py ch:g ch:s
   ch:b ch:n` (shots\finmedal, finmedal_en).
-- **Best time of the day in its medal's colour (user, 2026-11-28)**: TXT_CH_BEST, TXT_CH_P_DAILY,
-  TXT_CH_R_BEST take "%s%s%s" (open tag, time, close tag); `ch_tags` (eax = the float) returns
+- **Best time of the day in its medal's colour (user, 2026-11-28)**, since 1.14 not on the result pages: TXT_CH_BEST, TXT_CH_P_DAILY
+  take "%s%s%s" (open tag, time, close tag); `ch_tags` (eax = the float) returns
   the gold / silver / bronze tag or two empty strings. Not in the HUD's *Bestzeit* top right.
 - **Every pair measured, medals per pair, pairs out of the draw (2026-11-28)**: the user's seed
   50270500 (set 7 on the snow track, index 1) showed 208 km/h on the page, but the user drove
@@ -1058,7 +1058,7 @@ User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeicher
   time in CH_BEST (this race has just opened it). `ch_after`: eax = the place, edx = the text; the grey text (`TXT_CH_NEXT_LOCKED`) for a locked level and, since 2026-12-28, behind the last one of a list (eax is not 0 then, so the page has its four buttons);
   eax = 0 only where there is never a next one: Täglich, Zufall, two players.
 - **Items of the page**: 0 *Rennen wiederholen*, 1 *Speichern*, 2 the next one (else the way out), **3 the game's red line (at y 540, no button)**, 4 the way out, added with
-  `tune_button`. `RESULT_ITEM_NEXT`, `RESULT_ITEM_OUT`, `RESULT_Y_NEXT`. The lines of the result move up by `RESULT_LINES_UP` (30) for the fourth button. Selected stays *Rennen wiederholen*.
+  `tune_button`. `RESULT_ITEM_NEXT`, `RESULT_ITEM_OUT`, `RESULT_Y_NEXT`. The lines of the result end at y 356, above the first of four buttons (410), so they stay in their places. Selected stays *Rennen wiederholen*.
 - **The way**: `chres_update` copies `km_chnextk` to `km_chnext` and returns 1 (leave to the main menu); `main_build` -> `ch_return` -> `ch_after_take` selects and draws the place;
   the first frame of page 23h / 30h starts it (`ch_after_go`). So the race is the one that the page starts (compared: the same settings, seed, medals, phantom). 3.1 to 3.5 s
   from the button to the loading of the race, in the test window. In the pictures (every 0.35 s) there is a fade and two loading screens, never the page.
@@ -1348,9 +1348,10 @@ User: "alle 96 sind dann über den multiplayer möglich", "also levels bleiben a
   (`km_chintxt`), `race_hud` draws them through phase 1, the whole countdown (+13Ch, 4.0 down to 0), so they go when the *GO* comes with phase 2 (user, 2026-12-28; 6c582ec; before: 3 s). y 84 and 118, between the time left at the top and the numbers. **In phase 0** (the camera, the real game waits there for Enter) the game draws no display, so nothing can stand there without a new hook.
   The test builds skip phase 0 (`prep_fps.py`, 0x407081); its bytes written back live show it.
 - **Top right for the second player** (menu rule 18): the first player's time, then the own best one (`tp_row_first`, `tp_row_second`), then *Fallen*. A missing time is -1.0 = "--:--:--", never a missing row (user, 2026-12-27). Behind the finish line a faster own time stands first; a tie keeps the order.
-  The result pages of a turn (89fc016, `tp_result_lines`, both pages): "Spieler 1 ist dran" in gold, the time left; two columns (`tp_result_row`) with *Zeit*, then the first player's time and *Bestzeit*
-  from fast to slow (`tp_row_won`), a new best time green; one line: "Neue Bestzeit" (with traps ", 3 Fallen gesetzt") or, for the second player, "Es fehlen 0.97 s". The second player never sees a win there:
-  the round leaves the race before. The names have texts of their own (`TXT_TP_R_NAME`): the display's 102, 104 have a scale, and the inner scale counts in this game, nested ones do not multiply.
+  The result pages of a turn (89fc016, `tp_result_lines` in `payload/challenge_result.py`, both pages): "Spieler 1 ist dran" in gold, the time left; two columns (`ch_result_row`) with *Zeit*, then the first player's time and *Bestzeit*
+  from fast to slow (`tp_row_won`), a new best time green; one line: "Neue Bestzeit" (with traps ", 3 Fallen gesetzt") or, for the second player, "Es fehlen 0.97 s"; with the same time "Gleichstand, fahr schneller!", when the time is up only
+  "Gleichstand" (fee2fe5, `TXT_TP_R_TIE`; `km_tptie` = the item of that line, `tp_page_left` changes it when the time ends on the open page). The second player never sees a win there:
+  the round leaves the race before. The names have texts of their own (`TXT_CH_R_NAME`): the display's 102, 104 have a scale, and the inner scale counts in this game, nested ones do not multiply.
 - **`ins` and shifts by cl:** `shl edx,cl` was assembled as `shl edx,1` without an error, and the patch-check cannot see that (listing and bytes agree). Now it is right, another register as the count is an error (`tests/test_asm.py`).
 - **Tests:** `challenge_two.py` levels, traprow, settings, old, intro (new parts).
 
