@@ -21,7 +21,9 @@ An entry says: tool and check, what it saw, how often, the suspected cause.
   Once with three games, 2026-12-27; two runs without it.
 - **`challenge_driver.py`**, a mouse check on *Zufall*: once, then two good runs (2026-12-27).
 
-- **`challenge_tabs.py`**, "a click on Gespeicherte: the list page": stayed on page 22h, once of two runs (package 5).
+- **`challenge_tabs.py`**, "a click on Gespeicherte: the list page": stayed on page 22h, once of two runs (package 5); again once of three runs (package 6b).
+- **`challenge_next.py finish`**, "level 2 -> 3 by a click": the click started no race, once of three runs (package 6c); the parts after it are missing then, so repeat them.
+- **Any test**: do not change the patcher's sources while test games run. The tools take the addresses (`F.labels`) from the current sources, not from the build, so checks fail that have no fault (package 6b).
 - **`challenge_two.py mouse`**, "the mouse on an offer, a click": the offer was not taken, once of three runs (package 5).
 - **`mouse_pages.py <out> ways 30`**, "Level (30h): every arrow key goes that way": `(13, 'down', 15)`, every time (package 5). Not the game: with real key presses down
   from every tab goes to *Fahrer*. The tool opens the page directly, without choosing its tab, and forces the selection onto a tab that is not open.
