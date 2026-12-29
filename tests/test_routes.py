@@ -8,6 +8,8 @@ import unittest
 from helpers import ROOT
 from mhk2patch import consts as K
 from mhk2patch.model import route_chance
+from mhk2patch.payload import build_payload
+from mhk2patch.sites import site_patches
 from mhk2patch.texts import text_overrides
 
 HEADER = 20
@@ -64,6 +66,17 @@ class Chance(unittest.TestCase):
                 self.assertEqual(chances, sorted(chances))
                 self.assertAlmostEqual(sum(chances) / karts, r["chance"], delta=1)
                 self.assertGreaterEqual(chances[0], 0)
+
+
+class Controller(unittest.TestCase):
+    def test_every_controller_has_the_fields(self):
+        """The game makes a controller in two places, at the race start and for the player's kart at the finish. The routes
+        write their fields (up to 0DCh) into both, so both need the size and the constructor that clears them."""
+        _, _, labels = build_payload(0x008D6000, (1.5, 1.6), (1.5, 2.0), version="1.14")
+        new = {va: n for va, _, n, _ in site_patches(labels)}
+        for size, ctor in ((0x40976D, 0x4097A7), (0x406CD7, 0x406D0F)):
+            self.assertEqual(new[size], bytes((0x68,)) + struct.pack("<I", 0xDC + 4))
+            self.assertEqual(ctor + 5 + struct.unpack("<i", new[ctor][-4:])[0], labels["route_ctor"])
 
 
 class Row(unittest.TestCase):

@@ -1667,6 +1667,8 @@ route_nodes::
     pushad
     sub     esp, 20h
     mov     edx, [ecx+10h]
+    cmp     byte ptr [edx+308h], 0            ; a human drives it: its controller is another, smaller object
+    jne     rn_end
     mov     esi, [edx+1F4h]
     test    esi, esi
     jz      rn_end

@@ -334,8 +334,9 @@ TEXTS = {
     "vars_info_new": "Une variante de plus avec une part de %d, sinon comme la dernière.<br>Il peut y en avoir cinq.",
     "vars_colors": ("sans couleur", "bleu", "or"), "vars_sizes": ("petit", "taille normale", "grand"), "vars_look_std": "comme dans le jeu",
     "routes_row": "Raccourcis", "routes_value": "raccourcis",
-    "routes_info": "Les karts de l'ordinateur prennent-ils aussi les raccourcis ?<br>Non : comme dans le jeu."
-                   "<br>Oui : plus le raccourci est risqué, plus c'est rare, surtout en tête.",
+    "routes": ("Toi seul", "Adversaires aussi"),
+    "routes_info": "Qui prend les raccourcis ?<br>Toi seul : comme dans le jeu."
+                   "<br>Adversaires aussi : les plus risqués plus rarement, surtout en tête.",
     "startpos_row": "Place de départ", "startpos": ("classement", "tout au fond"),
     "startpos_info": "D'où pars-tu dans un championnat ?<br>Classement : comme dans le jeu."
                      "<br>Tout au fond : de la dernière place à chaque course.",

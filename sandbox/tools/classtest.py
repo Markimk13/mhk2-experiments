@@ -2028,7 +2028,7 @@ def scenario_gegner():
         time.sleep(0.3)
         its = items(g)[:OPP_INFO + 1]
         check("its items and types", its and [(t, s) for t, _, s in its],
-              [(3, "Computer-Karts: 6"), (3, STARTPOS_TEXT[0]), (3, "Abkürzungen: Aus"), (3, "Pro Fahrer: Aus"), (3, "Tempo: Standard"),
+              [(3, "Computer-Karts: 6"), (3, STARTPOS_TEXT[0]), (3, "Abkürzungen: Nur Du"), (3, "Pro Fahrer: Aus"), (3, "Tempo: Standard"),
                (3, "Verbesserte Gegner: 0"), (0, ""), (1, "Weiter"), (0, ""), (0, KARTS_INFO)])
         check("the rows (#41: 'Karts', 'Startplatz', 'Abkürzungen', a gap, 'Pro Fahrer', 'Tempo', 'Verbesserte Gegner'), the explanation in this order above 'Weiter'",
               its and [its[k + 1][1] - its[k][1] for k in range(5)] == [P.TUNE_Y_STEP + P.OPP_Y_GAP * (k == 2) for k in range(5)]
@@ -2099,8 +2099,8 @@ def scenario_gegner():
         check("right again: 'ganz hinten'", (startpos(g), items(g)[1][2]), (1, STARTPOS_TEXT[1]))
 
         check("'Abkürzungen': off, with its marker, in a save from before (#47)", (gp_i32(g, P.ROUTES_VALUE), g.u32(g.gp + P.ROUTES_MARK)), (0, P.ROUTES_MAGIC))
-        check("'Abkürzungen' right: 'An', left: 'Aus' again (#47)", [(press(g, k, 2), gp_i32(g, P.ROUTES_VALUE), items(g)[2][2])[1:] for k in ("right", "left")],
-              [(1, "Abkürzungen: An"), (0, "Abkürzungen: Aus")])
+        check("'Abkürzungen' right: 'Auch Gegner', left: 'Nur Du' again (#47)", [(press(g, k, 2), gp_i32(g, P.ROUTES_VALUE), items(g)[2][2])[1:] for k in ("right", "left")],
+              [(1, "Abkürzungen: Auch Gegner"), (0, "Abkürzungen: Nur Du")])
 
         note("-- 'Pro Fahrer' and the page 'Fahrer' (issue #41)")
         check("'Pro Fahrer' off by default, with the defaults of 'Fahrer' (Standard, no)",
@@ -2337,7 +2337,7 @@ def scenario_gegner():
 
         note("-- the values survive the game's own save and load")
         press(g, "right", 2)
-        check("'Abkürzungen' on", (gp_i32(g, P.ROUTES_VALUE), items(g)[2][2]), (1, "Abkürzungen: An"))
+        check("'Abkürzungen' on", (gp_i32(g, P.ROUTES_VALUE), items(g)[2][2]), (1, "Abkürzungen: Auch Gegner"))
         g.page(0)
         time.sleep(0.3)
         g.start_time_trial(2, 0)             # leaving the menu saves settings.dat
@@ -2354,7 +2354,7 @@ def scenario_gegner():
     try:
         g.page(PAGE_OPP)
         time.sleep(0.6)
-        check("the next start of the game: 'Abkürzungen: An'", (gp_i32(g, P.ROUTES_VALUE), items(g)[2][2]), (1, "Abkürzungen: An"))
+        check("the next start of the game: 'Abkürzungen: Auch Gegner'", (gp_i32(g, P.ROUTES_VALUE), items(g)[2][2]), (1, "Abkürzungen: Auch Gegner"))
     finally:
         g.kill()
 
