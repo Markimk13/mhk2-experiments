@@ -34,8 +34,10 @@ folders; the game folders themselves hold real records and phantoms.
   changes nothing under `tools/` (notes, docs, tests) makes no build. Never
   run that script or the hook by hand (`git hook run` included); a commit on `main` runs it.
 - What does not change the game is Claude's decision (code structure, clean-up, tests, tools, notes): decide it and only
-  tell the user what changed. The user decides what the player sees and how the game behaves. Ask first also about what
-  is saved (save files, file formats: hard to change later) and about privacy, security and law (user, 2026-12-28).
+  tell the user what changed. The user decides what the player sees and how the game behaves. Ask first also about
+  privacy, security and law, and about saving something in a way the patch does not use yet (a new file, a new format, a
+  changed layout of old data: hard to change later). A new setting that is saved like the ones beside it needs no
+  question: save it (user, 2026-12-28 and 2026-12-29).
 - Commit and push only when the user says so.
 - A commit that worked on a GitHub issue names it in the message, on its
   own line at the end of the body, before the `Co-Authored-By` line: `Refs #12`. Several
