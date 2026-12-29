@@ -331,6 +331,9 @@ TEXTS = {
     "vars_info_del": "Elimina questa variante.",
     "vars_info_new": "Un'altra variante con una quota di %d, per il resto come l'ultima.<br>Possono essere cinque.",
     "vars_colors": ("senza colore", "blu", "oro"), "vars_sizes": ("piccola", "normale", "grande"), "vars_look_std": "come nel gioco",
+    "routes_row": "Scorciatoie", "routes_value": "scorciatoie",
+    "routes_info": "Anche i kart del computer prendono le scorciatoie?<br>No: come nel gioco."
+                   "<br>Sì: più la scorciatoia è rischiosa, più è rara, soprattutto in testa.",
     "startpos_row": "Partenza", "startpos": ("da classifica", "in fondo"),
     "startpos_info": "Da dove parti in un campionato?<br>Da classifica: come nel gioco."
                      "<br>In fondo: dall'ultimo posto in ogni gara.",

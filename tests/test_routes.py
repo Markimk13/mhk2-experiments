@@ -1,0 +1,79 @@
+"""The shortcuts of the computer karts (#47): the row "Abkürzungen" of "Gegner", the chance by the place, the table of the
+routes that goes into the exe."""
+import os
+import re
+import struct
+import unittest
+
+from helpers import ROOT
+from mhk2patch import consts as K
+from mhk2patch.model import route_chance
+from mhk2patch.texts import text_overrides
+
+HEADER = 20
+
+
+def routes():
+    """[(header fields, points)] of geo_routes.inc."""
+    with open(os.path.join(ROOT, "sandbox", "tools", "geo_routes.inc"), encoding="utf-8") as f:
+        text = f.read()
+    raw = bytes(int(v) for line in re.findall(r"^\s+db\s+(.*)$", text, re.M) for v in line.split(","))
+    out, at = [], 0
+    while at + 1 < len(raw) and raw[at + 1]:
+        track, n, chance, vmin, entry, tmax, end, vmax, risk, clear, risk_clear = struct.unpack_from("<4B3f4B", raw, at)
+        points = [struct.unpack_from("<4h", raw, at + HEADER + 8 * k) for k in range(n)]
+        out.append((dict(track=track, chance=chance, vmin=vmin, entry=entry, tmax=tmax, end=end, vmax=vmax, risk=risk,
+                         clear=clear, risk_clear=risk_clear), points))
+        at += HEADER + 8 * n
+    return out
+
+
+class Table(unittest.TestCase):
+    def test_headers(self):
+        all_routes = routes()
+        self.assertGreaterEqual(len(all_routes), 12)
+        for r, points in all_routes:
+            self.assertLess(r["track"], 8)
+            self.assertTrue(0 < r["chance"] <= 254, r)                      # (255 means "the route's own" in rt_kart)
+            self.assertTrue(r["vmax"] == 0 or r["vmin"] < r["vmax"], r)
+            self.assertTrue(0 <= r["entry"] < 1 and 0 < r["tmax"] < 60, r)
+            self.assertGreater(len(points), 12)                              # 50 units of road behind the route
+            self.assertTrue(r["clear"] == 0 or r["clear"] >= r["chance"], r)  # a free way never makes it rarer
+
+    def test_points(self):
+        for r, points in routes():
+            for (x, y, z, _), (x2, y2, z2, _) in zip(points, points[1:]):
+                self.assertLess(((x2 - x) ** 2 + (z2 - z) ** 2) ** 0.5 / 32, 7.5, r)       # 5 units apart
+
+
+class Chance(unittest.TestCase):
+    def test_by_place(self):
+        self.assertEqual([route_chance(64, 128, p, 7) for p in range(7)], [32, 43, 54, 64, 74, 85, 96])
+        self.assertEqual({route_chance(100, 0, p, 50) for p in range(50)}, {100})      # no risk: the place does not matter
+        self.assertEqual(route_chance(64, 255, 0, 1), 64)                              # alone
+
+    def test_mean_and_range(self):
+        for karts in (2, 7, 50):
+            for r, _ in routes():
+                chances = [route_chance(r["chance"], r["risk"], p, karts) for p in range(karts)]
+                self.assertEqual(chances, sorted(chances))
+                self.assertAlmostEqual(sum(chances) / karts, r["chance"], delta=1)
+                self.assertGreaterEqual(chances[0], 0)
+
+
+class Row(unittest.TestCase):
+    def test_off_and_not_saved(self):
+        self.assertEqual(K.ROUTES_ROW, (0, 1, 1, 0))
+        self.assertEqual(K.row_offset(K.ROW_ROUTES), K.ROUTES_KEY)                    # no field of the save
+        self.assertIn(K.ROUTES_KEY, [name for name, _ in K.KART_MEM])
+        self.assertEqual(K.OPP_ITEM_ROWS.index(K.ROW_ROUTES), K.OPP_ITEM_PERCHAR - 1)
+
+    def test_texts(self):
+        for lang in ("de", "en", "es", "fr", "it", "sv", "ja"):
+            t = dict(text_overrides(lang))
+            self.assertNotEqual(t[K.TXT_ROUTES_ROW], t[K.TXT_ROUTES_ROW + 1])
+            self.assertTrue(t[K.TXT_ROUTES_INFO] and t[K.TXT_ERW_V_ROUTES])
+
+
+if __name__ == "__main__":
+    unittest.main()

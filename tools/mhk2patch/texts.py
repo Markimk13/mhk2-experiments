@@ -341,6 +341,9 @@ TEXTS = {
         "vars_info_del": "Löscht diese Variante.",
         "vars_info_new": "Eine weitere Variante mit dem Anteil %d, sonst wie die letzte.<br>Fünf sind möglich.",
         "vars_colors": ("ohne Farbe", "blau", "gold"), "vars_sizes": ("klein", "normal groß", "groß"), "vars_look_std": "wie im Spiel",
+        "routes_row": "Abkürzungen", "routes_value": "Abkürzungen",
+        "routes_info": "Fahren die Computer-Karts auch Abkürzungen?<br>Nein: wie im Spiel."
+                       "<br>Ja: je riskanter die Abkürzung, desto seltener, vor allem ganz vorne.",
         "startpos_row": "Startplatz", "startpos": ("nach Wertung", "ganz hinten"),
         "startpos_info": "Wo startest Du in einer Meisterschaft?<br>Nach Wertung: wie im Spiel."
                          "<br>Ganz hinten: in jedem Rennen vom letzten Platz.",
@@ -743,6 +746,9 @@ TEXTS = {
         "vars_info_del": "Deletes this variant.",
         "vars_info_new": "One more variant with a share of %d, otherwise like the last one.<br>There can be five.",
         "vars_colors": ("no color", "blue", "gold"), "vars_sizes": ("small", "normal size", "large"), "vars_look_std": "as in the game",
+        "routes_row": "Shortcuts", "routes_value": "shortcuts",
+        "routes_info": "Do the computer karts take shortcuts too?<br>No: as in the game."
+                       "<br>Yes: the riskier the shortcut, the less often, above all in the lead.",
         "startpos_row": "Starting position", "startpos": ("by rank", "at the back"),
         "startpos_info": "Where do you start in a championship?<br>By rank: as in the game."
                          "<br>At the back: from the last place in every race.",
@@ -1232,6 +1238,8 @@ def text_overrides(lang="de", version=None):
         (TXT_STARTPOS_ROW, "%s: %s" % (t["startpos_row"], t["startpos"][0])),
         (TXT_STARTPOS_ROW + 1, "%s: %s" % (t["startpos_row"], t["startpos"][1])),
         (TXT_STARTPOS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["startpos_info"])),
+        (TXT_ROUTES_ROW, "%s: %s" % (t["routes_row"], t["yesno"][0])), (TXT_ROUTES_ROW + 1, "%s: %s" % (t["routes_row"], t["yesno"][1])),
+        (TXT_ROUTES_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["routes_info"])), (TXT_ERW_V_ROUTES, t["routes_value"]),
         (TXT_PERCHAR_ROW, "%s: %s" % (t["perchar_row"], t["off"])),
         (TXT_PERCHAR_ROW + 1, "%s: %%s" % t["perchar_row"]),       # (the preset's name)
     ] + list_infos(t, TXT_FIGL_NAME0, TXT_FIGL_INFO0, CHAR_PRESETS, t, t["figl_info"]) + [

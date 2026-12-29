@@ -21,6 +21,8 @@ TXT_STARTPOS_INFO = TXT_STARTPOS_ROW + 2
 # per character (issue #41): the fifth row of "Gegner" (row 13, 837 + its value), the rows of the
 # page "Fahrer" ("<character>: <value>"; "Verbessert" 842 + its value), the button, title, headings
 TXT_PERCHAR_ROW = 837
+# "Abkürzungen" (ROW_ROUTES): the row (+ its value), its explanation, its part of the line under "Erweitert"
+TXT_ROUTES_ROW, TXT_ROUTES_INFO, TXT_ERW_V_ROUTES = 1453, 1455, 1456
 TXT_PERCHAR_INFO = 839
 TXT_CHAR_TEMPO, TXT_CHAR_TEMPO_STD = 840, 841
 TXT_CHAR_SMART = 842
@@ -200,7 +202,7 @@ TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, 
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
     + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_CELL_INFO.get(cell, TXT_ITEMD_INFO0 + cell[0])
                                                                                        for cell in ITEM_CELLS) \
-    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + (TXT_LAPS_INFO,) + tuple(TXT_RESET_INFO0 + k for k in range(len(RESET_ROWS))) \
+    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + (TXT_LAPS_INFO,) + tuple(TXT_RESET_INFO0 + k for k in range(len(RESET_ROWS))) + (TXT_ROUTES_INFO,) \
     + (TXT_CHAR_STR_INFO,) * CHARS + (TXT_STR_DU_INFO,)
 assert len(TXT_INFO) == ROW_ROWS     # explanation of rows 1.. (the cells, the rows of "Alle Items", the resets)
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
@@ -681,8 +683,10 @@ ERW_DRAWS = (
     (RESET_VALUES + 8, RESET_TABLE[2], (0, 10, 20, 30)),
     (ITEM_RESPAWN_VALUE, RESPAWN_ROW, tuple(range(RESPAWN_ROW[0], RESPAWN_ROW[1] + 1, RESPAWN_ROW[2]))),
     (ITEM_SPECIAL_VALUE, SPECIAL_ROW, tuple(range(0, 51, SPECIAL_ROW[2]))),
+    (ROUTES_KEY, ROUTES_ROW, (0, 1)),
 )
-ERW_DRAW_ROWS = {TAB_OPP: {KARTS_VALUE: ROW_KARTS, STARTPOS_VALUE: ROW_STARTPOS, OPP_VALUE: ROW_OPP, NEW_VALUE: ROW_NEW},
+ERW_DRAW_ROWS = {TAB_OPP: {KARTS_VALUE: ROW_KARTS, STARTPOS_VALUE: ROW_STARTPOS, OPP_VALUE: ROW_OPP, NEW_VALUE: ROW_NEW,
+                           ROUTES_KEY: ROW_ROUTES},
                  TAB_ITEMS: {ITEM_RESPAWN_VALUE: ROW_ITEM_RESPAWN, ITEM_SPECIAL_VALUE: ROW_ITEM_SPECIAL},
                  TAB_RESET: {LAPS_VALUE: ROW_LAPS, **{RESET_VALUES + 4 * k: row for k, row in enumerate(RESET_ROWS)}}}       # per tab its values and their rows
 assert all(-0x8000 <= v < 0x8000 for _, _, values in ERW_DRAWS for v in values)

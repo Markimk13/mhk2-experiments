@@ -20,10 +20,11 @@ class Erw(unittest.TestCase):
         # a button's letters begin 8 units below its y and end at 35, a small line's at 5 and 21, with 23 per line; the
         # tab row, the rows, the text of up to five lines right below them, "Zufall", "Zurück"
         self.assertGreaterEqual(K.TUNE_Y0 + 8 - (K.TAB_Y + 35), 12)
-        for rows, gap, y in ((2, 0, K.TUNE_Y_INFO["erw"]), (3, K.OPP_Y_GAP, K.TUNE_Y_INFO["items"]), (4, K.OPP_Y_GAP, K.TUNE_Y_INFO["reset"]),
-                             (5, K.OPP_Y_GAP, K.TUNE_Y_INFO["opp"]), (4, K.OPP_Y_GAP, K.OPP_Y_INFO_ON)):
+        # ("Gegner" with "Pro Fahrer" off: six rows, and only their explanations of three lines)
+        for rows, gap, y, lines in ((2, 0, K.TUNE_Y_INFO["erw"], 5), (3, K.OPP_Y_GAP, K.TUNE_Y_INFO["items"], 5), (4, K.OPP_Y_GAP, K.TUNE_Y_INFO["reset"], 5),
+                                    (6, K.OPP_Y_GAP, K.TUNE_Y_INFO["opp"], 3), (5, K.OPP_Y_GAP, K.OPP_Y_INFO_ON, 5)):
             self.assertEqual(y + 5 - (K.TUNE_Y0 + (rows - 1) * K.TUNE_Y_STEP + gap + 35), 16)
-            self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (y + 21 + 4 * 23), 16)
+            self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (y + 21 + (lines - 1) * 23), 16)
         self.assertGreaterEqual(K.TUNE_Y_BACK - K.TAB_Y_ALL, 40)
         # the championship page: the picture, the button with up to four lines of 28 units (four: the picture smaller), the walkthrough's
         # goal, the game's line at 505
@@ -223,9 +224,9 @@ class Erw(unittest.TestCase):
     def test_random_rows(self):
         # "Zufall" draws each row that no preset holds, on its tab, from values its row has, never the switches
         offs = [off for off, _, _ in K.ERW_DRAWS]
-        self.assertEqual(sorted(offs), sorted({K.KARTS_VALUE, K.STARTPOS_VALUE, K.OPP_VALUE, K.NEW_VALUE, *(K.RESET_VALUES + 4 * k for k in range(3)),
-                                               K.LAPS_VALUE, K.ITEM_RESPAWN_VALUE, K.ITEM_SPECIAL_VALUE}))
-        self.assertEqual(sorted(offs), sorted(off for rows in K.ERW_DRAW_ROWS.values() for off in rows))
+        self.assertEqual(sorted(offs, key=str), sorted({K.KARTS_VALUE, K.STARTPOS_VALUE, K.OPP_VALUE, K.NEW_VALUE, *(K.RESET_VALUES + 4 * k for k in range(3)),
+                                               K.LAPS_VALUE, K.ITEM_RESPAWN_VALUE, K.ITEM_SPECIAL_VALUE, K.ROUTES_KEY}, key=str))
+        self.assertEqual(sorted(offs, key=str), sorted((off for rows in K.ERW_DRAW_ROWS.values() for off in rows), key=str))
         self.assertNotIn(K.PERCHAR_VALUE, offs)
         self.assertNotIn(K.ITEM_PERITEM_VALUE, offs)
         for off, (lo, hi, step, std), values in K.ERW_DRAWS:

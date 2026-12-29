@@ -12,6 +12,11 @@ def cmp_mem(a, target, value):          # cmp dword ptr [ebp+disp],imm8
     a.buf += bytes([value])
 
 
+def value_at(a, off):
+    """The value at `off` of GameParameters (ebx), or of KART_MEM where it is a name (ROUTES_KEY; ebp = tune_T)."""
+    return f"[ebp+{at(a, off)}]" if isinstance(off, str) else f"[ebx+{off}]"
+
+
 def erw_value(a, off, std, text_id):
     """Adds the value at [ebx+off] to the line when it is not `std` (erw_add)."""
     lab = "erw_value_%x" % off
@@ -74,6 +79,7 @@ def emit_erw_texts(a):
             a.call("erw_add")
             a.label(lab + "_start")
             erw_value(a, STARTPOS_VALUE, 0, TXT_ERW_V_START)
+            ins(a, f"cmp [ebp+{at(a, ROUTES_KEY)}],0; je {lab}_routes; mov eax,{TXT_ERW_V_ROUTES}; call erw_add; {lab}_routes:")
         else:
             a.raw("8B 83 " + _le(ITEM_RESPAWN_VALUE), "mov         eax,dword ptr [ebx+%08Xh]" % ITEM_RESPAWN_VALUE)
             a.raw("83 F8 %02X" % RESPAWN_STD, "cmp         eax,%s" % _imm(RESPAWN_STD))
@@ -182,7 +188,7 @@ def draw_rows(a, tab):
             a.call(RAND_MOD)
             a.raw("83 C4 04", "add         esp,4")
             a.raw("0F BF 84 45 " + _le(draws + 2 * first), "movsx       eax,word ptr [ebp+eax*2+%08Xh]" % (draws + 2 * first))
-            a.raw("89 83 " + _le(off), "mov         dword ptr [ebx+%08Xh],eax" % off)
+            ins(a, f"mov {value_at(a, off)},eax")
             a.label(f"draw_rows_{off}")
         first += len(values)
 
@@ -229,14 +235,14 @@ def emit_erw_all(a):
     t_tour(a, TOUR_TUNE_MORE)
     ins(a, "jae. tune_reset; push edi; call tour_tune_first; pop edi; ret")       # (the walkthrough's short tuning page: its first preset)
     for name, rows in (("opp", ((ROW_PERCHAR, PERCHAR_OFF), (ROW_OPP, OPP_STANDARD), (ROW_NEW, NEW_ROW[3]), (ROW_KARTS, KARTS_ROW[3]),
-                                (ROW_STARTPOS, STARTPOS_ROW[3]))),
+                                (ROW_STARTPOS, STARTPOS_ROW[3]), (ROW_ROUTES, ROUTES_ROW[3]))),
                        ("items", ((ROW_ITEM_PERITEM, 0), (ROW_ITEM_RESPAWN, RESPAWN_STD), (ROW_ITEM_SPECIAL, 0))),
                        ("reset", tuple(zip(TRACK_ROWS, (LAPS_STD,) + RESET_DEFAULTS)))):
         a.label("erw_std_" + name)
         for row, value in rows:
             off = row_offset(row)
             ins(a, f"mov eax,{row}; call opp_hidden; je erw_std_skip{row}")
-            a.raw("C7 83 %s %s" % (_le(off), _le(value)), "mov         dword ptr [ebx+%08Xh],%s" % (off, _imm(value)))
+            ins(a, f"mov dword {value_at(a, off)},{value}")
             a.label(f"erw_std_skip{row}")
         ins(a, "ret")
 

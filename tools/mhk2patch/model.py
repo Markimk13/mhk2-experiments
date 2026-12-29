@@ -576,6 +576,13 @@ def kart_slot(kart, humans):
     return humans + (kart - humans) % (7 - humans)
 
 
+def route_chance(chance, risk, place, karts):
+    """A kart's chance (of 256) to take a shortcut (geo_driver.asm, rt_chance; #47): the route's `chance`, less for the
+    karts in front and more for those at the back, the more so the higher the route's `risk` (0..255). `place`: 0 = first."""
+    n = karts - 1
+    return chance + int((2 * place - n) * chance * risk / (256 * n)) if n > 0 else chance
+
+
 def opp_smart(kart, humans, new_value, char_smart=None, char=0):
     """Does a computer kart drive the learned way (opp_smart, issue #41)? With "Pro Fahrer"
     (`char_smart`: the seven values of the page "Fahrer") the value of its character, else

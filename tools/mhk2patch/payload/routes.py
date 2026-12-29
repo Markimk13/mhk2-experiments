@@ -14,7 +14,7 @@ def emit_routes(a):
     ins(a, "test eax,eax; je routes_on_done; xor eax,eax")
     t_active(a)
     ins(a, "jne routes_on_done")
-    t_tour(a, TOUR_OPP)
+    t_tour(a, TOUR_KARTS)
     ins(a, "jb routes_on_done; mov eax,1; routes_on_done:; pop ebp; ret")
 
     # route_place: eax = a kart's number -> edx = the karts of the race - 1, eax = 2 * its place - edx: -edx for the first, 0 in

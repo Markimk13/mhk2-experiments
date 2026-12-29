@@ -571,6 +571,8 @@ def row_offset(row):
     """Where the dword of value row `row` (1..ROW_ITEM_LAST, TRACK_ROWS, ROW_CHAR_STR..) is in GameParameters (tune_row_ptr)."""
     if row == ROW_LAPS:
         return LAPS_VALUE
+    if row == ROW_ROUTES:                       # not saved: a name in KART_MEM
+        return ROUTES_KEY
     if row in RESET_ROWS:
         return RESET_VALUES + 4 * (row - ROW_FALL)
     if row >= ROW_CHAR_STR:                     # "Stärke": in the "Größe" of the same character (char_size_pack)

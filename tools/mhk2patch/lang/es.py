@@ -332,6 +332,9 @@ TEXTS = {
     "vars_info_del": "Borra esta variante.",
     "vars_info_new": "Otra variante con una cuota de %d, por lo demás como la última.<br>Puede haber cinco.",
     "vars_colors": ("sin color", "azul", "dorado"), "vars_sizes": ("pequeño", "tamaño normal", "grande"), "vars_look_std": "como en el juego",
+    "routes_row": "Atajos", "routes_value": "atajos",
+    "routes_info": "¿Toman atajos también los karts del ordenador?<br>No: como en el juego."
+                   "<br>Sí: cuanto más arriesgado el atajo, menos veces, sobre todo en cabeza.",
     "startpos_row": "Puesto de salida", "startpos": ("según el puesto", "último"),
     "startpos_info": "¿Desde dónde sales en un campeonato?<br>Según el puesto: como en el juego."
                      "<br>Último: desde el último puesto en cada carrera.",

@@ -331,6 +331,9 @@ TEXTS = {
     "vars_info_del": "Tar bort den här varianten.",
     "vars_info_new": "En variant till med andelen %d, annars som den sista.<br>Det går att ha fem.",
     "vars_colors": ("ingen färg", "blå", "guld"), "vars_sizes": ("liten", "normal storlek", "stor"), "vars_look_std": "som i spelet",
+    "routes_row": "Genvägar", "routes_value": "genvägar",
+    "routes_info": "Tar datorns kartar också genvägar?<br>Nej: som i spelet."
+                   "<br>Ja: ju mer riskabel genvägen är, desto mer sällan, mest i täten.",
     "startpos_row": "Startplats", "startpos": ("efter ställning", "längst bak"),
     "startpos_info": "Var startar du i ett mästerskap?<br>Efter ställning: som i spelet."
                      "<br>Längst bak: från sista plats i varje lopp.",
