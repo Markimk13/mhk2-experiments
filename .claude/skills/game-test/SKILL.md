@@ -60,7 +60,7 @@ and, with new texts, `--check-text`. In the game, once with the final build, onl
 | tuning, classes | `pick_test.py`, `classtest.py tuning tunepick tunekart` |
 | highscores, phantoms | `hs_presets_test.py`, `hs_version_test.py`, `ghosttest.py` |
 | buttons, focus, keys of a page | `grey_focus.py`, `nav_test.py`, `enter_test.py` |
-| texts, fonts, languages | `language_test.py`, `text_test.py`; `MHK2_LANG=ja` only for pictures (most scripts compare raw text) |
+| texts, fonts, languages | `language_test.py` (`text_test.py` only prints, from a game that runs already); `MHK2_LANG=ja` only for pictures (most scripts compare raw text) |
 
 **The whole row** (`jobs.py` and all scripts above): at the end of a round, before a release, and when a part that all pages share
 changed (`common.py`, `menu_input.py`, `tabs.py`, `race_state.py`, the save files).
