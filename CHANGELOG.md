@@ -314,7 +314,7 @@ versions stay.
   *Neue Medaille, Level 8 freigeschaltet* (new medal, level 8 unlocked). Bronze has one star behind its name, silver two and gold three.
   The same stars stand behind your best time in every list of challenges, on the challenge page and on the pause page.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
-- **Challenges:** the countdown shows the name of the challenge and its preset, for example *Level 22* and *Glatteis*, until the *GO*. After *Neustart* (restart), it does not come again.
+- **Challenges:** the countdown shows the name of the challenge and its preset, for example *Level 22* and *Glatteis*. Both fade out with the *GO*. After *Neustart* (restart), it does not come again.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** behind the finish line, Enter or a click on *Rennen wiederholen* (repeat race) starts the race again at once. Your time, medal and
   phantom are already saved. *Nächstes Level* (next level) is beside it for a level or a saved challenge: choose with left and right.

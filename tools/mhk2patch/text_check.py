@@ -149,7 +149,7 @@ def buffer_faults(texts):
          *(len(t[TXT_CH_R_LACK + k].replace("%d", "9999")) for k in range(3)), len(t[TXT_CH_R_TIME_NEW] % time), *(len(t[TXT_CH_R_TIME_MEDAL + k] % time) for k in range(3)), *(len(t[TXT_TP_R_NEW_TRAPS] % t[TXT_TRAPS_SET + k]) for k in (0, 1)))
     fits(0x7C, len(t[TXT_CH_R_WON + 1]), *(len(t[TXT_TP_FIN_WON + k]) for k in range(3)))          # (race_hud)
     fits(0x180, len(t[TXT_TP_ASK]))
-    fits(CH_START_SIZE, *(len(t[n]) + 64 for n in TXT_CH_START))
+    fits(0x80, *(len(t[n]) + CH_START_SIZE for n in TXT_CH_START))        # (race_hud)
     fits(0x40, len(t[TXT_CH_RANDOM_NAME]))
     fits(0x200, *(len(t[n] % ((-2147483648,) * k)) for n, k in ((TXT_RS_TT, 3), (TXT_RS_RACE, 6))))
     big = 99999999

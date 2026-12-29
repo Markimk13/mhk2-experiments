@@ -687,7 +687,7 @@ TP_Y_BUTTON = TP_Y_RULES - (CHAMP_Y_ERW_LINE - CHAMP_Y_ERW)
 RACE_TICK_HOOK, RACE_TICK_ORIG, RACE_TICK_BACK = 0x00406ADA, "39 AF 18 01 00 00", 0x00406AE0
 RACE_LEAVE = 0x00406A5D                                 # phase 3, the fade, the main menu; esi = 1.0
 PAGE_OVERLAY, PAGE_RLIST = 0x0E, 0x0F                   # the result overlay, the result list
-RACE_PHASE, RACE_FINISH_WAIT, RACE_MENU = 0x118, 0x138, 0x144
+RACE_PHASE, RACE_FINISH_WAIT, RACE_COUNTDOWN, RACE_MENU = 0x118, 0x138, 0x13C, 0x144
 # The button behind the finish line in every challenge (race_state.py), in the middle at the bottom, during the wait of 4 s there (+138h) without
 # its first half second: "Rennen wiederholen", as on the pause page (RACE_REPEAT); when two players have no other try it is grey, with "Fertig" beside it.
 RACE_REPEAT = 0x00406A39
@@ -720,7 +720,8 @@ TRAPS_SET_Y = CH_START_Y0 = 84.0                        # behind the finish line
 # At the start of a challenge its name and its preset (race_hud), once: not after a restart (km_chintro). Through the whole countdown
 # (4 s; RACE_PHASE 1), between the line at the top and its numbers (y 150..290), gone with the GO. The game shows no such texts before the countdown.
 TXT_CH_RANDOM_NAME, TXT_CH_START = 1380, (1381, 1382)
-CH_START_Y, CH_START_SIZE = (CH_START_Y0, 118.0), 0x80
+CH_START_Y, CH_START_SIZE = (CH_START_Y0, 118.0), 0x40
+CH_START_FADE = 2.0                                                     # seconds from the GO until it and both texts are gone, as the game fades the GO
 TXT_TP_HUD_BEAT = 1312                                  # 1312, 1313: the time to beat of player 1, 2
 TXT_RACE_AGAIN = 1317                                   # "Rennen wiederholen" behind the finish line (TXT_RACE_DONE: "Fertig")
 TXT_RACE_OFF = (1305, 1306)                              # "Rennen wiederholen" and "Nächstes Level" there, grey: the time is up, or none is open

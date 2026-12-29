@@ -26,6 +26,7 @@ old     files of an open round from builds before the levels.
 between the result pages between the tries: whose turn or lost, the time left, the times, the line below them; won and lost behind the finish line, with pictures.
 ask     three offers: a new round begins without one chosen, "Weiter" leads to them; keys, R, the page left and opened, "Regeln".
 intro   the name and the preset at the start of a challenge, every tab, one player and two.
+fade    both fade with the GO, one player and two; a pause during it. (series: pictures of the whole countdown)
 hud     pictures of the race's display: both turns with and without the times, a tie, a win, the countdown; --res WxH: another window.
 mouse   the buttons and the offers with the test build's simulated mouse.
 
@@ -1828,21 +1829,57 @@ def intro(g):
 
 
 def series(g):
-    """Pictures of the name and the preset through the whole countdown of player 1, some more after the green light: series_NN_<phase>_<seconds left>.png."""
-    fresh(g)
-    type_seed(g, P.CH_LEVELS[21][0])
-    choose(g)
+    """Pictures of the name and the preset through the whole countdown of player 1 and the fade after the green light: series_NN_<phase>_<seconds left>.png."""
+    st, t0, n = to_intro(g), time.time(), 0
+    while time.time() - t0 < 7.0:
+        g.shot(os.path.join(OUT[0], "series_%02d_%d_%.2f.png" % (n, phase_of(g), f32(g, st + RACE_COUNT))))
+        n += 1
+
+
+def fade(g):
+    """After the green light the name, the preset and the GO fade together: pictures of one player and of two; a pause during it stops the fade, after it goes on."""
+    for name in ("one", "two"):
+        if name == "one":
+            TB.to_tab(g, P.CH_TAB_LEVEL)
+        st = to_intro(g, name == "one")
+        for k, at in enumerate((0.3, -0.05, -0.5, -1.0)):
+            while f32(g, st + RACE_COUNT) > at:
+                time.sleep(0.003)
+            g.shot(os.path.join(OUT[0], "fade_%s_%d_%.2f.png" % (name, k, f32(g, st + RACE_COUNT))))
+        menu, _, _ = pause(g)
+        a = f32(g, st + RACE_COUNT)
+        g.shot(os.path.join(OUT[0], "fade_%s_4_pause_%.2f.png" % (name, a)))
+        time.sleep(2.5)
+        b = f32(g, st + RACE_COUNT)
+        check("%s: paused in the fade, it stands still" % name, a == b and -2.0 < a < -1.0, "%.3f %.3f" % (a, b))
+        pause_press(g, menu, 4)                               # "Rennen fortsetzen"
+        for k, at in ((5, a - 0.2), (6, -2.05)):
+            t0 = time.time()
+            while f32(g, st + RACE_COUNT) > at and time.time() - t0 < 5:
+                time.sleep(0.003)
+            g.shot(os.path.join(OUT[0], "fade_%s_%d_%.2f.png" % (name, k, f32(g, st + RACE_COUNT))))
+        check("... then it goes on to its end", f32(g, st + RACE_COUNT) <= -2.05 and phase_of(g) == 2, "%.3f" % f32(g, st + RACE_COUNT))
+        n0 = g.init_count()
+        menu, _, its = pause(g)
+        pause_press(g, menu, way_out_of(its) if name == "one" else 6)
+        g.wait_menu(n0)
+        time.sleep(0.8)
+
+
+def to_intro(g, one=False):
+    """A race of a level that starts from its page, up to the countdown. Returns the race state."""
+    if not one:
+        fresh(g)
+        type_seed(g, P.CH_LEVELS[21][0])
+        choose(g)
     n0 = g.init_count()
     throttle(g, 0.0)
-    press(g, NEXT, wait=0.2)
+    press(g, TB.first(g) + TB.NEXT if one else NEXT, wait=0.2)
     t0 = time.time()
     while g.init_count() == n0 and time.time() - t0 < 90:
         time.sleep(0.05)
     until(g, 1)
-    st, t0, n = g.u32(g.u32(0x5E851C) + 4), time.time(), 0
-    while time.time() - t0 < 6.0:
-        g.shot(os.path.join(OUT[0], "series_%02d_%d_%.2f.png" % (n, phase_of(g), max(f32(g, st + RACE_COUNT), 0.0))))
-        n += 1
+    return g.u32(g.u32(0x5E851C) + 4)
 
 
 def way_out_of(its):
@@ -1893,7 +1930,7 @@ def hud(g):
         shot(g, "hud_second_" + name)
 
 
-PARTS = {"series": series, "between": between, "ask": ask, "mode": mode, "look": look, "keys": keys, "round": rounds, "tie": tie, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "levels": levels, "traprow": trap_row, "settings": two_settings, "old": old_round, "intro": intro, "hud": hud}
+PARTS = {"series": series, "fade": fade, "between": between, "ask": ask, "mode": mode, "look": look, "keys": keys, "round": rounds, "tie": tie, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "levels": levels, "traprow": trap_row, "settings": two_settings, "old": old_round, "intro": intro, "hud": hud}
 
 
 def main():

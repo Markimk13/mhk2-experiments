@@ -1070,7 +1070,7 @@ def text_overrides(lang="de", version=None):
         *((base + k, look % (t["trap_row"], t[name])) for base, look in ((TXT_TRAP_ROW, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % "%s")), (TXT_TRAP_LABEL, "<scale 0.8><color %s>%%s %%s</color></scale>" % CH_TAB_GREY))
           for k, name in enumerate(("off", "on"))),
         # the start of a challenge's race: its name, its preset
-        (TXT_CH_RANDOM_NAME, t["ch_p_random"].rstrip(":")), (TXT_CH_START[0], "<color 255 210 60 255>%s</color>"), (TXT_CH_START[1], "<scale 0.8>%s</scale>"),
+        (TXT_CH_RANDOM_NAME, t["ch_p_random"].rstrip(":")), (TXT_CH_START[0], "<color 255 210 60 %d>%s</color>"), (TXT_CH_START[1], "<scale 0.8><color 255 255 255 %d>%s</color></scale>"),
         # the tab Level: the list and the pager (arrow items), how far, the rows
         # ("[", "]": the arrows, always there; the ones of the selection as small as nothing. The pager's get their colour in ch_rows_look)
         *((n, "<scale 0.6>[ %s ]<scale 0.01><marker><marker></scale></scale>" % name) for n, name in ((TXT_LV_LIST, t["lv_tab"]), (TXT_LV_LIST_MONTH, t["lv_month"]), (TXT_LV_LIST_BEFORE, t["lv_month_before"]),
