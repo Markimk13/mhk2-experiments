@@ -650,7 +650,7 @@ the layout), `consts/presets.py` (ITEMS3_MAGIC `ITM4`, ITEMS3_OLD `ITM3`), `cons
   0 there: no change by construction).
 - **Pictures:** `items_life_look.py` in German and English (`runs/life43_look_de`, `_en`); the
   English ones are `screenshots/27-items.png`, `28-item-presets.png`, `29-item-grid.png`.
-- **`P.ITEMS3_MAGIC`** is the marker of today's cells, whatever its name says: `ITM6` since
+- **`P.ITEMS3_MAGIC`** is the marker of today's cells, whatever its name says (today `ITMA`, *Anzahl* below): `ITM6` since
   2026-12-19. ITEMS3_OLD is `ITM3`, ITEMS4_OLD `ITM4`, ITEMS5_OLD `ITM5`.
 
 ## Built: the reserve and 131 body slots (1.14, after point 4, 2026-12-14)
@@ -1277,7 +1277,7 @@ Older sections above say "special", "factor", km_gs3, km_lensx, km_ballk, km_hol
 - **The variants' table** (1.14-pre185, 2026-12-23, user: "varianten tabelle umkehren (spalten und zeilen tauschen) möglich? ggf. auch zu
   grösse/farbe das als bild anzeigen mit dem entsprechenden icon" and "varianten anteile gleich wie bei items anteile (also absolutwert
   auswählen, und prozentwert berechnen)"): rows = variants, columns *Symbol*, *Anteil* (since 1.14-pre213 in this order, user: "symbol sollte vor anteil sein"), the strengths, *Löschen* (`VARS_COL_*`, item =
-  row * 8 + column, `vars_x(item)` the x of the columns: the Wurfloch's four strengths just fit). *Symbol* is one cell with the nine looks
+  row * 16 + column since *Anzahl* (`VARS_SHIFT` 4, 8 before), `vars_x(item)` the x of the columns: the Wurfloch's four strengths just fit). *Symbol* is one cell with the nine looks
   (`VAR_LOOKS`), drawn as the item's icon (`vars_pics`, `payload/pics.py`: see *Pictures on a page of the menu* in the menu extras).
 - **Shares:** 0..100, step 5, each its own; `var_pct` the percentage shown, `item_got` draws rand(sum). All 0: always the first variant, "0 (100 %)".
   *Normal*'s share sits in the upper five bits of byte 0 of the item's block (`VAR_SHARE_SHIFT`): 0 = 100 - the others (every save up to
@@ -1330,6 +1330,37 @@ Older sections above say "special", "factor", km_gs3, km_lensx, km_ballk, km_hol
 - **Order in a column** is the order of the numbers: a wide name beside a wide one touches with its » «. That is why 16 / 17 (and *Hühner-Duell* 13 / *Halb und halb* 14 of *Fahrer*) stand this way.
 - **Measured:** 50 karts, *Neue Box* 1 s, each new one 20 to 60 s twice: no crash, at most 60 of 127 bodies (*Glibberschlacht*).
 - **A description wraps** to a third line above about 850 units of `text_widths.width`. A "&" is drawn as a blank although `FONT_CHARS` has it: do not use it.
+
+## Built: *Anzahl*, how many times (1.14, 2026-12-29)
+
+The user: "pro variante kann man noch die anzahl 1-5 mitgeben, wie oft man das item bekommen soll" ... "im HUD müsste bei >1 dann eine
+anzahl erscheinen"; the column "lieber nach dem anteil"; a new box replaces what is left; a time starts anew, never adds.
+
+- **Saved** without a new layout: number - 1 in the free bits (`NUM_BITS` 0xCC) of a look's byte (`look_pack` / `look_unpack`); 0 in every older save =
+  once. In memory (`km_var`, the model) a look is look | (number - 1) << 8: `look_num`, `var_num`; compare looks with `& 0xFF`.
+  An item without variants of its own (count 0) has the numbers of *Normal* and *Spezial* in the bytes 1 and 3 of its block, so *Chaos* and
+  *Fallen-Chaos* need no variants and stay on the list while the variants are closed; their numbers count then too.
+- **In the race:** `item_got` sets `km_more` (per kart: the uses behind the next one), `item_act` counts it down and sets `MORE_USED` once one of several
+  is done, `item_gone` (in place of the store that takes the item, 0x433129) leaves the item while it is set. `fire_key` (0x433113): the key must be
+  up once between two uses of one item (`km_fkey`), else a held key fires all in five frames. The statistics count every use (`st_frame`, `RT_MORE`).
+- **A hit and a fall into the water take the held item in the game** (0x42CEB0 and the store behind it), so what is left goes too. `km_more` keeps its
+  value then; nobody reads it without a held item, and the next box sets it anew.
+- **Computer karts:** the first use as ever, then 2 to 4 s after each other (`AI_NEXT`, `km_next`, `ai_item_chance`).
+- **HUD:** `glow_icon` notes the number and the icon's rectangle, `hud_num` (0x41907E, the first text of the HUD: font and scale are set) draws it
+  at the lower right of the black box (`NUM_AT`).
+- **The lines beside the icon** (lap, position, km/h) stand at x 126 of 800 instead of 100, always and in every mode (the user 2026-12-29: "den Runde
+  3/3 text etc. etwas weiter nach rechts, dass mit grossem item genauso viel abstand wie jetzt mit mittlerem, betrifft alle modi"): `HUD_TEXT_X`,
+  `hud_x` at 0x4190D6 (the game's fmul before it is a relocated operand, so the next instruction is hooked). All three lines reuse that x. The
+  achievement popup and the debug display keep x 100. *Zeit um* (two players, middle, same height as the lap line) is smaller in es, fr, it, sv.
+  Test: `items_number.py ... lines [--res 512x384 | 852x480]`.
+- **Always 1:** without *Pro Item*, in time trials, duels, challenges and their traps (`vars_custom`: *Normal*'s number above 1 is an own setting).
+- **Presets:** `ITEM_PRESET_NUMS` (*Wundertüte* mixed by hand), *Dreierpack* = entry 20, at the end and closed with the variants. `ITEM_BLOCKS`: the entries that have a
+  block. Marker `ITMA`: `ITM9` saves choose their built-in preset again.
+- **List of changes:** `CHG_NUM`, "Anzahl 3"; for an own variant only when it is the furthest from the game.
+- **Tests:** `items_number.py` (its test build reads the key from the controller's byte +23h, which the game never sets: it starts with garbage), `ai_item_use.py`,
+  `items_again.py` with d728c7b's build.
+- **Measured:** 50 karts with 5 each, used as fast as the key allows and handed out again at once (`balls`, `holes`): Glibberkugeln at most 65 at once, 112 of 127
+  bodies, 44 FPS; Wurflöcher have no limit, 6,568 to 7,475 at once at 42 and 33 FPS. Used the computer's way: 60 FPS. No crash.
 
 ## Built: the Lenkrakete's *Tempo* and size (1.14-pre220, df52510, 2026-12-24)
 

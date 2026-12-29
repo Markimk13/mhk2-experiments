@@ -53,7 +53,7 @@ texture `Boden_Start_UV` of level.bsp; there is no object to move).
 
 - **Lap text**: Hud::Draw (fn 0x418EF0) 0x419073..0x41909C: text 100 ("Runde %d/3") via 0x401710 /
   0x490C70, lap number = [Hud+20h+4*[Hud+4]] + 1, formatted by 0x4946D0 / 0x494EB0, drawn at
-  0x4190EF (x 100, y 20, scaled). The patch's speed line hooks 0x41920D (`HUD_SPEED_HOOK` in the
+  0x4190EF (x 100, since 1.14 x 126: `HUD_TEXT_X`; y 20, scaled). The patch's speed line hooks 0x41920D (`HUD_SPEED_HOOK` in the
   patcher) and draws with `HUD_DRAW_TEXT` 0x490820; a challenge branch swaps text id and number at
   the lap text the same way. Text 102 at 0x419212 is the next line (not looked at).
 - **Metres**: path length = (length of the left + right edge spline) / 2, fn 0x4437F0 (ecx =
