@@ -16,13 +16,16 @@ def emit_ach_lists(a):
     # -- the levels ----------------------------------------------------------------
     # km_achg: how many of the 48 levels have gold; the same for this month or the one before, whichever has more. Both 0 without a file of the
     # levels (none is made). In the menu and in a challenge's race: there the challenge drawn, its settings in GameParameters and what lv_scan
-    # knows of the list shown are as before. ebx = GameParameters, ebp = tune_T. Keeps every register.
+    # knows of the list shown are as before, and so is every value of the draw (`race`). ebx = GameParameters, ebp = tune_T. Keeps every register.
     keep = (CH_DAY, CH_PRESET, CH_VER, "km_lvlist", "km_lvmonth", CH_ACTIVE)
+    race = [k for k in (*range(CH_DATA, CH_SAVE, 4), *range(CH_MEDALS, CH_SAVED + 4, 4)) if k not in keep]
     KEPT, SWAP = 0, 4 * len(keep)
-    frame = SWAP + 4 * len(CH_SWAP)
+    RACE = SWAP + 4 * len(CH_SWAP)
+    frame = RACE + 4 * len(race)
     near(a, f"ach_golds:; pushad; mov [ebp+{m('km_achg')}],0; mov [ebp+{m('km_achg', 4)}],0; lea eax,[ebp+{m('lv_file')}]; mov edx,{OPEN_EXISTING}; call file_open; cmp eax,-1; je ach_golds_out; call chl_close",
          f"sub esp,{frame}", *(f"mov eax,[ebp+{m(k)}]; mov [esp+{KEPT + 4 * n}],eax" for n, k in enumerate(keep)),
          *(f"mov eax,[ebx+{off}]; mov [esp+{SWAP + 4 * n}],eax" for n, off in enumerate(CH_SWAP)),
+         *(f"mov eax,[ebp+{m(k)}]; mov [esp+{RACE + 4 * n}],eax" for n, k in enumerate(race)),
          f"call ch_arm; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; xor esi,esi",
          f"ach_golds_list:; mov [ebp+{m('km_lvlist')}],esi; call lv_month; call lv_scan; mov eax,[ebp+{m('km_lvcnt', 12)}]; xor ecx,ecx; test esi,esi; je ach_golds_max; inc ecx",
          f"ach_golds_max:; cmp eax,[ebp+ecx*4+{m('km_achg')}]; jbe ach_golds_next; mov [ebp+ecx*4+{m('km_achg')}],eax", f"ach_golds_next:; inc esi; cmp esi,{LV_LISTS}; jb ach_golds_list",
@@ -31,6 +34,7 @@ def emit_ach_lists(a):
          # (lv_scan wants no day; the draw behind it does)
          f"ach_golds_race:; call lv_scan; call ach_golds_back; mov eax,[ebp+{m(CH_SEED0)}]; call ch_draw",
          *(f"mov eax,[esp+{SWAP + 4 * n}]; mov [ebx+{off}],eax" for n, off in enumerate(CH_SWAP)),
+         *(f"mov eax,[esp+{RACE + 4 * n}]; mov [ebp+{m(k)}],eax" for n, k in enumerate(race)),
          f"ach_golds_end:; add esp,{frame}", "ach_golds_out:; popad; ret")
     near(a, "ach_golds_back:", *(f"mov eax,[esp+{4 + KEPT + 4 * keep.index(k)}]; mov [ebp+{m(k)}],eax" for k in (CH_DAY, CH_PRESET, CH_VER)), "ret")
 
