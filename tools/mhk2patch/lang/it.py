@@ -147,7 +147,7 @@ TEXTS = {
     "lv_name": "Livello %d", "lv_name_month": "Mese %d/%d, livello %d", "ch_next": "Livello successivo",
     "mode_players": ("1 giocatore", "2 giocatori"), "tp_player": "Giocatore %d", "tp_starts": "Comincia il giocatore %d", "tp_next": "Tocca al giocatore %d",
     "tp_wins": "Il giocatore %d vince il turno",
-    "tp_tie": "Stesso tempo: un punto a tutti e due", "tp_nobody": "Nessun tempo, nessun punto", "tp_none": "nessun tempo",
+    "tp_tie": "Parità: nessun punto", "tp_nobody": "Nessun tempo, nessun punto", "tp_none": "nessun tempo",
     "tp_rules": "%d:%02d minuti di fila a testa, vale il miglior tempo",
     "tp_new": "Nuovo tratto", "tp_giveup": "Rinuncia", "tp_reset": "Azzera i punti",
     "tp_conf": ("Azzerare i punti?", "Il punteggio torna a 0 : 0.<br>Il giocatore 1 comincia il prossimo turno."), "tp_end": "Fine",

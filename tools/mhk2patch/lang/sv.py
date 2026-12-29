@@ -147,7 +147,7 @@ TEXTS = {
     "lv_name": "Nivå %d", "lv_name_month": "Månad %d/%d, nivå %d", "ch_next": "Nästa nivå",
     "mode_players": ("1 spelare", "2 spelare"), "tp_player": "Spelare %d", "tp_starts": "Spelare %d börjar", "tp_next": "Det är spelare %d:s tur",
     "tp_wins": "Spelare %d vinner omgången",
-    "tp_tie": "Samma tid: en poäng till båda", "tp_nobody": "Ingen tid, ingen poäng", "tp_none": "ingen tid",
+    "tp_tie": "Oavgjort: ingen poäng", "tp_nobody": "Ingen tid, ingen poäng", "tp_none": "ingen tid",
     "tp_rules": "Båda har %d:%02d minuter i sträck, bästa tiden räknas",
     "tp_new": "Ny sträcka", "tp_giveup": "Ge upp", "tp_reset": "Nollställ poängen",
     "tp_conf": ("Nollställa poängen?", "Ställningen blir 0 : 0 igen.<br>Spelare 1 börjar nästa omgång."), "tp_end": "Klart",

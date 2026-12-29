@@ -6,6 +6,7 @@ look    pictures of the page in every phase, the question, the race, the result 
 keys    the way of the keys over the page in each phase; Q / E do nothing; R / Entf; a typed seed.
 round   whole rounds: who starts, the same stretch and preset for both, each one's driver, player 1's phantom with player 1's driver for
         player 2; who wins: both times, the same time, one missing, both missing; the points and the next starter against two_player_round().
+tie     a tie leaves the points as they are, also after the game was killed or closed and started again.
 done    "Fertig" beside the grey "Rennen wiederholen" behind the finish line when the time is up there.
 clock   the time runs from the first green light on: race, finish, result pages (shown there), restart, next countdown; not in the pause;
         the time up in a try, on the result list, in a countdown; TIME_TEXT and tp_cents against two_player_cents().
@@ -557,6 +558,33 @@ def rounds(g):
     turn_of(g, 0.0)
     turn_of(g, 0.5)
     check("the points stop at %d" % P.TP_MAX, points(g) == (P.TP_MAX, P.TP_MAX), repr(points(g)))
+
+
+def tie(g):
+    """A tie changes no points: at once, after the game was killed (the round is decided again) and after it was closed (settings.dat has it)."""
+    fresh(g, (4, 3))
+    close(g)                                              # (settings.dat has them)
+    g = G.Game(C.MOUSE_EXE)
+    open_tab(g)
+    who = turn(g)
+    turn_of(g, 1.0)
+    start(g)
+    set_time(g, who, 0.5)                                 # (nobody beats that: the round goes on)
+    drive(g, 0.5)
+    for k in (0, 1):
+        set_time(g, k, 30.0)
+    out_of_race(g)
+    for name, stop in (("", None), (", the game killed", lambda: g.kill()), (", the game closed", lambda: close(g))):
+        if stop:
+            stop()
+            time.sleep(1.0)
+            g = G.Game(C.MOUSE_EXE)
+            open_tab(g)
+        shot(g, "tie" + name.replace(", the game ", "_"))
+        said_tie = says(P.TXT_TP_TIE) in said(g)
+        check("a tie%s: 4 : 3 as before, the other one starts" % name, points(g) == (4, 3) and (starter(g) == 1 - who), repr((points(g), starter(g), km(g, "km_tpwin"), km(g, "km_tpphase"))))
+        check("... the page says so" if km(g, "km_tpphase") == P.TP_RESULT else "... a new round", said_tie == (km(g, "km_tpphase") == P.TP_RESULT), repr(said(g)[:4]))
+    return g
 
 
 def left(g):
@@ -1865,7 +1893,7 @@ def hud(g):
         shot(g, "hud_second_" + name)
 
 
-PARTS = {"series": series, "between": between, "ask": ask, "mode": mode, "look": look, "keys": keys, "round": rounds, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "levels": levels, "traprow": trap_row, "settings": two_settings, "old": old_round, "intro": intro, "hud": hud}
+PARTS = {"series": series, "between": between, "ask": ask, "mode": mode, "look": look, "keys": keys, "round": rounds, "tie": tie, "clock": clock, "finish": finish, "done": done, "rule": rule, "ends": ends, "give": give, "killed1": killed1, "killed2": killed2, "save": save, "reset": reset, "others": others, "mouse": mouse, "levels": levels, "traprow": trap_row, "settings": two_settings, "old": old_round, "intro": intro, "hud": hud}
 
 
 def main():

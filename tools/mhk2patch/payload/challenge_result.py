@@ -81,7 +81,7 @@ def emit_result_lines(a):
          # the second one: how much is missing (a faster time ends the round without these pages)
          "tp_result_two:; call tp_row_won; jb tp_result_won; call tp_result_beat; call tp_result_own; jmp tp_result_lack", "tp_result_won:; call tp_result_own; call tp_result_beat; jmp ch_result_out",
          f"tp_result_lack:; call tp_beat; test eax,eax; je ch_result_out; call tp_cents; push eax; call tp_own; call tp_cents; pop ecx; sub eax,ecx; mov ecx,{TXT_TP_R_LACK}; jne ch_result_gap",
-         # the same time: a point for both, and with time left a call to beat it (tp_page_left takes that away when the time ends)
+         # the same time: tied, and with time left a call to beat it (tp_page_left takes that away when the time ends)
          f"mov eax,{TXT_TP_R_TIE}; cmp [ebp+{m('km_tpsec')}],0; jne tp_result_tie; inc eax", "tp_result_tie:")
     put("eax")
     ins(a, f"add edi,{CH_R_GAP}")

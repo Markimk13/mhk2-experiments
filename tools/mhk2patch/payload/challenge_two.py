@@ -106,9 +106,9 @@ def emit_two(a):
 
     # Both have driven: km_tpwin, the points (two_player_round), who starts the next round. Keeps every register.
     near(a, "tp_score:; pushad", *(f"or eax,-1; cmp [ebp+{m('km_tptime', 4 * k)}],0; je tp_score_none{k}; mov eax,[ebp+{m('km_tptime', 4 * k)}]; call tp_cents; tp_score_none{k}:; push eax" for k in range(2)),
-         f"pop ecx; pop eax; mov edx,{TP_P1}; cmp eax,ecx; jb tp_score_first; mov edx,{TP_P2}; ja tp_score_second; mov edx,{TP_NOBODY}; cmp eax,-1; je tp_score_set; mov edx,{TP_TIE}",
+         f"pop ecx; pop eax; mov edx,{TP_P1}; cmp eax,ecx; jb tp_score_first; mov edx,{TP_P2}; ja tp_score_second; mov edx,{TP_NOBODY}; cmp eax,-1; je tp_score_set; mov edx,{TP_TIE}; jmp tp_score_set",
          *(f"{label}cmp [ebx+{TP_POINTS + 4 * k}],{TP_MAX}; jae tp_score_full{n}; inc [ebx+{TP_POINTS + 4 * k}]; tp_score_full{n}:; {rest}" for n, (label, k, rest) in enumerate((
-             ("", 0, "jmp tp_score_second"), ("tp_score_first:; ", 0, "jmp tp_score_set"), ("tp_score_second:; ", 1, "tp_score_set:")))),
+             ("tp_score_first:; ", 0, "jmp tp_score_set"), ("tp_score_second:; ", 1, "tp_score_set:")))),
          f"mov [ebp+{m('km_tpwin')}],edx; xor [ebx+{TP_START}],1; mov [ebp+{m('km_tpphase')}],{TP_RESULT}; popad; ret")
 
     # The turn is over (ebx = GameParameters, ebp = tune_T): back from the race by whatever way (ch_return), "Aufgeben", or the game was closed

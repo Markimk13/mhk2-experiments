@@ -415,7 +415,7 @@ The grey line below the button *Rules* (*Regeln*) sums up the [rules](#the-rules
   The second player has no item boxes, so every box on the road is a fake one. The phantom drives through the traps.
   When the first player drives a new best time with new traps, *3 traps set* (*3 Fallen gesetzt*) shows in green behind the finish line. It counts only the new ones. The result page has it beside *New best time*. The line *Traps* at the top right shows how many the second player
   gets, and in the second player's turn how many are left. The traps stay when you close the game during a round.
-- **The points.** The better time gets 1 point. With the same time, both players get 1 point. A player without a finished try gets none.
+- **The points.** The better time gets 1 point. With the same time, nobody gets one, and the page says *Tied: no point* (*Gleichstand: kein Punkt*). A player without a finished try gets none.
 - **Another stretch.** *New stretch* (*Neue Strecke*) draws another one before the round starts. *Enter seed* takes one that you know. With the seed of a level, the page shows its name.
   In the turn of the second player, *Enter seed* is grey.
 - **Giving up.** A turn that has begun always counts. *Done* on the pause page ends it, also in the middle of a try. Your best time so far counts.

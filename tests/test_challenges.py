@@ -504,7 +504,7 @@ class TwoPlayers(unittest.TestCase):
         play = model.two_player_round
         self.assertEqual(play(30.5, 31.5), (TP_P1, (1, 0)))
         self.assertEqual(play(31.5, 30.5), (TP_P2, (0, 1)))
-        self.assertEqual(play(30.501, 30.507), (TP_TIE, (1, 1)))          # the same hundredth on the page
+        self.assertEqual(play(30.501, 30.507), (TP_TIE, (0, 0)))          # the same hundredth on the page
         self.assertEqual(play(30.501, 0), (TP_P1, (1, 0)))
         self.assertEqual(play(0, 89.0), (TP_P2, (0, 1)))
         self.assertEqual(play(0, 0), (TP_NOBODY, (0, 0)))

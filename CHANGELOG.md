@@ -288,7 +288,7 @@ versions stay.
   buttons of the open tab. ← and →, *Q* and *E* or a click switch the tab. *Zurück* is right below these buttons now.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#where-to-find-it)
 - **Challenges:** with *2 Spieler*, *Herausforderung* (challenge) is for two players on one PC, one after the other. Each has 1:30 minutes in one
-  go for the same stretch, and the best time wins a point, which stays in the save. The round ends as soon as the second player beats the first one.
+  go for the same stretch, and the best time wins a point, which stays in the save. A tie gives nobody a point. The round ends as soon as the second player beats the first one.
   A turn that has begun always counts, also when you leave the race or close the game.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** each round for two players takes the stretch of a random level: one of the 48 levels or of the levels of this month and the month before, also a

@@ -747,7 +747,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   other player's. A faster time gives the game's car state 3 with the sound `RACE_finish`, any other one state 4 with `RACE_failure`. The game has no animation for state 4.
   In the second turn a faster time also sets `km_tpwon`. Then `race_tick` takes the way out of the race after the wait, in place of the result pages.
   `two_player_finish()` in the patcher is the same rule in Python.
-- **The points of a round** (1.14). `tp_score` compares the times in hundredths, cut as the game shows them. `two_player_round()` in the patcher is the same rule in Python.
+- **The points of a round** (1.14). `tp_score` compares the times in hundredths, cut as the game shows them. The same time changes only the starter, not the points. `two_player_round()` in the patcher is the same rule in Python.
 - **The draw of a day.** `ch_draw` reads `CH_DAY`. The driver and the tuning values of a daily challenge come from an
   xorshift32 generator: `x ^= x << 13; x ^= x >> 17; x ^= x << 5`. It starts from the day with bit 31 set, through
   MurmurHash3's finalizer (`ch_mix`). The first number gives the character (% 7). Of the days 2n and 2n + 1, one has a
