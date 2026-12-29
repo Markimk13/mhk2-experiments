@@ -1485,7 +1485,7 @@ rt_end:
     ret
 ;
 ; rt_chance: ebp = route, edi = the car, ebx = base -> eax = its chance to take the route in 1/256: the route's,
-; or its second one when none of the track's movable things stands on the route any more; then by the kart's
+; or its second one when hardly any of the track's movable things stands on the route any more (rt_clear); then by the kart's
 ; place: with the risk r of the route (0..255) and the place p of n karts (0 = first) times
 ; 1 + r / 256 * (2 p - (n-1)) / (n-1), so the first kart leaves out what often fails and the last one tries
 ; it more, with the same mean (model.route_chance). Changes ecx, edx.
@@ -1518,16 +1518,20 @@ rt_c2:
     pop     eax
     ret
 ;
-; rt_clear: ebp = route, ebx = base -> eax = 1 if no movable thing of the track stands within RT_LANE of the
-; route's line (looked at every 2.5 units) and 4 units of its height, else 0. Changes ecx, edx.
+; rt_clear: ebp = route, ebx = base -> eax = 1 if at most RT_FEW movable things of the track stand within RT_LANE of the
+; route's line (looked at every 2.5 units) and 4 units of its height, else 0 (Fabrik: eight boxes, five of them on the line; 41 % of
+; the tries came through while none was moved, 90 % afterwards). Changes ecx, edx.
+RT_FEW  equ 2
 V_VT    equ 0
 V_END   equ 4
 V_X     equ 8
 V_N     equ 14h
+V_C     equ 18h
 rt_clear:
     push    esi
     push    edi
-    sub     esp, 18h
+    sub     esp, 1Ch
+    mov     dword ptr [esp+V_C], RT_FEW
     call    L_route_things                    ; -> eax = the first element, edx = the end, ecx = their vtable
     mov     esi, eax
     mov     [esp+V_END], edx
@@ -1585,12 +1589,14 @@ rt_v4:
     jns     rt_v3
     jmp     rt_v1
 rt_vstands:
+    dec     dword ptr [esp+V_C]
+    jns     rt_v1
     xor     eax, eax
     jmp     rt_vend
 rt_vfree:
     mov     eax, 1
 rt_vend:
-    add     esp, 18h
+    add     esp, 1Ch
     pop     edi
     pop     esi
     ret
@@ -1729,7 +1735,7 @@ rt_half dd  0.5
 rt_unit dd  0.03125
 rt_32   dd  32.0
 rt_eps  dd  0.001
-rt_lane dd  6400                              ; RT_LANE ^ 2 in (1/32 unit) ^ 2: 2.5 units
+rt_lane dd  2304                              ; RT_LANE ^ 2 in (1/32 unit) ^ 2: 1.5 units
 rt_data LABEL BYTE
     INCLUDE geo_routes.inc
     db      20 dup (0)                        ; the end of the list

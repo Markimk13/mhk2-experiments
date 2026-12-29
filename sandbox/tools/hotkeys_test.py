@@ -41,7 +41,7 @@ R, DEL = 1 << 10, 1 << 11
 ROWS = [r for r in range(1, Q.ROW_ROWS + 1) if not Q.ROW_ITEM_ALL0 <= r <= Q.ROW_VALUE_LAST and (r <= Q.ROW_ITEM_LAST or r >= Q.ROW_ITEM_ALL0)]
 TABS = tuple(Q.TAB_ITEM0)
 STD = {Q.ROW_OPP: Q.OPP_STANDARD, Q.ROW_NEW: 0, Q.ROW_KARTS: Q.KARTS_STOCK, Q.ROW_STARTPOS: 0, Q.ROW_ITEM_RESPAWN: Q.RESPAWN_STD, Q.ROW_ITEM_SPECIAL: 0,
-       Q.ROW_LAPS: Q.LAPS_STD, **dict(zip(Q.RESET_ROWS, Q.RESET_DEFAULTS))}
+       Q.ROW_LAPS: Q.LAPS_STD, Q.ROW_ROUTES: 0, **dict(zip(Q.RESET_ROWS, Q.RESET_DEFAULTS))}
 
 
 def tap(g, bits, t=0.05, wait=0.14):
@@ -453,7 +453,7 @@ def test_whole(out):
                 for _ in range(3):
                     tap(g, R, wait=0.3)
                     changed |= state(g) != before
-                own = {Q.TAB_TUNE: set(range(1, 9)), Q.TAB_OPP: set(range(9, Q.ROW_LAST + 1)) | set(range(Q.ROW_CHAR_STR, Q.ROW_STR_DU + 1)),
+                own = {Q.TAB_TUNE: set(range(1, 9)), Q.TAB_OPP: set(range(9, Q.ROW_LAST + 1)) | {Q.ROW_ROUTES} | set(range(Q.ROW_CHAR_STR, Q.ROW_STR_DU + 1)),
                        Q.TAB_ITEMS: set(range(Q.ROW_ITEM_RESPAWN, Q.ROW_ITEM_LAST + 1)) | {"block"}, Q.TAB_RESET: set(Q.TRACK_ROWS)}[k]
                 check("tab %d, item %d: R draws the tab, only it, the cursor stays" % (k, item), (changed, set(diff(before, state(g))) - own, g.menu_state(), C.sel(g)), (True, set(), n, item))
                 if k == Q.TAB_TUNE:

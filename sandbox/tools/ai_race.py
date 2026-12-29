@@ -72,6 +72,19 @@ def f32(h, a):
     return struct.unpack("<f", H.read(h, a, 4))[0]
 
 
+def km_field(exe, name):
+    """The address of a field of the patch's own memory (KART_MEM) in this build."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+    import patch_200cc as P2
+    from mhk2patch.pe import PE
+    at = 0x400000 + next(rva for n, rva, *_ in PE(open(exe, "rb").read()).sections() if n.rstrip(b"\0") == P2.KART_SECTION)
+    for field, size in P2.KART_MEM:
+        if field == name:
+            return at
+        at += size
+    raise KeyError(name)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("exe")
@@ -103,7 +116,7 @@ def main():
     ap.add_argument("--chars-on", default=None)   # "Pro Fahrer" on, "An" of the 7 characters as 0/1 digits (1.14, #41)
     ap.add_argument("--char-tempo", default=None)  # "Tempo" of the 7 characters (one value or 7, "std" = Standard), with "Pro Fahrer" (#41)
     ap.add_argument("--char-smart", default=None)  # "Verbessert" of the 7 characters as 0/1 digits, with "Pro Fahrer" (#41)
-    ap.add_argument("--routes", default=None)       # the routes of the computer karts (trial): one chance or 8, 0..255 (255 = the route's own)
+    ap.add_argument("--routes", default=None)       # the routes of the computer karts (trial): one chance or 8, 0..255 (255 = the route's own); "menu" / "menu0": by the row "Abkürzungen" of "Gegner", Ja / Nein
     ap.add_argument("--routes-file", default=None)  # with --routes: another geo_routes.inc for this run (not longer than the built one)
     ap.add_argument("--karts", type=int, default=None)  # the row "Computer-Karts": karts in the race, 7..50 (issue #16)
     ap.add_argument("--chars-preset", type=int, default=None)  # the chosen entry of the list of "Fahrer" (1 = Gleich schnell)
@@ -185,7 +198,8 @@ def main():
         import geo_params as G
         import route_build as RB
         va = G.routes_va(exe)
-        ch = [int(x) for x in a.routes.split(",")]
+        menu = a.routes in ("menu", "menu0")
+        ch = [255] if menu else [int(x) for x in a.routes.split(",")]
         ch = ch * 8 if len(ch) == 1 else ch
         assert len(ch) == 8, "--routes: one chance or eight"
         built = len(RB.read_inc()) + RB.HEADER
@@ -198,7 +212,9 @@ def main():
             rt_at[at] = k + 1
             at += RB.HEADER + 8 * len(q["points"])
         r.write(va + 4, bytes(ch))
-        r.write(va, bytes([1]))
+        r.write(va, bytes([2 if menu else 1]))
+        if menu:
+            r.write(km_field(exe, "km_routes"), struct.pack("<I", a.routes == "menu"))
         print("routes: chances %s, %s" % (ch, a.routes_file or "as built"), flush=True)
     # the switch's marker bytes; always written, because the game stores them in settings.dat
     # when a race starts and the next run would inherit them
@@ -304,16 +320,7 @@ def main():
     ctls = [H.u32(h, c + 0x1F4) for c in cars]
     print("characters: %s" % " ".join(str(H.u32(h, c + 0x330)) for c in cars), flush=True)
     try:
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
-        import patch_200cc as P2
-        from mhk2patch.pe import PE
-        data = open(exe, "rb").read()
-        at = 0x400000 + next(rv for n_, rv, *_ in PE(data).sections() if n_.rstrip(b"\0") == P2.KART_SECTION)
-        for field, size in P2.KART_MEM:
-            if field == "km_eqt":
-                break
-            at += size
-        print("km_eqt: %s" % " ".join(str(x) for x in struct.unpack("<7i", H.read(h, at, 28))), flush=True)
+        print("km_eqt: %s" % " ".join(str(x) for x in struct.unpack("<7i", H.read(h, km_field(exe, "km_eqt"), 28))), flush=True)
     except Exception as e:
         print("km_eqt: ? %s" % e, flush=True)
     par =H.u32(h, phys[0] + 4)                        # the vehicle's parameter object

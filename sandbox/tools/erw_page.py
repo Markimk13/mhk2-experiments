@@ -34,7 +34,7 @@ DRAWS = {off: values for off, _, values in P.ERW_DRAWS}      # "Zufall" draws th
 
 
 # what "Standardwerte" sets on a tab
-STOCK = {P.TAB_OPP: {P.OPP_VALUE: P.OPP_STANDARD, P.NEW_VALUE: 0, P.KARTS_VALUE: 7, P.STARTPOS_VALUE: 0, P.PERCHAR_VALUE: 0},
+STOCK = {P.TAB_OPP: {P.OPP_VALUE: P.OPP_STANDARD, P.NEW_VALUE: 0, P.KARTS_VALUE: 7, P.STARTPOS_VALUE: 0, P.PERCHAR_VALUE: 0, P.ROUTES_KEY: 0},
          P.TAB_ITEMS: {P.ITEM_RESPAWN_VALUE: P.RESPAWN_STD, P.ITEM_SPECIAL_VALUE: 0, P.ITEM_PERITEM_VALUE: 0},
          P.TAB_RESET: {P.RESET_VALUES + 4 * k: x for k, x in enumerate(P.RESET_DEFAULTS)}}
 STOCK[P.TAB_RESET][P.LAPS_VALUE] = P.LAPS_STD
@@ -79,7 +79,7 @@ def entry(g, who, step=P.TOUR_STEPS):
     if who == "opp":
         more = (val(P.KARTS_VALUE, P.KARTS_STOCK, P.TXT_ERW_V_KARTS,
                     lambda n: T[P.TXT_KARTS_RANDOM] if n == P.KARTS_RANDOM else str(n - 1)),
-                val(P.STARTPOS_VALUE, 0, P.TXT_ERW_V_START)) if step >= P.TOUR_KARTS else ()
+                val(P.STARTPOS_VALUE, 0, P.TXT_ERW_V_START), val(P.ROUTES_KEY, 0, P.TXT_ERW_V_ROUTES)) if step >= P.TOUR_KARTS else ()
         return named(g, P.FIGL_LAST, len(P.CHAR_PRESETS), P.CHARS_STD, P.TXT_FIGL_NAME0, v(g, P.PERCHAR_VALUE) == 1 and step >= P.TOUR_CHARS, v(g, P.CHARS_PRESET_VALUE), P.CHARS_STD,
                                (val(P.OPP_VALUE, P.OPP_STANDARD, P.TXT_ERW_V_TEMPO), val(P.NEW_VALUE, 0, P.TXT_ERW_V_NEW)), more)
     if step < P.TOUR_ITEMS:
@@ -165,7 +165,7 @@ def tab_line(g, k):
 
 
 def stock(g):
-    put(g, OPP_VALUE=P.OPP_STANDARD, NEW_VALUE=0, KARTS_VALUE=7, STARTPOS_VALUE=0, PERCHAR_VALUE=0, ITEM_RESPAWN_VALUE=30,
+    put(g, OPP_VALUE=P.OPP_STANDARD, NEW_VALUE=0, KARTS_VALUE=7, STARTPOS_VALUE=0, ROUTES_KEY=0, PERCHAR_VALUE=0, ITEM_RESPAWN_VALUE=30,
         ITEM_SPECIAL_VALUE=0, ITEM_PERITEM_VALUE=0)
     g.write(g.gp + P.RESET_VALUES, struct.pack("<4i", *P.RESET_DEFAULTS, P.LAPS_STD))
 
@@ -324,7 +324,7 @@ def test_draws(out, n=40):
                 to_erw(g)
             if k < 3:
                 shot("erw%d" % k)
-        names = {P.KARTS_VALUE: "Karts", P.STARTPOS_VALUE: "Startplatz", P.OPP_VALUE: "Tempo", P.NEW_VALUE: "Verbessert",
+        names = {P.KARTS_VALUE: "Karts", P.STARTPOS_VALUE: "Startplatz", P.OPP_VALUE: "Tempo", P.NEW_VALUE: "Verbessert", P.ROUTES_KEY: "Abkürzungen",
                  P.ITEM_RESPAWN_VALUE: "Neue Box", P.ITEM_SPECIAL_VALUE: "Spezial",
                  **{P.RESET_VALUES + 4 * k: n for k, n in enumerate(("Wasser", "Rand", "Taste", "Runden"))}}
         for off, values in DRAWS.items():
