@@ -1114,6 +1114,13 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   `km_pts` of kart 0 at 100, and `ch_opp_stock` (the check of the highscore lists of own
   settings, `ch_custom`, without the karts). The Python mirrors are `model.ach_hundred`,
   `ach_rival`, `ach_pros` and `ach_david`.
+- **From saved times (1.14).** *Goldsammler*, *Goldener Monat* and *Alle am Steuer* have no counter of their own
+  (`payload/ach_lists.py`). `ach_golds` counts the gold medals of the 48 levels, of this month and of the month before with
+  `lv_scan`, then draws the challenge of the race again. It runs after a challenge with gold (at the end of `ch_promote`).
+  `ach_drivers` counts the drivers with a time in one list, by the rule of *Pro Fahrer* in the highscores; it runs after each
+  time trial (at the end of `tt_run`). `ach_first` looks at all of them once per save, in the main menu.
+- ***Gut gemixt* (1.14).** `st_challenge` sets a bit for the tuning set of each finished challenge (`CH_SET` below 64): 64 bits
+  in the [save file](#save-file).
 - ***Geschenkesammler* (1.13).** The table `BOX_GROUPS` holds the item boxes of each track in
   groups (x, z and radius of each row or single box; made from the tracks' `objects.txt` by
   `sandbox/tools/box_groups.py`). A hook where a kart takes a box (0x45889D) puts the
@@ -1214,7 +1221,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   three pairs of labels, the names with `<halign right>` at x −410, the values with
   `<halign left>` at x 410 (the item's x moves the edge that the text aligns to). The
   achievements are page 25h: 8 rows at full size that scroll (the menu's » « fit only unscaled text), *Zurück*, the explanation and the progress.
-  The texts are 600..632 (names), 640..672 (explanations) and 680..698.
+  The texts are 600 on (names), 1520 on (explanations) and 680..698.
 - **Hidden achievements (1.13).** `ach_hidden` says whether an achievement of `ACH_TUNING`
   (*Tuning-Meister*, *500 km/h*, *Formel 1*, *Alle Vorlagen*, and since 1.14 the four of *Gegner*) is hidden: not
   earned, and its step of the [walkthrough](#walkthrough) (`ACH_NEED`) not open. The page then shows text 727 (*?*) as its name and 728 as
@@ -1403,6 +1410,9 @@ patch keeps its records.
   | 0x2DB0 | `BACK` (1.14): *Startplatz* is the dword at 0x2E74: 0 *nach Wertung*, 1 *ganz hinten*. Without it, 0. |
   | 0x2DB4 | `TOUR` (1.14): the [walkthrough](#walkthrough): the step at 0x2DB8, the pages done at 0x2DBC, the pages that wait at 0x2DC0. Without it, the game takes the start from the won championships. |
   | 0x2DC4 | Only builds 1.14-pre134 to pre163: *Runterfall-Zeit*, 0 to 400 %, with the marker `FALL` at 0x2D8C. The game turns it once into *Wasser / Abgrund*, 1.25 s for 100 % rounded to half a second (100 % is *Standard*). |
+- **Mix presets of *Gut gemixt*** (1.14). In the entry of 50 cc, track 60, behind the settings of the challenges and the language: at
+  0x2BE8 the marker, `MIX0` while the look at older times (`ach_first`) is still to come, then `MIX1`. The 64 bits follow at
+  0x2BEC. Without a marker, all bits are 0. *Erfolge zurücksetzen* clears them. Older versions do not read them.
 - **Pro Fahrer and Fahrer** (1.14). A highscore entry that the game never reaches: 50 cc, track
   58, offset 0x2AFC, 0xB4 bytes:
 

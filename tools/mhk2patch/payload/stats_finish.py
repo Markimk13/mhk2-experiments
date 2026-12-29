@@ -263,6 +263,7 @@ def emit_finish(a):
     st_inc(a, "dgold")
     a.raw("89 83 " + _le(ST["dgold_day"]), "mov         dword ptr [ebx+%08Xh],eax" % ST["dgold_day"])
     a.label("st_challenge_done")
+    a.call("ach_mix_run")
     a.call("st_check")
     a.raw("61", "popad")
     a.raw("C3", "ret")

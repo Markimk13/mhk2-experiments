@@ -229,7 +229,11 @@ TEXTS = {
                           " karts de l'ordinateur,<br>sans autre réglage personnel." % (HUNDRED_POINTS, ACH_OPP)),
             "pros": ("Pros", "Gagne une course en 250 cc contre %d karts de l'ordinateur<br>avec le modèle Pros de Par pilote." % ACH_OPP),
             "david": ("David et Goliath", "Gagne une course de championnat en taille %d %% contre au moins %d karts"
-                      " de l'ordinateur, tous en taille %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
+                      " de l'ordinateur, tous en taille %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP)),
+            "lv48": ("Collectionneur d'or", "Gagne l'or dans chacun des %d niveaux." % ACH_LISTS["lv48"]),
+            "lvmonth": ("Mois en or", "Gagne l'or dans chacun des %d niveaux d'un même mois." % ACH_LISTS["lvmonth"]),
+            "drivers7": ("Tous au volant", "Fais un temps en contre-la-montre avec chacun des 7 pilotes,<br>tous sur le même circuit et dans la même classe."),
+            "mix10": ("Bien mixé", "Termine des défis avec %d modèles Mix différents." % ACH_LISTS["mix10"])},
     "medals": ("Or", "Argent", "Bronze"),
     "volumes": ("Volume de la musique", "Volume des effets"),
     "ch_r_medals": ("Médaille d'or", "Médaille d'argent", "Médaille de bronze"),

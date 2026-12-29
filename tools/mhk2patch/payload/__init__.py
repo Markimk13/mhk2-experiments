@@ -49,6 +49,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     challenge_week       the tab Täglich: the days of this week and of the last one, their times
     challenge_drivers    the best time of each driver in a challenge
     driver_trial         the best time and phantom of each driver in the time trial
+    ach_lists            the achievements that follow from saved times and from the Mix presets (1.14)
     driver_list          ... their times in the highscores
     second_phantom       the own best run of the driver chosen as a second phantom
     challenge_list_keys  the input that the tabs Level, Täglich and Gespeicherte have in common
@@ -72,7 +73,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     data                 the tables, numbers and strings behind the code
 """
 from . import (
-    advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_result, challenge_rows, challenge_saved, challenge_rules_page, challenge_two, challenge_two_page, challenge_week, challenges, chars_list, classes, common, data,
+    ach_lists, advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_result, challenge_rows, challenge_saved, challenge_rules_page, challenge_two, challenge_two_page, challenge_week, challenges, chars_list, classes, common, data,
     debug_hud, driver_list, driver_trial, finish_times, font_letters, gegner_ach, highscores, hud, items, items_list, kart_size, language, laps, limit, list_slots, logo, menu,
     grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, race_state, second_phantom, stats, tab_look,
     stats_finish, stats_pages, tabs, tour, traps, tuning_input, tuning_pages, update_check, variants, variants_page, water)
@@ -181,6 +182,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenge_levels.emit_levels(a)
     challenge_levels.emit_level_file(a)
     challenge_levels.emit_level_scan(a)
+    ach_lists.emit_ach_lists(a)
     challenge_rows.emit_rows_of_list(a)
     challenge_level_page.emit_level_page(a)
     challenge_level_page.emit_level_input(a)

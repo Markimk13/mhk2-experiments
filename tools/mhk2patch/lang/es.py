@@ -229,7 +229,11 @@ TEXTS = {
                           " karts de la CPU,<br>sin otros ajustes propios." % (HUNDRED_POINTS, ACH_OPP)),
             "pros": ("Expertos", "Gana una carrera en 250 cc contra %d karts de la CPU<br>con la plantilla Expertos de Por piloto." % ACH_OPP),
             "david": ("David y Goliat", "Gana una carrera de campeonato con tamaño %d %% contra al menos %d karts"
-                      " de la CPU, todos con tamaño %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
+                      " de la CPU, todos con tamaño %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP)),
+            "lv48": ("Coleccionista de oro", "Gana el oro en cada uno de los %d niveles." % ACH_LISTS["lv48"]),
+            "lvmonth": ("Mes de oro", "Gana el oro en cada uno de los %d niveles de un mes." % ACH_LISTS["lvmonth"]),
+            "drivers7": ("Todos al volante", "Marca un tiempo en contrarreloj con cada uno de los 7 pilotos,<br>todos en la misma pista y en la misma clase."),
+            "mix10": ("Buena mezcla", "Termina desafíos con %d plantillas Mix distintas." % ACH_LISTS["mix10"])},
     "medals": ("Oro", "Plata", "Bronce"),
     "volumes": ("Volumen de la música", "Volumen de los efectos"),
     "ch_r_medals": ("Medalla de oro", "Medalla de plata", "Medalla de bronce"),

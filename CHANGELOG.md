@@ -91,13 +91,16 @@ versions stay.
   line its own. The game's win cheers have no sound in the game data, so the shout takes their
   place. The trophy page of a championship stays quiet, because the menu has no voices.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-- **Achievements:** three new ones for the settings of *Gegner*, at the end of the list (39 in
-  all): *Hundert gegen 49* (100 points in a 250 cc championship against 49 computer karts, the
+- **Achievements:** three new ones for the settings of *Gegner*, at the end of the list: *Hundert gegen 49* (100 points in a 250 cc championship against 49 computer karts, the
   other settings as in the game), *Profis* (win a 250 cc race against 49 computer karts with
   the preset *Profis* of *Fahrer*) and *David gegen Goliath* (win a championship race with your kart at
   50 % against at least 6 computer karts that are all at 200 %). Like the other achievements
   that need the page *Gegner*, they show as *?* until you unlock the tuning class.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Achievements:** four new ones for challenges and time trials (43 in all): *Goldsammler* (gold in all 48 levels), *Goldener
+  Monat* (gold in all 24 levels of one month), *Alle am Steuer* (a time trial with each of the 7 drivers on the same track, in the
+  same class) and *Gut gemixt* (challenges with 10 different *Mix* presets). For the first three, your earlier times and medals
+  count. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Stats](docs/stats.md#the-achievements)
 - **Items:** a new page *Items*, a tab of the page *Erweitert*, sets
   the items of your championships: how soon an item box comes back (*Neue Box*, 1 s to 5 s, the
   game has 3 s) and how often an item is a special one, three times as large, long or far

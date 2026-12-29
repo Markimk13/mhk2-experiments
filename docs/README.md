@@ -14,7 +14,7 @@
 | [Items](items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 19 presets and 8 of your own, up to five variants of each item, how long placed items stay |
 | [Challenges](challenges.md) | The page *Challenge*: the 48 levels, the levels of the month, random and daily challenges, the week, the race over a stretch, the phantom of the day, saved challenges and seeds, two players on one PC |
 | [Phantom karts](phantom-karts.md) | Your best run as the phantom, the name in phantom files |
-| [Stats and achievements](stats.md) | The page *Stats*: race time, distance, wins, medals; the 39 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
+| [Stats and achievements](stats.md) | The page *Stats*: race time, distance, wins, medals; the 43 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
 | [60 FPS physics switch](60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
 | [Race recorder](recording.md) | The window that records your races as video with sound, and the data of every kart; how to report a problem with a recording |
 | [Languages](translating.md) | How to choose the language of the game, and how to translate it into a new one |

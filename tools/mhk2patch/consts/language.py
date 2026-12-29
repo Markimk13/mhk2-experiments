@@ -1,5 +1,6 @@
 """The language of the texts (1.14): the files, the setting, the game's loader of texts."""
 from .challenges import DAILY_ENTRY, TP_SET
+from .extras import ACH_MIX
 from .menu import STOCK_TEXT_IDS, STOCK_TEXT_OVERRIDES
 
 # The language of the texts (1.14, payload/language.py): a file per language, data\MK2\text-<two letters>.csv. A language's number: both letters,
@@ -8,7 +9,7 @@ from .menu import STOCK_TEXT_IDS, STOCK_TEXT_OVERRIDES
 LANG_DE, LANG_EN, LANG_JA = 0x6465, 0x656E, 0x6A61    # "de", "en", "ja"
 LANG_MARK = TP_SET + 4
 LANG_MAGIC = 0x474C                 # "LG"
-assert LANG_MARK + 4 <= DAILY_ENTRY + 0xB4
+assert LANG_MARK + 4 <= ACH_MIX and ACH_MIX < DAILY_ENTRY + 0xB4
 LANG_PASSES = 3
 LANG_KEY = 0x40                     # the text by which the row "Sprache" sorts a language (lang_key)
 LANG_PROBE = 203                    # the menu's button "Einstellungen": tells the language of the game's data

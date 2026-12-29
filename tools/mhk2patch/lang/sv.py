@@ -228,7 +228,11 @@ TEXTS = {
                           " datorkartar,<br>i övrigt utan egna inställningar." % (HUNDRED_POINTS, ACH_OPP)),
             "pros": ("Proffs", "Vinn ett lopp i 250 cc mot %d datorkartar<br>med mallen Proffs för Per förare." % ACH_OPP),
             "david": ("David och Goljat", "Vinn ett mästerskapslopp i storlek %d %% mot minst %d datorkartar,"
-                      " alla i storlek %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
+                      " alla i storlek %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP)),
+            "lv48": ("Guldsamlare", "Vinn guld på var och en av de %d nivåerna." % ACH_LISTS["lv48"]),
+            "lvmonth": ("Gyllene månad", "Vinn guld på var och en av de %d nivåerna i en månad." % ACH_LISTS["lvmonth"]),
+            "drivers7": ("Alla får köra", "Sätt en tid i tidslopp med var och en av de 7 förarna,<br>alla på samma bana och i samma klass."),
+            "mix10": ("Väl mixat", "Kör klart utmaningar med %d olika Mix-mallar." % ACH_LISTS["mix10"])},
     "medals": ("Guld", "Silver", "Brons"),
     "volumes": ("Musikvolym", "Effektvolym"),
     "ch_r_medals": ("Guldmedalj", "Silvermedalj", "Bronsmedalj"),

@@ -13,7 +13,7 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
   The daily challenge is the same for all players on the same day.
 - **Own phantoms**: the game races you against your own best time trial. You need no helper
   program.
-- **Stats and achievements**: race time, distance, wins and medals, 39 achievements, and a popup
+- **Stats and achievements**: race time, distance, wins and medals, 43 achievements, and a popup
   in the race when you earn one.
 
 It also has a few switches for convenience:
@@ -192,7 +192,7 @@ again later. On the tab *2 players* (*2 Spieler*) of *Race Mode*, two players dr
 new run becomes the phantom. → [Phantom karts](docs/phantom-karts.md)
 
 **Stats and achievements.** *Highscore → Stats* (*Bestzeiten → Statistik*) shows your race
-time, distance, top speed, wins and medals. *Achievements* (*Erfolge*) lists 39 achievements, from simple goals to special moments in a race. When you
+time, distance, top speed, wins and medals. *Achievements* (*Erfolge*) lists 43 achievements, from simple goals to special moments in a race. When you
 earn one in a race, a line at the bottom left tells you, and your driver shouts. → [Stats and achievements](docs/stats.md)
 
 ![stats page](screenshots/21-stats.png)
@@ -238,7 +238,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 19 presets and 8 of your own, up to five variants of each item, how long placed items stay |
 | [Challenges](docs/challenges.md) | The page *Challenge*: the 48 levels, the levels of the month, random and daily challenges, the week, the race over a stretch, the phantom of the day, saved challenges and seeds, two players on one PC |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
-| [Stats and achievements](docs/stats.md) | The page *Stats*: race time, distance, wins, medals; the 39 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
+| [Stats and achievements](docs/stats.md) | The page *Stats*: race time, distance, wins, medals; the 43 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
 | [60 FPS physics switch](docs/60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
 | [Race recorder](docs/recording.md) | The window that records your races as video with sound, and the data of every kart; how to report a problem with a recording |
 | [Languages](docs/translating.md) | How to choose the language of the game, and how to translate it into a new one |

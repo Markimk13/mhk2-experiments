@@ -544,6 +544,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_lvbest", 4 * LV_KEYS + (LV_KEYS + 3) // 4 * 4),       # ... its best time, then who drove it (bytes)
             ("km_lvsav", 4 * LV_KEYS + (LV_KEYS + 3) // 4 * 4),        # ... the same under Gespeicherte (behind km_lvbest)
             ("km_lvmed", (LV_KEYS + 3) // 4 * 4),                      # ... its medal, LV_LOCKED
+            ("km_achg", 4 * 2),           # how many levels have gold: of the 48, of this month or the one before, whichever has more (ach_golds)
             # the challenge of two players (challenge_two.py): 1 while its page or race is on; what ch_pick_get adds to CH_PICK (0: the player's own)
             ("km_tp", 4), ("km_tpoff", 4),
             # the round: its phase, its seed (0: none yet) and preset, per player the best time (float, 0: none) and its driver, who won

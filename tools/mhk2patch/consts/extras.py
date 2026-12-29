@@ -821,7 +821,20 @@ ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or 
     # 1.14 (#41 point 6, user 2026-12-13): the settings of "Gegner". "rival200" (Kopf an Kopf) took
     # the bit of "tempo200" (Tempo 200 %, every computer kart at 200 %), which no save keeps
     ("hundred49", None), ("pros", None), ("david", None),
+    # 1.14 (#45, user 2026-12-28), one player only: payload/ach_lists.py. The first three follow from the times that are
+    # saved anyway, the last one has its own bits (ACH_MIX)
+    ("lv48", None), ("lvmonth", None), ("drivers7", None), ("mix10", None),
 )
+# ... what each of them needs: gold in every level, in every level of one month, a time of every driver in one list of the time
+# trial, so many different Mix presets
+ACH_LISTS = {"lv48": LV_LEVELS, "lvmonth": LV_MONTHLY, "drivers7": 7, "mix10": 10}
+assert [key for key, _ in ACHIEVEMENTS[-len(ACH_LISTS):]] == list(ACH_LISTS)
+# In settings.dat behind LANG_MARK: a marker, then a bit per Mix preset (CH_SET 0..63) with which player 1 has finished a challenge.
+# Without a marker all bits are 0. ACH_MIX_NEW: the look at the times that were there before this version (ach_first) is still to come.
+ACH_MIX = TP_SET + 8
+ACH_MIX_BITS = ACH_MIX + 4
+ACH_MIX_NEW, ACH_MIX_MAGIC = 0x3058494D, 0x3158494D     # "MIX0", "MIX1"
+assert ACH_MIX_BITS + CH_PRESET_MIX // 8 <= DAILY_ENTRY + 0xB4
 assert all(thr[0] in ST_RESET_ACH for _, thr in ACHIEVEMENTS if thr)    # a reset of the stats keeps them
 ACH = {key: k for k, (key, _) in enumerate(ACHIEVEMENTS)}
 # The bits of a save of 1.12 (and of the 1.13 work before 2026-12-02). The conversion (st_init,
@@ -854,8 +867,8 @@ assert ACH_V14.index("tempo200") == [k for k, _ in ACHIEVEMENTS].index("rival200
 # The page of achievements lists them in this order
 ACH_ORDER = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand",          # championships
              "kmh250", "kmh500", "km100", "km1000",                              # speed and distance
-             "records10",                                                        # time trial
-             "gold", "dgold10", "week", "ch50",                                  # challenges
+             "records10", "drivers7",                                            # time trial
+             "gold", "lv48", "lvmonth", "dgold10", "week", "ch50", "mix10",      # challenges
              "noitems", "boxes", "perfect", "comeback", "photo", "crashes15",    # races
              "f1", "presets",                                                    # the tuning class
              "used100", "hits500", "allhit", "lapshit", "ram", "shield", "escape", "sniper", "xfield",
@@ -1032,8 +1045,7 @@ BOX_GROUPS = (
 )
 assert all(0 < len(g) < 32 for g in BOX_GROUPS)
 RACE_LAPS = LAPS_STD                # the race ends at car+264h = 3; a race has RACE_LAPS - km_lap0 laps (Geschenkesammler and Erzfeind need every one, Erzfeind of a race of at least RACE_LAPS)
-TXT_ACH_NAME0, TXT_ACH_DESC0 = 600, 640
-assert TXT_ACH_NAME0 + len(ACHIEVEMENTS) <= TXT_ACH_DESC0 and TXT_ACH_DESC0 + len(ACHIEVEMENTS) <= 680
+TXT_ACH_NAME0, TXT_ACH_DESC0 = 600, 1520            # (64 of each: the names up to 663, the explanations up to 1583)
 TXT_ST_POPUP, TXT_ACH_ROW, TXT_ST_BUTTON, TXT_ST_TITLE, TXT_ACH_TITLE, TXT_ST_ACH, TXT_ST_L1, TXT_ST_L2, TXT_ST_L3, \
     TXT_ST_NONE = range(680, 690)
 TXT_ST_N1, TXT_ST_N2, TXT_ST_N3, TXT_ACH_DONE, TXT_ACH_DESCF = range(690, 695)

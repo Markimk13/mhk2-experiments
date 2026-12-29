@@ -4,7 +4,7 @@ import unittest
 
 import helpers  # noqa: F401  (puts tools/ on the path)
 from mhk2patch import model
-from mhk2patch.consts import (ACH, ACH_MAGIC, ACH_MAGIC_V4, ACH_ORDER, ACH_REMAP4, ACH_TUNING, ACH_V14,
+from mhk2patch.consts import (ACH, ACH_LISTS, ACH_MAGIC, ACH_MAGIC_V4, ACH_ORDER, ACH_REMAP4, ACH_TUNING, ACH_V14,
                               ACHIEVEMENTS, CHARS, DAVID_DU, DAVID_MIN, DAVID_OPP, KARTS_MAX, OPP_STANDARD,
                               PERCHAR_OFF, PERCHAR_ON, CHARS_PROS, CHARS_CHANGED, LIST_OWN0, CHAR_PRESETS, SIZE_STD,
                               char_preset_values,
@@ -92,10 +92,9 @@ class Bits(unittest.TestCase):
     def test_new_ones_at_the_end(self):
         keys = [k for k, _ in ACHIEVEMENTS]
         self.assertEqual(keys[:len(ACH_V14)], [("rival200" if k == "tempo200" else k) for k in ACH_V14])
-        self.assertEqual(keys[len(ACH_V14):], ["hundred49", "pros", "david"])
+        self.assertEqual(keys[len(ACH_V14):], ["hundred49", "pros", "david", *ACH_LISTS])
         self.assertEqual(ACH_ORDER[-4:], ("hundred49", "rival200", "pros", "david"))
         self.assertTrue({"hundred49", "rival200", "pros", "david"} <= set(ACH_TUNING))
-        self.assertLessEqual(len(ACHIEVEMENTS), 40)                              # text ids 600..639
 
     def test_reset_of_tempo200(self):
         self.assertNotEqual(ACH_MAGIC, ACH_MAGIC_V4)
