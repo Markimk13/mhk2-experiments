@@ -22,7 +22,7 @@ def variants(rng, item, n):
     cuts = sorted([0, 100] + [rng.randrange(5, 100, 5) for _ in range(n - 1)])
     out = []
     for a, b in zip(cuts, cuts[1:]):
-        out.append((b - a, rng.choice(Q.VAR_NEW_LOOKS), tuple(step(rng, Q.item_cell_table(Q.ITEM_CELLS[k])) for k in Q.var_cells(item))))
+        out.append((b - a, Q.look_num(rng.choice(Q.VAR_NEW_LOOKS), rng.randint(1, Q.NUM_MAX)), tuple(step(rng, Q.item_cell_table(Q.ITEM_CELLS[k])) for k in Q.var_cells(item))))
     return out
 
 

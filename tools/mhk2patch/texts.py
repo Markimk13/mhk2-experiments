@@ -304,7 +304,7 @@ TEXTS = {
                        "ip_shortstop": "Kurz gestoppt", "ip_trapchaos": "Fallen-Chaos",
                        "ip_lucky": "Wundertüte", "ip_jackpot": "Jackpot", "ip_turbolotto": "Turbo-Lotto",
                        "ip_trapmix": "Fallen-Mix",
-                       "ip_rockets": "Raketenhagel", "ip_slime": "Glibberschlacht", "ip_holes": "Nur Löcher", "ip_smallbig": "Klein, aber oho"},
+                       "ip_rockets": "Raketenhagel", "ip_slime": "Glibberschlacht", "ip_holes": "Nur Löcher", "ip_smallbig": "Klein, aber oho", "ip_triple": "Dreierpack"},
         "itml_info": {
             "changed": "Deine Werte, noch nicht gespeichert.<br>Bearbeiten, dann Kopie speichern: ein eigener Platz.",
             "own": "Deine eigene Vorlage.<br>Bearbeiten ändert sie und speichert von selbst.",
@@ -314,29 +314,32 @@ TEXTS = {
             "ip_speed": "Nur Blaulicht und Turbodose.",
             "ip_strong": "Jede Stärke 400 %, nur Treffer 200 %,<br>die Items nach Platz.",
             "ip_weak": "Jede Stärke 25 %,<br>die Items nach Platz.",
-            "ip_chaos": "Mehr Angriffs-Items, 30 % Spezial-Items,<br>große, schnelle, lange Items mit kurzen Treffern.",
+            "ip_chaos": "Mehr Angriffs-Items, jedes 3-mal, 30 % Spezial (1-mal):<br>groß, schnell und lang, aber mit kurzen Treffern.",
             "ip_bigtraps": "Nur Wurfloch, Fakebox und X-Feld,<br>viermal so groß.",
             "ip_longstop": "Nur Lenkrakete, Glibberkugel, Wurfloch,<br>Fakebox und X-Feld, Treffer halten doppelt so lange auf.",
             "ip_shortstop": "Nur Lenkrakete, Glibberkugel, Wurfloch,<br>Fakebox und X-Feld, Treffer halten nur halb so lange auf.",
-            "ip_trapchaos": "Nur Wurfloch, Fakebox und X-Feld,<br>doppelt so groß, 70 % Spezial-Items, kurze Treffer.",
-            "ip_lucky": "Drei Varianten von jedem Item: 50 % normal,<br>25 % halb so stark (blau), 25 % doppelt so stark (gold).",
+            "ip_trapchaos": "Wurfloch, Fakebox und X-Feld, 3-mal, doppelt so<br>groß, 70 % Spezial-Items (1-mal), kurze Treffer.",
+            "ip_lucky": "50 % normal, 25 % halb so stark (blau), 25 %<br>doppelt (gold), und jede Variante 1- bis 5-mal.",
             "ip_jackpot": "Die Items wie im Spiel,<br>aber jedes zehnte ist viermal so stark (gold).",
             "ip_turbolotto": "Nur Blaulicht und Turbodose in vier Varianten:<br>von halb so stark (blau) bis viermal so stark (gold).",
             "ip_trapmix": "Nur Wurfloch, Fakebox und X-Feld: normal,<br>klein mit langen Treffern oder groß mit kurzen.",
-            "ip_rockets": "80 % Lenkraketen in fünf Varianten, von klein<br>und flink bis riesig und rasend schnell, 20 % Schutzschilde.",
-            "ip_slime": "Nur Glibberkugeln in fünf Varianten:<br>von klein und schnell bis achtmal so groß (gold).",
-            "ip_holes": "Nur Wurflöcher in fünf Größen, alle gleich oft:<br>50, 100, 200, 300 und 400 %.",
-            "ip_smallbig": "Nur Items, die ein Kart stoppen: kleine (blau)<br>viermal so lange, große (gold) nur ganz kurz."},
+            "ip_rockets": "80 % Lenkraketen, von klein und flink (3-mal)<br>bis riesig und rasend schnell, 20 % Schutzschilde.",
+            "ip_slime": "Nur Glibberkugeln in fünf Varianten, von klein<br>und schnell (5-mal) bis achtmal so groß (gold).",
+            "ip_holes": "Nur Wurflöcher in fünf Größen, alle gleich oft:<br>50 (5-mal), 100, 200 (3-mal), 300 und 400 %.",
+            "ip_smallbig": "Nur Items, die ein Kart stoppen: kleine (blau)<br>viermal so lange, große (gold) nur ganz kurz.",
+            "ip_triple": "Die Items wie im Spiel,<br>aber jedes kannst Du dreimal benutzen."},
         "itml_heads": ("Eigene", "Anteile", "Stärke", "Fallen"),
         # the variants of an item (1.14): the grid's column and hint, the page
         "vars_head": "Varianten", "vars_line_end": "Enter oder Klick: die Varianten ändern",
         "vars_title": "Varianten: %s", "vars_normal": "Normal", "vars_special": "Spezial", "vars_n": "Variante %d",
         "vars_del": "Löschen", "vars_new": "Neue Variante", "chg_vars": "%d Varianten",
-        "vars_look": "Symbol",
+        "vars_look": "Symbol", "vars_num": "Anzahl",
         "vname_info": "Enter oder Klick: ein eigener Name für diese Variante,<br>bis zu %d Zeichen.",
         "vname_title": "Variante umbenennen", "vname_prompt": "Neuer Name, bis zu %d Zeichen:<br>(leer lassen für: %%s)",
         "vars_info_share": "Wie oft ist dieses Item die Variante? Die Anteile zählen zueinander,"
                            "<br>ihre Summe muss nicht 100 sein. Daneben steht ihr Teil in Prozent.<br>Alle 0: immer %s.",
+        "vars_info_num": "Wie oft kannst Du das Item benutzen? Jeder Druck auf die Taste verbraucht"
+                         "<br>eins, das Symbol im Rennen zählt herunter. Eine neue Box ersetzt den Rest.",
         "vars_info_look": "Symbol: %s<br>So zeigt das Rennen, dass Du diese Variante hast.",
         "vars_info_del": "Löscht diese Variante.",
         "vars_info_new": "Eine weitere Variante mit dem Anteil %d, sonst wie die letzte.<br>Fünf sind möglich.",
@@ -707,7 +710,7 @@ TEXTS = {
                        "ip_shortstop": "Short stop", "ip_trapchaos": "Trap chaos",
                        "ip_lucky": "Lucky bag", "ip_jackpot": "Jackpot", "ip_turbolotto": "Turbo lottery",
                        "ip_trapmix": "Trap mix",
-                       "ip_rockets": "Missile storm", "ip_slime": "Slime fight", "ip_holes": "Holes only", "ip_smallbig": "Small but mighty"},
+                       "ip_rockets": "Missile storm", "ip_slime": "Slime fight", "ip_holes": "Holes only", "ip_smallbig": "Small but mighty", "ip_triple": "Triple pack"},
         "itml_info": {
             "changed": "Your values, not saved yet.<br>Edit, then Save a copy: a slot of your own.",
             "own": "Your own preset.<br>Edit changes it and saves by itself.",
@@ -717,28 +720,31 @@ TEXTS = {
             "ip_speed": "Only siren and power can.",
             "ip_strong": "Every strength 400 %, only Hit 200 %,<br>the items by rank.",
             "ip_weak": "Every strength 25 %,<br>the items by rank.",
-            "ip_chaos": "More attack items, 30 % special items,<br>big, fast, long items with short hits.",
+            "ip_chaos": "More attack items, each 3 times, 30 % special (once):<br>big, fast and long, but with short hits.",
             "ip_bigtraps": "Only black hole, fake box and X-field,<br>four times as large.",
             "ip_longstop": "Only homing missile, slime ball, black hole,<br>fake box and X-field, a hit stops you twice as long.",
             "ip_shortstop": "Only homing missile, slime ball, black hole,<br>fake box and X-field, a hit stops you only half as long.",
-            "ip_trapchaos": "Only black hole, fake box and X-field,<br>twice as large, 70 % special items, short hits.",
-            "ip_lucky": "Three variants of every item: 50 % normal,<br>25 % half as strong (blue), 25 % twice as strong (gold).",
+            "ip_trapchaos": "Only black hole, fake box and X-field, 3 times,<br>twice as large, 70 % special (once), short hits.",
+            "ip_lucky": "50 % normal, 25 % half as strong (blue), 25 % twice<br>as strong (gold), and each variant 1 to 5 times.",
             "ip_jackpot": "The items as in the game,<br>but one in ten is four times as strong (gold).",
             "ip_turbolotto": "Only siren and power can in four variants:<br>from half as strong (blue) to four times as strong (gold).",
             "ip_trapmix": "Only black hole, fake box and X-field: normal,<br>small with long hits or large with short ones.",
-            "ip_rockets": "80 % homing missiles in five variants, from small<br>and nimble to huge and lightning fast, 20 % shields.",
-            "ip_slime": "Only slime balls in five variants:<br>from small and fast to eight times as large (gold).",
-            "ip_holes": "Only black holes in five sizes, all equally often:<br>50, 100, 200, 300 and 400 %.",
-            "ip_smallbig": "Only items that stop a kart: small ones (blue)<br>four times as long, large ones (gold) only briefly."},
+            "ip_rockets": "80 % homing missiles, from small and nimble<br>(3 times) to huge and lightning fast, 20 % shields.",
+            "ip_slime": "Only slime balls in five variants: from small and<br>fast (5 times) to eight times as large (gold).",
+            "ip_holes": "Only black holes in five sizes, all equally often:<br>50 (5 times), 100, 200 (3 times), 300 and 400 %.",
+            "ip_smallbig": "Only items that stop a kart: small ones (blue)<br>four times as long, large ones (gold) only briefly.",
+            "ip_triple": "The items as in the game,<br>but you can use each one three times."},
         "itml_heads": ("Own", "Shares", "Strength", "Traps"),
         "vars_head": "Variants", "vars_line_end": "Enter or click: change the variants",
         "vars_title": "Variants: %s", "vars_normal": "Normal", "vars_special": "Special", "vars_n": "Variant %d",
         "vars_del": "Delete", "vars_new": "New variant", "chg_vars": "%d variants",
-        "vars_look": "Icon",
+        "vars_look": "Icon", "vars_num": "Number",
         "vname_info": "Enter or click: a name of your own for this variant,<br>up to %d characters.",
         "vname_title": "Rename variant", "vname_prompt": "New name, up to %d characters:<br>(leave empty for: %%s)",
         "vars_info_share": "How often is this item the variant? The shares count against each other,"
                            "<br>their sum need not be 100. Beside each stands its part in percent.<br>All 0: always %s.",
+        "vars_info_num": "How many times can you use the item? Each press of the key takes one,"
+                         "<br>the icon in the race counts down. A new box replaces what is left.",
         "vars_info_look": "Icon: %s<br>This is how the race shows that you have this variant.",
         "vars_info_del": "Deletes this variant.",
         "vars_info_new": "One more variant with a share of %d, otherwise like the last one.<br>There can be five.",
@@ -978,7 +984,7 @@ def text_overrides(lang="de", version=None):
     ] + [(TXT_CHG_CHAR0 + k, s) for k, s in enumerate(t["chg_chars"])] + [
         (TXT_CHG_TUNE0 + k, s + (" %d %%" if k else " %d.%02d")) for k, s in enumerate(t["rows"])] + [
         (TXT_CHG_ITEM0 + c, s + (" %s" if c == ITEM_COL_DUR else " %d s" if c == ITEM_COL_LIFE else " %d %%"))
-        for c, s in enumerate(t["itemd_cols"])] + list(zip(
+        for c, s in enumerate(t["itemd_cols"])] + [(TXT_CHG_NUM, t["vars_num"] + " %d")] + list(zip(
             (TXT_CHG_ONLY, TXT_CHG_WITHOUT, TXT_CHG_TRAPS, TXT_CHG_EVERY0, TXT_CHG_EVERY0 + 1,
              TXT_CHG_TEMPO_STD, TXT_CHG_SMART_NO, TXT_CHG_STR_SIZE, TXT_CHG_SHARE_EQUAL, TXT_CHG_SHARE_PLACE),
             t["chg_only"] + t["chg_more_texts"])) + [
@@ -1212,18 +1218,20 @@ def text_overrides(lang="de", version=None):
         (TXT_VNAME_SMALL, "<valign center><scale 0.5> </scale><scale 0.38><marker> %s <marker></scale><scale 0.5> </scale>"),
         (TXT_VNAME_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % (t["vname_info"] % VNAME_LEN))),
         (TXT_VNAME_TITLE, title % t["vname_title"]), (TXT_VNAME_PROMPT, t["vname_prompt"] % VNAME_LEN),
-        (TXT_VARS_DEL, "<scale 0.55><marker> %s <marker></scale>" % t["vars_del"]), (TXT_VARS_NEW, t["vars_new"]),
+        (TXT_VARS_DEL, "<scale 0.5><marker> %s <marker></scale>" % t["vars_del"]), (TXT_VARS_NEW, t["vars_new"]),
         (TXT_VARS_SHARE, "<scale 0.55><marker> %d  (%d %%) <marker></scale>"),
         (TXT_VARS_LOOK, "<scale 0.55><marker>%s<marker></scale>" % (VARS_LOOK_ROOM * " ")),      # (room for the picture)
         (TXT_VARS_PCT, "<scale 0.55><marker> %d %% <marker></scale>"), (TXT_VARS_STR, "<scale 0.55><marker> %s <marker></scale>"),
         (TXT_VARS_SECS, "<scale 0.55><marker> %d s <marker></scale>"),
+        (TXT_VARS_NUM, "<scale 0.55><marker> %d <marker></scale>"),
         (TXT_VARS_NEVER, "<scale 0.55><marker> %s <marker></scale>" % t["itemd_never"]),
         (TXT_CHG_VARS, t["chg_vars"]),
         (TXT_VARS_INFO_DEL, "<scale 0.6>%s</scale>" % (DESC_GREY % t["vars_info_del"])),
         (TXT_VARS_INFO_NEW, "<scale 0.6>%s</scale>" % (DESC_GREY % (t["vars_info_new"] % VAR_SHARE_NEW))),
         (TXT_VARS_INFO_SHARE, "<scale 0.6>%s</scale>" % (DESC_GREY % t["vars_info_share"])),
+        (TXT_VARS_INFO_NUM, "<scale 0.6>%s</scale>" % (DESC_GREY % t["vars_info_num"])),
     ] + [(TXT_VARS_COL0 + k, "<scale 0.5>%s</scale>" % (TXT_GROUP % n))
-         for k, n in enumerate((t["vars_look"], t["itemd_cols"][ITEM_COL_SHARE]) + tuple(t["itemd_cols"][c] for c in ITEM_STR_COLS))] + [
+         for k, n in enumerate((t["vars_look"], t["itemd_cols"][ITEM_COL_SHARE], t["vars_num"]) + tuple(t["itemd_cols"][c] for c in ITEM_STR_COLS))] + [
         (TXT_VARS_LOOK0 + k, "<scale 0.6>%s</scale>" % (DESC_GREY % (t["vars_info_look"] % look_text(t, look))))
         for k, look in enumerate(VAR_LOOKS)] + [
         (TXT_KARTS_ROW, t["karts_row"] + ": %s"),          # the karts as a string (kart_text)

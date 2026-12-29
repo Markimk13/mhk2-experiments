@@ -33,8 +33,8 @@ def emit_vars_store(a):
 
     # edi = the block of entry eax of the list of "Items" (an own slot, a built-in preset with variants), 0 for another
     # one. ebx = GameParameters, ebp = tune_T.
-    tab = at(a, "item_preset_vars", -ITEMS_VAR0 * VAR_BLOCK)
-    ins(a, "vars_ptr:", f"push eax; xor edi,edi; cmp eax,{ITEMS_VAR0}; jb vars_ptr_out; cmp eax,{ITML_N}; jae vars_ptr_slot",
+    tab = at(a, "item_preset_vars", -VAR_BLOCK)
+    ins(a, "vars_ptr:", f"push eax; xor edi,edi; cmp eax,{ITML_N}; jae vars_ptr_slot; movzx eax,byte [ebp+eax+{at(a, 'item_blocks')}]; test eax,eax; je vars_ptr_out",
         f"imul eax,eax,{VAR_BLOCK}; lea edi,[ebp+eax+{tab}]; jmp vars_ptr_out",
         f"vars_ptr_slot:; sub eax,{LIST_OWN0 - 1}; jle vars_ptr_out",
         "mov edi,eax; shr edi,1; imul edi,edi,%d" % VAR_RUN_STEP, f"and eax,1; imul eax,eax,{VAR_BLOCK}",
@@ -57,8 +57,10 @@ def emit_vars_store(a):
 
     # "not equal": an item has changed variants that a kart can draw (model.vars_custom). eax = GameParameters. Keeps
     # every register.
-    ins(a, "vars_custom:; pushad; call vars_on; jne vars_custom_no", f"lea esi,[eax+{var_block(0)}]; mov edi,{ITEMS_N}",
-        f"vars_custom_item:; movzx ecx,byte [esi]; and ecx,{VAR_COUNT_MASK}; lea edx,[esi+2]",
+    # (the numbers of the two by themselves count while the variants are not open too: a preset can have them)
+    ins(a, f"vars_custom:; pushad; cmp [eax+{VAR_MARK}],{VAR_MAGIC}; jne vars_custom_no; lea esi,[eax+{var_block(0)}]; mov edi,{ITEMS_N}",
+        f"vars_custom_item:; movzx ecx,byte [esi]; and ecx,{VAR_COUNT_MASK}; je vars_custom_num; call vars_on; jne vars_custom_next",
+        f"vars_custom_num:; movzx edx,byte [esi+1]; test edx,{NUM_BITS}; jne vars_custom_out; lea edx,[esi+2]",
         "vars_custom_var:; dec ecx; jle vars_custom_next; cmp byte [edx],0; jne vars_custom_out",
         f"add edx,{VAR_REC}; jmp vars_custom_var",
         "vars_custom_next:", f"add esi,{VAR_ITEM}; dec edi; jne vars_custom_item",
@@ -115,7 +117,7 @@ def emit_vnames(a):
     # "Spezial" with the look it always had or "Variante 3". Clobbers eax, ecx, edx.
     ins(a, f"vname_text:; mov ecx,ds:[{ITEMX_SEL}]; vname_text_item:; push edi; push edx; mov edx,eax; push eax; xor eax,eax; call vname_at_item; pop eax; pop edx; cmp byte [edi],0; je vname_text_usual",
         "mov eax,[edi]; mov [edx],eax; mov eax,[edi+4]; mov [edx+4],eax; mov byte [edx+8],0; pop edi; ret", "vname_text_usual:; pop edi",
-        f"vname_usual:; test eax,eax; je vname_usual_first; imul ecx,eax,{VAR_V}; mov ecx,[ebp+ecx+{at(a, 'km_vpage', W0 + 4)}]; inc eax; push eax; mov eax,{TXT_VARS_N}; cmp ecx,{VAR_LOOK_SPECIAL}; jne vname_usual_go",
+        f"vname_usual:; test eax,eax; je vname_usual_first; imul ecx,eax,{VAR_V}; movzx ecx,byte [ebp+ecx+{at(a, 'km_vpage', W0 + 4)}]; inc eax; push eax; mov eax,{TXT_VARS_N}; cmp ecx,{VAR_LOOK_SPECIAL}; jne vname_usual_go",
         f"mov eax,{TXT_VARS_SPECIAL}; jmp vname_usual_go; vname_usual_first:; push eax; mov eax,{TXT_VARS_NORMAL}", "vname_usual_go:; push eax; push edx; call tune_printf; add esp,12; ret")
 
 
@@ -128,6 +130,11 @@ def var_xor(a, name, s, stack):
 
 def emit_var_load(a):
     """An item's variants into memory (var_load) and back (var_save)."""
+    # eax = the byte of a look in a save -> eax = the look, above it its number - 1 (model.look_unpack), and back. Keep the other registers.
+    ins(a, f"look_unpack:; push ecx; push edx; mov ecx,eax; mov edx,eax; and eax,0x33; and ecx,12; shr ecx,2; and edx,0xC0; shr edx,4; or ecx,edx",
+        f"cmp ecx,{NUM_MAX}; jb look_unpack_ok; xor ecx,ecx; look_unpack_ok:; shl ecx,8; or eax,ecx; pop edx; pop ecx; ret",
+        "look_pack:; push ecx; push edx; mov ecx,eax; and eax,0x33; shr ecx,8; mov edx,ecx; and ecx,3; shl ecx,2; and edx,12; shl edx,4; or eax,ecx; or eax,edx; pop edx; pop ecx; ret")
+
     std, top = "0x%08X" % cell_std(a), "0x%08X" % (cell_std(a) - 4)
     cells, mult, steps = at(a, "var_cells"), at(a, "var_mult"), at(a, "item_steps")
     # eax = the item, edi = VAR_W bytes for it. While the variants are not open, and for an item whose block is empty,
@@ -152,16 +159,19 @@ def emit_var_load(a):
         "var_load_block:; mov eax,ebx; call vars_on; jne var_load_def",
         f"imul edx,esi,{VAR_ITEM}; lea edx,[ebx+edx+{var_block(0)}]",
         f"movzx ecx,byte [edx]; and ecx,{VAR_COUNT_MASK}; lea eax,[ecx-1]; cmp eax,{VAR_MAX}; jb var_load_own_vars",
-        "var_load_def:", f"mov eax,[ebx+esi*4+{SPECIAL0}]",
-        "var_load_two:", f"mov [edi+{W0 + VAR_V}],eax; mov [edi+{W0 + VAR_V + 4}],{VAR_LOOK_SPECIAL}",
+        f"var_load_def:; cmp [ebx+{VAR_MARK}],{VAR_MAGIC}; jne var_load_def_one; imul edx,esi,{VAR_ITEM}; lea edx,[ebx+edx+{var_block(0)}]",
+        f"test byte [edx],{VAR_COUNT_MASK}; jne var_load_def_one; movzx eax,byte [edx+1]; and eax,{NUM_BITS}; call look_unpack; or [edi+{W0 + 4}],eax",      # their numbers
+        f"movzx eax,byte [edx+3]; and eax,{NUM_BITS}; call look_unpack; mov [edi+{W0 + VAR_V + 4}],eax",
+        f"var_load_def_one:; mov eax,[ebx+esi*4+{SPECIAL0}]",
+        "var_load_two:", f"mov [edi+{W0 + VAR_V}],eax; or [edi+{W0 + VAR_V + 4}],{VAR_LOOK_SPECIAL}",
         f"sub [edi+{W0}],eax; mov [edi],2; jmp. var_load_out")
     # the player's own: ecx = how many, edx = the item's part of the block. The share of "Normal": what the others leave of
     # 100, unless the first byte has it
-    ins(a, "var_load_own_vars:", f"mov [edi],ecx; movzx eax,byte [edx+1]; mov [edi+{W0 + 4}],eax; movzx eax,byte [edx]; push eax",
+    ins(a, "var_load_own_vars:", f"mov [edi],ecx; movzx eax,byte [edx+1]; call look_unpack; mov [edi+{W0 + 4}],eax; movzx eax,byte [edx]; push eax",
         "add edx,2; mov esi,ecx; mov ecx,edi",
         f"xor eax,eax; push edi; push ecx; lea edi,[edi+{W0 + VAR_V}]; mov ecx,{VAR_V // 4}; rep stosd; pop ecx; pop edi",
         "var_load_rec:", f"dec esi; jle. var_load_share; add ecx,{VAR_V}",
-        f"movzx eax,byte [edx]; mov [ecx+{W0}],eax; sub [edi+{W0}],eax", f"movzx eax,byte [edx+1]; mov [ecx+{W0 + 4}],eax")
+        f"movzx eax,byte [edx]; mov [ecx+{W0}],eax; sub [edi+{W0}],eax", f"movzx eax,byte [edx+1]; call look_unpack; mov [ecx+{W0 + 4}],eax")
     for s in range(VAR_STRENGTHS):
         ins(a, f"movzx eax,word [edx+{2 + 2 * s}]")
         var_xor(a, "load", s, 32)                       # (the share and pushad on the stack)
@@ -180,22 +190,23 @@ def emit_var_load(a):
         f"push edi; mov edi,edx; mov ecx,{VAR_ITEM // 2}; xor eax,eax", "var_save_zero:; mov word [edi],eax; add edi,2; dec ecx; jne var_save_zero",
         "pop edi",
         # as the item has them by itself?
-        f"cmp [edi],2; jne. var_save_own; cmp [edi+{W0 + 4}],{VAR_LOOK_STD}; jne. var_save_own",
-        f"cmp [edi+{W0 + VAR_V + 4}],{VAR_LOOK_SPECIAL}; jne. var_save_own; mov eax,[edi+{W0}]; add eax,[edi+{W0 + VAR_V}]; cmp eax,100; jne var_save_own; xor ecx,ecx",
+        f"cmp [edi],2; jne. var_save_own; cmp byte [edi+{W0 + 4}],{VAR_LOOK_STD}; jne. var_save_own",
+        f"cmp byte [edi+{W0 + VAR_V + 4}],{VAR_LOOK_SPECIAL}; jne. var_save_own; mov eax,[edi+{W0}]; add eax,[edi+{W0 + VAR_V}]; cmp eax,100; jne var_save_own; xor ecx,ecx",
         "var_save_cmp:; lea eax,[ecx+esi*4]", f"movzx eax,byte [ebp+eax+{cells}]; cmp eax,{len(ITEM_CELLS)}; jae var_save_cmp_next",
         f"push edx; push ecx; mov edx,[edi+ecx*4+{W0 + 8}]; movzx ecx,byte [ebp+eax+{mult}]; imul edx,ecx",
         f"movzx ecx,word [ebp+eax*8+{top}]; cmp edx,ecx; jle var_save_mult; mov edx,ecx",
         "var_save_mult:", f"pop ecx; mov eax,edx; pop edx; cmp eax,[edi+ecx*4+{W0 + VAR_V + 8}]; jne var_save_own",
         "var_save_cmp_next:", f"inc ecx; cmp ecx,{VAR_STRENGTHS}; jb var_save_cmp",
-        f"mov eax,[edi+{W0 + VAR_V}]; mov [ebx+esi*4+{SPECIAL0}],eax; jmp. var_save_out",
+        f"mov eax,[edi+{W0 + VAR_V}]; mov [ebx+esi*4+{SPECIAL0}],eax",
+        f"mov eax,[edi+{W0 + 4}]; call look_pack; and eax,{NUM_BITS}; mov byte [edx+1],al; mov eax,[edi+{W0 + VAR_V + 4}]; call look_pack; and eax,{NUM_BITS}; mov byte [edx+3],al; jmp. var_save_out",
         "var_save_own:", f"and [ebx+esi*4+{SPECIAL0}],0; mov ecx,[edi]; push edx; push esi; mov eax,100; mov edx,ecx; mov esi,edi",
         f"var_save_rest:; dec edx; jle var_save_share; add esi,{VAR_V}; sub eax,[esi+{W0}]; jmp var_save_rest",
         # "Normal": 0 when it has the rest of 100 (the bytes of before), else its share
         f"var_save_share:; mov edx,[edi+{W0}]; sub eax,edx; je var_save_count; mov eax,edx; xor edx,edx; mov esi,{SHARE_ROW[2]}; div esi; inc eax; shl eax,{VAR_SHARE_SHIFT}",
         "var_save_count:; pop esi; pop edx; or eax,ecx; mov byte [edx],al",
-        f"mov eax,[edi+{W0 + 4}]; mov byte [edx+1],al; add edx,2",
+        f"mov eax,[edi+{W0 + 4}]; call look_pack; mov byte [edx+1],al; add edx,2",
         "var_save_rec:", f"dec ecx; jle. var_save_out; add edi,{VAR_V}",
-        f"mov eax,[edi+{W0}]; mov byte [edx],al; mov eax,[edi+{W0 + 4}]; mov byte [edx+1],al")
+        f"mov eax,[edi+{W0}]; mov byte [edx],al; mov eax,[edi+{W0 + 4}]; call look_pack; mov byte [edx+1],al")
     for s in range(VAR_STRENGTHS):
         ins(a, f"mov eax,[edi+{W0 + 8 + 4 * s}]")
         var_xor(a, "save", s, 28)
@@ -266,8 +277,8 @@ def emit_var_steps(a):
         ins(a, f"mov eax,[edx+{off - VAR_V}]; mov [edx+{off}],eax")
     ins(a, f"mov [edx],{VAR_SHARE_NEW}; xor ebx,ebx",
         "var_add_look:", f"movzx eax,byte [ebp+ebx+{at(a, 'var_new_looks')}]; inc ebx; lea ecx,[edi+{W0}]",
-        f"var_add_look_next:; cmp ecx,edx; jae var_add_look_ok; cmp [ecx+4],eax; je var_add_look; add ecx,{VAR_V}; jmp var_add_look_next",
-        "var_add_look_ok:; mov [edx+4],eax; popad; ret")
+        f"var_add_look_next:; cmp ecx,edx; jae var_add_look_ok; cmp byte [ecx+4],al; je var_add_look; add ecx,{VAR_V}; jmp var_add_look_next",
+        f"var_add_look_ok:; mov ecx,[edx+{4 - VAR_V}]; mov [edx+4],ecx; mov byte [edx+4],al; popad; ret")
 
     # Variant eax (1..) of the item at edi goes: model.var_delete. Keeps every register.
     ins(a, f"var_delete:; pushad; imul ecx,eax,{VAR_V}; lea ecx,[edi+ecx+{W0}]",

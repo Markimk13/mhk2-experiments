@@ -225,10 +225,13 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `variants_shares_save.py <old tools dir> <out dir> [seed ...]` (#43: a save with chances in percent, up to pre184: the same variants and odds, the same bytes afterwards)
 - `variants_race.py <build dir> <out dir> [fx] [draw] [draw2] [fake] [xfield] [hole] [flying] [balls] [time] [life] [mix] [hud] [hud2p] [many]` (#43, the variants in races: every computed value against the model, the drawn shares, per variant the size, the reach, the hit, the time, *Liegezeit*, the HUD's marks for one and two players, 50 karts; up to a minute a step, three side by side; `BALLS_S`, `BALLS_TRACK`, `DRAW_S`, `DRAW_BOX`, `MANY_S`, `MANY_SEED`, `MANY_TRACK`)
 - `variants_save.py <old build dir> <old tools dir> <old planners hex> <out dir> [special] [chaos] [traps] [own]` (#43: a save written by a build before the variants, raced by it and by `ghost_new.exe`: the same strengths and chances, the walkthrough's marker)
+- `items_number.py <build dir> <out dir> [each] [once] [box] [hits] [again] [two] [hud] [closed] [ai] [balls] [holes]` (#43, *Anzahl*: every item five times out of a real item box, a key held down, a new box, a hit and a fall while some are left, a new race, two players, the number at the icon, the computer karts' gaps, 50 karts with 5 Glibberkugeln or Wurflöcher each: `MANY_S`; up to a minute a step, three side by side)
+- `ai_item_use.py <build dir> <out dir> [tracks=0,3,5,6] [karts=7] [secs=150] [cls=2] [smart=0] [num=1]` (how the computer karts use their items: got, used up, replaced by the next box, how long held, per item; `num`: that *Anzahl* for every variant)
 - `item_log.py` (module, 2026-12-20): `build()` makes `prep_class5.py`'s test build plus a recorder in
   the slack of `.mod200`: one record per item a kart fires and per hit, with the clock, both places,
   the factor, the owner and the birth, in a ring behind `.mod200d`. `Log(g).take()` gives the new ones, so
-  a test misses no hit between two of its reads.
+  a test misses no hit between two of its reads. `build(..., draws=True)` also records each item from a
+  box ("draw", with the item held before) and each use ("use").
 - `item_base.py` (module, 2026-12-20): `Sim(<build dir>, fps)` with `race(settings(...))` for any item
   settings, kart sizes, kart count, track and tuning, `fire`, `place`, `ghosts` (karts no item
   hits), `boxes`, and the Wurfloch's drawn triangles (`hole_tris`, `covered`). `E2E_PLANNERS` from the build.

@@ -57,16 +57,17 @@ TXT_ERW_ROW_LABEL = TXT_ERW_D_ITML0 + len(ITEM_PRESETS)
 TXT_CHG_TUNE0 = TXT_CHG_EVERY0 + 2
 TXT_CHG_CHAR0 = TXT_CHG_TUNE0 + PRESET_VALUES                # "Tempo", "verbessert", "Größe", "Stärke"
 TXT_CHG_ITEM0 = TXT_CHG_CHAR0 + 4
+TXT_CHG_NUM = TXT_CHG_ITEM0 + len(ITEM_COLS)                 # ... behind the columns "Anzahl" (CHG_NUM)
 (TXT_CHG_TEMPO_STD, TXT_CHG_SMART_NO, TXT_CHG_STR_SIZE, TXT_CHG_SHARE_EQUAL, TXT_CHG_SHARE_PLACE, TXT_CHG_DUR_PCT,
- TXT_CHG_LIFE_NEVER, TXT_CHG_VARIANT) = range(TXT_CHG_ITEM0 + len(ITEM_COLS), TXT_CHG_ITEM0 + len(ITEM_COLS) + 8)
+ TXT_CHG_LIFE_NEVER, TXT_CHG_VARIANT) = range(TXT_CHG_NUM + 1, TXT_CHG_NUM + 9)
 TXT_CHG_LAST = TXT_CHG_VARIANT
 TXT_TAB0, TXT_TAB_ON0 = 1224, 1228       # the tabs "Tuning", "Gegner", "Items", "Strecke"; the active one
 # The table behind a list (km_chgm, chg_emit): per subject (the seven characters and "Dein Kart", or the eight items; the
 # last one "Alle") and property a score and the value, two words. Properties: the tuning values, the columns of
-# "Fahrer" without "An", or those of the items' grid and from CHG_VAR0 on the variants (value: CHG_VAR_VAL x item + variant).
+# "Fahrer" without "An", or those of the items' grid, "Anzahl" (CHG_NUM) and from CHG_VAR0 on the variants (value: CHG_VAR_VAL x item + variant).
 # The score: how far the value is from its base, as a ratio in % (50 % of it counts as 200 %).
 CHG_TUNE, CHG_CHARS, CHG_ITEMS = 0, 1, 2
-CHG_SUBJECTS, CHG_VAR0, CHG_VAR_VAL = 9, len(ITEM_COLS), 8
+CHG_SUBJECTS, CHG_NUM, CHG_VAR0, CHG_VAR_VAL = 9, len(ITEM_COLS), len(ITEM_COLS) + 1, 8
 CHG_PROPS = CHG_VAR0 + VAR_MAX
 assert ITEMS_N == CHARS + 1 == CHG_SUBJECTS - 1 and PRESET_VALUES + 1 <= CHG_PROPS and VAR_MAX < CHG_VAR_VAL
 CHG_FAR, CHG_NEVER, CHG_SMART, CHG_FIRST = 100 * ITEM_STRONG, 300, 150, 0x7FFF     # the most, "Nie", "verbessert", the gearing
@@ -137,14 +138,15 @@ TXT_ITML_INFO0 = TXT_ITML_NAME0 + ITML_ROOM
 TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
 # The variants of the items (1.14): the grid's button ("70 / 30 %"), its heading and the line under the grid; the
 # page: the title, the names of the rows, the buttons, the value formats, the explanations of the buttons, the headings of
-# the columns (the share, the icon, the strengths), the explanation of the share (those of the strengths are the grid's),
+# the columns (the icon, the share, the number, the strengths), the explanations of the share and the number (those of the strengths are the grid's),
 # per look the explanation that names it; the entry of the list of changed values ("Fakebox: 3 Varianten")
 VARS_HEADS_TXT = VARS_COL_STR + len(ITEM_STR_COLS)
 TXT_VARS = TXT_CHG_LAST + 5
 (TXT_VARS_BTN_FMT, TXT_VARS_HEAD, TXT_VARS_LINE, TXT_VARS_TITLE, TXT_VARS_NORMAL, TXT_VARS_SPECIAL,
  TXT_VARS_N, TXT_VARS_DEL, TXT_VARS_NEW, TXT_VARS_PCT, TXT_VARS_STR, TXT_VARS_SECS, TXT_VARS_NEVER, TXT_CHG_VARS,
- TXT_VARS_INFO_DEL, TXT_VARS_INFO_NEW, TXT_VARS_SHARE, TXT_VARS_LOOK, TXT_VARS_INFO_SHARE) = range(TXT_VARS, TXT_VARS + 19)
-TXT_VARS_COL0 = TXT_VARS + 19
+ TXT_VARS_INFO_DEL, TXT_VARS_INFO_NEW, TXT_VARS_SHARE, TXT_VARS_LOOK, TXT_VARS_INFO_SHARE, TXT_VARS_NUM,
+ TXT_VARS_INFO_NUM) = range(TXT_VARS, TXT_VARS + 21)
+TXT_VARS_COL0 = TXT_VARS + 21
 TXT_VARS_LOOK0 = TXT_VARS_COL0 + VARS_HEADS_TXT
 TXT_VARS_END = TXT_VARS_LOOK0 + len(VAR_LOOKS)
 # ... a variant's name in its row, a wide one (VARS_NAME_WIDE); its explanation; the title and the prompt of the name page
@@ -432,6 +434,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_special", 4),            # the chance of a special item in % (0 outside championships)
             ("km_spec", _KM_BYTES),       # per kart: the variant of the held item (1 "Spezial"; the draw sets it, ActivatePowerUp takes it)
             ("km_spact", _KM_BYTES),      # per kart: the variant of the item used last (the elements it makes)
+            # how many times it can still be used ("Anzahl"): per kart the uses behind the next one, MORE_USED once one of
+            # several is done; 1 until its key is seen up after such a use; the race clock when a computer kart uses it again (float)
+            ("km_more", _KM_BYTES), ("km_fkey", _KM_BYTES), ("km_next", 4 * KARTS_MAX),
+            ("km_hudn", 4), ("km_hudr", 4),          # the HUD's icon that is being drawn: the number it shows (0: none), its rectangle
             # the variants of the items in this race (payload/variants.py)
             ("km_vact", ITEMS_N * KARTS_MAX),       # per kart and item: the variant used last (Blaulicht, Schutzschild, Turbodose)
             ("km_hitv", _KM_BYTES),       # per kart (car+304h): the variant of the item that hit it last (pu_hit<kind> -> hit_t<kind>)
@@ -722,10 +728,11 @@ def hot_values(row):
 
 
 # Behind the rows: the cells of an item's variants that are no strength (vars_hot), in the order of its columns: the look
-# (its number in VAR_LOOKS), the share (not 0: the variant would never come)
-HOT_LOOK, HOT_SHARE = range(ROW_ROWS + 1, ROW_ROWS + 3)
+# (its number in VAR_LOOKS), the share (not 0: the variant would never come), "Anzahl"
+HOT_LOOK, HOT_SHARE, HOT_NUM = range(ROW_ROWS + 1, ROW_ROWS + 4)
 HOT_VALUES = tuple(hot_values(row) for row in range(1, ROW_ROWS + 1)) \
-    + (tuple(range(len(VAR_LOOKS))), tuple(range(SHARE_ROW[2], SHARE_ROW[1] + 1, SHARE_ROW[2])))
+    + (tuple(range(len(VAR_LOOKS))), tuple(range(SHARE_ROW[2], SHARE_ROW[1] + 1, SHARE_ROW[2])),
+       tuple(range(1, NUM_MAX + 1)))
 HOT_LISTS = tuple(dict.fromkeys(HOT_VALUES))          # each list once
 HOT_ROWS = tuple((sum(len(v) for v in HOT_LISTS[:HOT_LISTS.index(values)]), len(values)) for values in HOT_VALUES)   # (first, number)
 assert [row for row in range(1, ROW_ROWS + 1) if not HOT_VALUES[row - 1]] == [ROW_PERCHAR, ROW_ITEM_PERITEM]

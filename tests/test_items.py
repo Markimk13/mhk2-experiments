@@ -9,7 +9,7 @@ import unittest
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (ITEM_FACTOR_COLS, ITEM_COL_SPEED, ITEM_CELLS_36, ITEMS7_OLD, ITEMS8_OLD, ITEM_FX, ITEM_HALF, PU_MISSILE, KITEM_KART, ROCKET_REACH, ROCKET_KART, ROCKET_STEP, ROCKET_STEP_SMALL,
+from mhk2patch.consts import (ITEM_FACTOR_COLS, ITEM_COL_SPEED, ITEM_CELLS_36, ITEMS7_OLD, ITEMS8_OLD, ITEMS9_OLD, ITEM_FX, ITEM_HALF, PU_MISSILE, KITEM_KART, ROCKET_REACH, ROCKET_KART, ROCKET_STEP, ROCKET_STEP_SMALL,
                               ROCKET_STEPS_MAX, GS_ROCKET_SPEED, GS_ROCKET_LOCKED, VAR_ITEM, VAR_BLOCK, ITEM_COL_SPECIAL, CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_ALPHA, HOLE_RADIUS, HOLE_SIZE, HOLE_HIGH, HOLE_SLOPE, HOLE_STEEP, HOLE_GROW, HOLE_FACE, HOLE_ABOVE, VAR_MAX, ICON_SIZES, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
                               ITEM_RESPAWN_VALUE, ITEM_SPECIAL_VALUE, ITEMS_BASE,
                               ITEMS_END, ITEMS_MARK, KITEM_LEN_SITES, PAGE_ITEMS, RESPAWN_ROW, RESPAWN_STD,
@@ -175,7 +175,7 @@ class PerItem(unittest.TestCase):
                          ["ip_std", "ip_equal", "ip_attack", "ip_speed", "ip_strong", "ip_weak", "ip_chaos",
                           "ip_bigtraps", "ip_longstop", "ip_shortstop", "ip_trapchaos",
                           "ip_lucky", "ip_jackpot", "ip_turbolotto", "ip_trapmix",
-                          "ip_slime", "ip_rockets", "ip_holes", "ip_smallbig"])
+                          "ip_slime", "ip_rockets", "ip_holes", "ip_smallbig", "ip_triple"])
         self.assertLess(ITML_N, LIST_OWN0)
         presets = [list(item_preset_values(k)) + list(item_preset_block(k)) for k in range(1, ITML_N)]
         self.assertEqual(len(set(map(tuple, presets))), len(presets))        # so the values name one entry
@@ -362,7 +362,8 @@ class PerItem(unittest.TestCase):
     def test_life(self):
         # the markers; a save of point 3 (ITM3) keeps its cells and gets "Nie" in "Liegezeit", one of
         # point 4 (ITM4) gets seconds in "Dauer", one of ITM5 % in "Treffer" (Seconds.test_convert)
-        self.assertEqual(struct.pack("<I", ITEMS3_MAGIC), b"ITM9")
+        self.assertEqual(struct.pack("<I", ITEMS3_MAGIC), b"ITMA")
+        self.assertEqual(struct.pack("<I", ITEMS9_OLD), b"ITM9")
         self.assertEqual(struct.pack("<I", ITEMS8_OLD), b"ITM8")
         self.assertEqual(struct.pack("<I", ITEMS7_OLD), b"ITM7")
         self.assertEqual(struct.pack("<I", ITEMS6_OLD), b"ITM6")

@@ -71,7 +71,7 @@ def variants(item):
         cuts = sorted(rng.choice(range(0, 101, 5)) for _ in range(n - 1))
         ch = [b - a for a, b in zip([0] + cuts, cuts + [100])]
     looks = rng.sample([k for k in Q.VAR_NEW_LOOKS], n)
-    return [(c, l, tuple(rng.randrange(0, Q.item_cell_table(Q.ITEM_CELLS[k])[1] + 1) for k in M.var_cells(item))) for c, l in zip(ch, looks)]
+    return [(c, l, tuple(rng.randrange(0, Q.item_cell_table(Q.ITEM_CELLS[k])[1] + 1) for k in M.var_cells(item))) for c, l in zip(ch, (Q.look_num(k, rng.randint(1, Q.NUM_MAX)) for k in looks))]
 
 
 def cells_block():

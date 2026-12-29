@@ -8,6 +8,9 @@ between two of its own reads. Nothing of the game's or the patch's behaviour cha
     exe = build(<MHK2-XXL.exe>, <out exe>, fps)      prep_class5's test build plus the recorder
     log = Log(g); log.take()                         the new records since the last call
 
+With build(..., draws=True) also each item a kart gets from a box ("draw", prev: the item it held, -1 none) and each
+one it uses ("use"); elem is the car then.
+
 A record: what ("create" / "hit"), kind, the race clock t, elem, car, where both are, the car's
 velocity, size (Wurfloch: its size), variant (0 "Normal"), factor (3.0: any other variant, else 1.0), owner, birth, anim (the car's animation
 before the hit: 20 = it is being set back).
@@ -49,7 +52,7 @@ def log_va(d):
     return BASE + va + P.KART_SECTION_SIZE
 
 
-def add(d):
+def add(d, draws=False):
     pe, s = sections(d)
     o, vs, va, rs, ro = s[".mod200d"]
     ring = log_va(d)
@@ -118,6 +121,20 @@ def add(d):
         code += rel(0xE8, rec)
         code += b"\x61"
         code += bytes.fromhex("C2 0C 00")
+    if draws:                                      # the item is drawn (item_got: ecx = the car), used (item_act: ecx = the car, [esp+4])
+        new = org + len(code)
+        old = jump(P.ITEM_DRAW_STORE, new, 0xE8)
+        code += bytes.fromhex("8B 91 70 02 00 00 42 52")                      # mov edx,[ecx+270h] ; inc edx ; push edx
+        code += rel(0xE8, old)
+        code += bytes.fromhex("5A 60 89 D6 C1 E6 04 83 CE 02 C1 E6 08 0B B1 70 02 00 00 89 CA")   # pop edx ; pushad ; esi = item | (2 | prev + 1 << 4) << 8
+        code += rel(0xE8, rec)
+        code += bytes.fromhex("61 C3")
+        new = org + len(code)
+        old = jump(P.ITEM_ACTIVATE, new, 0xE9)
+        code += bytes.fromhex("60 8B 74 24 24 81 CE 00 03 00 00 89 CA")       # pushad ; mov esi,[esp+24h] ; or esi,300h ; mov edx,ecx
+        code += rel(0xE8, rec)
+        code += b"\x61"
+        code += rel(0xE9, old)
     assert at + len(code) <= crs, "no room behind %s: %d > %d" % (name, at + len(code), crs)
     f = cro + at
     assert not any(d[f:f + len(code)]), "the slack of %s is used" % name
@@ -127,11 +144,11 @@ def add(d):
     return ring
 
 
-def build(src, out, fps=60):
+def build(src, out, fps=60, draws=False):
     subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), src, out, str(fps)],
                    check=True, stdout=subprocess.DEVNULL)
     d = bytearray(open(out, "rb").read())
-    add(d)
+    add(d, draws)
     open(out, "wb").write(d)
     return out
 
@@ -153,8 +170,8 @@ class Log:
         out = []
         for k in range(first, n):
             v = struct.unpack_from("<IfII3f3f3fIIf", raw, REC * (k % N))
-            kind = v[0] & 0xFF
-            out.append(dict(what="hit" if v[0] >> 8 & 0xFF else "create", kind=kind, t=v[1], elem=v[2], car=v[3],
+            kind, what = v[0] & 0xFF, v[0] >> 8 & 0xFF
+            out.append(dict(what=("create", "hit", "draw", "use")[what & 15], prev=(what >> 4) - 1, kind=kind, t=v[1], elem=v[2], car=v[3],
                             at=v[4:7], cat=v[7:10], v=(v[10], 0.0 if kind == P.PU_HOLE else v[11], v[12]),
                             size=v[11] if kind == P.PU_HOLE else None, variant=v[13], factor=3.0 if v[13] else 1.0, owner=v[14], birth=v[15], anim=v[0] >> 16))
         self.n = n

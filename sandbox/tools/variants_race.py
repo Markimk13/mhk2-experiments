@@ -104,7 +104,7 @@ def rand_vars(rnd, item, n, big=1.0):
         for k in Q.var_cells(item):
             lo, hi, step, std = Q.item_cell_table(Q.ITEM_CELLS[k])
             st.append(rnd.randrange(0, int(hi * big) + 1, step))
-        out.append((rnd.randrange(0, 101, 5), rnd.choice(Q.VAR_NEW_LOOKS), tuple(st)))
+        out.append((rnd.randrange(0, 101, 5), Q.look_num(rnd.choice(Q.VAR_NEW_LOOKS), rnd.randint(1, Q.NUM_MAX)), tuple(st)))
     return out
 
 

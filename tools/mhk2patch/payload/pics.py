@@ -64,7 +64,7 @@ def emit_pics(a):
     #   frame: +0 the icon's rectangle, +10h the tile's
     look = at(a, "km_vpage", 8)
     ins(a, "vars_pics:; pushad; mov esi,ecx; call tune_base; sub esp,32; xor edi,edi",
-        f"vars_pics_next:; cmp edi,[ebp+{at(a, 'km_vpage')}]; jae. vars_pics_out; imul eax,edi,{VAR_V}; mov eax,[ebp+eax+{look}]; mov ebx,eax; and ebx,15; shr eax,4",
+        f"vars_pics_next:; cmp edi,[ebp+{at(a, 'km_vpage')}]; jae. vars_pics_out; imul eax,edi,{VAR_V}; movzx eax,byte [ebp+eax+{look}]; mov ebx,eax; and ebx,15; shr eax,4",
         f"cmp ebx,{len(VAR_COLORS)}; jae. vars_pics_skip; cmp eax,{len(VAR_SIZES)}; jae. vars_pics_skip",
         f"mov edx,edi; shl edx,{VARS_SHIFT}; imul edx,edx,{MENU_ITEM_SIZE}; add edx,{VARS_COL_LOOK * MENU_ITEM_SIZE}; add edx,[esi+0x134]; cmp edx,[esi+0x138]; jae. vars_pics_out",
         f"fld [ebp+{at(a, 'pic_size')}]; fmul [ebp+eax*4+{at(a, 'icon_k')}]; fst [esp+8]; fst [esp+12]",

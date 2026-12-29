@@ -28,7 +28,7 @@ def some_variants(rnd, item, n, total=None):
     out = []
     for c in shares:
         strengths = tuple(rnd.randrange(0, K.item_cell_table(K.ITEM_CELLS[k])[1] + 1) for k in K.var_cells(item))
-        out.append((c, rnd.choice(K.VAR_NEW_LOOKS), strengths))
+        out.append((c, K.look_num(rnd.choice(K.VAR_NEW_LOOKS), rnd.randint(1, K.NUM_MAX)), strengths))
     return out
 
 
@@ -105,9 +105,9 @@ class Storage(unittest.TestCase):
         for k in range(1, len(K.ITEM_PRESETS) + 1):
             values, block = list(K.item_preset_values(k)), K.item_preset_block(k)
             self.assertEqual(len(block), K.VAR_BLOCK)
-            self.assertEqual(any(block), k >= K.ITEMS_VAR0, k)
-            self.assertEqual(model.vars_custom(block), k >= K.ITEMS_VAR0, k)
-            self.assertEqual({p[0] for p in K.ITEM_PRESETS[K.ITEMS_VAR0 - 1:]}, set(K.ITEM_PRESET_VARS))
+            self.assertEqual(any(block), k in K.ITEM_BLOCKS, k)
+            self.assertEqual(model.vars_custom(block), k in K.ITEM_BLOCKS, k)
+            self.assertEqual({p[0] for p in K.ITEM_PRESETS[K.ITEMS_VAR0 - 1:]}, set(K.ITEM_PRESET_VARS) | {"ip_triple"})
             for item in range(K.ITEMS_N):
                 v = model.var_load(values, block, item)
                 self.assertEqual(model.var_save(values, block, item, v), (values, block))
@@ -115,7 +115,8 @@ class Storage(unittest.TestCase):
                 self.assertTrue(all(c >= 0 and c % K.SHARE_ROW[2] == 0 for c, _, _ in v))
                 looks = [look for _, look, _ in v]
                 self.assertEqual(len(set(looks)), len(looks))
-                self.assertTrue(set(looks) <= set(K.VAR_NEW_LOOKS))
+                self.assertTrue({look & 0xFF for look in looks} <= set(K.VAR_NEW_LOOKS))
+                self.assertEqual(len({look & 0xFF for look in looks}), len(looks))
                 for _, _, strengths in v:
                     for c, x in zip(K.var_cells(item), strengths):
                         lo, hi, _, _ = K.item_cell_table(K.ITEM_CELLS[c])
@@ -147,6 +148,43 @@ class Storage(unittest.TestCase):
             self.assertEqual(pcts("ip_smallbig", item, K.ITEM_COL_SIZE if item else K.ITEM_COL_REACH), [(20, 100), (40, 50), (40, 300)])
         self.assertEqual(pcts("ip_smallbig", 1, K.ITEM_COL_REACH), [(20, 100), (40, 100), (40, 100)])      # (only the Lenkrakete's is its size)
 
+    def test_numbers_of_presets(self):
+        """"Anzahl" of the built-in presets (the user 2026-12-29)."""
+        number = {p[0]: k for k, p in enumerate(K.ITEM_PRESETS, 1)}
+        nums = lambda key, item: [K.var_num(look) for _, look, _ in
+                                  model.var_load(list(K.item_preset_values(number[key])), K.item_preset_block(number[key]), item)]
+        self.assertEqual([nums("ip_chaos", i) for i in range(8)], [[3, 1]] * 8)
+        self.assertEqual([nums("ip_trapchaos", i) for i in range(8)], [[3, 1] if i in K.ITEM_TRAPS else [1, 1] for i in range(8)])
+        self.assertEqual([nums("ip_triple", i) for i in range(8)], [[3, 3]] * 8)
+        self.assertEqual(K.item_preset_values(number["ip_triple"]), K.item_preset_values(K.ITEMS_STD))
+        self.assertEqual((nums("ip_slime", 1), nums("ip_rockets", 0), nums("ip_rockets", 3)), ([1, 5, 1, 1, 1], [1, 3, 1, 1, 1], [1, 1]))
+        size = K.var_cells(4).index(cell(K.ITEM_COL_SIZE, 4))
+        holes = model.var_load(list(K.item_preset_values(number["ip_holes"])), K.item_preset_block(number["ip_holes"]), 4)
+        self.assertEqual({s[size]: K.var_num(look) for _, look, s in holes}, {50: 5, 100: 1, 200: 3, 300: 1, 400: 1})
+        lucky = [tuple(nums("ip_lucky", i)) for i in range(8)]
+        self.assertEqual((len(set(lucky)), {n for v in lucky for n in v}), (8, {1, 2, 3, 4, 5}))      # all mixed up
+        for key in set(number) - set(K.ITEM_PRESET_NUMS):
+            self.assertEqual({n for i in range(8) for n in nums(key, i)}, {1}, key)
+
+    def test_number(self):
+        """"Anzahl" in the free bits of a look: a save from before has 1 everywhere, garbage counts as 1."""
+        for look in K.VAR_LOOKS:
+            self.assertEqual(K.look_unpack(look), look)
+            for n in range(1, K.NUM_MAX + 1):
+                self.assertEqual((K.look_pack(K.look_num(look, n)) & ~K.NUM_BITS, K.var_num(K.look_unpack(K.look_pack(K.look_num(look, n))))), (look, n))
+        for byte in range(256):
+            self.assertTrue(1 <= K.var_num(K.look_unpack(byte)) <= K.NUM_MAX)
+        for item in range(K.ITEMS_N):
+            values = list(K.item_std_values())
+            for nums in itertools.product(range(1, K.NUM_MAX + 1), repeat=2):          # the two by themselves: only their numbers are stored
+                v = model.var_default(values, item, 30, nums)
+                cells, block = model.var_save(values, EMPTY, item, v)
+                self.assertEqual((model.var_load(cells, block, item), cells[cell(K.ITEM_COL_SPECIAL, item)]), (v, 30))
+                self.assertEqual(any(block), nums != (1, 1))
+                self.assertEqual(block[K.VAR_ITEM * item] & K.VAR_COUNT_MASK, 0)
+                self.assertEqual(model.vars_custom(block), nums[0] > 1)
+                self.assertEqual(model.var_load(cells, block, item, locked=True), v)      # a preset has them while the variants are locked
+
     def test_round_trip(self):
         rnd = random.Random(5)
         for _ in range(400):
@@ -165,7 +203,7 @@ class Storage(unittest.TestCase):
         rnd = random.Random(8)
         for _ in range(300):
             item, n = rnd.randrange(K.ITEMS_N), rnd.randint(1, K.VAR_MAX)
-            v = some_variants(rnd, item, n, 100)
+            v = [(c, look & 0xFF, s) for c, look, s in some_variants(rnd, item, n, 100)]
             old = bytes([n, v[0][1]]) + b"".join(
                 struct.pack("<BB4H", c, look, *(model.var_words(item, st) + (0,) * 4)[:4]) for c, look, st in v[1:])
             block = EMPTY[:K.VAR_ITEM * item] + old.ljust(K.VAR_ITEM, b"\0") + EMPTY[K.VAR_ITEM * (item + 1):]
@@ -236,11 +274,11 @@ class Steps(unittest.TestCase):
                     self.assertEqual(pct == 0, c == 0, shares)
 
     def test_add_and_delete(self):
-        v = [(100, K.VAR_LOOK_STD, (100, 100))]
+        v = [(100, K.look_num(K.VAR_LOOK_STD, 4), (100, 100))]
         while len(v) < K.VAR_MAX:
             old, v = v, model.var_add(v)
             self.assertEqual(len({look for _, look, _ in v}), len(v))          # every mark once
-            self.assertEqual((v[:-1], v[-1][0], v[-1][2]), (old, K.VAR_SHARE_NEW, old[-1][2]))
+            self.assertEqual((v[:-1], v[-1][0], v[-1][2], K.var_num(v[-1][1])), (old, K.VAR_SHARE_NEW, old[-1][2], K.var_num(old[-1][1])))
         while len(v) > 1:
             old, v = v, model.var_delete(v, 1)
             self.assertEqual(v, old[:1] + old[2:])
@@ -289,10 +327,10 @@ class Page(unittest.TestCase):
         self.assertLessEqual(K.PIC_SIZE * max(K.ICON_SIZES) * (K.GLOW_BOX[3] - K.GLOW_BOX[1] + 2 * K.GLOW_GROW), K.VARS_Y_STEP)
         for item in range(K.ITEMS_N):
             xs, names = K.vars_x(item)
-            self.assertEqual(len(xs), 3 + len(K.var_cells(item)))
+            self.assertEqual(len(xs), 4 + len(K.var_cells(item)))
             self.assertGreaterEqual(names - K.VARS_W_NAMES // 2, 12)
             self.assertLessEqual(xs[-1] + K.VARS_W_DEL // 2, 788)
-            self.assertGreaterEqual(min(b - a for a, b in zip([names] + xs, xs)), 82)
+            self.assertGreaterEqual(min(b - a for a, b in zip([names] + xs, xs)), 70)
             self.assertLessEqual(abs(names - K.VARS_W_NAMES // 2 + xs[-1] + K.VARS_W_DEL // 2 - 800), 1)            # in the middle of the page
             row = K.vars_x_row(item)
             self.assertEqual((len(row), row[K.VARS_COL_DEL], row[K.VARS_COL_NAME]), (K.VARS_COLS, xs[-1] - 400, names - 400))

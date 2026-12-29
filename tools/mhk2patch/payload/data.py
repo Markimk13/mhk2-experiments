@@ -342,8 +342,10 @@ def emit_menu_data(a, version, hsv_all):
            "Items: the values of the grid's cells of each built-in preset (itml_choose), rows %d..%d: %s"
            % (ROW_ITEM_CELL0, ROW_ITEM_LAST, ", ".join(p[0] for p in ITEM_PRESETS)))
     a.label("item_preset_vars")
-    a.data(b"".join(item_preset_block(k) for k in range(ITEMS_VAR0, ITML_N)),
-           "Items: the variants of the built-in presets that have some (vars_ptr): %s" % ", ".join(p[0] for p in ITEM_PRESETS[ITEMS_VAR0 - 1:]))
+    a.data(b"".join(item_preset_block(k) for k in ITEM_BLOCKS),
+           "Items: the variants of the built-in presets that have some, or a number (vars_ptr): %s" % ", ".join(ITEM_PRESETS[k - 1][0] for k in ITEM_BLOCKS))
+    a.label("item_blocks")
+    a.data(bytes(ITEM_BLOCKS.index(k) + 1 if k in ITEM_BLOCKS else 0 for k in range(ITML_N)), "Items: per entry which of these blocks it has (1.., 0: none)")
     a.label("itml_tab")
     a.data(b"".join(struct.pack("<BBH", e, c, y) for e, c, y in ITML_ENTRIES),
            "Items list: per item its entry (0 Geändert, k preset k, 20h.. the own slots), column and y")
@@ -417,6 +419,12 @@ def emit_menu_data(a, version, hsv_all):
     a.data(bytes(VAR_NEW_LOOKS), "Items: the marks a new variant takes")
     a.label("mark_rgb")
     a.data(b"".join(struct.pack("<3f", *rgb) for rgb in MARK_RGB), "HUD: the colours of the marks (normal, blue, gold)")
+    a.label("num_edge")
+    a.data(struct.pack("<2f", GLOW_BOX[2], GLOW_BOX[3]), "HUD: the right and the bottom edge of the icon's black box in the icon")
+    a.label("num_at")
+    a.data(struct.pack("<2f", *NUM_AT), "HUD: ... from there to the number of the held item")
+    a.label("ai_next")
+    a.data(struct.pack("<2f", (AI_NEXT[1] - AI_NEXT[0]) / 1000, AI_NEXT[0]), "computer karts: until the next use of an item with a number (s: random part / 1000, the least)")
     a.label("icon_k")
     a.data(struct.pack("<%df" % len(ICON_SIZES), *ICON_SIZES), "HUD: the sizes of the item icon")
     a.label("icon_shift")

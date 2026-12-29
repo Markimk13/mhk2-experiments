@@ -157,6 +157,16 @@ class Erw(unittest.TestCase):
         self.assertEqual(against(block), "")
         self.assertEqual(against(bytes(K.VAR_ITEM) + block[K.VAR_ITEM:]), "Lenkrakete: 2 Varianten")
         self.assertIn("25 %", "".join(changes_items(t, cells, block)))
+        # "Anzahl": of "Normal" beside the strengths, of a "Spezial" that comes and of own variants per variant
+        named = lambda key: [p[0] for p in K.ITEM_PRESETS].index(key) + 1
+        of = lambda k: "".join(changes_items(t, list(K.item_preset_values(k)), K.item_preset_block(k)))
+        self.assertEqual(of(named("ip_triple")), "Alle: Anzahl 3")
+        self.assertTrue(of(named("ip_chaos")).startswith("Alle: Anzahl 3, "), of(named("ip_chaos")))
+        self.assertIn("Anzahl 5", of(named("ip_slime")))
+        std = list(K.item_std_values())
+        cells, block = var_save(std, bytes(K.VAR_BLOCK), 7, [(70, K.look_num(K.VAR_LOOK_STD, 2), (std[cell(K.ITEM_COL_DUR, 7)], 100)),
+                                                              (30, K.look_num(K.VAR_LOOK_SPECIAL, 5), (3 * std[cell(K.ITEM_COL_DUR, 7)], 100))])
+        self.assertEqual("".join(changes_items(t, cells, block)), "Turbodose: 30 % Anzahl 5, 70 % Anzahl 2")
         # variants: each with its chance, the most likely and furthest first
         fake = K.ITEM_TRAPS[1]
         values = list(K.item_std_values())

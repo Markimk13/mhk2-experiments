@@ -900,14 +900,13 @@ def chg_item_ratio(cell, v, base):
 
 
 def chg_variant(variants, item, v):
-    """The strength of variant v that is furthest from the game's: (score with its part of the shares, column, value), None
-    when all are the game's or it never comes (chg_variant)."""
-    chance, strengths = var_pct([c for c, _, _ in variants], v), variants[v][2]
-    best = max(((chg_item_ratio(ITEM_CELLS[k], s, item_cell_table(ITEM_CELLS[k])[3]), -n) for n, (k, s) in
-                enumerate(zip(var_cells(item), strengths))), default=(0, 0))
-    if not chance * best[0]:
-        return None
-    return max(1, chance * best[0] // 100), ITEM_CELLS[var_cells(item)[-best[1]]][0], strengths[-best[1]]
+    """The strength of variant v that is furthest from the game's, or its number when that is further from 1: (score with its
+    part of the shares, column, value), None when all are the game's or it never comes (chg_variant)."""
+    chance = var_pct([c for c, _, _ in variants], v)
+    facts = [(chg_ratio(var_num(variants[v][1]), 1), CHG_NUM, var_num(variants[v][1]))] + [
+        (chg_item_ratio(ITEM_CELLS[k], s, item_cell_table(ITEM_CELLS[k])[3]), ITEM_CELLS[k][0], s) for k, s in zip(var_cells(item), variants[v][2])]
+    best = max(facts, key=lambda f: f[0])                   # (the first one of the highest)
+    return (max(1, chance * best[0] // 100), *best[1:]) if chance * best[0] else None
 
 
 def changes_items(texts, values, block=bytes(VAR_BLOCK), base=None, base_block=bytes(VAR_BLOCK)):
@@ -934,7 +933,7 @@ def changes_items(texts, values, block=bytes(VAR_BLOCK), base=None, base_block=b
     for i in alive:
         part = slice(VAR_ITEM * i, VAR_ITEM * (i + 1))
         cells = [cell(c, i) for c in ITEM_STR_COLS if i in ITEM_COL_ITEMS[c]]
-        if 1 <= block[part][0] & VAR_COUNT_MASK <= VAR_MAX or base_block[part][0]:
+        if 1 <= block[part][0] & VAR_COUNT_MASK <= VAR_MAX or base_block[part][0] or (block[part][3] != base_block[part][3] and values[cell(ITEM_COL_SPECIAL, i)]):
             if block[part] != base_block[part] or any(values[k] != base[k] for k in cells):
                 variants = var_load(values, block, i)
                 for v in range(len(variants)):
@@ -943,6 +942,9 @@ def changes_items(texts, values, block=bytes(VAR_BLOCK), base=None, base_block=b
                 if not any(rows[i][CHG_VAR0:]):
                     rows[i][CHG_VAR0] = (101, -1 - CHG_VAR_VAL * i - len(variants))
             continue
+        num, num0 = (var_num(var_load(values, b, i)[0][1]) for b in (block, base_block))
+        if num != num0:
+            rows[i][CHG_NUM] = (chg_ratio(num, num0), num)
         k = cell(ITEM_COL_SPECIAL, i)
         if values[k] != base[k]:
             rows[i][ITEM_COL_SPECIAL] = (3 * abs(values[k] - base[k]), values[k])
@@ -952,12 +954,12 @@ def changes_items(texts, values, block=bytes(VAR_BLOCK), base=None, base_block=b
 
     def key(i, c):
         v = rows[i][c][1]
-        if c in (ITEM_COL_SPECIAL, ITEM_COL_LIFE):
+        if c in (ITEM_COL_SPECIAL, ITEM_COL_LIFE, CHG_NUM):
             return v
         pct = item_pct((c, i), v)
         return None if item_from_pct((c, i), pct) != v else ~pct if c == ITEM_COL_DUR else pct
 
-    chg_all(rows, alive, [()] + list(ITEM_COL_ITEMS[1:]), key)
+    chg_all(rows, alive, [()] + list(ITEM_COL_ITEMS[1:]) + [range(ITEMS_N)], key)
 
     def fact(p, v):
         if p < CHG_VAR0:
@@ -1165,14 +1167,15 @@ def item_draw(shares, r):
     raise ValueError("r beyond the sum of the shares")
 
 
-def var_default(cells, item, special=None):
+def var_default(cells, item, special=None, nums=(1, 1)):
     """The two variants an item has while the player has not changed them (var_load): "Normal" with the values of the
-    cells and "Spezial". A variant: (share, look, strengths). special: its share (None: the cell "Spezial")."""
+    cells and "Spezial". A variant: (share, look with its number (look_num), strengths). special: its share (None: the cell
+    "Spezial"); nums: how many times each can be used."""
     if special is None:
         special = cells[ITEM_CELLS.index((ITEM_COL_SPECIAL, item))]
     normal = tuple(cells[k] for k in var_cells(item))
     strong = tuple(min(cells[k] * var_mult(ITEM_CELLS[k]), item_cell_table(ITEM_CELLS[k])[1]) for k in var_cells(item))
-    return [(100 - special, VAR_LOOK_STD, normal), (special, VAR_LOOK_SPECIAL, strong)]
+    return [(100 - special, look_num(VAR_LOOK_STD, nums[0]), normal), (special, look_num(VAR_LOOK_SPECIAL, nums[1]), strong)]
 
 
 def var_words(item, strengths):
@@ -1182,38 +1185,38 @@ def var_words(item, strengths):
 
 def var_load(cells, block, item, locked=False):
     """The variants of an item (var_load): from the cells and a block of VAR_BLOCK bytes. locked (TOUR_VARS): the two
-    of var_default, no strength above ITEM_LOCKED times the game's."""
+    of var_default (with the numbers of a preset), no strength above ITEM_LOCKED times the game's."""
     if locked:
         cells = [min(v, item_steps(ROW_ITEM_CELL0 + k)[0] or v) for k, v in enumerate(cells)]
     data = block[VAR_ITEM * item:VAR_ITEM * (item + 1)]
     n, share = data[0] & VAR_COUNT_MASK, data[0] >> VAR_SHARE_SHIFT
     if locked or not 1 <= n <= VAR_MAX:
-        return var_default(cells, item)
+        return var_default(cells, item, nums=(1, 1) if n else tuple(var_num(look_unpack(data[k] & NUM_BITS)) for k in (1, 3)))
     out = []
     for v in range(1, n):
         rec = data[2 + VAR_REC * (v - 1):2 + VAR_REC * v]
-        out.append((rec[0], rec[1], var_words(item, struct.unpack_from("<%dH" % len(var_cells(item)), rec, 2))))
+        out.append((rec[0], look_unpack(rec[1]), var_words(item, struct.unpack_from("<%dH" % len(var_cells(item)), rec, 2))))
     share = (share - 1) * SHARE_ROW[2] if share else 100 - sum(c for c, _, _ in out)
-    return [(share, data[1], tuple(cells[k] for k in var_cells(item)))] + out
+    return [(share, look_unpack(data[1]), tuple(cells[k] for k in var_cells(item)))] + out
 
 
 def var_save(cells, block, item, variants):
     """Write an item's variants back (var_save): (cells, block). The two of var_default are stored as they always
-    were: zeros in the block and the share in the cell "Spezial" (else 0 there); so is the share of "Normal" while it is
+    were: zeros in the block (but for their numbers) and the share in the cell "Spezial" (else 0 there); so is the share of "Normal" while it is
     what the others leave of 100."""
     cells = list(cells)
     for k, s in zip(var_cells(item), variants[0][2]):
         cells[k] = s
     special = ITEM_CELLS.index((ITEM_COL_SPECIAL, item))
-    if len(variants) == 2 and list(variants) == var_default(cells, item, variants[1][0]):
-        data, cells[special] = b"", variants[1][0]
+    if len(variants) == 2 and list(variants) == var_default(cells, item, variants[1][0], [var_num(look) for _, look, _ in variants]):
+        data, cells[special] = bytes((0, look_pack(variants[0][1]) & NUM_BITS, 0, look_pack(variants[1][1]) & NUM_BITS)), variants[1][0]
     else:
         share = variants[0][0]
         code = 0 if sum(c for c, _, _ in variants) == 100 else share // SHARE_ROW[2] + 1
-        data, cells[special] = bytes([len(variants) | code << VAR_SHARE_SHIFT, variants[0][1]]), 0
+        data, cells[special] = bytes([len(variants) | code << VAR_SHARE_SHIFT, look_pack(variants[0][1])]), 0
         for share, look, strengths in variants[1:]:
             strengths = var_words(item, strengths)
-            data += struct.pack("<BB%dH" % VAR_STRENGTHS, share, look, *(tuple(strengths) + (0,) * VAR_STRENGTHS)[:VAR_STRENGTHS])
+            data += struct.pack("<BB%dH" % VAR_STRENGTHS, share, look_pack(look), *(tuple(strengths) + (0,) * VAR_STRENGTHS)[:VAR_STRENGTHS])
     return cells, block[:VAR_ITEM * item] + data.ljust(VAR_ITEM, b"\0") + block[VAR_ITEM * (item + 1):]
 
 
@@ -1230,9 +1233,10 @@ def var_pct(shares, v):
 
 
 def var_add(variants):
-    """A further variant behind the last (var_add): a copy of it with a mark that none has yet and the share VAR_SHARE_NEW."""
-    looks = {look for _, look, _ in variants}
-    return list(variants) + [(VAR_SHARE_NEW, next(k for k in VAR_NEW_LOOKS if k not in looks), variants[-1][2])]
+    """A further variant behind the last (var_add): a copy of it, its number too, with a mark that none has yet and the share VAR_SHARE_NEW."""
+    looks = {look & 0xFF for _, look, _ in variants}
+    look = look_num(next(k for k in VAR_NEW_LOOKS if k not in looks), var_num(variants[-1][1]))
+    return list(variants) + [(VAR_SHARE_NEW, look, variants[-1][2])]
 
 
 def var_delete(variants, v):
@@ -1258,9 +1262,9 @@ def var_draw(shares, rand_mod):
 
 def vars_custom(block):
     """Do the variants make a race one of own settings (items_custom)? An item with changed variants of which one other
-    than "Normal" has a share. (The two of var_default count by the cell "Spezial".)"""
+    than "Normal" has a share, or whose "Normal" can be used more than once. (The two of var_default count by the cell "Spezial".)"""
     items = [block[VAR_ITEM * i:VAR_ITEM * (i + 1)] for i in range(ITEMS_N)]
-    return any(any(d[2 + VAR_REC * (v - 1)] for v in range(1, d[0] & VAR_COUNT_MASK)) for d in items)
+    return any(d[1] & NUM_BITS or any(d[2 + VAR_REC * (v - 1)] for v in range(1, d[0] & VAR_COUNT_MASK)) for d in items)
 
 
 def item_fx(mode, f, game=0.0, a=0.0, b=0.0):

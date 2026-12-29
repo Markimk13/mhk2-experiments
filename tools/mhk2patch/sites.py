@@ -251,6 +251,8 @@ def site_patches(labels):
     # the page "Items" (#43, payload/items.py)
     call(ITEM_DRAW_STORE, ITEM_DRAW_STORE_ORIG, "item_got", "item draw: the item, then its variant (Items)")
     jump(ITEM_ACTIVATE, ITEM_ACTIVATE_ORIG, "item_act", "ActivatePowerUp: the held item's variant is in use now (Items)")
+    call(ITEM_KEY_SITE, ITEM_KEY_ORIG, "fire_key", "the key that uses the item: up once between two uses of one item (Items, Anzahl)")
+    call(ITEM_TAKE_SITE, ITEM_TAKE_ORIG, "item_gone", "an item is used: the kart keeps it while uses are left (Items, Anzahl)")
     for va, orig, kind, size in ITEM_ALLOCS:
         new = orig[:-2] + "%02X" % (size + ITEM_GROW) if orig.startswith("6A") else "68 " + _le(size + ITEM_GROW)
         data(va, orig, new, "item element (kind %d): %Xh bytes, + variant, owner and birth time (Items)" % (kind, size + ITEM_GROW))
@@ -264,6 +266,7 @@ def site_patches(labels):
     retarget(LOGO_UV_CALL, RECT_SET, "logo_uv", "logo of the main menu: the copy with the word")
     retarget(MENU_ITEMS_CALL, MENU_ITEMS_DRAW, "menu_pics", "menu: the pictures of a page over its items")
     retarget(HUD_ICON_CALL, SPRITE_DRAW, "glow_icon", "HUD item icon: the mark of the item's variant (Items)")
+    retarget(HUD_NUM_CALL, HUD_NUM_ORIG, "hud_num", "HUD item icon: how many times the item can be used (Items, Anzahl)")
     jump(GS_READ_END, GS_READ_END_ORIG, "items_gs_read", "karts.txt [PowerUpInfo] read: the strengths per item again (Items)")
     for va, kind, t in ITEM_HIT_SITES:                  # #43 point 3: "Treffer"
         call(va, ITEM_HIT_STORE + " " + _le(struct.unpack("<I", struct.pack("<f", t))[0]), "hit_t%d" % kind,

@@ -24,7 +24,7 @@ all of them at once.
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
 | *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s | 3 s (as in the game) | How soon an item box comes back after a kart took it |
-| *Per item* (*Pro Item*) | *Off* (*Aus*), 19 presets, your own presets | *Off* | With a preset, each item has its own settings, and *Special items* is hidden. |
+| *Per item* (*Pro Item*) | *Off* (*Aus*), 20 presets, your own presets | *Off* | With a preset, each item has its own settings, and *Special items* is hidden. |
 | *Special items* (*Spezial-Items*) | 0 % to 100 % in steps of 10 % | 0 % (as in the game) | How often an item that a kart gets is a special one |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
@@ -71,24 +71,25 @@ Press ← or → on the row *Per item* to choose a preset, and Enter to change i
 | *Speed only* (*Nur Tempo*) | Only siren and power can |
 | *Strong items* (*Starke Items*) | Every strength 400 %, but *Hit* 200 %, the items by place |
 | *Weak items* (*Schwache Items*) | Every strength 25 %, the items by place |
-| *Chaos* | More attack items, on any place, 30 % special items, large items that last long, homing missiles 1.5 times as fast, short hits |
+| *Chaos* | More attack items, each three times, on any place, 30 % special items (once), large items that last long, homing missiles 1.5 times as fast, short hits |
 | *Long stop* (*Lang gestoppt*) | Only homing missile, slime ball, black hole, fake box and X-field, a hit stops a kart twice as long |
 | *Short stop* (*Kurz gestoppt*) | The same five items, a hit stops a kart only half as long |
 | *Big traps* (*Große Fallen*) | Only traps, four times as large |
-| *Trap chaos* (*Fallen-Chaos*) | Only traps, twice as large, 70 % special items, hits half as long |
-| *Lucky bag* (*Wundertüte*) | Three variants of every item: 50 % normal, 25 % half as strong (blue icon), 25 % twice as strong (gold icon) |
+| *Trap chaos* (*Fallen-Chaos*) | Only traps, three times each and twice as large, 70 % special items (once), hits half as long |
+| *Lucky bag* (*Wundertüte*) | Three variants of every item: 50 % normal, 25 % half as strong (blue icon), 25 % twice as strong (gold icon). You can use each variant one to five times. |
 | *Jackpot* | The items as in the game, but one in ten is four times as strong (gold icon) |
 | *Turbo lottery* (*Turbo-Lotto*) | Only siren and power can, in four variants: half as strong, normal, twice and four times as strong |
 | *Trap mix* (*Fallen-Mix*) | Only traps: normal ones, small ones with hits twice as long and large ones with hits half as long |
-| *Missile storm* (*Raketenhagel*) | 80 % homing missiles in five variants, 20 % normal shields. One missile in ten is huge and very fast (gold icon). |
-| *Slime fight* (*Glibberschlacht*) | Only slime balls, in five variants: small and fast ones, normal ones, and large ones up to eight times the size |
-| *Holes only* (*Nur Löcher*) | Only black holes, in five sizes: 50, 100, 200, 300 and 400 %. Each size comes equally often. |
+| *Missile storm* (*Raketenhagel*) | 80 % homing missiles in five variants, 20 % normal shields. You get the small, fast missile three times. One missile in ten is huge and very fast (gold icon). |
+| *Slime fight* (*Glibberschlacht*) | Only slime balls, in five variants: small and fast ones (five times), normal ones, and large ones up to eight times the size |
+| *Holes only* (*Nur Löcher*) | Only black holes, in five sizes: 50, 100, 200, 300 and 400 %. Each size comes equally often. You get the smallest five times and the 200 % one three times. |
 | *Small but mighty* (*Klein, aber oho*) | The five attack items. Small ones stop a kart four times as long (blue icon), large ones only a quarter as long (gold icon). |
+| *Triple pack* (*Dreierpack*) | The items as in the game, by place, but you can use each one three times |
 
 The traps are the black hole, the fake box and the X-field. The presets with only traps give all three
 equally often, on any place. *Long stop* and *Short stop* do the same with their five items.
 
-The last eight presets use [variants](#variants). In the [walkthrough](walkthrough.md), the list shows
+The last nine presets use [variants](#variants). In the [walkthrough](walkthrough.md), the list shows
 them when the variants open.
 
 *Random* (*Zufall*), left of *Edit*, picks one of the built-in presets at random, never the one that you
@@ -153,6 +154,7 @@ The page has one row for each variant. These are its columns:
 | The name | A button | Enter or a click lets you type a name of your own, with up to 8 characters. |
 | *Icon* (*Symbol*) | Nine icons: *no color* (*ohne Farbe*), *blue* (*blau*) or *gold*, each *small* (*klein*), *normal size* (*normal groß*) or *large* (*groß*) | The icon that you see in the race when you hold this variant. Small is 0.7 times the game's size, large 1.5 times. |
 | *Share* (*Anteil*) | 0 to 100 in steps of 5 | How often the item is this variant. The shares count against each other, like the shares of the items. They do not have to add up to 100. The % behind the share is the chance of the variant. With all shares 0, the item is always the first variant, *Normal*. |
+| *Number* (*Anzahl*) | 1 to 5 | How many times you can use the item from one box. See [Several uses](#several-uses). |
 | *Size*, *Time*, ... | See [Strengths](#strengths) | The strengths that fit the item |
 | *Delete* (*Löschen*) | A button | Removes the variant. The other shares stay as they are. You cannot delete the first variant, *Normal*. |
 
@@ -167,6 +169,17 @@ The page has one row for each variant. These are its columns:
 
 An example: a fake box with the shares 70, 25 and 5. It is small and harmless in 70 % of all cases,
 large in 25 % and huge in 5 %. The small blue icon, the normal one and the large gold one tell you which one you hold.
+
+#### Several uses
+
+With a *Number* above 1, you get the item several times from one box.
+
+- Each press of the key uses one. Release the key before you use the next one.
+- The icon in the race shows how many you still have. At 1, it shows no number, as in the game.
+- All of them belong to the same variant, so they have the same strengths and the same icon.
+- A new item box replaces what is left. A hit or a fall into the water also takes the rest, as it takes the item in the game.
+- The siren, the shield and the power can start their time again with each use. The time does not add up.
+- The computer karts use the first one as always, and the others 2 s to 4 s after each other.
 
 #### Strengths
 
@@ -315,5 +328,9 @@ karts each dropping an item about every 3 s for 30 s, 203 items lay on the track
 Two races of 50 karts, on *Moorhuhn X* and *Island* (*Insel*), used five random variants of every
 item with sizes up to 1200 %. In 50 s, the karts used about 200 items in each race. The game ran at
 its normal speed.
+
+A race of 50 karts, on *Moorhuhn X*, got five black holes at a time and used them as fast as the key allows. After 20 s, about
+6,500 holes lay on the track, at 42 FPS. With slime balls, 65 were on the track at most, at 44 FPS. Used the computer karts' way, five
+at a time stayed at 60 FPS.
 
 How the patch does it: [How it works](how-it-works.md#items).

@@ -369,7 +369,7 @@ def test_vars(out, only=(4, 0, 7)):
                 for row in range(Q.VARS_COLS):
                     cell = Q.VARS_COLS * var + row
                     cursor(g, cell)
-                    if row == Q.VARS_COL_DEL or row >= 2 + len(cells):
+                    if row == Q.VARS_COL_DEL or row >= Q.VARS_COL_STR + len(cells):
                         before = (state(g), variants(g, item))
                         tap(g, R)
                         tap(g, DEL)
@@ -377,21 +377,21 @@ def test_vars(out, only=(4, 0, 7)):
                             wrong.append((cell, "not a value, but changed"))
                         continue
                     n += 1
-                    draws = Q.HOT_VALUES[Q.HOT_LOOK - 1 + row] if row < 2 else Q.hot_values(Q.ROW_ITEM_CELL0 + cells[row - 2])
-                    get = lambda x: (Q.VAR_LOOKS.index(x[var][1]), x[var][0], *x[var][2])[row]
-                    rest = lambda x: [(0 if row == 1 and k == var else c, 0 if row == 0 and k == var else look,
-                                       tuple(0 if k == var and row == 2 + s else z for s, z in enumerate(st))) for k, (c, look, st) in enumerate(x)]
+                    draws = Q.HOT_VALUES[Q.HOT_LOOK - 1 + row] if row < Q.VARS_COL_STR else Q.hot_values(Q.ROW_ITEM_CELL0 + cells[row - Q.VARS_COL_STR])
+                    get = lambda x: (Q.VAR_LOOKS.index(x[var][1] & 0xFF), x[var][0], Q.var_num(x[var][1]), *x[var][2])[row]
+                    rest = lambda x: [(0 if row == 1 and k == var else c, (0 if row == 0 and k == var else look & 0xFF, 0 if row == Q.VARS_COL_NUM and k == var else Q.var_num(look)),
+                                       tuple(0 if k == var and row == Q.VARS_COL_STR + s else z for s, z in enumerate(st))) for k, (c, look, st) in enumerate(x)]
                     for key in (R, R, DEL):
                         a, sa = variants(g, item), state(g)
                         tap(g, key)
                         b, sb = variants(g, item), state(g)
                         if key == DEL:
-                            new = (Q.VAR_LOOKS.index(Q.VAR_LOOK_STD), Q.VAR_SHARE_NEW, *base[0][2])[row]
+                            new = (Q.VAR_LOOKS.index(Q.VAR_LOOK_STD), Q.VAR_SHARE_NEW, 1, *base[0][2])[row]
                             want = get(base) if var < len(base) else new
                             ok = get(b) == want
                         else:
                             ok = get(b) in draws and get(b) != get(a)
-                        others = {k for k in diff(sa, sb) if k != "block"} - {Q.ROW_ITEM_CELL0 + cells[row - 2] if row > 1 else 0, Q.ROW_ITEM_CELL0 + Q.ITEMS_N + item}
+                        others = {k for k in diff(sa, sb) if k != "block"} - {Q.ROW_ITEM_CELL0 + cells[row - Q.VARS_COL_STR] if row >= Q.VARS_COL_STR else 0, Q.ROW_ITEM_CELL0 + Q.ITEMS_N + item}
                         if not ok or rest(a) != rest(b) or stored(g, item) != b or others or C.sel(g) != cell:
                             wrong.append((var, row, "Entf" if key == DEL else "R", a, b, others))
             check("item %d, preset %d: %d cells of three variants" % (item, entry, n), wrong[:3], [])

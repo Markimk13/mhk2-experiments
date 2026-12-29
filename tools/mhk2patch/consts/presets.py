@@ -438,7 +438,7 @@ assert CHARS_ROOM >= 0 and SIZE_DU_VALUE + 4 == CHARS_END
 # (point 2's builds) "Pro Item" off, "Standard" chosen and the game's values in the cells
 # (tune_defaults); a save with point 3's marker (ITEMS3_OLD) keeps them and gets "Nie" in "Liegezeit";
 # one with ITEMS4_OLD had "Dauer" in %, it becomes seconds; one with ITEMS5_OLD had "Treffer" in seconds,
-# it becomes %; one with ITEMS6_OLD or ITEMS7_OLD gets 100 % in "Tempo"; one of these or with ITEMS8_OLD chooses its built-in preset again. Up to 1.14-pre90 the values of the single "Eigene" waited in entry 56 (ITEM_OWN_VALUES, one
+# it becomes %; one with ITEMS6_OLD or ITEMS7_OLD gets 100 % in "Tempo"; one of these, with ITEMS8_OLD or ITEMS9_OLD chooses its built-in preset again. Up to 1.14-pre90 the values of the single "Eigene" waited in entry 56 (ITEM_OWN_VALUES, one
 # dword per cell) while a built-in preset was chosen; only lists_defaults reads them, once.
 ITEMS_BASE = 0x234 + 57 * 0xB4  # 2A48h
 ITEMS_MARK = ITEMS_BASE
@@ -449,7 +449,8 @@ ITEM_PERITEM_VALUE = ITEMS_BASE + 0x0C
 ITEM_CELL_VALUES = ITEMS_BASE + 0x10
 ITEM_PRESET_VALUE = ITEMS_BASE + 0xA8
 ITEMS3_MARK = ITEMS_BASE + 0xAC
-ITEMS3_MAGIC = 0x394D5449       # "ITM8" "ITM9": three built-in presets have other values than in the builds with ITEMS8_OLD
+ITEMS3_MAGIC = 0x414D5449       # "ITMA": some built-in presets have a number ("Anzahl", ITEM_PRESET_NUMS)
+ITEMS9_OLD = 0x394D5449         # "ITM9": three built-in presets have other values than in the builds with ITEMS8_OLD
 ITEMS8_OLD = 0x384D5449         # "ITM8" (since 1.14-pre220: the cell of "Tempo" is valid)
 ITEMS7_OLD = 0x374D5449         # "ITM7" (1.14-pre219): no "Tempo"
 ITEMS6_OLD = 0x364D5449         # "ITM6" ("Dauer" in hundredths of a second): four presets had other values. A chosen
@@ -464,7 +465,8 @@ ITEM_OWN_VALUES = 0x234 + 56 * 0xB4   # 2994h: entry 56
 # VAR_ITEM bytes: how many variants (0: "Normal" and "Spezial" as they are derived, so a block of zeros is a save of
 # before) and from bit VAR_SHARE_SHIFT on the share of "Normal" (0: what the others leave of 100, as in the builds with
 # chances in percent; else share / 5 + 1), the look of "Normal", then for each further one its share, its look and its
-# strengths as words, in the order of var_cells (the strengths of "Normal" are the cells). The blocks sit in championship
+# strengths as words, in the order of var_cells (the strengths of "Normal" are the cells). The free bits of a look have the
+# number of its variant (look_pack), also with 0 variants: "Normal", and in the first record "Spezial". The blocks sit in championship
 # tables (GameParameters+8934h, 60 of 8Ch) that nothing uses: ids 6..11 of each ten (CH_USED, CH_CUSTOM_USED),
 # two in each run of six. VAR_MARK: a save without it gets zeros once (vars_defaults).
 CHAMP_TABLE, CHAMP_ENTRY = 0x8934, 0x8C
@@ -700,14 +702,20 @@ def tour_nav():
 def item_preset_block(k):
     """The variants of built-in preset k (1..) as a block of a save (VAR_BLOCK bytes, zeros without some)."""
     key, _, shares, _, _ = ITEM_PRESETS[k - 1]
-    of_preset, out = ITEM_PRESET_VARS.get(key, ()), b""
+    of_item = lambda table, item: table.get(item, ()) if isinstance(table, dict) else table
+    out = b""
     for item in range(ITEMS_N):
-        variants, data = of_preset.get(item, ()) if isinstance(of_preset, dict) else of_preset, b""
-        if variants and (shares[item] or not any(shares)):
-            data = bytes((len(variants) + 1, VAR_LOOK_STD))
-            for chance, look, strength in variants:
+        comes, data = shares[item] or not any(shares), b""
+        variants = of_item(ITEM_PRESET_VARS.get(key, ()), item) if comes else ()
+        nums = (of_item(ITEM_PRESET_NUMS.get(key, ()), item) if comes else ()) or (1,) * (len(variants) or 1) + (1,)
+        assert len(nums) == (len(variants) or 1) + 1
+        if not variants:                                  # the two by themselves: only their numbers
+            data = bytes((0, look_pack(look_num(0, nums[0])), 0, look_pack(look_num(0, nums[1]))))
+        else:
+            data = bytes((len(variants) + 1, look_pack(look_num(VAR_LOOK_STD, nums[0]))))
+            for (chance, look, strength), num in zip(variants, nums[1:]):
                 cells = [ITEM_CELLS[c] for c in var_cells(item)]
                 words = (item_strengths(strength, cells) + (0,) * VAR_STRENGTHS)[:VAR_STRENGTHS]
-                data += struct.pack("<BB%dH" % VAR_STRENGTHS, chance, look, *(v ^ VAR_XOR.get((item, s), 0) for s, v in enumerate(words)))
+                data += struct.pack("<BB%dH" % VAR_STRENGTHS, chance, look_pack(look_num(look, num)), *(v ^ VAR_XOR.get((item, s), 0) for s, v in enumerate(words)))
         out += data.ljust(VAR_ITEM, b"\0")
     return out

@@ -116,7 +116,7 @@ versions stay.
   With *Pro Item* on,
   each item gets its own share and strengths (*Größe*, *Dauer*, *Schub*,
   *Treffer*, *Reichweite*, *Tempo* of the *Lenkrakete*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox*
-  or *X-Feld* stays before it goes away), from 19 presets or 8 of your own, saved with names as in the
+  or *X-Feld* stays before it goes away), from 20 presets or 8 of your own, saved with names as in the
   tuning class: a grid with the share of each item and a button for its strengths, and *Alle Items* for
   all of them at once. *Dauer* is in seconds, such as 8 s for the *Blaulicht* as in the game, and
   in % for *Alle Items*. With more *Reichweite*, the *Lenkrakete* is larger too, and hits from as far as you see it.
@@ -135,6 +135,10 @@ versions stay.
   open as the last step of the walkthrough.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43),
   [#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Items](docs/items.md#variants)
+- **Items:** each variant has an *Anzahl* (number) from 1 to 5: how many times a kart can use the item from one box. Each
+  press uses one, and the icon in the race shows how many are left. A new box replaces the rest. The computer karts use
+  them one after the other. Six presets of *Pro Item* use it, and the new preset *Dreierpack* gives every item of the game
+  three times. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md#several-uses)
 - **Items:** the list of *Pro Item* has a column *Fallen* with presets that give only *Wurfloch*,
   *Fakebox* and *X-Feld*, such as *Große Fallen* (four times as large) and *Fallen-Chaos* (twice as large, hits half as
   long, 70 % special items). *Lang gestoppt* (a hit stops a kart twice as long) and *Kurz gestoppt* (half as long) give

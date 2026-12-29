@@ -46,11 +46,11 @@ def emit_change_tools(a):
     # what must be the same, or KEY_NONE (it has no such property), KEY_BAD (not changed, or no whole % of its
     # own value). Keeps the other registers.
     none, bad = 0x20000, 0x30000
-    ins(a, f"chg_key:; push ecx; push edi; cmp [ebp+{km('km_chgkind')}],{CHG_ITEMS}; jne chg_key_val; lea edi,[esi+edx*8]",
+    ins(a, f"chg_key:; push ecx; push edi; cmp [ebp+{km('km_chgkind')}],{CHG_ITEMS}; jne chg_key_val; cmp edx,{CHG_NUM}; je chg_key_val; lea edi,[esi+edx*8]",
         f"movzx edi,byte [ebp+edi+{at(a, 'chg_cells')}]; cmp edi,{len(ITEM_CELLS)}; jae chg_key_none",
         f"chg_key_val:; imul eax,esi,{ROW}; lea eax,[eax+edx*4]; cmp word [ebp+eax+{m}],0; je chg_key_bad",
         f"movsx eax,word [ebp+eax+{km('km_chgm', 2)}]; cmp [ebp+{km('km_chgkind')}],{CHG_ITEMS}; jne chg_key_out",
-        f"cmp edx,{ITEM_COL_SPECIAL}; je chg_key_out; cmp edx,{ITEM_COL_LIFE}; je chg_key_out",
+        f"cmp edx,{ITEM_COL_SPECIAL}; je chg_key_out; cmp edx,{ITEM_COL_LIFE}; je chg_key_out; cmp edx,{CHG_NUM}; je chg_key_out",
         f"push esi; push edx; mov esi,edi; lea edx,[ebx+edi*4+{CELLS}]; call item_pct_of; push eax; call item_from_pct",
         f"cmp eax,[ebx+edi*4+{CELLS}]; pop eax; pop edx; pop esi; jne chg_key_bad",
         f"cmp edx,{ITEM_COL_DUR}; jne chg_key_out; not eax; jmp chg_key_out",
@@ -67,7 +67,7 @@ def emit_change_tools(a):
         f"chg_all_yes:; mov eax,ecx; mov ecx,[ebp+{km('km_chgkey')}]; call chg_set; xor esi,esi",
         f"chg_all_zero:; cmp byte [ebp+esi+{km('km_chgon')}],0; je chg_all_keep; imul eax,esi,{ROW}; lea eax,[eax+edx*4]; and [ebp+eax+{m}],0",
         f"chg_all_keep:; inc esi; cmp esi,{ALL}; jb chg_all_zero",
-        f"chg_all_no:; inc edx; mov eax,{len(CHARS_COLS) - 1}; cmp [ebp+{km('km_chgkind')}],{CHG_ITEMS}; jne chg_all_n; mov eax,{len(ITEM_COLS)}",
+        f"chg_all_no:; inc edx; mov eax,{len(CHARS_COLS) - 1}; cmp [ebp+{km('km_chgkind')}],{CHG_ITEMS}; jne chg_all_n; mov eax,{CHG_NUM + 1}",
         "chg_all_n:; cmp edx,eax; jb. chg_all_prop; popad; ret")
 
 
@@ -151,12 +151,19 @@ def emit_change_items(a):
         f"imul eax,[ebx+esi*4+{CELLS}],100; mov edx,ecx; shr edx,1; add eax,edx; xor edx,edx; div ecx; mov ecx,eax",      # share_pct
         "pop eax; xor edx,edx; call chg_set; pop ecx; pop edx",
         f"chg_items_share_skip:; inc esi; cmp esi,{ITEMS_N}; jb chg_items_share_next")
-    # each item: its variants when it (or the base) has more than the two of var_default, else "Spezial" and the strengths
+    # each item: its variants when it (or the base) has more than the two of var_default or a "Spezial" that comes has another number,
+    # else "Anzahl", "Spezial" and the strengths
     ins(a, "chg_items_each:; xor esi,esi",
-        f"chg_items_next:; cmp byte [ebp+esi+{km('km_chgon')}],0; je. chg_items_skip; mov eax,ebx; call vars_on; jne chg_items_cells",
+        f"chg_items_next:; cmp byte [ebp+esi+{km('km_chgon')}],0; je. chg_items_skip; mov eax,ebx; call vars_on; jne. chg_items_num",
         f"imul eax,esi,{VAR_ITEM}; movzx ecx,byte [ebx+eax+{var_block(0)}]; and ecx,{VAR_COUNT_MASK}; dec ecx; cmp ecx,{VAR_MAX}; jb chg_items_vars",
-        f"mov ecx,[ebp+{km('km_chgbvar')}]; test ecx,ecx; je chg_items_cells; cmp byte [ecx+eax],0; je chg_items_cells; chg_items_vars:",
+        f"cmp [ebx+esi*4+{CELLS + 4 * ITEMS_N}],0; mov ecx,[ebp+{km('km_chgbvar')}]; je chg_items_only; movzx edx,byte [ebx+eax+{var_block(0) + 3}]; test ecx,ecx; je chg_items_spec; xor dl,byte [ecx+eax+3]",
+        f"chg_items_spec:; test edx,edx; jne chg_items_vars; chg_items_only:; test ecx,ecx; je chg_items_num; cmp byte [ecx+eax],0; je chg_items_num; chg_items_vars:",
         "call chg_vars; jmp. chg_items_skip",
+        # "Anzahl" of "Normal" (only without variants in both, or while they are not open)
+        f"chg_items_num:; imul eax,esi,{VAR_ITEM}; mov ecx,[ebp+{km('km_chgbvar')}]; xor edx,edx; test ecx,ecx; je chg_items_num_now; movzx edx,byte [ecx+eax]; and edx,{VAR_COUNT_MASK}; jne chg_items_cells; movzx edx,byte [ecx+eax+1]",
+        f"chg_items_num_now:; movzx ecx,byte [ebx+eax+{var_block(0)}]; and ecx,{VAR_COUNT_MASK}; mov ecx,0; jne chg_items_num_one; movzx ecx,byte [ebx+eax+{var_block(0) + 1}]",
+        f"chg_items_num_one:; mov eax,edx; and eax,{NUM_BITS}; call look_unpack; shr eax,8; inc eax; push eax; mov eax,ecx; and eax,{NUM_BITS}; call look_unpack; shr eax,8; inc eax; pop ecx",
+        f"push eax; call chg_ratio; pop ecx; mov edx,{CHG_NUM}; call chg_set",
         f"chg_items_cells:; mov ecx,[ebx+esi*4+{CELLS + 4 * ITEMS_N}]; movzx eax,word [edi+esi*2+{2 * ITEMS_N}]; sub eax,ecx; jns chg_items_special; neg eax",
         f"chg_items_special:; imul eax,eax,3; mov edx,{ITEM_COL_SPECIAL}; call chg_set",
         f"chg_items_col:; inc edx; cmp edx,{len(ITEM_COLS)}; jae chg_items_skip; lea eax,[esi+edx*8]; movzx eax,byte {cell_of}",
@@ -182,9 +189,10 @@ def emit_change_items(a):
     assert CHG_VAR_VAL == 8
 
     # Variant eax of item esi in km_chgv: eax = the score with its part of the shares in % (0: nothing to say), ecx = the column of the
-    # strength furthest from the game's, edx = its value (model.chg_variant). Keeps the other registers.
+    # strength furthest from the game's (CHG_NUM: "Anzahl" is further from 1), edx = its value (model.chg_variant). Keeps the other registers.
     std = "0x%08X" % cell_std(a)
     ins(a, f"chg_variant:; push edi; push esi; push eax; push 0; push 0; push 0; imul edi,eax,{VAR_V}; lea edi,[ebp+edi+{km('km_chgv', 4)}]",
+        f"movzx ecx,byte [edi+5]; test ecx,ecx; je chg_variant_one; inc ecx; mov [esp+8],ecx; mov [esp+4],{CHG_NUM}; mov eax,ecx; mov ecx,1; call chg_ratio; mov [esp],eax; chg_variant_one:",
         "shl esi,2; push 0",                      # [esp] the strength's number, +4 the score, +8 the column, +0Ch the value, +10h eax
         f"chg_variant_next:; movzx ecx,byte [ebp+esi+{at(a, 'var_cells')}]; cmp ecx,{len(ITEM_CELLS)}; jae chg_variant_done",
         f"movzx edx,byte [ebp+ecx*2+{at(a, 'itemd_cells')}]; movsx ecx,word [ebp+ecx*8+{std}]",

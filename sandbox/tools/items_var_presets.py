@@ -162,7 +162,7 @@ def test_race(out, entries=NEW, karts=20, secs=25):
             print("  per item and variant:", dict(sorted(got.items())))
             print("  %.0f s of race, %d karts, at most %d of %d bodies" % (g.race_time() - t0, len(cs), most, size))
             check("... the race runs to its end", g.race_time() - t0 >= secs * 0.95 and len(cs) == karts and most <= size, True)
-            check("... several variants drawn", len(n) > 1 or e == P.ITEMS_VAR0 + 1, True)
+            check("... several variants drawn", len(n) > 1 or e == P.ITEMS_VAR0 + 1 or P.ITEM_PRESETS[e - 1][0] == "ip_triple", True)
             check("... only items and variants there are",
                   [x for x in got if x[0] not in varied(e) or x[1] >= len(model.var_load(cells, block, x[0]))], [])
             g.shot(os.path.join(out, "race%d.png" % e))

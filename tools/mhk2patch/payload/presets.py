@@ -277,11 +277,11 @@ def emit_own_presets(a):
     a.label("items5_done")
     # ITEMS6_OLD, ITEMS7_OLD: there was no "Tempo" of the Lenkrakete (100 %), and some built-in presets had other values. A
     # chosen one is chosen again, so the save has the values of this build and still shows the preset, not "Geändert" (0),
-    # which keeps its values as the own slots do (their "Tempo": ITML_MORE). ITEMS8_OLD: only that, "Tempo" is valid.
+    # which keeps its values as the own slots do (their "Tempo": ITML_MORE). ITEMS8_OLD, ITEMS9_OLD: only that, "Tempo" is valid.
     speed = ITEM_CELL_VALUES + 4 * ITEM_CELLS.index((ITEM_COL_SPEED, 0))
     ins(a, f"cmp [eax+{ITEMS3_MARK}],{ITEMS7_OLD}; je items_again; cmp [eax+{ITEMS3_MARK}],{ITEMS6_OLD}; jne items_again_8",
         f"items_again:; mov [eax+{speed}],{FACTOR_ROW[3]}; jmp items_again_go",
-        f"items_again_8:; cmp [eax+{ITEMS3_MARK}],{ITEMS8_OLD}; jne items_again_done",
+        f"items_again_8:; cmp [eax+{ITEMS3_MARK}],{ITEMS9_OLD}; je items_again_go; cmp [eax+{ITEMS3_MARK}],{ITEMS8_OLD}; jne items_again_done",
         f"items_again_go:; mov [eax+{ITEMS3_MARK}],{ITEMS3_MAGIC}; push ebx; mov ebx,eax; mov eax,[ebx+{ITEM_PRESET_VALUE}]; test eax,eax; je items_again_own; cmp eax,{ITML_N}; jae items_again_own",
         "call itml_choose; items_again_own:; mov eax,ebx; pop ebx; items_again_done:")
     # Up to 1.14-pre (#43 point 2) no "Pro Item" and no grid: "Aus", the cells and the own ones as

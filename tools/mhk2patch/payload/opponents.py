@@ -6,6 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import at, ins
 
 
 def champ_step(a, frm, to, label):               # from item `frm`: the game steps on from `to`
@@ -646,7 +647,12 @@ def emit_item_rate(a):
     (ai_item_chance)."""
     # In place of "rand(800)" in the computer kart's decision to fire its power-up (the frame
     # time is the update's argument, [esp+88h] at the call site): rand(800 / 60 / frame time).
-    a.label("ai_item_chance")
+    # An item it has used and can use again ("Anzahl") it fires at a time of its own (km_next), not by chance: else most
+    # of them would be lost to the next box. esi = its controller, [esi+10h] its car.
+    ins(a, f"ai_item_chance:; push ebp; call tune_base; mov eax,[esi+16]; mov eax,[eax+{CAR_KART}]; cmp eax,{KARTS_MAX}; jae ai_item_chance_one; test byte [ebp+eax+{at(a, 'km_more')}],{MORE_USED}; je ai_item_chance_one")
+    t_mov(a, "ecx", CAR_MANAGER)
+    ins(a, f"fld [ebp+eax*4+{at(a, 'km_next')}]; fsub [ecx+0x20]; push eax; fstp [esp]; pop eax; pop ebp",      # below 0 (or 0): now
+        "test eax,eax; jle ai_item_chance_now; mov eax,1; ret; ai_item_chance_now:; xor eax,eax; ret", "ai_item_chance_one:; pop ebp")
     a.call("ai_item_chance_pc")
     a.label("ai_item_chance_pc")
     a.raw("58", "pop         eax")

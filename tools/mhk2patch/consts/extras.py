@@ -107,9 +107,11 @@ assert DBG_GIVEN_T + 4 <= 0x00885500        # UPD_BUF
 RT_LAPS = 0x00885430
 # Turbofinish (1.13): the race clock of the last frame in which player 1 was not first, and of the
 # last frame with the Turbodose on. Cleared at a new race (0: never).
-RT_BEHIND_T, RT_CAN_T = 0x00885468, 0x0088546C      # (0x885440..0x885467 are free)
+RT_BEHIND_T, RT_CAN_T = 0x00885468, 0x0088546C      # (0x885444..0x885467 are free)
 # Geschenkesammler (1.13): the groups of item boxes of player 1's track (a mask of all), those taken in
 # the lap BOX_LAP, and the laps with all of them (BOX_FAIL once a lap missed one). Set at a new race.
+# The uses that player 1's item had left in the last frame, once one of several was done (km_more; st_frame: every use counts)
+RT_MORE = 0x00885440
 BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK = (RT_CAN_T + 4 + 4 * k for k in range(4))
 BOX_FAIL = 0x80000000
 # The top speeds (stats, this race, 250 km/h, 500 km/h) take player 1's speed over the ground through
@@ -390,6 +392,13 @@ GS_ITEMS_FIRST, GS_ITEMS_END = 0x24, 0x70          # GameSettings: the block [Po
 ITEM_DRAW_STORE, ITEM_DRAW_STORE_ORIG = 0x00437CDA, "89 81 70 02 00 00"
 ITEM_ACTIVATE, ITEM_ACTIVATE_ORIG, ITEM_ACTIVATE_BACK = 0x0042D320, "56 57 8B F1 E8 87 FB FF FF", 0x0042D329
 ITEM_ACTIVATE_CALL = 0x0042CEB0                     # the call inside those bytes
+# "Anzahl" of a variant (user 2026-12-29): km_more counts the uses that are left (item_got, item_act). The two places in Car::Update: the
+# read of the key "use the item" (its controller +22h; fire_key: up once between two uses) and the store that takes the item
+# after ActivatePowerUp (item_gone: only when none is left). A computer kart waits AI_NEXT s (from, up to) before each further use.
+ITEM_KEY_SITE, ITEM_KEY_ORIG = 0x00433113, "8A 48 22 84 C9"
+ITEM_TAKE_SITE, ITEM_TAKE_ORIG = 0x00433129, "89 AE 70 02 00 00"
+MORE_USED = 0x80
+AI_NEXT = (2.0, 4.0)
 ITEM_GROW = 12                                      # the variant, the owner, the birth time
 ITEM_OWNER = 4                                      # the owner: behind the variant
 ITEM_ALLOCS = ((0x00458216, "68 8C 00 00 00", PU_MISSILE, 0x8C), (0x00457756, "6A 5C", PU_BALL, 0x5C),
@@ -718,6 +727,10 @@ assert {cell for _, _, cell, _, _ in ITEM_FX} == {cell for cell in ITEM_CELLS if
 # a little larger than the grown icon, steady. (A gold copy of the icon itself came out dark: the
 # colour multiplies the texture, and the icons are mostly dark.)
 HUD_ICON_CALL, SPRITE_DRAW = 0x0041902F, 0x0047BB50
+# The number at the icon ("Anzahl", from 2 on; hud_num): drawn behind the icon, when Hud::Draw has set the texts' font and scale (its frame:
+# +1Ch the x scale, +10h the y scale). From the icon's black box: its right and bottom edge + NUM_AT, in units of 800 x 600.
+HUD_NUM_CALL, HUD_NUM_ORIG = 0x0041907E, 0x00401710
+NUM_AT = (-28.0, -29.0)
 HUD_PLAYER, HUD_SHOWN = 0x04, 0x38                  # Hud: its player; the item shown per player (+4 each)
 HUD_LINE_TEX, TEX_RASTER = 0xC0, 0x10               # Hud: the texture trackline.png (the minimap's line); a texture's raster
 GLOW_UV = (0.4, 0.0, 0.2, 1.0)                      # its white middle (u, v, width, height): a plain white quad

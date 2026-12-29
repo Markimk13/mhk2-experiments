@@ -4,7 +4,7 @@ the achievements of a race, the popup. The end of a race is in stats_finish, the
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
-from .ops import ins
+from .ops import at, ins
 
 
 def emit_counters(a):
@@ -371,12 +371,17 @@ def emit_frame(a):
     a.raw("83 C8 FF", "or          eax,0FFFFFFFFh")
     t_mem(a, "89", 0, RT_HELD, "mov         dword ptr %s,eax")
     a.label("st_frame_held")
+    # ... or one of several uses of it is done ("Anzahl"; edx = 1)
+    ins(a, f"xor edx,edx; mov ecx,[edi+{CAR_KART}]; cmp ecx,{KARTS_MAX}; jae st_frame_more; movzx ecx,byte [ebp+ecx+{at(a, 'km_more')}]; test ecx,{MORE_USED}; jne st_frame_several; xor ecx,ecx",
+        f"st_frame_several:; cmp ecx,[ebp+{at(a, RT_MORE)}]; je st_frame_more; mov [ebp+{at(a, RT_MORE)}],ecx; test ecx,ecx; je st_frame_more; inc edx", "st_frame_more:")
     t_mem(a, "8B", 1, RT_HELD, "mov         ecx,dword ptr %s")
     t_mem(a, "89", 0, RT_HELD, "mov         dword ptr %s,eax")
     a.raw("85 C9", "test        ecx,ecx")
-    a.jcc_short("js", "st_frame_nouse")
+    a.jcc_near("js", "st_frame_nouse")
+    ins(a, "test edx,edx; jne st_frame_use")
     a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("jns", "st_frame_nouse")
+    a.jcc_near("jns", "st_frame_nouse")
+    a.label("st_frame_use")
     st_inc(a, "a_used")
     st_inc(a, "used")
     rt_inc(a, RT_N_USED)

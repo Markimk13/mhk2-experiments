@@ -412,6 +412,11 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   messages first call `hit_var`, which writes down the variant for the kart that is hit (`km_hitv`).
   `model.py` has the same rules: `var_load`, `var_save`, `var_draw`, `var_pct`, `var_share_step`, `var_add` and
   `var_delete`.
+- **How many times** (*Anzahl*). `item_got` puts the uses behind the first one into `km_more`, a byte per kart. The game takes the
+  item after its use (0x433129), and `item_gone` leaves it while `km_more` has uses left. `item_act` counts down and sets bit 7: one of
+  several uses is done. `fire_key` (in place of the read of the key, 0x433113) needs the key up once between two uses of one item.
+  A computer kart uses the first one by the game's chance and the next ones at `km_next`, 2 s to 4 s later (`ai_item_chance`). `hud_num`
+  draws the number at the lower right corner of the icon (0x41907E).
 - **Names of the variants** (`emit_vnames`, `emit_vars_rename`). `vname_text` gives a row its own name. Without one, the
   first row is *Normal*, one with the large gold icon *Spezial*, another *Variante N*. The line of the grid (`itemd_line`) takes
   the name of the first variant from there too (`vname_text_item`). A name wider than `VARS_NAME_WIDE` is drawn smaller. `vars_rename` opens the
@@ -1452,8 +1457,8 @@ patch keeps its records.
   | Bytes | Content |
   | --- | --- |
   | 0 | Bits 0..2: how many variants (1..5). 0: not changed, *Normal* and *Spezial* derived from the cells. Bits 3..7: the share of *Normal*, 0 for 100 minus the other shares, else share / 5 + 1 |
-  | 1 | The icon of *Normal*: the color (0 normal, 1 blue, 2 gold) + 16 × the size (0 small, 1 normal, 2 large) |
-  | 2..41 | Up to four further variants, 10 bytes each: the share (0..100), the icon, up to four strengths as words, in the units of the grid's cells. *Tempo* of the Lenkrakete is stored XOR 100, so the zeros of an older save mean 100 % |
+  | 1 | The icon of *Normal*: the color (0 normal, 1 blue, 2 gold) + 16 × the size (0 small, 1 normal, 2 large). The bits 2, 3, 6 and 7 are the number of uses minus 1, in every icon byte. Older saves have 0 there |
+  | 2..41 | Up to four further variants, 10 bytes each: the share (0..100), the icon, up to four strengths as words, in the units of the grid's cells. When byte 0 has no count, only the icon byte of the first is in use: the number of *Spezial*. *Tempo* of the Lenkrakete is stored XOR 100, so the zeros of an older save mean 100 % |
 
   The strengths of *Normal* are the grid's cells. Up to 1.14-pre184 the shares were percentages with the sum 100. Such a
   save has 0 in the bits 3..7 and keeps its odds.

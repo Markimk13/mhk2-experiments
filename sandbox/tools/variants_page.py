@@ -317,7 +317,7 @@ def parity(g, seed=7, secs=55):
                 values[k] = rnd.randint(lo, hi)
             values[Q.ITEMS_N + i] = rnd.randrange(0, 101, 5)
             if rnd.random() < 0.6:
-                v = [(rnd.randrange(0, 101, 5) if rnd.random() < 0.8 else 0, rnd.choice(Q.VAR_NEW_LOOKS),
+                v = [(rnd.randrange(0, 101, 5) if rnd.random() < 0.8 else 0, Q.look_num(rnd.choice(Q.VAR_NEW_LOOKS), rnd.randint(1, Q.NUM_MAX)),
                       tuple(rnd.randint(0, Q.item_cell_table(Q.ITEM_CELLS[k])[1]) for k in Q.var_cells(i))) for _ in range(rnd.randint(1, Q.VAR_MAX))]
                 values, blk = M.var_save(values, blk, i, v)
         put(g, values, blk)
@@ -343,7 +343,9 @@ def parity(g, seed=7, secs=55):
                 if r == Q.VARS_COL_SHARE:
                     want[v] = (M.var_share_step(share, way), mark, st)
                 elif r == Q.VARS_COL_LOOK:
-                    want[v] = (share, Q.VAR_LOOKS[(Q.VAR_LOOKS.index(mark) + way) % len(Q.VAR_LOOKS)], st)
+                    want[v] = (share, Q.look_num(Q.VAR_LOOKS[(Q.VAR_LOOKS.index(mark & 0xFF) + way) % len(Q.VAR_LOOKS)], Q.var_num(mark)), st)
+                elif r == Q.VARS_COL_NUM:
+                    want[v] = (share, Q.look_num(mark & 0xFF, min(Q.NUM_MAX, max(1, Q.var_num(mark) + way))), st)
                 else:
                     k = Q.var_cells(item)[r - Q.VARS_COL_STR]
                     tmp = list(Q.item_std_values())
@@ -405,7 +407,7 @@ def doc(g, out):
     shot = lambda name: g.shot(os.path.join(out, name + ".png"))
     setup(g)
     values, blk = preset(g, "ip_chaos"), bytes(Q.VAR_BLOCK)
-    fake = [(70, 0x01, (50, 50, 0)), (25, 0x10, (200, 100, 0)), (5, 0x22, (1000, 200, 30))]
+    fake = [(70, Q.look_num(0x01, 3), (50, 50, 0)), (25, 0x10, (200, 100, 0)), (5, 0x22, (1000, 200, 30))]
     for item, v in ((5, fake), (0, [(60, 0x10, (100, 100)), (30, 0x11, (50, 300)), (10, 0x22, (300, 1200))]),
                     (7, [(100, 0x10, (500, 100))])):
         values, blk = M.var_save(values, blk, item, v)

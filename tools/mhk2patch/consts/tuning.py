@@ -345,6 +345,39 @@ assert sorted(VAR_NEW_LOOKS) == sorted(c | s << 4 for c in range(len(VAR_COLORS)
 VAR_LOOKS = tuple(c | s << 4 for c in range(len(VAR_COLORS)) for s in range(len(VAR_SIZES)))
 
 
+# "Anzahl" (user 2026-12-29: "pro variante kann man noch die anzahl 1-5 mitgeben"): how many times a kart can use the item it got.
+# It belongs to the look of a variant (look_num, var_num): number - 1 above the look's byte, in a save in the bits of that
+# byte that no look has (look_pack, look_unpack; 0 in every save from before: once).
+NUM_MAX = 5
+NUM_BITS = 0xCC
+
+
+def look_num(look, n):
+    """The look with the number n (1..NUM_MAX) in place of its own."""
+    return look & 0xFF | n - 1 << 8
+
+
+def var_num(look):
+    """How many times the item of a variant with this look can be used."""
+    return (look >> 8) + 1
+
+
+def look_pack(look):
+    """The byte of a look with its number in a save (look_pack)."""
+    n = look >> 8
+    return look & 0x33 | (n & 3) << 2 | (n & 0xC) << 4
+
+
+def look_unpack(byte):
+    """The look with its number of a byte in a save (look_unpack); a number above NUM_MAX counts as 1."""
+    n = (byte & 0x0C) >> 2 | (byte & 0xC0) >> 4
+    return byte & 0x33 | (n if n < NUM_MAX else 0) << 8
+
+
+assert not any(look & NUM_BITS for look in VAR_LOOKS)
+assert all(look_unpack(look_pack(look_num(look, n))) == look_num(look, n) for look in VAR_LOOKS for n in range(1, NUM_MAX + 1))
+
+
 def var_mult(cell):
     """How many times as strong "Spezial" is in this cell: the special items grew in "Größe" and "Dauer", and the
     Lenkrakete in "Reichweite"."""
@@ -358,7 +391,7 @@ def var_cells(item):
 
 assert max(len(var_cells(i)) for i in range(ITEMS_N)) == VAR_STRENGTHS
 # An item's variants expanded in memory (var_load, var_save): the number, then per variant VAR_V bytes: the share, the
-# look, the strengths (dwords; those of a variant that is not there: 0)
+# look with its number, the strengths (dwords; those of a variant that is not there: 0)
 VAR_V = 8 + 4 * VAR_STRENGTHS
 VAR_W = 0x80
 assert 4 + VAR_V * VAR_MAX <= VAR_W
@@ -429,6 +462,7 @@ ITEM_PRESETS = (
     ("ip_rockets", 1, (80, 0, 0, 20, 0, 0, 0, 0), _P, 100),
     ("ip_holes", 3, _only((4,), 100), _P, 100),
     ("ip_smallbig", 2, _only(ITEM_ATTACK, 10), _P, 100),
+    ("ip_triple", 1, _P, _P, 100),
 )
 # The last ones have variants (user 2026-12-21: "paar neue presets für item varianten finden"): per preset the variants
 # behind "Normal" of every item that comes, as (chance, look, strength in % as in ITEM_PRESETS), or per item its own
@@ -454,8 +488,20 @@ ITEM_PRESET_VARS = {
     "ip_smallbig": ((40, 1 | 0 << 4, {ITEM_COL_SIZE: 50, (ITEM_COL_REACH, 0): 50, ITEM_COL_HIT: 400}),
                     (40, 2 | 2 << 4, {ITEM_COL_SIZE: 300, (ITEM_COL_REACH, 0): 300, ITEM_COL_HIT: 25})),
 }
-ITEMS_VAR0 = 1 + min(k for k, p in enumerate(ITEM_PRESETS) if p[0] in ITEM_PRESET_VARS)     # the first entry with variants
-assert all(p[0] in ITEM_PRESET_VARS for p in ITEM_PRESETS[ITEMS_VAR0 - 1:])
+# "Anzahl" of the variants, where one is more than 1 (user 2026-12-29): per preset for every item that comes, or per item: that of
+# "Normal", then of the variants behind it (for an item without any that of "Spezial"). "Wundertüte": all mixed up ("komplett
+# durcheinander"). "Dreierpack": the items as in the game, each three times.
+ITEM_PRESET_NUMS = {
+    "ip_chaos": (3, 1), "ip_trapchaos": (3, 1), "ip_triple": (3, 3),
+    "ip_lucky": {0: (2, 4, 1), 1: (5, 1, 3), 2: (1, 3, 2), 3: (3, 1, 4), 4: (4, 5, 2), 5: (1, 2, 5), 6: (3, 4, 1), 7: (2, 5, 3)},
+    "ip_rockets": {0: (1, 3, 1, 1, 1)},
+    "ip_slime": (1, 5, 1, 1, 1),
+    "ip_holes": (1, 5, 3, 1, 1),
+}
+ITEMS_VAR0 = 1 + min(k for k, p in enumerate(ITEM_PRESETS) if p[0] in ITEM_PRESET_VARS)     # from this entry on: once the variants are open
+assert all(p[0] in ITEM_PRESET_VARS or p[0] in ITEM_PRESET_NUMS for p in ITEM_PRESETS[ITEMS_VAR0 - 1:])
+# The entries with a block (item_preset_block, vars_ptr)
+ITEM_BLOCKS = tuple(k for k, p in enumerate(ITEM_PRESETS, 1) if p[0] in ITEM_PRESET_VARS or p[0] in ITEM_PRESET_NUMS)
 ITEMS_CHANGED = 0               # the list's entry "Geändert": the cells equal no preset
 ITEMS_STD = 1                   # "Standard": the entry a new save chooses
 ITEMS_EQUAL = 2                 # "Alle gleich": the entry the walkthrough starts "Pro Item" with
@@ -861,38 +907,39 @@ CHARS_ITEM_SAVE = len(CHARS_ITEM_ROWS)            # ... of "Fahrer"
 ITEMD_X_VARS = 228.0
 # The page of an item's variants (PAGE_VARS), a table like the grid (user 2026-12-23: "varianten tabelle umkehren"): a row
 # per variant. Row v has VARS_COLS items from v * VARS_COLS on: the look (the icon as a picture, pics.py), the share (behind it:
-# user 2026-12-23), the strengths, the name (a button that opens the game's name page), "Löschen" (not in the first row; empty labels
+# user 2026-12-23), the number (user 2026-12-29: "lieber nach dem anteil"), the strengths, the name (a button that opens the game's name page), "Löschen" (not in the first row; empty labels
 # where there is nothing). Then "Neue Variante", "Zurück", the explanation, the headings of the columns, the title.
-VARS_SHIFT = 3
+VARS_SHIFT = 4                  # (the items behind "Löschen": empty labels)
 VARS_COLS = 1 << VARS_SHIFT
-VARS_COL_LOOK, VARS_COL_SHARE, VARS_COL_STR = 0, 1, 2
-VARS_COL_DEL = VARS_COLS - 1
+VARS_COL_LOOK, VARS_COL_SHARE, VARS_COL_NUM, VARS_COL_STR = 0, 1, 2, 3
 VARS_HEADS = VARS_COL_STR + VAR_STRENGTHS
 VARS_COL_NAME = VARS_HEADS
-assert VARS_COL_NAME + 1 == VARS_COL_DEL
+VARS_COL_DEL = VARS_COL_NAME + 1
+assert VARS_COL_DEL < VARS_COLS
 VARS_CELLS = VAR_MAX * VARS_COLS
 VARS_ITEM_NEW, VARS_ITEM_BACK, VARS_ITEM_INFO, VARS_ITEM_HEADS = range(VARS_CELLS, VARS_CELLS + 4)
 VARS_Y_HEAD, VARS_Y0, VARS_Y_STEP, VARS_Y_INFO, VARS_Y_BUTTONS = 112, 150, 50, 412, 520
 VARS_X_BUTTONS = 150.0
-VARS_W_NAMES, VARS_W_DEL = 120, 104        # how wide the rows' names and "Löschen" with their arrows are
+VARS_W_NAMES, VARS_W_DEL = 120, 94        # how wide the rows' names and "Löschen" with their arrows are
 VARS_NAME_WIDE = 96             # (name_width) a typed name wider than that is drawn smaller
 VARS_LOOK_ROOM = 11             # the spaces between the arrows of a look, for its picture
 
 
 def vars_x(item):
-    """The x of the columns of an item's page (0..799), whose texts are centred there: (the look, the share, its strengths,
+    """The x of the columns of an item's page (0..799), whose texts are centred there: (the look, the share, the number, its strengths,
     "Löschen"), the rows' names. The four strengths of the Wurfloch stand as close as their headings allow; an item
     with fewer has them further apart. All of it in the middle."""
     n = len(var_cells(item))
-    xs = [94, 190, 298, 381, 475, 571, 662] if n == VAR_STRENGTHS else [125 + 105 * k for k in range(n + 3)]
+    xs = [85, 172, 256, 326, 406, 497, 588, 667] if n == VAR_STRENGTHS else [100, 200, 293] + [383 + 94 * k for k in range(n + 1)]
     left = (800 - (VARS_W_NAMES // 2 + xs[-1] + VARS_W_DEL // 2)) // 2 + VARS_W_NAMES // 2
     return [left + x for x in xs], left
 
 
 def vars_x_row(item):
     """The same as the item's row of the table in the code: per column x from the page's middle."""
-    (look, share, *strengths, delete), names = vars_x(item)
-    row = [look, share] + strengths + [400] * (VAR_STRENGTHS - len(strengths)) + [names, delete]
+    (look, share, num, *strengths, delete), names = vars_x(item)
+    row = [look, share, num] + strengths + [400] * (VAR_STRENGTHS - len(strengths)) + [names, delete]
+    row += [400] * (VARS_COLS - len(row))
     return [float(x - 400) for x in row]
 
 

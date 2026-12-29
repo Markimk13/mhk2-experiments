@@ -81,6 +81,8 @@ def emit_items_race(a):
     t_lea(a, "edi", "km_vact")
     a.raw("B9 " + _le((KM_SIZE["km_vact"] + KM_SIZE["km_hitv"]) // 4), "mov         ecx,%s" % _imm((KM_SIZE["km_vact"] + KM_SIZE["km_hitv"]) // 4))
     a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
+    assert names.index("km_fkey") == names.index("km_more") + 1 and KM_SIZE["km_more"] % 4 == 0
+    ins(a, f"lea edi,[ebp+{at(a, 'km_more')}]; mov ecx,{2 * KM_SIZE['km_more'] // 4}; rep stosd")
     t_lea(a, "edi", "km_backt")
     a.raw("B9 " + _le(KARTS_MAX), "mov         ecx,%s" % _imm(KARTS_MAX))
     a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
@@ -240,13 +242,16 @@ def emit_items_race(a):
     a.label("item_got_set")
     disp = tdisp(a, "km_spec")
     a.raw("88 9C 35 " + _le(disp), "mov         byte ptr [ebp+esi+%08Xh],bl" % disp)
+    # its number: what was left of the item before is gone
+    ins(a, f"imul ebx,ebx,{VAR_V}; mov al,byte [edi+ebx+9]; mov byte [ebp+esi+{at(a, 'km_more')}],al")
     a.label("item_got_done")
     a.raw("61", "popad")
     a.raw("C3", "ret")
 
     # ActivatePowerUp (ITEM_ACTIVATE, ecx = the car, [esp+4] = its held item): the game's first
     # instructions, then the held item's variant moves to km_spact (the item in use) and to km_vact of this item (a
-    # Blaulicht goes on while the kart uses the next item), and the kart holds none any more.
+    # Blaulicht goes on while the kart uses the next item), and the kart holds none any more, unless its number ("Anzahl",
+    # km_more) has a use left: then it keeps the item with its variant (item_gone).
     a.label("item_act")
     a.raw("56", "push        esi")
     a.raw("57", "push        edi")
@@ -259,13 +264,32 @@ def emit_items_race(a):
     a.jcc_short("jae", "item_act_done")
     disp = tdisp(a, "km_spec")
     a.raw("0F B6 84 15 " + _le(disp), "movzx       eax,byte ptr [ebp+edx+%08Xh]" % disp)
-    a.raw("C6 84 15 %s 00" % _le(disp), "mov         byte ptr [ebp+edx+%08Xh],0" % disp)
+    more = at(a, "km_more")
+    ins(a, f"movzx ecx,byte [ebp+edx+{more}]; and ecx,{MORE_USED - 1}; je item_act_last; add ecx,{MORE_USED - 1}; mov byte [ebp+edx+{more}],cl; mov byte [ebp+edx+{at(a, 'km_fkey')}],1; call item_next; jmp item_act_have",
+        f"item_act_last:; mov byte [ebp+edx+{more}],0; mov byte [ebp+edx+{at(a, 'km_spec')}],0; item_act_have:")
     disp = tdisp(a, "km_spact")
     a.raw("88 84 15 " + _le(disp), "mov         byte ptr [ebp+edx+%08Xh],al" % disp)
     ins(a, f"mov ecx,[esp+44]; cmp ecx,{ITEMS_N}; jae item_act_done; lea ecx,[ecx+edx*8]; mov byte [ebp+ecx+{at(a, 'km_vact')}],al")
     a.label("item_act_done")
     a.raw("61", "popad")
     a.jmp(ITEM_ACTIVATE_BACK)
+
+    # Kart edx used an item that it can use again: when it does, if the computer drives it (ai_item_chance): AI_NEXT s from now. Keeps every register.
+    ins(a, "item_next:; pushad; mov esi,edx; push 1000")
+    a.call(RAND_MOD)
+    t_mov(a, "ecx", CAR_MANAGER)
+    ins(a, f"add esp,4; push eax; fild [esp]; fmul [ebp+{at(a, 'ai_next')}]; fadd [ebp+{at(a, 'ai_next', 4)}]; fadd [ecx+0x20]; fstp [ebp+esi*4+{at(a, 'km_next')}]; pop eax; popad; ret")
+
+    # ITEM_TAKE_SITE, in place of the store that takes the item after its use (esi = the car, ebp = -1): not while uses are left. Keeps
+    # every register.
+    ins(a, f"item_gone:; push eax; mov eax,[esi+{CAR_KART}]; cmp eax,{KARTS_MAX}; jae item_gone_take; push ebp; call tune_base; movzx eax,byte [ebp+eax+{more}]; pop ebp; test eax,{MORE_USED}; jne item_gone_out",
+        "item_gone_take:; mov [esi+0x270],ebp", "item_gone_out:; pop eax; ret")
+
+    # ITEM_KEY_SITE, in place of the read of the key that uses the item (eax = the controller, esi = the car): cl and the flags of test cl,cl.
+    # After a use that left some the key counts only once it was up, else a key held down for a few frames would use them all.
+    ins(a, f"fire_key:; mov cl,byte [eax+0x22]; push edx; push ebp; mov edx,[esi+{CAR_KART}]; cmp edx,{KARTS_MAX}; jae fire_key_out; call tune_base; test cl,cl; jne fire_key_down",
+        f"mov byte [ebp+edx+{at(a, 'km_fkey')}],0; jmp fire_key_out", f"fire_key_down:; cmp byte [ebp+edx+{at(a, 'km_fkey')}],0; je fire_key_out; xor ecx,ecx",
+        "fire_key_out:; pop ebp; pop edx; test cl,cl; ret")
 
     # pu_create: a new element (edi) of kind ebx that car esi made, ebp = tune_T: behind its
     # old size (ITEM_FACTOR) the variant of the car's item in use and the car. A Fakebox, X-Feld or Glibberkugel gets
@@ -789,9 +813,11 @@ def emit_items_glow(a):
     # a tile in it (the white middle of trackline.png, GLOW_UV, steady alpha GLOW_ALPHA) around the
     # icon's black box (GLOW_BOX of its rectangle) with GLOW_GROW of its size on each side; then the
     # icon as the game draws it; then the same tile over it, GOLD_ALPHA.
+    # Its number ("Anzahl") goes to hud_num, which draws it (km_hudn: 0 or 1, none).
     a.label("glow_icon")
     a.raw("60", "pushad")
     a.call("tune_base")
+    ins(a, f"mov eax,[esp+40]; mov [ebp+{at(a, 'km_hudr')}],eax; mov [ebp+{at(a, 'km_hudn')}],0")
     a.raw("8B 46 %02X" % HUD_PLAYER, "mov         eax,dword ptr [esi+%s]" % _imm(HUD_PLAYER))
     t_mov(a, "ecx", CAR_MANAGER)
     a.raw("85 C9", "test        ecx,ecx")
@@ -813,9 +839,10 @@ def emit_items_glow(a):
     a.raw("8B 91 " + _le(CAR_KART), "mov         edx,dword ptr [ecx+%08Xh]" % CAR_KART)
     a.raw("83 FA %02X" % KARTS_MAX, "cmp         edx,%s" % _imm(KARTS_MAX))
     a.jcc_near("jae", "glow_icon_done")
+    ins(a, f"movzx eax,byte [ebp+edx+{at(a, 'km_more')}]; and eax,{MORE_USED - 1}; inc eax; mov [ebp+{at(a, 'km_hudn')}],eax")
     # ebx = the look of the variant: colour | size << 4
     ins(a, f"movzx eax,byte [ebp+edx+{at(a, 'km_spec')}]; imul eax,eax,{VAR_V}; mov ecx,[ecx+0x270]; shl ecx,7; add eax,ecx",
-        f"mov ebx,[ebp+eax+{at(a, 'km_var', 8)}]; cmp ebx,{VAR_LOOK_STD}; je. glow_icon_done",
+        f"movzx ebx,byte [ebp+eax+{at(a, 'km_var', 8)}]; cmp ebx,{VAR_LOOK_STD}; je. glow_icon_done",
         f"mov edi,ebx; shr edi,4; and ebx,15; cmp edi,{len(ICON_SIZES)}; jae. glow_icon_done; cmp ebx,{len(MARK_RGB)}; jae. glow_icon_done")
     a.raw("8B 44 24 28", "mov         eax,dword ptr [esp+28h]")       # the icon's rectangle
     for x, w in ((0, 8), (4, 0x0C)):              # x, w and y, h: x - w (k - 1) l, w k
@@ -847,6 +874,19 @@ def emit_items_glow(a):
     a.label("glow_icon_done")
     a.raw("61", "popad")
     a.jmp(SPRITE_DRAW)
+
+    # HUD_NUM_CALL (Hud::Draw, the texts' font and scale are set): the number of the icon just drawn, from 2 on, at the lower right corner
+    # of its black box (NUM_AT). Its rectangle is still in the caller's frame. Then the call that was there. Keeps every register.
+    #   frame: +0 the text, +4 its x, +8 its y; the caller's frame from +60 on (its scales: HUD_NUM_CALL)
+    ins(a, f"hud_num:; pushad; sub esp,12; call tune_base; mov ecx,[ebp+{at(a, 'km_hudn')}]; cmp ecx,2; jb. hud_num_out; mov [ebp+{at(a, 'km_hudn')}],0; add ecx,48; mov [esp],ecx; mov eax,[ebp+{at(a, 'km_hudr')}]")
+    for x, w, edge, scale in ((0, 8, 0, 0x1C), (4, 12, 4, 0x10)):
+        ins(a, f"fld [eax+{w}]; fmul [ebp+{at(a, 'num_edge', edge)}]; fadd [eax+{x}]; fstp [esp+{4 + x}]; fld [esp+{60 + scale}]; fmul [ebp+{at(a, 'num_at', edge)}]; fadd [esp+{4 + x}]; fstp [esp+{4 + x}]")
+    ins(a, "mov ebx,esp; push [ebx+8]; push [ebx+4]; push ebx")
+    a.call(HUD_FONT)
+    ins(a, "mov ecx,eax")
+    a.call(HUD_DRAW_TEXT)
+    ins(a, "hud_num_out:; add esp,12; popad")
+    a.jmp(HUD_NUM_ORIG)
 
 
 def emit_items_strengths(a):
