@@ -202,7 +202,7 @@ def choose(g, k=0):
 
 def driver(g, char):
     """The player whose turn it is takes this driver, by the keys."""
-    for way in ("right",) * 7 + ("left",) * 7:                  # (the picker stops at its ends)
+    for way in ("right",) * 7 + ("left",) * 7:                  # (the picker goes round)
         if g.u32(g.gp + 0x58) == char:
             return
         g.write(g.menu + 0x148, struct.pack("<i", DRIVER))
@@ -1627,7 +1627,13 @@ def levels(g):
     for _ in range(len(P.CH_PRESET_ORDER)):
         TB.key(g, "right")
         order.append(i32(g, P.CH_PRESET))
-    check("... right to the end: a Mix, it stops there", order[-1] == order[-2] >= P.CH_PRESET_MIX and km(g, "km_tppreset") == order[-1], repr(order))
+    check("... right: round the row", order[-1] == order[0] < P.CH_PRESET_MIX and max(order) >= P.CH_PRESET_MIX, repr(order))
+    for _ in range(len(P.CH_PRESET_ORDER)):
+        if i32(g, P.CH_PRESET) >= P.CH_PRESET_MIX:
+            break
+        TB.key(g, "left")
+    order.append(i32(g, P.CH_PRESET))
+    check("... left to the Mix, the same one", order[-1] == max(order) and km(g, "km_tppreset") == order[-1], repr(order))
     shot(g, "levels_mix_row")
     mix = order[-1]
     press(g, MID, wait=0.4)

@@ -1,9 +1,9 @@
 """The view "Pro Fahrer" of the time trial's highscores (1.14, issue #45, payload/driver_list.py), in a sandbox game. No keyboard, focus or mouse.
-usage: driver_scores.py <build dir> <out dir> [views] [lists] [race] [ends]     (German or English build; all without a word)
+usage: driver_scores.py <build dir> <out dir> [views] [lists] [race] [ends_keys] [ends_mouse]     (German or English build; all without a word)
 
 views     no time, one, all seven, the driver whose run is only the track's phantom, somebody else's phantom; keys and clicks on the row; the game's list
           as before; the view stays while the game runs
-ends      the rows of the track and the class stop at both ends on both pages, for keys and clicks, without a new page; the championship's own row turns over
+ends_keys, ends_mouse     the row of the class stops at both ends on both pages, that of the track goes round, for keys and clicks, without a new page; the championship's own row turns over
 lists     every class and preset shows its own files, "andere Werte" those of the tuning class
 race      a run gives its driver the row; no line of the driver top right in the time trial, the second phantom still drives
 """
@@ -201,17 +201,24 @@ def arrows(g, item, y):
     return {k: sum(v) / len(v) for k, v in hits.items()}
 
 
-def ends(g):
+def ends_keys(g):
+    ends(g, False)
+
+
+def ends_mouse(g):
+    ends(g, True)
+
+
+def ends(g, mouse):
     tracks = i32(g, g.gp + 0xFB70)
     champs = i32(g, g.gp + 0xFB74)
     check("8 tracks, 2 championships", (tracks, champs) == (8, 2), repr((tracks, champs)))
     g.write(g.gp + 0xFD08, struct.pack("<i", 5))
     pages = ((PAGE, "time trial", ((0, 0x1A4, list(range(tracks))), (1, 0x1AC, list(P.HS_ORDER)))),
              (0x1A, "championships", ((0, 0x1A8, None), (1, 0x1AC, list(P.CH_ORDER)))))
-    for mouse in (False, True):                             # (the keys first: the test's mouse takes the selection back)
-        for page, name, rowlist in pages:
-            for item, at, order in rowlist:
-                ends_row(g, page, name, item, at, order, mouse)
+    for page, name, rowlist in pages:
+        for item, at, order in rowlist:
+            ends_row(g, page, name, item, at, order, mouse)
 
 
 def ends_row(g, page, name, item, at, order, mouse):
@@ -246,8 +253,11 @@ def ends_row(g, page, name, item, at, order, mouse):
         return
     for k, end, inside in (("right", order[-1], order[-2]), ("left", order[0], order[1])):
         begin(inside)
-        seen = [step(k) for _ in range(3)]
-        check("%s, row %d, %s %s: stops at %d" % (name, item, what, k, end), seen == [end] * 3, repr(seen))
+        seen, around = [step(k) for _ in range(3)], order[:2] if k == "right" else order[:-3:-1]
+        if at == 0x1A4:
+            check("%s, the track, %s %s: round" % (name, what, k), seen == [end, *around], repr(seen))
+        else:
+            check("%s, row %d, %s %s: stops at %d" % (name, item, what, k, end), seen == [end] * 3, repr(seen))
         if not mouse:
             g.shot(os.path.join(OUT, "end_%02X_%d_%s.png" % (page, item, k)))
 
@@ -287,7 +297,7 @@ def main():
     subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
     kept_texts = gametexts.install(build, T.GAME)
     try:
-        for part in sys.argv[3:] or ["views", "lists", "race", "ends"]:
+        for part in sys.argv[3:] or ["views", "lists", "race", "ends_keys", "ends_mouse"]:
             T.restore(tour=True)
             for f in os.listdir(T.PH):
                 if f.startswith(("phantom-", "own-")):

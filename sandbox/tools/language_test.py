@@ -193,9 +193,9 @@ def part_switch(out):
         check("the row", row(g) == ("Deutsch", "Sprache"), row(g))
         g.shot(os.path.join(out, "options_de.png"))
         at, last = 0, len(ORDER) - 1
-        for key in ["left"] + ["right"] * (last + 1) + ["select"] + ["left"] * 2 + ["select"] * 3 + ["left"] * (last - 1):      # (the ends stop)
+        for key in ["left"] + ["right"] * (last + 1) + ["select"] + ["left"] * 2 + ["select"] * 3 + ["left"] * (last - 1):      # (round)
             step(g, key)
-            at = max(0, at - 1) if key == "left" else min(last, at + 1)
+            at = (at + (-1 if key == "left" else 1)) % len(ORDER)
             lang = ORDER[at]
             check("%s: %s" % (key, NAME[lang]), row(g) == (NAME[lang], P.TEXTS[lang]["language"][0]), row(g))
             check("... still on the row, on the page, set", (C.sel(g), g.menu_state()) == (P.OPTIONS_ITEM_LANG, P.PAGE_OPTIONS) and g.u32(g.gp + P.LANG_MARK) in (MARK(lang), 0 if at else MARK(lang)),
@@ -270,9 +270,9 @@ def part_files(out):
         names = sorted([NAME[lang] for lang in ORDER[2:-1]] + ["Português", "algo", "Zulu"], key=str.lower) + [NAME["ja"], RUSSIAN]
         order = ["Deutsch", "English"] + names
         at = order.index("Português")
-        for key in ["right"] * (len(order) - at) + ["left"] * len(order):
+        for key in ["right"] * len(order) + ["left"] * len(order):
             step(g, key)
-            at = max(0, at - 1) if key == "left" else min(len(order) - 1, at + 1)
+            at = (at + (-1 if key == "left" else 1)) % len(order)
             check("by their names, %s: %s" % (key, order[at]), row(g)[0] == order[at], row(g))
         while row(g)[0] != "Português":
             step(g, "right")
@@ -386,7 +386,7 @@ def pages(g, out, lang, shots):
 def part_pages(out, lang):
     """The pages of a game started in lang, with pictures, and those of it after a switch to the language beside it."""
     key = "right" if lang in ("de", "sv") else "left"
-    other, seen = ORDER[ORDER.index(lang) + (1 if key == "right" else -1)], {}
+    other, seen = ORDER[(ORDER.index(lang) + (1 if key == "right" else -1)) % len(ORDER)], {}
     g = start(lang)
     try:
         M.ready(g)

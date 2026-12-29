@@ -195,10 +195,10 @@ class Erw(unittest.TestCase):
                     self.assertLessEqual(erw_width(part), 82, (lang, row))
 
     def test_preset_steps(self):
-        # "Geändert" stands right behind the preset it came from, and every way back leads to it
+        # "Geändert" stands right behind the preset it came from, every way back leads to it, and the row goes round
         entries, at, kept = [0, 1, 2, 4], (2, True), None
-        for way, want in ((1, (4, False)), (1, (4, False)), (-1, (2, True)), (-1, (2, False)), (-1, (1, False)), (-1, (0, False)),
-                          (-1, (0, False)), (1, (1, False)), (1, (2, False)), (1, (2, True)), (1, (4, False)), (1, (4, False))):
+        for way, want in ((1, (4, False)), (1, (0, False)), (-1, (4, False)), (-1, (2, True)), (-1, (2, False)), (-1, (1, False)), (-1, (0, False)),
+                          (-1, (4, False)), (1, (0, False)), (1, (1, False)), (1, (2, False)), (1, (2, True)), (1, (4, False)), (1, (0, False))):
             at, kept = preset_steps(entries, at, kept, way)
             if want == (2, True):
                 self.assertIsNone(kept)

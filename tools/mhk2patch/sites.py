@@ -157,9 +157,9 @@ def site_patches(labels):
     jump(0x0041F28B, "8B 86 AC 01 00 00 40 99 B9 03 00 00 00 F7 F9 6A 1A 8B CE 89 96 AC 01 00 00",
          "hsb_ch_right", "championship lists: right on the class row")
     for va, _, _, _, orig in HSB_CLICKS:
-        jump(va, orig, "hsb_click_%X" % va, "highscore pages: a click on an arrow, the rows stop at their ends")
+        jump(va, orig, "hsb_click_%X" % va, "highscore pages: a click on an arrow, the class stops at its ends")
     for va, _, _, _, orig in HSB_SIDES:
-        jump(va, orig, "hsb_side_%X" % va, "highscore pages: left or right, the rows stop at their ends")
+        jump(va, orig, "hsb_side_%X" % va, "highscore pages: left or right, the class stops at its ends")
     # its row "Rangliste" / "Pro Fahrer" in place of the dead button "Lade Phantom Kart" (item 2; payload/driver_list.py)
     jump(0x0041C146, "53 8D 84 24 EC 07 00 00", "hsb_view_item", "highscore browser: the row of the view in place of 'Lade Phantom Kart'")
     jump(0x0041C291, "68 73 01 00 00", "hsb_view_head", "highscore browser: the head of the names")

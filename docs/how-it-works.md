@@ -159,7 +159,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   pages. It finds the next item from the places of the items, like in the tables. `rep_update` reads Q and E and notes a new press in `km_tabkey` (`TAB_KEYS`).
   `tab_nav` and, for the challenges, `tab_side` go to the next tab then. `tab_nav` keeps the selection on *Zufall*,
   *Standardwerte* or *Weiter* (`TAB_NEXT`), and takes *Weiter* when the new tab does not have the button. `tab_step` changes the
-  preset of a row, in the order of the list's columns (`step_order_*`). When it leaves changed values, it keeps them in `km_keep_*`, behind the preset they came
+  preset of a row, in the order of the list's columns (`step_order_*`). One step goes round at the ends, for *Pro Fahrer* and *Pro Item* through *Aus*; *Bild auf / ab*, *Pos1* and *Ende* (`km_steps`) stop there. When it leaves changed values, it keeps them in `km_keep_*`, behind the preset they came
   from (`model.preset_steps`). `tab_enter` opens its table. `km_tabedit` notes that a tab opened the table, so
   Esc leads back to the row and not to the list. `km_erw` does the same for the tuning page. A preset's name
   wider than `NAME_WIDE` is drawn smaller. The tag `<valign center>` and a space of the normal size put it in the middle of
@@ -639,7 +639,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   min(1000 m, 40 % of the path) to min(1600 m, 70 % of the path).
 - **Preset and driver** (1.14). A random challenge takes them from `CH_PICK` in the save (`ch_pick`): the preset 0 to 19, or 64 for a Mix, and the
   driver, or 255 for the player's own one. `CH_PRESET` (0x8851F4) holds the preset of the challenge drawn. The two rows are the
-  arrow items 8 and 9 of page 22h (`ch_row_add`, `ch_row_input`). They stop at both ends. A change draws the same seed again and looks for its
+  arrow items 8 and 9 of page 22h (`ch_row_add`, `ch_row_input`). They go round, as the presets of an entry (`sv_step`) do; the chance of a Mix stops at its ends. A change draws the same seed again and looks for its
   entry in the list (`chl_find`). On the list page the preset is item `CHL_ITEM_PRESET`, and `km_svsel` keeps it while the entry stays selected, not `CH_PICK`.
 - **The presets of the challenges** (1.14). `CH_PRESETS` in the patcher is the list for the levels, the days and the offers: the presets 0 to 18, without
   *Maximale Energie* (19). A random challenge can have 19 too, without medals, and 64 to 127: the tuning set `preset − 64` of the daily challenge, shown as
@@ -986,8 +986,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   the button *Lade Phantom Kart*. In the view of the drivers, `hsb_view_table` (0x41C3D0) writes seven rows in place of the game's six. The times come from the headers
   of the `own-` files. When the track's phantom is the player's own run and faster than its driver's file, its time counts, because a build before may have left it. The game builds the page anew when
   the track, the class or the view changes, so the files are read only then.
-- **Ends of the highscore rows** (1.14). The game counts the track and the class modulo their number. `HSB_CLICKS` and `HSB_SIDES` are the seven branches that lead to a step, and
-  `hsb_end_*` skips it at the first and the last entry, before the sound. The championship's own row has two entries and still turns over.
+- **Ends of the highscore rows** (1.14). The game counts the track and the class modulo their number. Only the class stops now. `HSB_CLICKS` and `HSB_SIDES` are the seven branches that lead to a step, and
+  `hsb_end_*` skips it at the first and the last class, before the sound. The championship's own row has two entries and still turns over.
 - **Online buttons** (1.13). The game's *Phantom Kart übertragen* (result list, item 1) and
   *Lade Phantom Kart* (time trial highscore browser) needed the game's server. The second one only opened
   a web address with the track and the class (text 556, fn 0x496C50), and the view of the drivers has its place now.
@@ -1315,7 +1315,7 @@ id). The game loads its texts at each change between the menu and a race.
 **The choice.** `lang_pick` reads the language from `settings.dat` ([Save file](#save-file)). Without one, or if its file is
 gone, it takes the language of Windows (GetLocaleInfoA), or else English. The row *Sprache* (`lang_step`) finds the files with
 FindFirstFileA (`text-??.csv`, two letters). It sorts them by a key (`lang_key`): German, English, then the others by their own names,
-which is text 1399 of each file, last the names that start with two bytes from 0x80 on (another script). It takes the next one, loads the texts again and builds the page anew.
+which is text 1399 of each file, last the names that start with two bytes from 0x80 on (another script). It takes the next one, round the row, loads the texts again and builds the page anew.
 
 **The letters with accents** (1.14, `payload/font_letters.py`). The game's fonts have 111 characters. Letters such as `á`, `ì`, `Ñ` and `¿` are
 not there. A font is one picture with all characters in a row, and the game finds them by the empty columns between them (0x48B1F0).

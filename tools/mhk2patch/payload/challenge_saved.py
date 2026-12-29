@@ -122,6 +122,7 @@ def emit_saved_mix(a):
          f"sv_new:; push edi; mov edi,{SV_TRIES}", f"sv_new_again:; mov eax,[ebp+{m(CH_SEED0)}]; call mix_roll; mov eax,{mix}; call sv_known; jne sv_new_out; dec edi; jne sv_new_again", f"sv_new_out:; mov eax,{mix}; pop edi; ret",
          # "equal": the preset eax is in the picker, at ecx. Clobbers ecx.
          f"sv_known:; lea ecx,[ebp+{chosen}]", "sv_known_next:; inc ecx; cmp byte [ecx],al; je sv_known_out; cmp byte [ecx],255; jne sv_known_next; test esp,esp", "sv_known_out:; ret",
-         # edx = -1, 1: eax = the preset before or behind the one drawn, FFh: the row ends there. Clobbers ecx.
-         f"sv_step:; mov eax,{preset}; call sv_known; mov eax,255; jne sv_step_out; movzx eax,byte [ecx+edx]", "sv_step_out:; ret")
+         # edx = -1, 1: eax = the preset before or behind the one drawn, round; FFh: it is not in the picker. Clobbers ecx.
+         f"sv_step:; mov eax,{preset}; call sv_known; mov eax,255; jne sv_step_out; movzx eax,byte [ecx+edx]; cmp eax,255; jne sv_step_out; lea ecx,[ebp+{chosen}+1]; test edx,edx; jns sv_step_take",
+         "sv_step_end:; inc ecx; cmp byte [ecx],255; jne sv_step_end; dec ecx", "sv_step_take:; movzx eax,byte [ecx]", "sv_step_out:; ret")
     assert CH_PRESET_ORDER[-1] == CH_PRESET_MIX and SV_TRIES > 0

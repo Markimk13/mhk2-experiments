@@ -734,10 +734,10 @@ def emit_rows(a):
     ins(a, "call tune_pressed; jne. ch_row_none; call ch_click; je. ch_row_none; mov edx,[esi+0x14C]; lea edx,[edx+edx-3]; cmp edx,1; je ch_row_click; cmp edx,-1; jne. ch_row_none",     # the arrow under the mouse
         "ch_row_click:; mov byte [esi+0x19D],1",                                                      # (the mouse stays on it)
         f"ch_row_step:; cmp edi,{CH_ROW_MODE}; je. ch_row_flip; jb ch_row_step_pick; cmp edi,{CH_ROW_TRAPS}; je. ch_row_traps; call mix_chance; add eax,edx; cmp eax,{CH_CHANCES}; jae. ch_row_none; jmp. ch_row_chance", "ch_row_step_pick:; push edx; call ch_pick; pop edx; test edi,edi; je ch_row_step_preset; mov eax,ecx; mov ecx,7; jmp ch_row_step_add",
-        # the preset: the next one in the order of its list (CH_PRESET_ORDER, FFh at both ends)
+        # the preset: the next one in the order of its list (CH_PRESET_ORDER, FFh at both ends), round; the driver goes round too
         f"ch_row_step_preset:; cmp [esi+0x140],{PAGE_CHL}; jne ch_row_step_order; call sv_step; cmp eax,255; je. ch_row_none; jmp. ch_row_own", f"ch_row_step_order:; lea ecx,[ebp+{at(a, 'step_order_chal')}]", "ch_row_step_find:; inc ecx; cmp byte [ecx],al; jne ch_row_step_find",
-        f"movzx eax,byte [ecx+edx]; cmp eax,255; je. ch_row_none; jmp ch_row_set",
-        "ch_row_step_add:; add eax,edx; cmp eax,ecx; jae. ch_row_none",
+        f"movzx eax,byte [ecx+edx]; cmp eax,255; jne ch_row_set; mov eax,{CH_PRESET_ORDER[0]}; test edx,edx; jns ch_row_set; mov eax,{CH_PRESET_ORDER[-1]}; jmp ch_row_set",
+        "ch_row_step_add:; add eax,edx; jns ch_row_step_top; lea eax,[ecx-1]", "ch_row_step_top:; cmp eax,ecx; jb ch_row_set; xor eax,eax",
         # eax = the new one: into CH_PICK, and the preset into CH_PRESET
         f"ch_row_set:; test edi,edi; jne ch_row_pick; cmp [esi+0x140],{PAGE_CHL}; je. ch_row_own", "ch_row_pick:; push eax; call ch_pick_get; pop eax; test edi,edi; jne ch_row_set_driver; and ecx,0xFFFFFF00; or ecx,eax; jmp ch_row_store",
         "ch_row_set_driver:; and ecx,0xFFFF00FF; shl eax,8; or ecx,eax", f"ch_row_store:; mov edx,[ebp+{at(a, 'km_tpoff')}]; mov [ebx+edx+{CH_PICK}],ecx; test edi,edi; jne ch_row_draw; jmp. ch_row_first",

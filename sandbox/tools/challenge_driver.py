@@ -81,7 +81,7 @@ def row(g, name, want, enter=None):
         rest()
         click()
         got = now(g)
-        char = min(max(down[2] + (0, -1, 1)[arrow], 0), 6)              # (no way on at the ends)
+        char = (down[2] + (0, -1, 1)[arrow]) % 7                        # (the row goes round)
         # (a shorter name can move the arrow away from the resting mouse: then nothing is selected, -1, as in the builds before)
         check("%s: a click there: driver %d, the same page" % (name, char), got[1] in (it, -1) and got[:1] + got[2:] == (down[0], char) + down[3:], repr(got))
         down = down[:2] + (char,) + down[3:]

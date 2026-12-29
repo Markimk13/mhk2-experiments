@@ -455,12 +455,8 @@ def emit_browser(a):
     for site, row, step, out in HSB_ENDS:
         name = "hsb_end_%X" % site
         ins(a, f"{name}:; pushad; call tune_base")
-        if row == "track":                        # 0 .. the number of tracks - 1
-            t_mov(a, "ecx", GP_POINTER)
-            ins(a, f"mov eax,[ecx+{0xFB70}]; dec eax; cmp eax,[esi+{0x1A4}]" if step > 0 else f"cmp [esi+{0x1A4}],0")
-        else:
-            hsb_args(a, step, row == "champ")
-            ins(a, "call hsb_end")
+        hsb_args(a, step, row == "champ")
+        ins(a, "call hsb_end")
         ins(a, f"popad; je {name}_out")
         a.jmp(site)
         a.label(name + "_out")

@@ -133,24 +133,24 @@ def emit_lang_pick(a):
          "lang_key_out:; popad; ret")
 
     # The row "Sprache": edx = +1 / -1, esi = menu. The languages are the files data\MK2\text-<two letters>.csv: German, English, then the others by
-    # their own names, those in another script last (lang_key; 2026-12-28). With two the row turns over, with more it stops at both ends (menu rule 16). The texts are loaded again and
+    # their own names, those in another script last (lang_key; 2026-12-28). The row goes round (menu rule 16): behind the last one comes the one furthest on the other side. The texts are loaded again and
     # the page is built with them. Keeps ebx, esi, edi, ebp.
-    found, count, way, other, own, best, key, handle, size = 0x140, 0x144, 0x148, 0x14C, 0x150, 0x190, 0x1D0, 0x210, 0x214        # behind WIN32_FIND_DATAA
+    found, near, way, side, own, best, key, handle, size = 0x140, 0x144, 0x148, 0x14C, 0x150, 0x190, 0x1D0, 0x210, 0x214        # behind WIN32_FIND_DATAA
     assert key - best == best - own == LANG_KEY
-    code(a, f"lang_step:; pushad; mov ebx,edx; call tune_base; sub esp,{size}; mov [esp+{way}],ebx; xor eax,eax; mov [esp+{found}],eax; mov [esp+{count}],eax; mov [esp+{other}],eax",
+    code(a, f"lang_step:; pushad; mov ebx,edx; call tune_base; sub esp,{size}; mov [esp+{way}],ebx; xor eax,eax; mov [esp+{found}],eax; mov [esp+{near}],eax",
         f"mov eax,[ebp+{m('km_lang')}]; lea edi,[esp+{own}]; call lang_key",
         f"push esp; lea eax,[ebp+{m('lang_files')}]; push eax; call import {IMP_FINDFIRST:#x}; mov [esp+{handle}],eax; cmp eax,-1; je lang_step_none",
         "lang_step_file:; movzx eax,byte [esp+0x31]; or eax,0x20; movzx ecx,byte [esp+0x32]; or ecx,0x20",     # cFileName + 5, + 6
         "cmp eax,0x61; jb lang_step_next; cmp eax,0x7A; ja lang_step_next; cmp ecx,0x61; jb lang_step_next; cmp ecx,0x7A; ja lang_step_next",
-        f"cmp byte [esp+0x33],0x2E; jne lang_step_next; shl eax,8; or eax,ecx; inc [esp+{count}]; cmp eax,[ebp+{m('km_lang')}]; je lang_step_next",
-        f"mov [esp+{other}],eax; mov ebx,eax; lea edi,[esp+{key}]; call lang_key",
-        # on the right side of the language now, and nearer to it than the one found before?
-        f"lea eax,[esp+{own}]; push eax; push edi; call import {IMP_LSTRCMPI:#x}; imul eax,[esp+{way}]; test eax,eax; jle lang_step_next",
-        f"cmp [esp+{found}],0; je lang_step_take; lea eax,[esp+{best}]; push eax; push edi; call import {IMP_LSTRCMPI:#x}; imul eax,[esp+{way}]; test eax,eax; jge lang_step_next",
-        f"lang_step_take:; mov [esp+{found}],ebx; push esi; mov esi,edi; lea edi,[esp+{best + 4}]; mov ecx,{LANG_KEY // 4}; rep movsd; pop esi",
+        f"cmp byte [esp+0x33],0x2E; jne lang_step_next; shl eax,8; or eax,ecx; cmp eax,[ebp+{m('km_lang')}]; je lang_step_next",
+        f"mov ebx,eax; lea edi,[esp+{key}]; call lang_key",
+        # side = 1: in the direction of the step, 0: on the other side, which counts only while there is none in the direction; of one side the first one in the direction
+        f"lea eax,[esp+{own}]; push eax; push edi; call import {IMP_LSTRCMPI:#x}; imul eax,[esp+{way}]; xor ecx,ecx; test eax,eax; jle lang_step_side; inc ecx",
+        f"lang_step_side:; mov [esp+{side}],ecx; cmp [esp+{found}],0; je lang_step_take; cmp ecx,[esp+{near}]; ja lang_step_take; jb lang_step_next; lea eax,[esp+{best}]; push eax; push edi; call import {IMP_LSTRCMPI:#x}; imul eax,[esp+{way}]; test eax,eax; jge lang_step_next",
+        f"lang_step_take:; mov [esp+{found}],ebx; mov ecx,[esp+{side}]; mov [esp+{near}],ecx; push esi; mov esi,edi; lea edi,[esp+{best + 4}]; mov ecx,{LANG_KEY // 4}; rep movsd; pop esi",
         f"lang_step_next:; mov eax,[esp+{handle}]; push esp; push eax; call import {IMP_FINDNEXT:#x}; test eax,eax; jne lang_step_file; push [esp+{handle}]; call import {IMP_FINDCLOSE:#x}",
-        f"mov eax,[esp+{found}]; test eax,eax; jne lang_step_go; cmp [esp+{count}],2; jne lang_step_none; mov eax,[esp+{other}]; test eax,eax; je lang_step_none",
-        f"lang_step_go:; mov ecx,{LANG_MAGIC:#x}; shl ecx,16; or eax,ecx; mov edi,eax; call {GP_GET:#x}; mov [eax+{LANG_MARK:#x}],edi",
+        f"mov eax,[esp+{found}]; test eax,eax; je lang_step_none",
+        f" mov ecx,{LANG_MAGIC:#x}; shl ecx,16; or eax,ecx; mov edi,eax; call {GP_GET:#x}; mov [eax+{LANG_MARK:#x}],edi",
         f"call {TEXTMGR_GET:#x}; mov ecx,eax", f"lea eax,[ebp+{m(STR_TEXT_CSV)}]; push eax; call {TEXT_LOAD:#x}")
     open_page(a, PAGE_OPTIONS)
     select_item(a, OPTIONS_ITEM_LANG)

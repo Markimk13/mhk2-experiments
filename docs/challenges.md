@@ -68,7 +68,7 @@ The small map below the picture of the track shows the whole track. It is the sa
 | *Choice* | *All presets* (*Alle Vorlagen*) or *Three offers* (*Drei Angebote*) | *All presets* | Sets how you choose the preset: from all of them, or from [three offers](#three-offers). |
 | *Mix chance* (*Mix-Chance*) | 0, 25, 50, 75 or 100 % | 25 % | Sets how often one of the three offers is a [*Mix*](#mix). It is only there with *Three offers*. |
 
-← and → choose the next value, and so does a click on an arrow. At the first and the last preset or driver, the row stops. *Preset* has the same order as the page
+← and → choose the next value, and so does a click on an arrow. *Preset* and *Driver* go round: behind the last entry comes the first one. *Mix chance* stops at its ends. *Preset* has the same order as the page
 *Advanced → Tuning* (*Erweitert → Tuning*). *R* chooses a random value, *Del* (*Entf*) goes back to the default.
 The stretch and its seed stay the same.
 

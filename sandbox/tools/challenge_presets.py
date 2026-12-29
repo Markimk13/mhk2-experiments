@@ -109,13 +109,13 @@ def seed_page(g, seed):
 
 
 def after(at, was, k):
-    """The preset (at 0) or the driver (at 1) k steps to the right of `was`, at most the last or first one: the presets go in the order of *Erweitert* > *Tuning*."""
+    """The preset (at 0) or the driver (at 1) k steps to the right of `was`, round the row: the presets go in the order of *Erweitert* > *Tuning*."""
     order = P.CH_PRESET_ORDER if at == 0 else tuple(range(7))
-    return order[min(max(order.index(was) + k, 0), len(order) - 1)]
+    return order[(order.index(was) + k) % len(order)]
 
 
 def choose(g, preset, char):
-    """On Zufall: the preset (MIX: whichever Mix comes) and the driver with the left or right key (the rows stop at both ends)."""
+    """On Zufall: the preset (MIX: whichever Mix comes) and the driver with the left or right key (never past an end)."""
     g.write(g.menu + 0x150, struct.pack("<f", 1e-6))            # a mouse moved before lets go (it is shown for 3 s)
     time.sleep(0.05)
     for item, want, n, at in ((PRESET, place(preset), len(P.CH_PRESET_ORDER), 0), (DRIVER, char, 7, 1)):
@@ -205,19 +205,19 @@ def keys(g, out, build):
     press(g, P.CH_ITEM_RANDOM)
     check("Enter on the active tab: the preset", C.sel(g) == PRESET, repr(TB.where(g)))
     seed = g.u32(P.CH_SEED0)
-    # left and right, to both ends and no further (menu rule 16)
+    # left and right, round the row (menu rule 16)
     for item, n, at, start in ((PRESET, len(P.CH_PRESET_ORDER), 0, DEFAULT), (DRIVER, 7, 1, own)):
         TB.put(g, item)
         got = []
         for _ in range(n):
             side(g, "right", 0.15)
             got.append(place(drawn(g)[at]))
-        check("item %d: right goes on to the last of %d and stops" % (item, n), got == [after(at, start, 1 + k) for k in range(n)], repr(got))
-        got, last = [], after(at, start, n)
+        check("item %d: right goes round, %d of them" % (item, n), got == [after(at, start, 1 + k) for k in range(n)], repr(got))
+        got, last = [], start
         for _ in range(n + 1):
             side(g, "left", 0.15)
-            got.append(drawn(g)[at])
-        check("item %d: left goes back to the first one and stops" % item, got == [after(at, last, -1 - k) for k in range(n + 1)], repr(got))
+            got.append(place(drawn(g)[at]))
+        check("item %d: left goes round" % item, got == [after(at, last, -1 - k) for k in range(n + 1)], repr(got))
         check("... the item stays selected, the same stretch", (C.sel(g), g.u32(P.CH_SEED0)) == (item, seed), repr(TB.where(g)))
         got = []
         for _ in range(30):
@@ -752,7 +752,9 @@ def mix(g, out, build):
     TB.put(g, PRESET)
     show(g, out, "mix_first")
     side(g, "right")
-    is_drawn(g, "right again: the row stops there", first, 2, seed)
+    is_drawn(g, "right again: round, the first preset", P.CH_PRESET_ORDER[0], 2, seed)
+    side(g, "left")
+    is_drawn(g, "left: round, the same Mix", first, 2, seed)
     seen = [first]
     for k in range(12):
         hot(g, R)

@@ -329,10 +329,7 @@ def stay(g, out):
     race_with(12)
     pause_out("undriven")
     back("a preset without a time, the pause page", 12, 0.0)
-    for _ in range(90):
-        p = i32(g, P.CH_PRESET)
-        if step(g, "right") == p:
-            break
+    p = right_end(g, order(A)[0])
     check("a new Mix", p >= MIX and p not in [x[2] for x in recs()], CP.name_of(p))
     CP.start(g, P.CHL_ITEM_NEXT)
     CP.go(g)
@@ -378,6 +375,14 @@ def step(g, key):
     return i32(g, P.CH_PRESET)
 
 
+def right_end(g, first):
+    """The last entry of the picker: right until its first one comes again, and one back."""
+    for _ in range(90):
+        if step(g, "right") == first:
+            return step(g, "left")
+    return None
+
+
 def go_row(g, k):
     """The place k of the list chosen, with the keys."""
     TB.put(g, g.u32(P.CHL_SEL) - g.u32(P.CHL_TOP))
@@ -399,17 +404,17 @@ def list_(g, out):
     shown(g, "the first one with the preset driven best", A, 7, A7, 0, 5)
     times = {4: A4, 7: A7, MIX + 3: A3}
     drivers = {4: 2, 7: 5, MIX + 3: 6}
-    # to the left end, then all the way to the right
-    check("the left end: the one with gold", step(g, "left") == 7, repr(i32(g, P.CH_PRESET)))
+    # all the way to the right, round to the one with gold
     seen = [i32(g, P.CH_PRESET)]
     for _ in range(40):
         now = step(g, "right")
-        if now == seen[-1]:
+        if now == seen[0]:
             break
         seen.append(now)
         if now in times or now in (5, NAMED[-1]) or now >= MIX:
             shown(g, "right", A, now, times.get(now, 0.0), 0, drivers.get(now))
             L.shot(g, out, "list_%d" % now) if now in (7, 5, MIX + 3) else None
+    check("round: the one with gold again, left of it the new Mix", now == 7 and step(g, "left") == seen[-1], repr((now, seen[-1])))
     new = seen[-1]
     check("gold, silver, bronze, the other named presets, the other Mix of the seed, a new one", seen[:4] == [7, MIX + 3, 4, seen[3]] and seen[:-1] == list(order(A)) and new >= MIX and new not in (MIX + 3, MIX + 11), repr(seen))
     L.shot(g, out, "list_newmix")
@@ -417,7 +422,7 @@ def list_(g, out):
     for _ in range(3):
         back.append(step(g, "left"))
     check("left: back over them", back == list(order(A)[:-4:-1]), repr(back))
-    check("right again: the same new one", [step(g, "right") for _ in range(3)] == [*order(A)[-2:], new])
+    check("right again: the same new one", [step(g, "right") for _ in range(3)] == [*order(A)[-2:], new])          # (3 steps back, 3 on)
     before = recs()
     check("no preset without a time became an entry", len(before) == len(ENTRIES) and [r[:5] for r in before] == [(d, s, p, round(t, 2), c) for d, s, p, t, c in ENTRIES], repr(before))
     TB.put(g, DRIVER)
@@ -477,10 +482,7 @@ def keys(g, out):
         check("R: another preset", i32(g, P.CH_PRESET) != now, repr((now, i32(g, P.CH_PRESET)))) if i32(g, P.CH_PRESET) == now else None
     check("R twelve times: different ones", len(seen) >= 5, repr(sorted(seen)))
     # on a new Mix: another new Mix, never one that the seed has
-    for _ in range(40):
-        now = i32(g, P.CH_PRESET)
-        if step(g, "right") == now:
-            break
+    right_end(g, order(A)[0])
     check("the right end: a Mix", i32(g, P.CH_PRESET) >= MIX)
     got = []
     for _ in range(10):
@@ -584,10 +586,7 @@ def race(g, out):
         go_row(g, 0)
     shown(g, "back on the list", A, p, best, 0, who)
     # a new Mix
-    for _ in range(40):
-        now = i32(g, P.CH_PRESET)
-        if step(g, "right") == now:
-            break
+    right_end(g, order(A)[0])
     new = i32(g, P.CH_PRESET)
     t = go_race(g, P.CHL_ITEM_NEXT)
     check("a new Mix: an entry of its own", recs()[-1][:3] == (0, A, new) and abs(recs()[-1][3] - t) < 0.02 and os.path.exists(phantom(A, new)), repr(recs()[-1]))
@@ -601,9 +600,9 @@ def race(g, out):
     got = [i32(g, P.CH_PRESET)]
     while len(got) < 90:
         got.append(step(g, "right"))
-        if got[-1] == got[-2]:
+        if got[-1] == got[0]:
             break
-    check("the picker in the order of the medals now, with a fourth, new Mix", got[:-2] == list(order(A)) and got[-1] >= MIX and got[-1] not in order(A), repr((got, order(A))))
+    check("the picker in the order of the medals now, with a fourth, new Mix", got[:-2] == list(order(A)) and got[-2] >= MIX and got[-2] not in order(A), repr((got, order(A))))
     go_row(g, 2)
     check("another entry selected: the row has the best one", same(rows(g)[:1], [row(1, order(A)[0], next(x[3] for x in recs() if x[1:3] == (A, order(A)[0])))]), repr(rows(g)[:1]))
 

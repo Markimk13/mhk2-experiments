@@ -59,8 +59,9 @@ class TimeTrial(unittest.TestCase):
             self.assertEqual(stock[va - 0x400000:va - 0x400000 + len(bytes.fromhex(orig))], bytes.fromhex(orig), hex(va))
         reached = [x for _, *to, _ in C.HSB_CLICKS + C.HSB_SIDES for x in to[:2]]
         self.assertEqual({va for va, *_ in C.HSB_ENDS} - set(reached), set())
-        for row in ("track", "tt", "champ"):
+        for row in ("tt", "champ"):
             self.assertEqual(sorted(s for _, r, s, _ in C.HSB_ENDS if r == row), [-1, -1, 1, 1])
+        self.assertEqual({r for _, r, _, _ in C.HSB_ENDS}, {"tt", "champ"})             # the track goes round, as in the game
 
     @unittest.skipUnless(EXE, "no original exe on this PC (sandbox/local.json)")
     def test_dead_button(self):

@@ -217,6 +217,9 @@ versions stay.
 - **Menu:** Enter leads on. On a row with arrows, such as *Fahrer*, *Vorlage*, the choice of the levels or a volume, Enter goes to the next row.
   From the last one it goes to *Weiter*, or to *Zurück* where there is no *Weiter*. Rows on which Enter does something, such as a switch, stay as they were.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
+- **Menu:** the rows of the driver, the track, the preset and the language go round: behind the last entry comes the first one. On *Erweitert*, *Aus* is
+  part of the round. Rows with an order, such as classes, levels, numbers and percent values, stop at their ends.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
 - **Menu:** values change faster on the pages *Tuning*, *Gegner* and *Items*. Hold ← or → for more
   than a second to speed up. Page Up and Page Down change a value by 5 steps, Home and End go to its
   first and last value. → [Tuning class](docs/tuning-class.md#where-to-find-it)
@@ -330,7 +333,7 @@ versions stay.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Phantom karts](docs/phantom-karts.md#a-phantom-for-each-driver)
 - **Highscores:** in the time trial, the new row *Rangliste* (ranking) switches to *Pro Fahrer* (per driver): the best time of each driver on the track, the fastest
   on top. It replaces the grey button *Lade Phantom Kart* (load phantom kart), which only opened a web page that no longer exists.
-  The rows of the track and the class stop at their first and last entry now, also in the championships. Hold an arrow key to get there.
+  The row of the class stops at its first and last entry now, also in the championships. Hold an arrow key to get there.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Phantom karts](docs/phantom-karts.md#the-times-of-your-drivers)
 - **Challenges:** the result page and the pause page have the button *Nächstes Level* (next level). It starts the next level,
   level of the month or saved challenge at once. While the next level is locked, and after the last one of a list, it is grey.

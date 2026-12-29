@@ -94,9 +94,9 @@ only the keys that do something there.
 The first three tabs each have one row for a preset: *Preset* (*Vorlage*) on *Tuning*, *Per driver* (*Pro Fahrer*) on
 *Opponents* and *Per item* (*Pro Item*) on *Items*.
 
-- Press ← or → to choose another preset. The order is that of the list of all presets, with your own presets last.
-- *Per driver* and *Per item* start at *Off* (*Aus*). → switches them on, ← before the first preset switches
-  them off.
+- Press ← or → to choose another preset. The order is that of the list of all presets, with your own presets last. Behind the last one comes the first one again.
+- *Per driver* and *Per item* start at *Off* (*Aus*). → switches them on. *Off* stands between the last preset and
+  the first one.
 - Press Enter to open the values of the preset. The line *Enter: Edit* (*Enter: Bearbeiten*) above the text reminds you. Esc takes
   you back to the tab.
 - *All presets* (*Alle Vorlagen*) opens the list of all presets, with a text about each one.
