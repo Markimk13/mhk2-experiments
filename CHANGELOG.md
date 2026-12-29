@@ -136,7 +136,8 @@ versions stay.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43),
   [#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Items](docs/items.md#variants)
 - **Items:** each variant has an *Anzahl* (number) from 1 to 5: how many times a kart can use the item from one box. Each
-  press uses one, and the icon in the race shows how many are left. A new box replaces the rest. The computer karts use
+  press uses one, and the icon in the race shows how many are left. The lap, the position and the speed stand a little
+  further right in every race, clear of a large icon. A new box replaces the rest. The computer karts use
   them one after the other. Six presets of *Pro Item* use it, and the new preset *Dreierpack* gives every item of the game
   three times. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md#several-uses)
 - **Items:** the list of *Pro Item* has a column *Fallen* with presets that give only *Wurfloch*,

@@ -632,7 +632,7 @@ def emit_popup(a):
     a.raw("83 C4 1C", "add         esp,1Ch")
     a.raw("C3", "ret")
 
-    # From the race HUD of player 1 (eax = the x of "Runde", ecx = the HUD's y scale, both float
+    # From the race HUD of player 1 (eax = the x of the popup and the debug display, ecx = the HUD's y scale, both float
     # bits; ebp = tune_T): the stats of the frame, then the popup bottom left. Keeps all registers.
     a.label("st_hud")
     a.raw("60", "pushad")
@@ -651,7 +651,7 @@ def emit_popup(a):
     a.raw("8B 0C 24", "mov         ecx,dword ptr [esp]")              # the y scale
     a.call("ch_hud_medal")
     a.call("st_frame")
-    a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")              # the x of "Runde"
+    a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")              # the x
     a.call("dbg_hud")
     a.raw("8B 0C 24", "mov         ecx,dword ptr [esp]")              # the y scale
     a.call("race_hud")

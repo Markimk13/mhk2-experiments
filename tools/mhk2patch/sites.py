@@ -227,6 +227,7 @@ def site_patches(labels):
 
     # pause page: class, switch, tuning preset and values above the stock items, which move down
     jump(0x004142FC, "C7 86 44 01 00 00 FF FF FF FF", "pause_info", "pause page: class, switch, tuning values")
+    call(HUD_X_SITE, HUD_X_ORIG, "hud_x", "race: lap, position and speed further right, clear of the large item icon")
     jump(HUD_SPEED_HOOK, "57 8D 4C 24 28", "hud_speed", "race: the speed below lap and position")
     jump(CH_GRID_HOOK, "8B 40 50 89 44 24 18", "ch_grid", "challenge: the grid at the challenge's start")
     for va, kind in PU_CREATE_CALLS:

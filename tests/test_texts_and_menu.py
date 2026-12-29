@@ -24,7 +24,7 @@ NOT_SELECTABLE = {
         ("TXT_FIGL_HEAD0", 4), ("TXT_ITML_HEAD0", 4), ("TXT_ITEMD_HEAD0", 3), "TXT_ITEMD_NAME_FMT", "TXT_VERSION", "TXT_HS_DRIVER",
         "TXT_VARS_HEAD", "TXT_VNAME_INFO", ("TXT_VARS_COL0", K.VARS_HEADS_TXT),
         "TXT_PICK_NONE", "TXT_OWN_EMPTY", "TXT_CHL_EMPTY", "TXT_CHL_COUNT", "TXT_CHL_CELL", "TXT_LV_PAGER_ONE",
-        ("TXT_TP_POINTS", 6), ("TXT_TP_TIME", 4), "TXT_TP_CONF_INFO", ("TXT_TP_HUD_BEAT", 2), "TXT_RACE_AGAIN", "TXT_RACE_DONE", "TXT_RACE_OFF", range(1315, 1317), range(1345, 1346), ("TXT_TP_R_LEFT", 3), "TXT_TP_R_NEW_TRAPS", ("TXT_TP_R_TIE", 2), "TXT_TP_P_HEAD", "TXT_TP_LEVEL"],
+        ("TXT_TP_POINTS", 6), ("TXT_TP_TIME", 4), "TXT_TP_CONF_INFO", ("TXT_TP_HUD_BEAT", 2), "TXT_TP_HUD_LAST", "TXT_RACE_AGAIN", "TXT_RACE_DONE", "TXT_RACE_OFF", range(1315, 1317), range(1345, 1346), ("TXT_TP_R_LEFT", 3), "TXT_TP_R_NEW_TRAPS", ("TXT_TP_R_TIE", 2), "TXT_TP_P_HEAD", "TXT_TP_LEVEL"],
     "explanations and lines of values": [
         "TXT_INFO", "TXT_HINT", ("TXT_FIGL_INFO0", K.FIGL_N + 1), ("TXT_ITML_INFO0", K.ITML_N + 1), "TXT_ITEMD_LINE",
         "TXT_ITEMD_LINE2", "TXT_VARS_LINE", "TXT_VARS_INFO_DEL", "TXT_VARS_INFO_NEW", "TXT_VARS_INFO_SHARE", "TXT_VARS_INFO_NUM", ("TXT_VARS_LOOK0", len(K.VAR_LOOKS)),
@@ -128,6 +128,7 @@ class Texts(unittest.TestCase):
         # the menu writes the arrows of the selected item in place of the <marker> tags; without the
         # tags they stand outside the text, at full size (fn 0x411300: buttons and arrow items)
         labels = not_selectable()
+        old = set(labels)                                # (a text can need a smaller size in some languages only)
         for lang in TEXTS:
             texts = dict(text_overrides(lang, "1.13"))
             scaled = {i for i, text in texts.items() if "<scale" in text}
@@ -137,8 +138,8 @@ class Texts(unittest.TestCase):
                              "<scale 0.7><marker> text <marker></scale>.\nIs it never selected (a label, an explanation, "
                              "the race, the pause)? Add its id to NOT_SELECTABLE."
                              % (lang, "\n".join("  %d  %s" % (i, texts[i]) for i in wrong)))
-            old = sorted(i for i in labels if i not in scaled or "<marker>" in texts[i])
-            self.assertFalse(old, "%s: ids in NOT_SELECTABLE that are no scaled text without <marker> tags" % lang)
+            old -= {i for i in scaled if "<marker>" not in texts[i]}
+        self.assertFalse(sorted(old), "ids in NOT_SELECTABLE that are no scaled text without <marker> tags in any language")
 
     def test_result_class_line_fits(self):
         # res_class: the formats take one or two %s, and the longest line (an own slot's name of

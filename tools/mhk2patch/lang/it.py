@@ -151,7 +151,7 @@ TEXTS = {
     "tp_rules": "%d:%02d minuti di fila a testa, vale il miglior tempo",
     "tp_new": "Nuovo tratto", "tp_giveup": "Rinuncia", "tp_reset": "Azzera i punti",
     "tp_conf": ("Azzerare i punti?", "Il punteggio torna a 0 : 0.<br>Il giocatore 1 comincia il prossimo turno."), "tp_end": "Fine",
-    "tp_hud": ("%d:%02d", "Tempo scaduto"), "trap_hud": "Trappole", "race_again": "Ripeti la gara",
+    "tp_hud": ("%d:%02d", "<scale 0.55>Tempo scaduto</scale>"), "trap_hud": "Trappole", "race_again": "Ripeti la gara",
     "tp_r": ("Tempo rimasto %d:%02d", "Il tempo è scaduto", "Mancano %d.%02d s"), "tp_r_tie": ("Parità, vai più veloce!", "Parità"), "tp_fin": ("Hai vinto", "Hai perso"), "tp_ask": "Scegli uno dei tre modelli",
     "tp_sum": ("Tutti i modelli, %s", "Tre proposte, mix %%d %%%%, %s"), "tp_sum_traps": ("trappole no", "trappole sì"), "traps_set": ("%d trappola piazzata", "%d trappole piazzate"),
     "tr_title": "Regole", "tr_fixed": "Si può cambiare prima del prossimo turno",

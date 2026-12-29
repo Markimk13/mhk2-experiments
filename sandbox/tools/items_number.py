@@ -11,6 +11,7 @@ usage: items_number.py <build dir> <out dir> step [step ...]     (E2E_PLANNERS: 
   two      two players: each their own number, pictures; hud: one player, pictures of every size and number.
   closed   "Pro Item" off, a time trial, the variants closed in the walkthrough: one use (a preset's numbers count there too).
   ai       two computer karts with 5 of everything: the time between two uses.
+  lines    the lines beside the icon in every mode, "Position 50", pictures with the three sizes of the icon; --res WxH: another window.
   balls, holes   50 karts that use 5 Glibberkugeln or 5 Wurflöcher each as fast as they can, again and again (MANY_S seconds each): how
            many lie there at once, the bodies of the physics, the frame time.
 
@@ -27,6 +28,7 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 import item_base as B
 import item_log as L
+import prep_fps as patchfile
 import mhk2patch.consts as Q
 import topspeed as TS
 import variants_race as R
@@ -275,6 +277,9 @@ def step_closed(g):
         g.end()
 
 
+RES = None                                           # --res WxH
+
+
 def hold(g, player, item, v, n):
     R.hold(g, player, item, v)
     g.write(g.km("km_more") + g.i32(g.cs[player] + P.CAR_KART), bytes([n - 1]))
@@ -312,6 +317,23 @@ def step_two(g):
     check(s == [(A, 1, 3, False), (C, 1, 4, False), [(A, 1, 2, True), (C, 1, 4, False)], [(A, 1, 2, True), (C, 1, 2, True)]], "each player their own number: %s" % s)
     g.end()
     step_hud(g, True)
+
+
+def step_lines(g):
+    """The lines beside the icon (HUD_TEXT_X) in the modes: 0 time trial, 1 race, 2 duel, 3 two players; the icon small, normal, large."""
+    per = {i: [(20, x, tuple([100] * len(Q.var_cells(i)))) for x in (0x01, 0x12, 0x20)] for i in range(Q.ITEMS_N)}
+    for mode in (0, 1, 2, 3):
+        R.race(g, per, mode=mode, track=int(os.environ.get("LINES_TRACK", "3")), karts=2)
+        hud, two = g.u32(0x5E8528), mode > 1
+        for k in range(3 if mode else 1):
+            t0 = time.time()
+            while time.time() - t0 < 0.3:
+                for p in range(2 if two else 1):
+                    if mode:
+                        hold(g, p, (P.PU_HOLE, P.PU_MISSILE, P.PU_BALL)[(k + p) % 3], (k + p) % 3, 5)
+                    g.write(hud + 0x30 + 4 * p, struct.pack("<i", 49))          # "Position 50"
+            g.shot(os.path.join(sys.argv[2], "lines%s_%d_%d.png" % (RES and "_%dx%d" % RES or "", mode, k)))
+        g.end()
 
 
 def step_ai(g):
@@ -374,11 +396,25 @@ def step_holes(g):
 
 if __name__ == "__main__":
     os.makedirs(sys.argv[2], exist_ok=True)
-    make = L.build
-    L.build = lambda *a: make(*a, draws=True)
+    make, words = L.build, sys.argv[3:]
+    if "--res" in words:                             # another window: in place of the table's first size, 640 x 480
+        i = words.index("--res")
+        RES = tuple(int(v) for v in words[i + 1].split("x"))
+        del words[i:i + 2]
+
+    def build(src, out, fps=60):
+        make(src, out, fps, draws=True)
+        if RES:
+            d = bytearray(open(out, "rb").read())
+            for va, size, old, v in ((0x0046F85C, 0x28, 640, RES[0]), (0x0046F864, 0x2C, 480, RES[1])):
+                head = bytes((0xC7, 0x44, 0x24, size))
+                patchfile.patch(d, va, (head + struct.pack("<I", old)).hex(" "), head + struct.pack("<I", v))
+            open(out, "wb").write(d)
+
+    L.build = build
     g = B.Sim(sys.argv[1], name="in_test.exe")
     try:
-        for st in sys.argv[3:]:
+        for st in words:
             print("== " + st, flush=True)
             globals()["step_" + st](g)
             if st not in ("ai",):

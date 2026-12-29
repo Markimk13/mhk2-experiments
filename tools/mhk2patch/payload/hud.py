@@ -5,6 +5,7 @@ and the tuning values.
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .items_list import f32
 from .ops import at, ins
 
 
@@ -52,6 +53,8 @@ def emit_speed(a):
     # The speed in the race, below "Runde" / "Position" (see HUD_SPEED_HOOK); esi = the Hud.
     # Stack: +0 scratch, +4 the y, +8 the text (100h bytes); the caller's frame starts at +128h.
     frame = 0x108 + 0x20
+    # HUD_X_SITE: the x of the three lines (st(0) = the game's) moves right, then the two instructions that were there. Clobbers ecx.
+    ins(a, f"hud_x:; pop ecx; push {f32(HUD_TEXT_X / HUD_X_GAME)}; fmul [esp]; mov [esp],ebp; fstp [esp+0x24]; push ecx; ret")
     a.label("hud_speed")
     a.raw("60", "pushad")
     a.call("tune_base")
@@ -101,7 +104,8 @@ def emit_speed(a):
     a.call(HUD_DRAW_TEXT)
     a.raw("83 7E 04 00", "cmp         dword ptr [esi+4],0")      # player 1: the stats and the popup
     a.jcc_short("jne", "hud_speed_done")
-    a.raw("8B 84 24 " + _le(frame + 0x20), "mov         eax,dword ptr [esp+%08Xh]" % (frame + 0x20))   # the x of "Runde"
+    # eax = the game's x of "Runde" (HUD_X_GAME times the x scale)
+    ins(a, f"push {f32(HUD_X_GAME)}; fld [esp]; fmul [esp+{frame + 0x1C + 4}]; fstp [esp]; pop eax")
     a.raw("8B 8C 24 " + _le(frame + 0x10), "mov         ecx,dword ptr [esp+%08Xh]" % (frame + 0x10))   # the y scale
     a.call("st_hud")
     a.label("hud_speed_done")

@@ -736,7 +736,7 @@ HUD_LINE_TEX, TEX_RASTER = 0xC0, 0x10               # Hud: the texture trackline
 GLOW_UV = (0.4, 0.0, 0.2, 1.0)                      # its white middle (u, v, width, height): a plain white quad
 # The icon's rectangle is 10, 10, 80, 80 in units of 800 x 600 (Hud::Draw: x W/800, y H/600), its
 # black box GLOW_BOX of it (u0, v0, u1, v1; measured: 11.6..77.9, 19.3..86.4), the texts start at
-# x 103.5. Grown 1.5 x with ICON_LEFT 0.235 the box spans about 3..103 and 14..115.
+# x 103.5 in the game (HUD_TEXT_X). Grown 1.5 x with ICON_LEFT 0.235 the box spans about 3..103 and 14..115.
 GLOW_BOX = (0.02, 0.115, 0.85, 0.955)
 GLOW_GROW = 0.035                                   # the tile: the box + 3.5 % of the grown icon (4 units) on each side
 GLOW_RGB = (1.0, 0.8, 0.2)
@@ -746,6 +746,12 @@ GOLD_ALPHA = 0.2                                    # the same tile once more ov
 # "normal", and the icon at ICON_SIZES times its size; "Spezial" (gold, large) is the look of the special items above.
 MARK_RGB = ((1.0, 1.0, 1.0), (0.2, 0.55, 1.0), GLOW_RGB)        # (the first is not drawn)
 ICON_SIZES, ICON_LEFT = (0.7, 1.0, 1.5), 0.235
+# The three lines beside the icon (lap, position, speed) stand further right than in the game (the user 2026-12-29), always and in every mode: the
+# gap from the large icon's tile to them is what it was from the normal one's. The achievement popup and the debug display, which are not beside
+# the icon, keep the game's x. Units of 800 (HUD_X_SITE: push of the lap line's y, store of
+# its x, st(0) = the x scale times 100.0).
+HUD_X_SITE, HUD_X_ORIG, HUD_X_GAME = 0x004190D6, "55 D9 5C 24 24", 100.0
+HUD_TEXT_X = HUD_X_GAME + 80.0 * (max(ICON_SIZES) - 1.0) * (GLOW_BOX[2] + GLOW_GROW - ICON_LEFT)
 # Pictures on the menu's pages (payload/pics.py). The game's textures: their manager (a vector of the loaded ones at
 # TEX_LIST), its loader (thiscall: path, mask 0, 0 -> the texture or 0); a texture's name (std::string, the file's name
 # without its folders). <PP> and <TP> in a path are the game's data folder and the folder of the texture quality.
