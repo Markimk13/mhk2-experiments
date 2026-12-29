@@ -101,7 +101,7 @@ TRACK_PATH_LEFT, TRACK_PATH_RIGHT = 0x6C, 0x7C    # of a TrackPath: the vectors 
 RW_ENGINE = 0x0087CB40                            # -> RwEngineInstance: +18h the near z, +30h RwIm2DRenderPrimitive
 RSTATE_INIT, RSTATE_SET, RSTATE_RESTORE = 0x0047CD30, 0x0047CDB0, 0x0047C9E0      # thiscall, a 10h-byte object: (), (state, value), ()
 # The columns of a row, their left edges (<halign left>): the name, the track, the preset, the time
-CHL_X_NAME, CHL_X_TRACK, CHL_X_PRESET, CHL_X_TIME = 132.0, 258.0, 392.0, 632.0      # the time with room for three stars (medal_stars) behind it
+CHL_X_NAME, CHL_X_TRACK, CHL_X_PRESET, CHL_X_TIME = 132.0, 268.0, 395.0, 634.0      # the time with room for three stars (medal_stars) behind it
 # behind the name letters without a colour: they make the button as wide as the row, so the mouse has the whole row
 CHL_ROW_FILL = "<color 0 0 0 0>%s</color>" % ("M" * 30)
 CH_ROW_ORANGE = "255 170 000 "                 # the other columns of the row under the cursor: as the menu draws the button selected
