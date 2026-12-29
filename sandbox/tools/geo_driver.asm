@@ -90,7 +90,8 @@
 ; then the points, 5 units apart, 8 bytes each: x, y, z in 1/32 unit (int16), 2 * speed, the check.
 ; The check of a point: 0 none, 1..119 the least speed (units/s) a kart needs there, 128 + v the highest, 120 + k: the jump
 ; in row k of rt_jumps: the kart computes its flight from its speed, mass, downforce and the gravity (rt_fly). Else it goes
-; back to the normal way. So the checks stand where the way still runs on the road (10 to 15 units). The check of the first point is the least speed at the entry
+; back to the normal way. So the checks stand where the way still runs on the road (10 to 15 units; 5 at the big jump of Bergwerk: a hairpin follows,
+; and a kart that has not braked by then flies off the road). The check of the first point is the least speed at the entry
 ; once the movable things are out of the way (0: the header's).
 ; A header with 0 points ends the list.
 ;

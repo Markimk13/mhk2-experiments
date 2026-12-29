@@ -585,12 +585,12 @@ def route_chance(chance, risk, place, karts):
 
 
 # The jumps on the shortcuts (sandbox/tools/geo_jumps.inc): the ramp's slope as (sine, cosine), the speed gained up to the edge from
-# the check (10 to 15 units from the entry, where the way still runs on the road), (way, height) from the edge where the kart must be
+# the check (5 to 15 units from the entry, where the way still runs on the road), (way, height) from the edge where the kart must be
 # at least so high, and where at most so high, and the least (gravity + downforce) / speed ^ 2 that holds a kart on the bumps before
 # the edge. Fitted to about 1000 jumps, 150 of them with other tuning values (2026-12-29).
 ROUTE_JUMPS = (
     (0.245, 0.969523, -3, 10, 0, 30, 2, 0.02),   # Bergwerk 0.08
-    (0.555, 0.83185, -1.9, 24, 2.2, 45, 5, 0),   # Bergwerk 0.13
+    (0.555, 0.83185, -1.8, 24, 2.2, 45, 5, 0),   # Bergwerk 0.13
     (0.2, 0.979796, -4.5, 14, -7, 38, 0, 0.031),   # Sumpf 0.55
 )
 

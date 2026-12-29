@@ -142,7 +142,8 @@ A computer kart does not take a shortcut each time:
 - On *Egypt* (*Ägypten*), improved karts drive through the first shortcut in any case. It is part of their
   racing line. There, the setting changes only the other karts.
 - Before a jump, the kart computes its own flight from its speed, weight, downforce and gravity. If it would
-  not land safely, it stays on the road. This also covers extreme tuning values.
+  not land safely, it stays on the road. This also covers extreme tuning values. A kart that is pushed
+  after that can still fall.
 - On *Factory* (*Fabrik*), the chance is lower while boxes and other movable things stand in the way. Slow
   karts then stay on the road.
 

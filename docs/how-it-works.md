@@ -209,8 +209,9 @@ and 7700 bytes of data in a new section, `.mod200`.
     The least entry speed in *Fabrik* holds only while things stand in the way, because a slow kart cannot push
     the barrels away.
   - A point can hold a check: the kart must have at least, or at most, a certain speed there. If
-    not, it goes on along the road. The checks stand 10 to 15 units after the entry, where the way still runs on
-    the road, so a kart loses nothing. The speed at the entry itself says little about the speed at the ramp.
+    not, it goes on along the road. The checks stand 5 to 15 units after the entry, where the way still runs on
+    the road. At the big jump in *Bergwerk* it is 5 units, because the road has a hairpin there and a later kart cannot
+    brake in time. A kart that loses its speed in a crowd after the check can still fall.
   - Before the three jumps (two in *Bergwerk*, one in *Sumpf*), the check is a computed flight (`rt_fly`, mirror:
     `route_jump` in `model.py`). It uses the kart's present speed, its mass, its downforce and the gravity. In
     the air, these give a constant acceleration, so the flight is a parabola. The kart must be high enough at the

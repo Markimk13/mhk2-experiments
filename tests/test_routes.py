@@ -45,7 +45,7 @@ class Table(unittest.TestCase):
     def test_checks(self):
         """The checks on the way (the last byte of a point): the three jumps, and Fabrik's least speed with a free way."""
         found = [(r["track"], k, p[3] >> 8 & 255) for r, points in routes() for k, p in enumerate(points) if p[3] >> 8 & 255]
-        self.assertEqual(found, [(4, 0, 1), (5, 2, 120), (5, 3, 121), (7, 2, 128 + 54), (7, 3, 122)])
+        self.assertEqual(found, [(4, 0, 1), (5, 2, 120), (5, 1, 121), (7, 2, 128 + 54), (7, 3, 122)])
 
     def test_points(self):
         for r, points in routes():
