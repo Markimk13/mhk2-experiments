@@ -586,19 +586,24 @@ def route_chance(chance, risk, place, karts):
 
 # The jumps on the shortcuts (sandbox/tools/geo_jumps.inc): the ramp's slope as (sine, cosine), the speed gained from the check
 # to the edge, (way, height) from the edge where the kart must be at least so high, and where at most so high, and the least
-# (gravity + downforce) / speed ^ 2 that holds a kart on the bumps before the edge. Fitted to about 150 jumps with nine sets
+# (gravity + downforce) / speed ^ 2 that holds a kart on the bumps before the edge, and the speed the way holds a faster kart
+# down to. Fitted to about 150 jumps with nine sets
 # of tuning values (2026-12-29).
-ROUTE_JUMPS = ((0.245, 0.969523, 0, 10, -2.5, 30, 2, 0.02),
-    (0.555, 0.83185, -1.5, 24, 2.2, 45, 5, 0),
-    (0.2, 0.979796, -3, 14, -9, 38, 0, 0.029),
+ROUTE_JUMPS = (
+    (0.245, 0.969523, 0, 10, -2.5, 30, 2, 0.02, 999),   # Bergwerk 0.08, on the way
+    (0.555, 0.83185, -1.5, 24, 2.2, 45, 5, 0, 999),   # Bergwerk 0.13, on the way
+    (0.2, 0.979796, -3, 14, -9, 38, 0, 0.029, 999),   # Sumpf 0.55, on the way
+    (0.245, 0.969523, 2, 10, -2.1, 30, 2, 0.02, 999),   # Bergwerk 0.08, at the entry
+    (0.555, 0.83185, 3, 24, 2.8, 45, 5, 0, 999),   # Bergwerk 0.13, at the entry
+    (0.2, 0.979796, 0, 14, -7, 38, 0, 0.028, 43),   # Sumpf 0.55, at the entry
 )
 
 
 def route_jump(row, speed, mass, downforce=0.5, gravity=-STOCK_GRAVITY_Y):
     """Does a kart get over a jump (geo_driver.asm, rt_fly; #47)? In the air it falls with the gravity and its downforce (along
     its own down axis, which stays that of the ramp), so the flight is a parabola. `downforce` is the coefficient of the car."""
-    sine, cosine, gain, near, near_y, far, far_y, hold = ROUTE_JUMPS[row]
-    v = speed + gain
+    sine, cosine, gain, near, near_y, far, far_y, hold, cap = ROUTE_JUMPS[row]
+    v = min(speed + gain, cap)
     push = min(v * v, DOWNFORCE_SPEED_AIR ** 2) * downforce / mass
     vx, vy, ax, ay = v * cosine, v * sine, push * sine, -push * cosine - gravity
 

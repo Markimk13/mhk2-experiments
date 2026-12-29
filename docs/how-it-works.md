@@ -206,8 +206,15 @@ and 7700 bytes of data in a new section, `.mod200`.
     `model.py`). P are the championship points of the kart's place in a race of that many karts, P1 those of the
     first place. So all places without points have c · (1 + r). The one in *Fabrik* has a second pair of values for
     a free way: at most two movable things within 1.5 units of the line.
+    It also has a lower least entry speed for that case, because only a fast kart can push the barrels away.
   - A point can hold a check: the kart must have at least, or at most, a certain speed there. If
-    not, it turns back to the road. The jump in *Bergwerk* uses this.
+    not, it turns back to the road.
+  - Before the three jumps (two in *Bergwerk*, one in *Sumpf*), the check is a computed flight (`rt_fly`, mirror:
+    `route_jump` in `model.py`). It uses the kart's present speed, its mass, its downforce and the gravity. In
+    the air, these give a constant acceleration, so the flight is a parabola. The kart must be high enough at the
+    landing edge and down again at the end of the landing area. A third number is the speed at which the kart
+    lifts off on the bumps before the edge. The table `geo_jumps.inc` holds only the shape of each jump, so one
+    row fits all classes and tuning values.
   - A kart gives up when it falls, is set back, is more than 14 units beside the way or takes too
     long. Then it takes no shortcut for a tenth of a lap. A kart that stands uses the game's own reset.
   - With *Auch Gegner*, the rule of 5 seconds without progress holds in every class.

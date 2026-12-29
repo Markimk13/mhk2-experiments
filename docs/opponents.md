@@ -141,7 +141,10 @@ A computer kart does not take a shortcut each time:
 - Some shortcuts need a certain speed. A kart that is too slow or too fast stays on the road.
 - On *Egypt* (*Ägypten*), improved karts drive through the first shortcut in any case. It is part of their
   racing line. There, the setting changes only the other karts.
-- On *Factory* (*Fabrik*), the chance is lower while boxes and other movable things stand in the way.
+- Before a jump, the kart computes its own flight from its speed, weight, downforce and gravity. If it would
+  not land safely, it turns back to the road. This also works with extreme tuning values.
+- On *Factory* (*Fabrik*), the chance is lower while boxes and other movable things stand in the way. Slow
+  karts then stay on the road.
 
 A shortcut can go wrong for a computer kart, as for you. The kart then goes back to the road and
 loses a few seconds. The setting holds for all drivers, also with *Per driver* on.

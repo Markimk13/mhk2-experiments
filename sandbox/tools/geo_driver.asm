@@ -91,7 +91,7 @@
 ; The check of a point: 0 none, 1..119 the least speed (units/s) a kart needs there, 128 + v the highest, 120 + k: the jump
 ; in row k of rt_jumps: the kart computes its flight from its speed, mass, downforce and the gravity (rt_fly). Else it goes
 ; back to the normal way, while the road is still beside it. The check of the first point is the least speed at the entry
-; once the movable things are out of the way (0: the header's).
+; once the movable things are out of the way (0: the header's), or the jump, computed before the kart leaves the road.
 ; A header with 0 points ends the list.
 ;
 ; data magic: GEO1
@@ -1506,6 +1506,8 @@ rt_u:
     movzx   eax, byte ptr [ebp+RH+7]          ; ... once the movable things are out of the way, if the route tells them apart
     test    eax, eax
     jz      rt_pace0
+    cmp     eax, 120
+    jae     rt_pace0                          ; a jump: below
     call    rt_clear
     test    eax, eax
     movzx   eax, byte ptr [ebp+RH+7]
@@ -1528,6 +1530,13 @@ rt_pace1:
     jz      rt_pop
 rt_pace_ok:
     fstp    st(0)
+    movzx   ecx, byte ptr [ebp+RH+7]          ; a jump on the way: does the kart get over it with the speed it has here?
+    sub     ecx, 120
+    jl      rt_take
+    call    rt_fly
+    test    eax, eax
+    jnz     rt_end                            ; no: it stays on the road
+rt_take:
     mov     [esi+C_RT], ebp
     xor     eax, eax
     mov     [esi+C_S], eax
@@ -1555,6 +1564,8 @@ J_DV    equ 8                                 ; the speed gained from the check 
 J_NEAR  equ 12                                ; (way, height) from the edge: there the kart must be at least so high,
 J_FAR   equ 20                                ; ... and here at most so high (down again)
 J_HOLD  equ 28                                ; least (gravity + downforce) / speed ^ 2 that holds it on the bumps before the edge
+J_CAP   equ 32                                ; the way holds a faster kart down to this speed before the edge
+J_SIZE  equ 36
 Y_VX    equ 0
 Y_VY    equ 4
 Y_AX    equ 8
@@ -1563,11 +1574,18 @@ Y_V2    equ 16
 rt_fly:
     push    esi
     sub     esp, 20
-    shl     ecx, 5
+    imul    ecx, ecx, J_SIZE
     lea     esi, [ebx+ecx+(rt_jumps-rt_pcn)]
     mov     ecx, edi
     call    X_42CE50                          ; the speed
     fadd    dword ptr [esi+J_DV]
+    fcom    dword ptr [esi+J_CAP]
+    fnstsw  ax
+    test    ah, 41h
+    jnz     rt_f0
+    fstp    st(0)
+    fld     dword ptr [esi+J_CAP]
+rt_f0:
     fld     st(0)
     fmul    dword ptr [esi+J_COS]
     fstp    dword ptr [esp+Y_VX]
@@ -1896,7 +1914,7 @@ rt_32   dd  32.0
 rt_eps  dd  0.001
 rt_lane dd  2304                              ; RT_LANE ^ 2 in (1/32 unit) ^ 2: 1.5 units
 rt_vair dd  5625.0                            ; DOWNFORCE_SPEED_AIR ^ 2
-rt_jumps LABEL DWORD                          ; J_SIN, J_COS, J_DV, J_NEAR (2), J_FAR (2), J_HOLD; model.ROUTE_JUMPS
+rt_jumps LABEL DWORD                          ; J_SIN, J_COS, J_DV, J_NEAR (2), J_FAR (2), J_HOLD, J_CAP; model.ROUTE_JUMPS
     INCLUDE geo_jumps.inc
 rt_data LABEL BYTE
     INCLUDE geo_routes.inc
