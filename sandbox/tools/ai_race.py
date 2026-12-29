@@ -188,15 +188,15 @@ def main():
         ch = [int(x) for x in a.routes.split(",")]
         ch = ch * 8 if len(ch) == 1 else ch
         assert len(ch) == 8, "--routes: one chance or eight"
-        built = len(RB.read_inc()) + 16
+        built = len(RB.read_inc()) + RB.HEADER
         if a.routes_file:
             blob = RB.read_inc(a.routes_file)
-            assert len(blob) + 16 <= built, "--routes-file: %d bytes, room for %d" % (len(blob) + 16, built)
-            r.write(G.routes_data_va(exe), blob + bytes(16))
+            assert len(blob) + RB.HEADER <= built, "--routes-file: %d bytes, room for %d" % (len(blob) + RB.HEADER, built)
+            r.write(G.routes_data_va(exe), blob + bytes(RB.HEADER))
         rt_at, at = {0: 0}, G.routes_data_va(exe)      # the header's address -> 1, 2, ... in the file's order
         for k, q in enumerate(RB.decode(RB.read_inc(a.routes_file) if a.routes_file else RB.read_inc())):
             rt_at[at] = k + 1
-            at += 16 + 8 * len(q["points"])
+            at += RB.HEADER + 8 * len(q["points"])
         r.write(va + 4, bytes(ch))
         r.write(va, bytes([1]))
         print("routes: chances %s, %s" % (ch, a.routes_file or "as built"), flush=True)
@@ -330,6 +330,7 @@ def main():
             lat, roll, res = struct.unpack("<3f", H.read(h, sb + k * 0x7C + 0x2C, 12))
             print("surface %d: lat %.3f roll %.3f resistance %.3f" % (k, lat, roll, res), flush=True)
     rows = []
+    things, things_t = [], 0.0                       # --routes: the movable things of the track each second, <out>.things
     last = None
     stop_at = None
     fired = [0] * len(cars)
@@ -356,6 +357,13 @@ def main():
             if n != laps[i]:
                 laps[i] = n
                 print("lap: kart %d lap %d at %.2f" % (i, n, rt), flush=True)
+        if a.routes is not None and rt >= things_t:
+            things_t = rt + 1.0
+            world = H.u32(h, main_prog + 4)
+            b0, e0 = H.u32(h, world + 0x48), H.u32(h, world + 0x4C)
+            for el in struct.unpack("<%dI" % ((e0 - b0) // 4), H.read(h, b0, e0 - b0)):
+                if el and H.u32(h, el) == 0x59B4E4:    # RigidBodyElement
+                    things.append("%.2f %X %.2f %.2f %.2f" % (rt, el, *struct.unpack("<3f", H.read(h, el + 0x10, 12))))
         for i, (c, pc, fr) in enumerate(zip(cars, phys, frames)):
             x, y, z = struct.unpack("<3f", H.read(h, c + 0x10, 12))
             vx, vy, vz = struct.unpack("<3f", H.read(h, c + 0x2B4, 12))
@@ -386,6 +394,9 @@ def main():
                         + (() if a.routes is None else (rt_at.get(H.u32(h, ctls[i] + 0xCC), -1), f32(h, ctls[i] + 0xD0)) if ctls[i] else (0, 0.0)))
     else:
         raise SystemExit("race clock stopped (paused?)")
+    if a.routes is not None:
+        with open(a.out[:-4] + ".things", "w") as f:
+            f.write("\n".join(things) + "\n")
     with open(a.out, "w") as f:
         f.write("t,kart,mass,x,y,z,vx,vy,vz,fx,fy,fz,sx,sy,sz," + ",".join(f"c{k},load{k}" for k in range(4))
                 + ",knum,prog,allow,thr,brk,steer,lat,pathprog,surf0,surf1,surf2,surf3,ux,uy,uz,cstate,pu" + (",route,rts" if a.routes is not None else "") + "\n")

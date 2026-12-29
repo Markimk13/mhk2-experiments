@@ -1,0 +1,36 @@
+"""What the shortcuts of the computer karts (geo_driver.asm, "Routes") ask the patch for: the switch, a kart's place
+and the track's movable things."""
+from ..consts import *
+from .common import *
+from .ops import ins
+
+
+def emit_routes(a):
+    # routes_on: do the computer karts take shortcuts in this race? eax = 1 or 0; keeps the other registers. "Gegner" says
+    # it (km_routes); a value that the walkthrough hides has no effect, and a challenge is the same for everybody.
+    a.label("routes_on")
+    ins(a, "push ebp; call tune_base")
+    t_mov(a, "eax", "km_routes")
+    ins(a, "test eax,eax; je routes_on_done; xor eax,eax")
+    t_active(a)
+    ins(a, "jne routes_on_done")
+    t_tour(a, TOUR_OPP)
+    ins(a, "jb routes_on_done; mov eax,1; routes_on_done:; pop ebp; ret")
+
+    # route_place: eax = a kart's number -> edx = the karts of the race - 1, eax = 2 * its place - edx: -edx for the first, 0 in
+    # the middle, edx for the last (model.route_chance). Keeps the other registers.
+    a.label("route_place")
+    ins(a, "push ebp; push ecx; call tune_base")
+    t_mov(a, "ecx", CAR_MANAGER)
+    ins(a, "push ecx; push eax")
+    a.call(RACE_PLACE_OF)
+    ins(a, "pop ecx; mov edx,[ecx+0x14]; sub edx,[ecx+0x10]; sar edx,2; dec edx; add eax,eax; sub eax,edx; pop ecx; pop ebp; ret")
+
+    # route_things: the elements of the world: eax = the first, edx = the end, ecx = the vtable of the movable things
+    # (RigidBodyElement; the place at +10h follows the body).
+    a.label("route_things")
+    ins(a, "push ebp; call tune_base")
+    t_mov(a, "ecx", MAIN_PROGRAM)
+    ins(a, f"mov ecx,[ecx+4]; mov eax,[ecx+{ELEMENTS + 4}]; mov edx,[ecx+{ELEMENTS + 8}]")
+    t_lea(a, "ecx", RIGID_VTABLE)
+    ins(a, "pop ebp; ret")

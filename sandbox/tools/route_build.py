@@ -3,7 +3,8 @@ r"""Routes for the computer karts (a trial of 2026-12-28): other ways than the t
 usage: route_build.py <spec.json> [out.inc]        writes geo_routes.inc (or out.inc) and prints the routes
        route_build.py --show [file.inc]
 
-spec.json: a list of routes, each {"name", "track" 0..7, "chance" 0..1, "vmin", "tmax", and the way:
+spec.json: a list of routes, each {"name", "track" 0..7, "chance" 0..1, "vmin", "vmax" (0: any), "risk" 0..1, "chance_clear",
+"risk_clear" (once no movable thing stands on it; 0: as before), "tmax", and the way:
   "points": [[x, y, z, speed], ...]  or
   "run": [recording, t0, t1]}        (a race_recorder.py CSV: kart 0 between two race times)
 The way starts on the road before the shortcut and must run on for 50 units after the place where the normal
@@ -21,6 +22,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "geo_routes.inc")
 STEP = 5.0
+HEADER = 20
 TAIL = 50.0                      # the planner looks 9 nodes * 5 units ahead
 
 
@@ -56,8 +58,9 @@ def encode(route, exact=False):
     assert 14 <= len(pts) <= 255, (route["name"], len(pts))
     end = route.get("end", (len(pts) - 1) * STEP - TAIL)
     assert end + TAIL <= (len(pts) - 1) * STEP + 0.01, "%s: the way must run on %g units behind its end" % (route["name"], TAIL)
-    blob = struct.pack("<4B3f", route["track"], len(pts), min(255, int(round(256 * route.get("chance", 1 / 3)))), int(route.get("vmin", 0)),
-                       route["entry"], route["tmax"], end)
+    b256 = lambda key, std=0.0: min(255, int(round(256 * route.get(key, std))))
+    blob = struct.pack("<4B3f4B", route["track"], len(pts), b256("chance", 1 / 3), int(route.get("vmin", 0)), route["entry"], route["tmax"], end,
+                       int(route.get("vmax", 0)), b256("risk"), b256("chance_clear"), b256("risk_clear"))
     for x, y, z, v in pts:
         assert max(abs(x), abs(y), abs(z)) < 1023
         blob += struct.pack("<3h2B", *(int(round(32 * c)) for c in (x, y, z)), max(2, min(254, int(round(2 * v)))), 0)
@@ -66,12 +69,13 @@ def encode(route, exact=False):
 
 def decode(blob):
     out, p = [], 0
-    while p + 16 <= len(blob) and blob[p + 1]:
-        track, n, chance, vmin, entry, tmax, end = struct.unpack_from("<4B3f", blob, p)
-        pts = [struct.unpack_from("<3h2B", blob, p + 16 + 8 * i) for i in range(n)]
-        out.append(dict(track=track, chance=chance / 256, vmin=vmin, entry=entry, tmax=tmax, end=end,
+    while p + HEADER <= len(blob) and blob[p + 1]:
+        track, n, chance, vmin, entry, tmax, end, vmax, risk, chance2, risk2 = struct.unpack_from("<4B3f4B", blob, p)
+        pts = [struct.unpack_from("<3h2B", blob, p + HEADER + 8 * i) for i in range(n)]
+        out.append(dict(track=track, chance=chance / 256, vmin=vmin, entry=entry, tmax=tmax, end=end, vmax=vmax,
+                        risk=risk / 256, chance_clear=chance2 / 256, risk_clear=risk2 / 256,
                         points=[(x / 32, y / 32, z / 32, v / 2) for x, y, z, v, _ in pts]))
-        p += 16 + 8 * n
+        p += HEADER + 8 * n
     return out
 
 
@@ -111,8 +115,8 @@ def main():
     print("%s: %d bytes" % (path, len(blob)))
     for r in decode(blob):
         v = [p[3] for p in r["points"]]
-        print("  track %d  entry %.4f  %3d points, end %.0f, chance %.2f, at least %d, at most %.1f s, speed %.0f..%.0f, from (%.0f %.0f %.0f) to (%.0f %.0f %.0f)"
-              % (r["track"], r["entry"], len(v), r["end"], r["chance"], r["vmin"], r["tmax"], min(v), max(v), *r["points"][0][:3], *r["points"][-1][:3]))
+        print("  track %d  entry %.4f  %3d points, end %.0f, chance %.2f risk %.2f (clear %.2f %.2f), entry %d..%d, at most %.1f s, speed %.0f..%.0f, from (%.0f %.0f %.0f) to (%.0f %.0f %.0f)"
+              % (r["track"], r["entry"], len(v), r["end"], r["chance"], r["risk"], r["chance_clear"], r["risk_clear"], r["vmin"], r["vmax"], r["tmax"], min(v), max(v), *r["points"][0][:3], *r["points"][-1][:3]))
 
 
 if __name__ == "__main__":

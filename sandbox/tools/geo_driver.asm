@@ -71,20 +71,22 @@
 ;   the allowed speed at sqrt((its speed + OV)^2 + A2 * distance), so the kart arrives no faster
 ;   than OV above it. OV 0 = off.
 ;
-; Routes (a trial, 2026-12-28, off: rt_on 0): other ways than the track's own line, the shortcuts.
+; Routes (issue #47; the menu's switch, off): other ways than the track's own line, the shortcuts.
 ; Both drivers, the game's and the learned one, steer along the planner's 10 nodes (5 units apart).
 ; route_nodes (hooked at 0x439F08, the last step of the planner) puts the nodes of a kart that is on
 ; a route onto that route, so one format serves both. route_step (from geo_watch, every frame)
-; decides at a route's first point, once per pass and by the route's chance, moves the kart's place
+; decides at a route's first point, once per pass, by the route's chance (rt_chance) and between its least and
+; its highest speed, moves the kart's place
 ; on the route on, and gives up: set back or fallen, more than RT_OFF units beside the route, or
 ; longer on it than the route allows or than 3.5 s + 1 s per 20 units (stuck; then the game's own way back to the road). After giving up
 ; a kart takes no route for a tenth of a lap, so it drives the normal way from where it was set back.
 ; The route's speed is the allowed speed: for the learned driver in place of the table's, for the
 ; game's driver as a speed limit (car+33Ch). While on a route a kart has no 5 s watch, no dodging
 ; and no item boxes. The state is in the controller, 20 bytes behind the watch's (route_ctor zeroes it).
-; Format (geo_routes.inc, sandbox/tools/route_build.py): per route a header of 16 bytes: track,
+; Format (geo_routes.inc, sandbox/tools/route_build.py): per route a header of 20 bytes: track,
 ; number of points, chance in 1/256, least speed at the entry (units/s); floats: progress of the
-; first point (car+224h), most seconds on it, distance at which the normal driver takes over;
+; first point (car+224h), most seconds on it, distance at which the normal driver takes over; bytes: highest
+; speed at the entry (0: any), risk in 1/256, chance and risk once the movable things are out of the way (0: the same);
 ; then the points, 5 units apart, 8 bytes each: x, y, z in 1/32 unit (int16), 2 * speed, 0.
 ; A header with 0 points ends the list.
 ;
@@ -97,6 +99,7 @@ EXTERN X_403790:NEAR, X_42CE50:NEAR, X_4017F0:NEAR, X_4437F0:NEAR, X_4438D0:NEAR
 EXTERN X_43AAF5:NEAR, X_43A9F5:NEAR, X_4395A0:NEAR, X_43A711:NEAR, X_439972:NEAR
 EXTERN X_439E50:NEAR, X_4922D0:NEAR, X_43ABE0:NEAR
 EXTERN L_opp_smart:NEAR, L_opp_changed:NEAR, L_box_aim:NEAR
+EXTERN L_routes_on:NEAR, L_route_place:NEAR, L_route_things:NEAR
 PUBLIC geo_line
 PUBLIC geo_watch
 PUBLIC geo_obst
@@ -148,6 +151,7 @@ C_S     equ 0D0h               ; units along it
 C_TM    equ 0D4h               ; seconds on it
 C_LP    equ 0D8h               ; car+224h of the last frame
 C_BL    equ 0DCh               ; no route before this place (car+220h)
+RH      equ 20                 ; a route's header
 
 ; locals
 T_OUT   equ 0                  ; point out (16 bytes)
@@ -1154,7 +1158,7 @@ rt_p1:
 rt_p2:
     fstp    st(1)
     mov     eax, [esp]
-    lea     edx, [ebp+eax*8+16]
+    lea     edx, [ebp+eax*8+RH]
     add     esp, 8
     ret
 ;
@@ -1229,8 +1233,15 @@ route_step:
     sub     esp, 20h
     call    rt_pcb
     mov     edi, [esi+10h]
-    cmp     byte ptr [ebx+(rt_on-rt_pcn)], 0
-    je      rt_zero
+    mov     al, [ebx+(rt_on-rt_pcn)]          ; 0 off, 1 on (tests), 2 as the menu says
+    test    al, al
+    jz      rt_zero
+    cmp     al, 2
+    jne     rt_wanted
+    call    L_routes_on
+    test    eax, eax
+    jz      rt_zero
+rt_wanted:
     cmp     byte ptr [edi+308h], 0            ; a human drives it
     jne     rt_zero
     cmp     dword ptr [edi+2D0h], 2           ; the race runs?
@@ -1264,7 +1275,7 @@ rt_adv:
     fstp    st(0)
     mov     eax, edx
     sub     eax, ebp
-    sub     eax, 16
+    sub     eax, RH
     sar     eax, 3
     mov     [esp+R_IX], eax
     movsx   eax, word ptr [edx+8]
@@ -1411,7 +1422,7 @@ rt_k7:
     movzx   eax, byte ptr [ebx+eax+(rt_kart-rt_pcn)]
     cmp     eax, 255
     jne     rt_k8
-    movzx   eax, byte ptr [ebp+2]
+    call    rt_chance
 rt_k8:
     mov     [esp+R_IX], eax
     push    256
@@ -1419,11 +1430,11 @@ rt_k8:
     add     esp, 4
     cmp     eax, [esp+R_IX]
     jge     rt_skip
-    movsx   eax, word ptr [ebp+16]            ; near enough to the first point?
+    movsx   eax, word ptr [ebp+RH]            ; near enough to the first point?
     mov     [esp+R_T], eax
-    movsx   eax, word ptr [ebp+18]
+    movsx   eax, word ptr [ebp+RH+2]
     mov     [esp+R_T+4], eax
-    movsx   eax, word ptr [ebp+20]
+    movsx   eax, word ptr [ebp+RH+4]
     mov     [esp+R_T+8], eax
     mov     ecx, 2
 rt_u:
@@ -1441,10 +1452,20 @@ rt_u:
     call    X_42CE50
     movzx   eax, byte ptr [ebp+3]
     mov     [esp+R_IX], eax
-    ficomp  dword ptr [esp+R_IX]
+    ficom   dword ptr [esp+R_IX]
     fnstsw  ax
     test    ah, 1
-    jnz     rt_end
+    jnz     rt_pop
+    movzx   eax, byte ptr [ebp+16]            ; not too fast?
+    test    eax, eax
+    jz      rt_pace_ok
+    mov     [esp+R_IX], eax
+    ficom   dword ptr [esp+R_IX]
+    fnstsw  ax
+    test    ah, 41h
+    jz      rt_pop
+rt_pace_ok:
+    fstp    st(0)
     mov     [esi+C_RT], ebp
     xor     eax, eax
     mov     [esi+C_S], eax
@@ -1454,13 +1475,124 @@ rt_skip1:
     fstp    st(0)
 rt_skip:
     movzx   ecx, byte ptr [ebp+1]
-    lea     ebp, [ebp+ecx*8+16]
+    lea     ebp, [ebp+ecx*8+RH]
     jmp     rt_next
 rt_pop:
     fstp    st(0)
 rt_end:
     add     esp, 20h
     popad
+    ret
+;
+; rt_chance: ebp = route, edi = the car, ebx = base -> eax = its chance to take the route in 1/256: the route's,
+; or its second one when none of the track's movable things stands on the route any more; then by the kart's
+; place: with the risk r of the route (0..255) and the place p of n karts (0 = first) times
+; 1 + r / 256 * (2 p - (n-1)) / (n-1), so the first kart leaves out what often fails and the last one tries
+; it more, with the same mean (model.route_chance). Changes ecx, edx.
+rt_chance:
+    movzx   eax, byte ptr [ebp+2]
+    movzx   ecx, byte ptr [ebp+17]
+    cmp     byte ptr [ebp+18], 0
+    je      rt_c1
+    call    rt_clear
+    test    eax, eax
+    movzx   eax, byte ptr [ebp+2]
+    movzx   ecx, byte ptr [ebp+17]
+    jz      rt_c1
+    movzx   eax, byte ptr [ebp+18]
+    movzx   ecx, byte ptr [ebp+19]
+rt_c1:
+    push    eax                               ; the chance
+    imul    ecx, eax                          ; ... times the risk
+    mov     eax, [edi+304h]
+    call    L_route_place
+    test    edx, edx
+    jle     rt_c2                             ; alone
+    imul    eax, ecx
+    mov     ecx, edx
+    shl     ecx, 8
+    cdq
+    idiv    ecx
+    add     [esp], eax
+rt_c2:
+    pop     eax
+    ret
+;
+; rt_clear: ebp = route, ebx = base -> eax = 1 if no movable thing of the track stands within RT_LANE of the
+; route's line (looked at every 2.5 units) and 4 units of its height, else 0. Changes ecx, edx.
+V_VT    equ 0
+V_END   equ 4
+V_X     equ 8
+V_N     equ 14h
+rt_clear:
+    push    esi
+    push    edi
+    sub     esp, 18h
+    call    L_route_things                    ; -> eax = the first element, edx = the end, ecx = their vtable
+    mov     esi, eax
+    mov     [esp+V_END], edx
+    mov     [esp+V_VT], ecx
+rt_v1:
+    cmp     esi, [esp+V_END]
+    jae     rt_vfree
+    mov     edi, [esi]
+    add     esi, 4
+    test    edi, edi
+    jz      rt_v1
+    mov     eax, [edi]
+    cmp     eax, [esp+V_VT]
+    jne     rt_v1
+    mov     ecx, 2                            ; its place in 1/32 unit
+rt_v2:
+    fld     dword ptr [edi+ecx*4+10h]
+    fmul    dword ptr [ebx+(rt_32-rt_pcn)]
+    fistp   dword ptr [esp+ecx*4+V_X]
+    dec     ecx
+    jns     rt_v2
+    movzx   eax, byte ptr [ebp+1]
+    lea     eax, [eax+eax-22]                 ; the points and the middles between them, without the 50 units of road behind it
+    mov     [esp+V_N], eax
+rt_v3:
+    mov     eax, [esp+V_N]
+    mov     edx, eax
+    shr     eax, 1
+    and     edx, 1
+    lea     ecx, [ebp+eax*8+RH]
+    lea     edi, [ecx+edx*8]                  ; the same point, or the next
+    movsx   eax, word ptr [ecx+2]
+    sub     eax, [esp+V_X+4]
+    cmp     eax, 128
+    jg      rt_v4
+    cmp     eax, -128
+    jl      rt_v4
+    movsx   eax, word ptr [ecx]
+    movsx   edx, word ptr [edi]
+    add     eax, edx
+    sar     eax, 1
+    sub     eax, [esp+V_X]
+    imul    eax, eax
+    movsx   ecx, word ptr [ecx+4]
+    movsx   edx, word ptr [edi+4]
+    add     ecx, edx
+    sar     ecx, 1
+    sub     ecx, [esp+V_X+8]
+    imul    ecx, ecx
+    add     eax, ecx
+    cmp     eax, [ebx+(rt_lane-rt_pcn)]
+    jb      rt_vstands
+rt_v4:
+    dec     dword ptr [esp+V_N]
+    jns     rt_v3
+    jmp     rt_v1
+rt_vstands:
+    xor     eax, eax
+    jmp     rt_vend
+rt_vfree:
+    mov     eax, 1
+rt_vend:
+    add     esp, 18h
+    pop     edi
+    pop     esi
     ret
 ;
 ; rt_dist2: the point in the caller's R_T, edi = the car -> st0 = (distance across the ground) ^ 2
@@ -1582,7 +1714,7 @@ geo_wda dd  -3.0                              ; -WA: seconds more after the watc
 geo_wdd dd  0.02                              ; WD: laps behind the farthest place that start it anew
 geo_wds dd  0.002                             ; WS: laps that count as progress
     db      "GEO4"                            ; the routes (the test tools find them by this)
-rt_on   db  0, 0, 0, 0                        ; 1: the karts know the routes
+rt_on   db  2, 0, 0, 0                        ; 0 off, 1 on, 2 as the menu says (L_routes_on)
 rt_kart db  8 dup (255)                       ; chance per kart number 0..6, 7 and above; 255: the route's
 rt_off2 dd  196.0                             ; RT_OFF ^ 2: 14 units beside the route
 rt_block dd 0.1                               ; RT_BLOCK
@@ -1597,9 +1729,10 @@ rt_half dd  0.5
 rt_unit dd  0.03125
 rt_32   dd  32.0
 rt_eps  dd  0.001
+rt_lane dd  6400                              ; RT_LANE ^ 2 in (1/32 unit) ^ 2: 2.5 units
 rt_data LABEL BYTE
     INCLUDE geo_routes.inc
-    db      16 dup (0)                        ; the end of the list
+    db      20 dup (0)                        ; the end of the list
     db      16 dup (90h)                      ; so dumpbin reads the next code in step whatever the data before
 geo_ai ENDP
 END
