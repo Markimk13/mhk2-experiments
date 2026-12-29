@@ -63,6 +63,9 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
     can never have it (*Umbenennen* with a built-in preset, *Nächstes Level* on *Zufall*, what the walkthrough has not opened). Decided
     2026-12-28 ("nur dort button sichtbar und grau, wenn es in dem modus/vorlage sie überhaupt geben kann"). In the code: `tune_button`, then `grey_last`
     (or `grey_item` with the item); no second text is needed. Behind the finish line, which has no items: `TXT_RACE_OFF`.
+28. When the player reaches something new (a medal, an unlock, a record), the page says what was won, in green, right below the headline, and what it opens, if anything.
+    Only what is true in the code; nothing new, no line. In a duel the page speaks from the view of the player who drives (won, lost), and says "Verloren" only when the round is over.
+    Decided 2026-12-28 ("sollte generell eine regel sein, weil das ja motiviert").
     A button alone in its row and not in the middle is a sign that others are missing there. User, 2026-12-28: "generell ist es merkwürdig, wenn der
     einzige button der zeile z.b. ganz rechts steht. das ist im normalfall immer ein indiz, dass die anderen buttons grau statt unsichtbar sein
     sollten." `grey_focus.py` fails for one on every page (`lone`), but not in the columns of the preset lists (1Dh, 20h, 29h). Example: *Seed eingeben*

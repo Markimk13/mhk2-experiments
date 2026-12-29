@@ -42,7 +42,7 @@ einen keinen mix mehr an sprachen gibt und man weitere sprachen unterstützen ka
   (*Zurück*, *Rennmodus*), because there is only one word for them.
 - Texts that are one sentence of the patch in several places (*Du hast die … freigeschaltet!*, the places, the lap times) are computed.
 - A new text goes into both languages of `TEXTS` and into `lang/*.py`; `test_language.py` finds a missing one, other placeholders, characters that the fonts lack.
-- The game's fonts lack accented capitals except É and Î, `¿`, `ì`, `ã`, `ø`, `*`, `=`; the patch adds the letters of `font_letters.py`: `FONT_CHARS`, `HEADING_CHARS` in `text_check.py`.
+- The game's fonts lack accented capitals except É and Î, `¿`, `ì`, `ã`, `ø`, `=`; the patch adds the letters of `font_letters.py`: `FONT_CHARS`, `HEADING_CHARS` in `text_check.py`.
 - `patch_200cc.py --check-text FILE` is the check for translators (`docs/translating.md`).
 
 ## Tests
@@ -60,6 +60,7 @@ einen keinen mix mehr an sprachen gibt und man weitere sprachen unterstützen ka
   in the exe (`changes.py`) has none.
 - **Letters:** `payload/font_letters.py`. `font_scan` stands in for the scan of the picture (call at 0x48C1B5) and adds the glyphs behind the game's own; `font_pack` (0x48C242)
   packs with the old number for the width of the space, so German and English stay the same. The glyphs come from the player's own game at the start; no file is needed.
+- **The star:** `*` is the star of the medals (a0ee981): one more drawn glyph like the kana, but for every language (`star_glyph.py`, written by `sandbox/tools/star_font.py`; `FONT_STAR`, `DRAWN` in `font_letters.py`).
 - **Not read by native speakers.** Four independent proofreading passes were done by Claude.
 
 ## Japanese in kana (built 2026-12-28)

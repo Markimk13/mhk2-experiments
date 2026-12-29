@@ -46,3 +46,5 @@ None known since 2026-12-28 (`jobs.py classtest`: 19 scenarios, 0 failed).
 - **R on the preset row** (`hotkeys_test`): the test was wrong, no value is ever lost (89 of 89 came back). *Geändert* stands right of *Standard*, and R can draw
   *Standard* itself (9 of 89); then left never meets it. The test looks on the right side now and checks both ways.
 - **`mouse_pages.py ways`** opened a challenge page without its tab. It opens it by the tab now (`open_page`).
+
+- In Japanese (`MHK2_LANG=ja`), checks that compare a text of the page with `text-ja.csv` fail: the game's memory has the packed bytes (`kana_pack`). The pictures are right.
