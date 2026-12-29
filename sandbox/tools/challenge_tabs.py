@@ -565,9 +565,9 @@ def run(g, out):
     check("down: the entry chosen", at() == (n - 1 - last, last, n - 1), repr(at()))
     for _ in range(n - last):
         key(g, "up")
-    check("up past the first row of the group: the last row of the group before", at() == (P.CHL_ROWS - 1, last - P.CHL_ROWS, last - 1), repr(at()))
+    check("up past the first row of the group: out of the list, to the driver", at() == (P.CHL_ITEM_DRIVER, last, last), repr(at()))
     key(g, "down")
-    check("down: the next group again", at() == (0, last, last), repr(at()))
+    check("down: the row chosen again", at() == (0, last, last), repr(at()))
     to_entry(g, 0)
     way = []
     for _ in range(4):
@@ -581,7 +581,7 @@ def run(g, out):
         steps += 1
         if C.sel(g) == TAB_LIST_ITEM:
             break
-    check("down on: the preset, the driver, all entries, Weiter, Zurück, then the tab (%d steps)" % steps, C.sel(g) == TAB_LIST_ITEM and steps == 2 + n + 2 + 1 and g.u32(P.CHL_SEL) == n - 1, repr(where(g)))
+    check("down on: the preset, the driver, the entries of the group, Weiter, Zurück, then the tab (%d steps)" % steps, C.sel(g) == TAB_LIST_ITEM and steps == 2 + min(n, P.CHL_ROWS) + 2 + 1 and g.u32(P.CHL_SEL) == min(n, P.CHL_ROWS) - 1, repr(where(g)))
     press(g, P.CHL_ITEM_BACK)
     check("Zurück on the list page: page 4, Herausforderung selected, the challenge off",
           (g.menu_state(), C.sel(g), i32(g, P.CH_ACTIVE)) == (P.PAGE_MODE, P.MODE_ITEM_CH, 0), repr(where(g)))

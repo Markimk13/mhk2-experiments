@@ -692,8 +692,8 @@ def emit_input(a):
     ch_page(a, PAGE_CONF)
     a.jmp("tune_out")
     a.label("ach_update_notreset")
-    a.raw("83 BE 48 01 00 00 %02X" % ACH_ITEM_BACK, "cmp         dword ptr [esi+00000148h],%s" % _imm(ACH_ITEM_BACK))
-    a.jcc_near("jne", "tune_out")
+    # Enter on an entry of the list: "Zurück"
+    ins(a, f"cmp [esi+0x148],{ACH_ITEM_BACK}; je ach_update_back; cmp [esi+0x148],{ACH_ROWS}; jae. tune_out; call ch_tab_key; jne. tune_out; mov [esi+0x148],{ACH_ITEM_BACK}; jmp. tune_out")
     a.label("ach_update_back")
     ch_page(a, PAGE_STATS)
     a.jmp("tune_out")

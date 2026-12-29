@@ -214,6 +214,9 @@ versions stay.
 - **Menu:** the column *Eigene* of the lists of presets is on the right now, behind the built-in presets.
 - **Menu:** with buttons in two rows, ← and → stay in the row, and ↑ and ↓ switch to the other one.
   From a button alone in its row, ← goes to the first button of the other row and → to the last one.
+- **Menu:** Enter leads on. On a row with arrows, such as *Fahrer*, *Vorlage*, the choice of the levels or a volume, Enter goes to the next row.
+  From the last one it goes to *Weiter*, or to *Zurück* where there is no *Weiter*. Rows on which Enter does something, such as a switch, stay as they were.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
 - **Menu:** values change faster on the pages *Tuning*, *Gegner* and *Items*. Hold ← or → for more
   than a second to speed up. Page Up and Page Down change a value by 5 steps, Home and End go to its
   first and last value. → [Tuning class](docs/tuning-class.md#where-to-find-it)
@@ -222,7 +225,7 @@ versions stay.
   The explanations of the tuning values say *Fahrer* now, not *Figur*, as the challenges do.
 - **Challenges:** the challenge page has tabs at the top: *Level*, *Täglich* (daily), *Zufall*
   (random) and *Gespeicherte* (saved list). ← and →, or *Q* and *E*, switch to the next tab, and a click on a tab works too. *Zufall* draws a new
-  challenge each time you choose it. On the open tab and on the row *Fahrer* (driver), Enter goes down like ↓. The saved challenges are the last tab, not a page of their own. *Zurück* goes back to *Rennmodus* from every
+  challenge each time you choose it. On the open tab, Enter goes down like ↓. The saved challenges are the last tab, not a page of their own. *Zurück* goes back to *Rennmodus* from every
   tab. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
   → [Challenges](docs/challenges.md#how-to-use-it)
 - **Challenges:** the lists of the levels and of the saved challenges show 8 rows at a time: 1-8, 9-16 and so on. ← and → go to the next 8 and stay in

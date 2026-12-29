@@ -922,7 +922,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   *Weiter*, *Zurück*, the rows of the preset and the driver, the row of the choice and the three offers. The four buttons have the same places on all pages (`CH_X_BOTTOM`, `CH_Y_BOTTOM`, `CH_Y_BACK`). On 23h, 30h and 32h the tabs follow *Zurück*, so the rows keep their item numbers.
   Left or right on a tab, and Q or E everywhere, choose the next tab, round the row (`tab_side`). A click
   chooses the tab under the selection (`ch_tab_go`), also the active one. Enter does the same on another tab. On the active tab,
-  Enter does what *menu down* does. It does the same on the row of the driver. *menu select* is Enter, Space, the left mouse button or a gamepad button.
+  Enter does what *menu down* does. It does the same on every row with arrows (*Enter leads on* under [Menu keys](#menu-keys)). *menu select* is Enter, Space, the left mouse button or a gamepad button.
   `ch_click` tells a click by the mouse's own press in this frame (mouse +30h and not +2Ch). After `Menu::Navigate`, down from a
   tab goes to the preset or the offer chosen, the choice of the week (*Täglich*) or the driver, up goes to *Zurück*, and a key move from below onto the tab
   row lands on the active tab. Q and E keep a selected button: `tab_side` notes it in `km_chbtn`, and `ch_keep` selects it on the
@@ -1248,6 +1248,11 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   Since 1.14, a button alone in its row leads to the next row of two or more (`lone_target` in `model.py`):
   ← to the first button of the row above, → to the last one of the row below. When only one of these rows is
   there, both keys go to it. This holds for the tabs, the edit pages and the challenge pages.
+- **Enter leads on** (1.14, issue #45). On an item with arrows that has no action of its own for "menu select", a key does what *menu down* does,
+  and from the last such item it goes to *Weiter* or *Zurück*, past the buttons between them (*Zufall* on *Erweitert*, *Regeln*, the reset of the points).
+  A click beside the arrows still does nothing. `ch_tab_key` tells the two apart. The tabs of *Erweitert* use `tab_row_enter`, the challenge pages their own way
+  of the keys, the settings page (volumes, *Qualität*) and the highscore pages `enter_key`, the page *Regeln* `enter_next`. Own actions stay: a switch, the
+  language, the row of a preset on *Erweitert*, a cell of a table, *Zufall* of a championship (new tracks).
 - **Grey buttons** (1.14). A grey button is a label (type 0), so the keys, the mouse and a click pass over it. The game had two that kept the
   selection. *Rennen starten* on the track page changes its type with its text (`track_nav`, 0x41DF10). *Starte Meisterschaft* is added as
   a label (`champ_start`, 0x41BD53). Both look at the start of the text, the game's own grey colour (`grey_text`). *Gespeichert* on the

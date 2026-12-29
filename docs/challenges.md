@@ -25,11 +25,11 @@ The page has four tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Ra
    [levels of the month](#levels-of-the-month), *Daily* shows the [challenges of the week](#the-week), *Random* draws
    a new challenge.
 2. On *Random*, press ↓ or Enter to go to the rows *Preset* (*Vorlage*), *Driver* (*Fahrer*) and *Choice* (*Auswahl*). Choose
-   with ← and →, see [Preset and driver](#preset-and-driver). On every tab, Enter on the row *Driver* goes on like ↓.
+   with ← and →, see [Preset and driver](#preset-and-driver). On every tab, Enter on a row goes on to the next one, and from the last one to *Next*.
 3. Read the challenge on the page. Every tab has the same things in the same places. The picture on the left shows the track, the picture on the right shows the driver. The
    [map](#the-map) shows the stretch. The lines show the tuning values that differ from *250 cc*, the top speed and the medal times. Above
    the picture of the track, small and grey, is the seed or the date of the daily challenge.
-4. Press ↓ until *Next* (*Weiter*) is selected. Press Enter to start the race.
+4. Press ↓ or Enter until *Next* (*Weiter*) is selected. Press Enter to start the race.
 
 The buttons are in the same places on all tabs. A selected button stays selected when you
 press *Q* or *E*. Only *Save* and *Delete* are not on every tab. The selection moves to *Next* if the new tab does
@@ -134,7 +134,7 @@ driver and the same tuning values. A new day begins at midnight UTC (1:00 in Ger
 
 ![daily challenges](../screenshots/38-challenge-week.png)
 
-1. Press ↓ or Enter to go from the tab to the choice of the week. Press ↓ again to go to the days. Today is selected.
+1. Press ↓ or Enter to go from the tab to the choice of the week. Press it again to go to the days. Today is selected.
 2. Choose a day with ↑ and ↓.
 3. Press Enter to go to *Next*. Press Enter again to start the race.
 
@@ -163,7 +163,7 @@ choice. Levels 1 to 8 have each of the 8 tracks once, and so do the next eight, 
 - **The next level.** The result page and the pause page have the button *Next level* (*Nächstes Level*). It starts the next level at
   once, with the same driver. While that level is locked, the button is grey, and also after the last level. After your first medal on a level, *Challenges* leads back to the page with the next level chosen.
 
-1. Press ↓ or Enter to go from the tab to *Driver*. Press it again for the choice of the list, and ↓ again to go to the levels.
+1. Press ↓ or Enter to go from the tab to *Driver*. Press it again for the choice of the list, and once more to go to the levels.
 2. Choose a level with ↑ and ↓. ← and → go to the next 8 levels and stay in the same row. The arrows of *1-8 of 48* above the list do the same with the mouse. They are orange while ← and → work on them.
    ↑ on the first row that you see and ↓ on the last one leave the list.
 3. Press Enter to go to *Next*. Press Enter again to start the race.
@@ -321,7 +321,7 @@ Choose the tab *Saved list* on the challenge page to see them. They have numbers
 next number. On other pages the name is *Saved 1* (*Gespeichert 1*). After you delete one, the numbers behind it go down by one. The page opens on the newest one.
 
 1. Press ↓ or Enter on the tab. The rows *Preset* and *Driver* are above the list. Change them with ← and →. A daily challenge has a fixed preset and driver, in grey.
-2. Press ↓ to go to the list. Press ↑ and ↓ to choose a challenge. ↑ on the first row that you see and ↓ on the last one leave the list. ← and → go to the next 8 challenges and stay in the same row. In a shorter last
+2. Press ↓ or Enter to go to the list. Press ↑ and ↓ to choose a challenge. ↑ on the first row that you see and ↓ on the last one leave the list. ← and → go to the next 8 challenges and stay in the same row. In a shorter last
    group, they go to its last row. The arrows of *1-8 of 10* above the list do the same with the mouse. Beside them are your medals: how many challenges of the list have gold, silver and bronze, each with
    the preset in its row.
 3. Read the challenge: its values above the list, its medal times below it. The pictures

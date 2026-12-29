@@ -114,8 +114,9 @@ def emit_two_input(a):
     ins(a, "pop eax", f"tp_update_to:; mov {SEL},eax", "tp_update_out:; jmp. tune_out", "tp_update_select:")
     t_lea(a, "eax", STR_MENU_SELECT)
     near(a, f"call tune_pressed; jne tp_update_out; mov eax,{SEL}",
-         # Enter on the driver: as "down"
-         f"cmp eax,{CHL_ITEM_DRIVER}; jne tp_update_nodrv; call ch_tab_key; jne tp_update_out; mov eax,{SEL}; mov {prev},eax; mov ecx,1; jmp tp_update_down", "tp_update_nodrv:", *(f"cmp eax,{item}; je {to}" for item, to in (
+         # Enter on the driver: "Weiter" (past "Regeln"); on the row of the preset (no offers): as "down"
+         f"cmp eax,{CHL_ITEM_DRIVER}; jne tp_update_nodriver; call ch_tab_key; jne tp_update_out; mov eax,{CHL_ITEM_NEXT}; jmp tp_update_to", "tp_update_nodriver:",
+         f"cmp eax,{TP_ITEM_OFFER0}; jne tp_update_nodrv; call ch_mode; test eax,eax; jne tp_update_out; call ch_tab_key; jne tp_update_out", f"mov eax,{SEL}; mov {prev},eax; mov ecx,1; jmp tp_update_down", "tp_update_nodrv:", *(f"cmp eax,{item}; je {to}" for item, to in (
             (CHL_ITEM_SEED, "chl_update_seed"), (CHL_ITEM_DELETE, "tp_update_new"), (CHL_ITEM_NEXT, "tp_update_go"), (CHL_ITEM_BACK, "ch_update_back"), (TP_ITEM_RULES, "tp_update_rules"))),
          "jmp tp_update_out",
          # "Neue Strecke" before anybody has driven, or "Aufgeben" of the second player

@@ -139,6 +139,9 @@ def emit_tabs_input(a):
     ins(a, "jmp. tune_sub_back", "tab_button_list:; call tab_list; jmp. tune_out",
         f"tab_button_ours:; cmp ecx,{TAB_RANDOM}; jae tab_button_all; cmp ecx,eax; je tab_button_in; mov eax,ecx; call tab_go; call pick_sound; jmp. tune_out",
         f"tab_button_in:; mov eax,{SEL}; mov ecx,1; call grid_target; mov {SEL},eax; call pick_sound; jmp. tune_out",
+        # Enter on a row that has no action of its own for it (from tune_select_up): the row below, from the last one "Weiter" (past "Zufall")
+        f"tab_row_enter:; call ch_tab_key; jne. tune_out; mov [ebp+{gx}],{f32(-TAB_X_ALL)}; mov eax,{SEL}; mov ecx,1; call grid_target",
+        f"imul edx,eax,{MENU_ITEM_SIZE}; add edx,{ITEMS}; cmp [edx],3; je tab_row_next; call tab_of; call tab_next; mov eax,ecx; tab_row_next:; mov {SEL},eax; jmp. tune_out",
         f"tab_button_all:; mov [ebp+{at(a, 'km_tab')}],eax; lea eax,[ecx+{CONF_ERW_RANDOM - TAB_RANDOM}]")
     t_mem(a, "89", 0, CONF_KIND, "mov         dword ptr %s,eax")
     ins(a, "call erw_unsaved; je. erw_conf_yes")               # nothing to lose: at once

@@ -781,6 +781,7 @@ CAR_ANIM = 0x29C                    # 16..19: the game's crash animations by dir
 CAR_STATE = 0x2D0
 RACE_GET = 0x004017F0               # the race object; [+48h] = the places, one dword per car (0 = first)
 PAGE_HS, PAGE_STATS, PAGE_ACH = 0x16, 0x24, 0x25
+PAGE_HSB, PAGE_HSB_LAST = 0x17, 0x1A         # the game's two lists of the highscores: the time trial (17h opened, 18h after a step), the championship (19h, 1Ah)
 HS_ITEM_STATS, HS_ITEM_BACK, HS_Y_STATS, HS_Y_BACK = 3, 7, 400, 475
 HS_ITEM_CHAMP, HS_Y_CHAMP = 2, 360   # "Meisterschaft" (stock 365): the three buttons 40 apart, "Statistik" clear of the line
 HS_ITEM_LINE, HS_Y_LINE = 5, 445     # the game's line under the buttons (420 crossed "Statistik")

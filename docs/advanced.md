@@ -48,7 +48,7 @@ At the top are the tabs. The yellow one is open. The page starts on *Opponents*.
 
 - On a tab, press ← or → to open the next one. *Q* and *E* do the same from everywhere on the page.
 - *Random*, *Defaults* and *Next* stay selected when you press *Q* or *E*. From a row, the selection moves to the new tab.
-- Press ↓ or Enter to go to the settings of the tab.
+- Press ↓ or Enter to go to the settings of the tab. Enter on a value goes on to the next one, and from the last one to *Next*.
 - Esc or *Next* (*Weiter*) takes you to the championship page.
 
 Two buttons are below every tab. They change only the tab that is open:

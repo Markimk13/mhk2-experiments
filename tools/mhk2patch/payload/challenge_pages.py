@@ -494,11 +494,16 @@ def emit_pages(a):
     # "menu select" on the active tab (esi = menu, ebp = tune_T): "not equal" for a click (the left button went down in this
     # frame, as InputController::Read asks it); "equal" for a key (user 2026-12-23: as "down"): the sound of "down" in place
     # of the click, and the mouse lets go, else one resting on the tab would select it again. Clobbers eax, ecx, edx.
-    # ch_click: only the question. Enter on the row of the driver takes both (ch_row_input, then the page's "menu select").
+    # ch_click: only the question. Enter on a row with arrows takes both (ch_row_input, then the page's "menu select").
+    # enter_next: "menu select" on a row that has no action of its own for it (menu rule 29): a key goes on to the next item ("equal"),
+    # a click does nothing here ("not equal").
     ins(a, f"ch_click:; call {MOUSE_INSTANCE}; mov edx,[eax+0x2C]; not edx; and edx,[eax+0x30]; test dl,1; ret")
     ins(a, "ch_tab_key:; call ch_click; jne ch_tab_key_out")
     t_store(a, CLK_PEND, 0)
     ins(a, "mov [esi+0x150],0x358637BD; call pick_sound; xor eax,eax", "ch_tab_key_out:; ret")
+    ins(a, "enter_next:; call ch_click; jne enter_next_out")
+    t_store(a, CLK_PEND, 0)
+    ins(a, "mov [esi+0x150],0x358637BD; mov eax,1; call nav_move; xor eax,eax", "enter_next_out:; ret")
 
 
 def emit_input(a):
@@ -564,14 +569,14 @@ def emit_input(a):
     a.jmp("tune_out")
     a.label("ch_update_select")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
-    for item, label in ((CH_ITEM_ROW0 + 1, "ch_update_driver"), (CH_ITEM_LEVEL, "lv_tab"), (CH_ITEM_RANDOM, "ch_update_random"), (CH_ITEM_DAILY, "wk_tab"),
+    for item, label in (*((CH_ITEM_ROW0 + row, "ch_update_down") for row in (0, 1, CH_ROW_MODE, CH_ROW_CHANCE)), (CH_ITEM_LEVEL, "lv_tab"), (CH_ITEM_RANDOM, "ch_update_random"), (CH_ITEM_DAILY, "wk_tab"),
                         (CH_ITEM_LIST, "ch_update_list"), (CH_ITEM_SEED, "chl_update_seed"), (CH_ITEM_SAVE, "ch_update_save"),
                         (CH_ITEM_NEXT, "ch_update_go"), (CH_ITEM_BACK, "ch_update_back")):
         a.raw("83 F8 %02X" % item, "cmp         eax,%s" % _imm(item))
         a.jcc_near("je", label)
     a.jmp("tune_out")
-    # Enter on the driver: as "down"
-    ins(a, "ch_update_driver:; call ch_tab_key; jne. tune_out; mov eax,1; mov edi,eax; call ch_row_way; mov [esi+0x148],eax; jmp. tune_out")
+    # Enter on a row (the preset, the driver, the choice, the chance): as "down"
+    ins(a, f"ch_update_down:; call ch_tab_key; jne. tune_out; mov eax,[esi+0x148]; sub eax,{CH_ITEM_ROW0}; mov edi,1; call ch_row_way; mov [esi+0x148],eax; jmp. tune_out")
     a.label("ch_update_random")
     t_store(a, CH_DAY, 0)
     a.call("ch_random_seed")
@@ -712,7 +717,7 @@ def emit_rows(a):
     # The input of row eax (selected; esi = menu, ebx = GameParameters, ebp = tune_T): left / right or a click on an arrow
     # goes to the next preset or driver, at the ends of the list nothing happens (menu rule 16), R takes another one at random (with a Mix
     # another Mix), Entf "250 cc" or the player's own
-    # driver; Enter on the driver is for the page (as "down"), wherever the mouse rests. In the row of the choice all of them take the other one, Entf all presets; the chance of a Mix
+    # driver; Enter is for the page (as "down"), wherever the mouse rests. In the row of the choice all of them take the other one, Entf all presets; the chance of a Mix
     # goes from end to end, and a new one draws new offers. Row 4 (CH_ROW_TRAPS) is "Fallen" on the page "Regeln" of two players, off or on.
     # Then the challenge is drawn again with it. "equal": nothing pressed; else the page has to be built anew.
     # Clobbers eax, ecx, edx.
@@ -726,7 +731,7 @@ def emit_rows(a):
         t_lea(a, "eax", name)
         ins(a, f"call tune_pressed; mov edx,{step}; je ch_row_step")
     t_lea(a, "eax", STR_MENU_SELECT)
-    ins(a, "call tune_pressed; jne. ch_row_none; cmp edi,1; jne ch_row_mouse; call ch_click; je. ch_row_none; ch_row_mouse:; mov edx,[esi+0x14C]; lea edx,[edx+edx-3]; cmp edx,1; je ch_row_click; cmp edx,-1; jne. ch_row_none",     # the arrow under the mouse
+    ins(a, "call tune_pressed; jne. ch_row_none; call ch_click; je. ch_row_none; mov edx,[esi+0x14C]; lea edx,[edx+edx-3]; cmp edx,1; je ch_row_click; cmp edx,-1; jne. ch_row_none",     # the arrow under the mouse
         "ch_row_click:; mov byte [esi+0x19D],1",                                                      # (the mouse stays on it)
         f"ch_row_step:; cmp edi,{CH_ROW_MODE}; je. ch_row_flip; jb ch_row_step_pick; cmp edi,{CH_ROW_TRAPS}; je. ch_row_traps; call mix_chance; add eax,edx; cmp eax,{CH_CHANCES}; jae. ch_row_none; jmp. ch_row_chance", "ch_row_step_pick:; push edx; call ch_pick; pop edx; test edi,edi; je ch_row_step_preset; mov eax,ecx; mov ecx,7; jmp ch_row_step_add",
         # the preset: the next one in the order of its list (CH_PRESET_ORDER, FFh at both ends)
