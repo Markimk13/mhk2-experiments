@@ -225,7 +225,7 @@ class Erw(unittest.TestCase):
         # "Zufall" draws each row that no preset holds, on its tab, from values its row has, never the switches
         offs = [off for off, _, _ in K.ERW_DRAWS]
         self.assertEqual(sorted(offs, key=str), sorted({K.KARTS_VALUE, K.STARTPOS_VALUE, K.OPP_VALUE, K.NEW_VALUE, *(K.RESET_VALUES + 4 * k for k in range(3)),
-                                               K.LAPS_VALUE, K.ITEM_RESPAWN_VALUE, K.ITEM_SPECIAL_VALUE, K.ROUTES_KEY}, key=str))
+                                               K.LAPS_VALUE, K.ITEM_RESPAWN_VALUE, K.ITEM_SPECIAL_VALUE, K.ROUTES_VALUE}))
         self.assertEqual(sorted(offs, key=str), sorted((off for rows in K.ERW_DRAW_ROWS.values() for off in rows), key=str))
         self.assertNotIn(K.PERCHAR_VALUE, offs)
         self.assertNotIn(K.ITEM_PERITEM_VALUE, offs)

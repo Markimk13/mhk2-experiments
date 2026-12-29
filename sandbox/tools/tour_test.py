@@ -272,6 +272,11 @@ def walk(g, first, last, shot):
             win(g, 4)
             check("... Verbesserte Gegner count too", state(g)[0], 2)
             put(g, NEW_VALUE=0, TOUR_STEP=1, TOUR_PEND=v(g, P.TOUR_PEND) & ~(1 << P.TOUR_KARTS))      # (the tips stay)
+        if step == 2:
+            put(g, ROUTES_VALUE=1)
+            win(g, 1)
+            check("... Abkürzungen counts too", state(g)[0], 3)
+            put(g, ROUTES_VALUE=0, TOUR_STEP=2, TOUR_PEND=v(g, P.TOUR_PEND) & ~(1 << P.TOUR_CHARS))
         tour_vals(g, step)
         win(g, 1, rank=2)
         check("step %d: changed, but third: nothing" % step, state(g)[0], step)

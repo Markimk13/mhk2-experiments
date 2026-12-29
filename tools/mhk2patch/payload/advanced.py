@@ -12,11 +12,6 @@ def cmp_mem(a, target, value):          # cmp dword ptr [ebp+disp],imm8
     a.buf += bytes([value])
 
 
-def value_at(a, off):
-    """The value at `off` of GameParameters (ebx), or of KART_MEM where it is a name (ROUTES_KEY; ebp = tune_T)."""
-    return f"[ebp+{at(a, off)}]" if isinstance(off, str) else f"[ebx+{off}]"
-
-
 def erw_value(a, off, std, text_id):
     """Adds the value at [ebx+off] to the line when it is not `std` (erw_add)."""
     lab = "erw_value_%x" % off
@@ -79,7 +74,7 @@ def emit_erw_texts(a):
             a.call("erw_add")
             a.label(lab + "_start")
             erw_value(a, STARTPOS_VALUE, 0, TXT_ERW_V_START)
-            ins(a, f"cmp [ebp+{at(a, ROUTES_KEY)}],0; je {lab}_routes; mov eax,{TXT_ERW_V_ROUTES}; call erw_add; {lab}_routes:")
+            erw_value(a, ROUTES_VALUE, 0, TXT_ERW_V_ROUTES)
         else:
             a.raw("8B 83 " + _le(ITEM_RESPAWN_VALUE), "mov         eax,dword ptr [ebx+%08Xh]" % ITEM_RESPAWN_VALUE)
             a.raw("83 F8 %02X" % RESPAWN_STD, "cmp         eax,%s" % _imm(RESPAWN_STD))
@@ -188,7 +183,7 @@ def draw_rows(a, tab):
             a.call(RAND_MOD)
             a.raw("83 C4 04", "add         esp,4")
             a.raw("0F BF 84 45 " + _le(draws + 2 * first), "movsx       eax,word ptr [ebp+eax*2+%08Xh]" % (draws + 2 * first))
-            ins(a, f"mov {value_at(a, off)},eax")
+            a.raw("89 83 " + _le(off), "mov         dword ptr [ebx+%08Xh],eax" % off)
             a.label(f"draw_rows_{off}")
         first += len(values)
 
@@ -242,7 +237,7 @@ def emit_erw_all(a):
         for row, value in rows:
             off = row_offset(row)
             ins(a, f"mov eax,{row}; call opp_hidden; je erw_std_skip{row}")
-            ins(a, f"mov dword {value_at(a, off)},{value}")
+            a.raw("C7 83 %s %s" % (_le(off), _le(value)), "mov         dword ptr [ebx+%08Xh],%s" % (off, _imm(value)))
             a.label(f"erw_std_skip{row}")
         ins(a, "ret")
 

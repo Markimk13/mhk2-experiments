@@ -197,8 +197,7 @@ def item_x(g, n):
 
 
 def value_addr(g, off):
-    """The address of a setting: an offset in GameParameters, or the name of a field of KART_MEM (P.ROUTES_KEY)."""
-    return km_field(off) if isinstance(off, str) else g.gp + off
+    return g.gp + off
 
 
 def gp_i32(g, off):
@@ -2029,7 +2028,7 @@ def scenario_gegner():
         time.sleep(0.3)
         its = items(g)[:OPP_INFO + 1]
         check("its items and types", its and [(t, s) for t, _, s in its],
-              [(3, "Computer-Karts: 6"), (3, STARTPOS_TEXT[0]), (3, "Abkürzungen: Nein"), (3, "Pro Fahrer: Aus"), (3, "Tempo: Standard"),
+              [(3, "Computer-Karts: 6"), (3, STARTPOS_TEXT[0]), (3, "Abkürzungen: Aus"), (3, "Pro Fahrer: Aus"), (3, "Tempo: Standard"),
                (3, "Verbesserte Gegner: 0"), (0, ""), (1, "Weiter"), (0, ""), (0, KARTS_INFO)])
         check("the rows (#41: 'Karts', 'Startplatz', 'Abkürzungen', a gap, 'Pro Fahrer', 'Tempo', 'Verbesserte Gegner'), the explanation in this order above 'Weiter'",
               its and [its[k + 1][1] - its[k][1] for k in range(5)] == [P.TUNE_Y_STEP + P.OPP_Y_GAP * (k == 2) for k in range(5)]
@@ -2099,8 +2098,9 @@ def scenario_gegner():
         press(g, "right", 1)
         check("right again: 'ganz hinten'", (startpos(g), items(g)[1][2]), (1, STARTPOS_TEXT[1]))
 
-        check("'Abkürzungen' right: 'Ja', left: 'Nein' again (#47)", [(press(g, k, 2), gp_i32(g, P.ROUTES_KEY), items(g)[2][2])[1:] for k in ("right", "left")],
-              [(1, "Abkürzungen: Ja"), (0, "Abkürzungen: Nein")])
+        check("'Abkürzungen': off, with its marker, in a save from before (#47)", (gp_i32(g, P.ROUTES_VALUE), g.u32(g.gp + P.ROUTES_MARK)), (0, P.ROUTES_MAGIC))
+        check("'Abkürzungen' right: 'An', left: 'Aus' again (#47)", [(press(g, k, 2), gp_i32(g, P.ROUTES_VALUE), items(g)[2][2])[1:] for k in ("right", "left")],
+              [(1, "Abkürzungen: An"), (0, "Abkürzungen: Aus")])
 
         note("-- 'Pro Fahrer' and the page 'Fahrer' (issue #41)")
         check("'Pro Fahrer' off by default, with the defaults of 'Fahrer' (Standard, no)",
@@ -2336,6 +2336,8 @@ def scenario_gegner():
         check("... right: 'Gegner' with the same values", (g.menu_state(), sel(g), tab_text(g), gp_i32(g, P.OPP_VALUE), gp_i32(g, P.NEW_VALUE), karts(g)), (PAGE_OPP, tab_item(g, P.TAB_OPP), OPP_TAB_TEXT, 200, 6, 50))
 
         note("-- the values survive the game's own save and load")
+        press(g, "right", 2)
+        check("'Abkürzungen' on", (gp_i32(g, P.ROUTES_VALUE), items(g)[2][2]), (1, "Abkürzungen: An"))
         g.page(0)
         time.sleep(0.3)
         g.start_time_trial(2, 0)             # leaving the menu saves settings.dat
@@ -2347,6 +2349,14 @@ def scenario_gegner():
           (struct.unpack_from("<4i", s, TUNE_VALUES - 4 + 32), struct.unpack_from("<2I", s, NEW_MARK - 4),
            struct.unpack_from("<2I", s, KARTS_MARK - 4)),
           ((200, 6, 50, 1), (NEW_MAGIC, STD_MAGIC), (KARTS_MAGIC, STARTPOS_MAGIC)))
+    check("... and 'Abkürzungen'", struct.unpack_from("<2I", s, P.ROUTES_VALUE - 4), (1, P.ROUTES_MAGIC))
+    g = G.Game(NEW_EXE)
+    try:
+        g.page(PAGE_OPP)
+        time.sleep(0.6)
+        check("the next start of the game: 'Abkürzungen: An'", (gp_i32(g, P.ROUTES_VALUE), items(g)[2][2]), (1, "Abkürzungen: An"))
+    finally:
+        g.kill()
 
     note("-- a settings.dat as patch 1.9 left it: 'Tempo' 200 % was the tuning class's")
     s = bytearray(s)
@@ -2357,6 +2367,7 @@ def scenario_gegner():
     struct.pack_into("<i", s, KARTS_VALUE - 4, 2)
     struct.pack_into("<I", s, STARTPOS_MARK - 4, 0)            # (up to 1.14-pre4 no "Startplatz")
     struct.pack_into("<i", s, STARTPOS_VALUE - 4, 5)
+    struct.pack_into("<2I", s, P.ROUTES_VALUE - 4, 9, 0)       # (then no "Abkürzungen")
     struct.pack_into("<i", s, P.PERCHAR_VALUE - 4, 1)         # "Pro Fahrer: An" of 1.14-pre6..pre23
     struct.pack_into("<7i", s, P.CHAR_TEMPO_VALUES - 4, -40, 120, OPP_STD, 80, 200, 50, 100)
     open(os.path.join(GAME, "settings.dat"), "wb").write(s)
@@ -2374,6 +2385,7 @@ def scenario_gegner():
               (opp(g), improved(g), karts(g), startpos(g), g.u32(g.gp + STD_MARK), g.u32(g.gp + KARTS_MARK),
                g.u32(g.gp + STARTPOS_MARK), items(g)[CHAMP_ITEM_ERW + 1][2]),
               (OPP_STD, 0, 7, 0, STD_MAGIC, KARTS_MAGIC, STARTPOS_MAGIC, P.TEXTS["de"]["erw_last"][0]))
+        check("... no shortcuts", (gp_i32(g, P.ROUTES_VALUE), g.u32(g.gp + P.ROUTES_MARK)), (0, P.ROUTES_MAGIC))
         set_opp(g, 50)
         g.page(0)
         time.sleep(0.3)

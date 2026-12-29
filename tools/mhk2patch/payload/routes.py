@@ -7,15 +7,15 @@ from .ops import ins
 
 def emit_routes(a):
     # routes_on: do the computer karts take shortcuts in this race? eax = 1 or 0; keeps the other registers. "Gegner" says
-    # it (km_routes); a value that the walkthrough hides has no effect, and a challenge is the same for everybody.
+    # it (ROUTES_VALUE); a value that the walkthrough hides has no effect, and a challenge is the same for everybody.
     a.label("routes_on")
     ins(a, "push ebp; call tune_base")
-    t_mov(a, "eax", "km_routes")
-    ins(a, "test eax,eax; je routes_on_done; xor eax,eax")
+    t_mov(a, "eax", GP_POINTER)
+    ins(a, f"cmp [eax+{ROUTES_MARK}],{ROUTES_MAGIC}; jne routes_on_not; cmp [eax+{ROUTES_VALUE}],0; je routes_on_not; xor eax,eax")
     t_active(a)
     ins(a, "jne routes_on_done")
     t_tour(a, TOUR_KARTS)
-    ins(a, "jb routes_on_done; mov eax,1; routes_on_done:; pop ebp; ret")
+    ins(a, "jb routes_on_done; mov eax,1; jmp routes_on_done; routes_on_not:; xor eax,eax; routes_on_done:; pop ebp; ret")
 
     # route_place: eax = a kart's number -> edx = the karts of the race - 1, eax = 2 * its place - edx: -edx for the first, 0 in
     # the middle, edx for the last (model.route_chance). Keeps the other registers.

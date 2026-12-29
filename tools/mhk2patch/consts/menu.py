@@ -575,7 +575,6 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_lang", 4), ("km_langcode", 4),   # the language of the texts, its two letters as a text (payload/language.py)
             ("km_langpass", 4), ("km_langkeep", 4),       # the pass of the loader; 1: the game's data is in this language
             ("km_langwin", 4), ("km_langpath", 0x40),     # the language of Windows (0: not asked yet); a file's name
-            ("km_routes", 4),             # "Gegner": 1: the computer karts take shortcuts (routes_on); not saved, so 0 after a start of the game
             ("km_steps", 4))              # the steps of the next change of a value (0 = 1; tune_step, vars_change)
 assert CHARS <= 8                   # km_clist
 assert sum(size for _, size in KART_MEM) <= KART_SECTION_SIZE and KARTS_MAX <= 127
@@ -683,10 +682,10 @@ ERW_DRAWS = (
     (RESET_VALUES + 8, RESET_TABLE[2], (0, 10, 20, 30)),
     (ITEM_RESPAWN_VALUE, RESPAWN_ROW, tuple(range(RESPAWN_ROW[0], RESPAWN_ROW[1] + 1, RESPAWN_ROW[2]))),
     (ITEM_SPECIAL_VALUE, SPECIAL_ROW, tuple(range(0, 51, SPECIAL_ROW[2]))),
-    (ROUTES_KEY, ROUTES_ROW, (0, 1)),
+    (ROUTES_VALUE, ROUTES_ROW, (0, 1)),
 )
 ERW_DRAW_ROWS = {TAB_OPP: {KARTS_VALUE: ROW_KARTS, STARTPOS_VALUE: ROW_STARTPOS, OPP_VALUE: ROW_OPP, NEW_VALUE: ROW_NEW,
-                           ROUTES_KEY: ROW_ROUTES},
+                           ROUTES_VALUE: ROW_ROUTES},
                  TAB_ITEMS: {ITEM_RESPAWN_VALUE: ROW_ITEM_RESPAWN, ITEM_SPECIAL_VALUE: ROW_ITEM_SPECIAL},
                  TAB_RESET: {LAPS_VALUE: ROW_LAPS, **{RESET_VALUES + 4 * k: row for k, row in enumerate(RESET_ROWS)}}}       # per tab its values and their rows
 assert all(-0x8000 <= v < 0x8000 for _, _, values in ERW_DRAWS for v in values)

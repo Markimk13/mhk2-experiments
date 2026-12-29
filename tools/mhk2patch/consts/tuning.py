@@ -216,11 +216,10 @@ TRACK_ROWS = (ROW_LAPS,) + RESET_ROWS
 RESET_STD, RESET_STEP, RESET_MAX = -5, 5, 100
 RESET_TABLE = ((RESET_STD, RESET_MAX, RESET_STEP, RESET_STD),) + ((0, RESET_MAX, RESET_STEP, 0),) * 2
 RESET_DEFAULTS = tuple(row[3] for row in RESET_TABLE)
-# "Abkürzungen" of "Gegner" (#47): do the computer karts take shortcuts (geo_driver.asm, "Routes"; payload/routes.py)? The
-# row's value is no field of GameParameters: km_routes, which is 0 at each start of the game, so nothing of it is saved.
+# "Abkürzungen" of "Gegner" (#47): do the computer karts take shortcuts (geo_driver.asm, "Routes"; payload/routes.py)? Its
+# value is saved apart from the others (ROUTES_VALUE), as there is no room behind "Startplatz".
 ROW_ROUTES = ROW_KEY + 1
 ROUTES_ROW = (0, 1, 1, 0)
-ROUTES_KEY = "km_routes"        # in place of an offset (row_offset, ERW_DRAWS)
 # "Stärke" of each character and of "Du" (1.14, #41; user 2026-12-21: "add figur setting stärke, next to size",
 # "Weight in crashes"): the mass of the kart in percent, so a strong kart pushes the others away; every force
 # and torque that goes with the mass is scaled with it, so alone on the track it drives the same (kart_scale).

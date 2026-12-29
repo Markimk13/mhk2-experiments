@@ -55,9 +55,10 @@ TEXTS = {
              "<br><br>Gewinne mit schnellerem *Tempo* als Standard oder mit"
              "<br>*Verbesserten Gegnern*. Dann geht es hier weiter."
              "<br><br>Probier auch: *Rennmodus*, *Herausforderung*"),
-            ("Neu: mehr Karts", "Unter *Erweitert*, *Gegner* kommen zwei Zeilen dazu:"
+            ("Neu: mehr Karts", "Unter *Erweitert*, *Gegner* kommen drei Zeilen dazu:"
              "<br><br>*Computer-Karts*: bis zu 49 Gegner in einem Rennen"
              "<br>*Startplatz*: starte in der Meisterschaft ganz hinten"
+             "<br>*Abkürzungen*: auch die Computer-Karts fahren welche"
              "<br><br>Gewinne eine Meisterschaft mit einer Änderung davon.<br>Danach bekommt jeder Fahrer seine eigenen Werte."),
             ("Neu: Pro Fahrer", "Unter *Erweitert*, *Gegner* gibt es jetzt *Pro Fahrer*:"
              "<br>Damit hat jeder Fahrer sein eigenes Tempo und seine Größe."
@@ -112,7 +113,7 @@ TEXTS = {
              "<br>welche Variante Du hast. Viel Spaß beim Ausprobieren!")),
         "tour_goals": ("Gewinne eine Meisterschaft, dann kannst Du die Gegner einstellen.",
                        "Nächstes Ziel: Gewinne mit schnellerem Tempo oder Verbesserten Gegnern.",
-                       "Nächstes Ziel: Ändere Computer-Karts oder Startplatz und gewinne.",
+                       "Nächstes Ziel: Ändere Karts, Startplatz oder Abkürzungen und gewinne.",
                        "Nächstes Ziel: Gewinne mit Pro Fahrer und einer Vorlage.",
                        "Nächstes Ziel: Ändere etwas bei den Items und gewinne.",
                        "Nächstes Ziel: Gewinne mit Pro Item und einer Vorlage.",
@@ -342,8 +343,8 @@ TEXTS = {
         "vars_info_new": "Eine weitere Variante mit dem Anteil %d, sonst wie die letzte.<br>Fünf sind möglich.",
         "vars_colors": ("ohne Farbe", "blau", "gold"), "vars_sizes": ("klein", "normal groß", "groß"), "vars_look_std": "wie im Spiel",
         "routes_row": "Abkürzungen", "routes_value": "Abkürzungen",
-        "routes_info": "Fahren die Computer-Karts auch Abkürzungen?<br>Nein: wie im Spiel."
-                       "<br>Ja: je riskanter die Abkürzung, desto seltener, vor allem ganz vorne.",
+        "routes_info": "Fahren die Computer-Karts auch Abkürzungen?<br>Aus: wie im Spiel."
+                       "<br>An: je riskanter die Abkürzung, desto seltener, vor allem ganz vorne.",
         "startpos_row": "Startplatz", "startpos": ("nach Wertung", "ganz hinten"),
         "startpos_info": "Wo startest Du in einer Meisterschaft?<br>Nach Wertung: wie im Spiel."
                          "<br>Ganz hinten: in jedem Rennen vom letzten Platz.",
@@ -465,9 +466,10 @@ TEXTS = {
              "<br><br>Win with a faster *Pace* than the default or with"
              "<br>*Improved opponents*. Then the next settings open."
              "<br><br>Also try: *Race Mode*, *Challenge*"),
-            ("New: more karts", "Under *Advanced*, *Opponents* there are two new rows:"
+            ("New: more karts", "Under *Advanced*, *Opponents* there are three new rows:"
              "<br><br>*Computer karts*: up to 49 opponents in a race"
              "<br>*Starting position*: start a championship at the back"
+             "<br>*Shortcuts*: the computer karts take them too"
              "<br><br>Win a championship with one of them changed.<br>Then every driver gets its own values."),
             ("New: Per driver", "Under *Advanced*, *Opponents* there is now *Per driver*:"
              "<br>with it every driver has its own pace and size."
@@ -522,7 +524,7 @@ TEXTS = {
              "<br>which variant you have. Have fun trying things out!")),
         "tour_goals": ("Win a championship, then you can change the opponents.",
                        "Next goal: win with a faster Pace or Improved opponents.",
-                       "Next goal: change Computer karts or Starting position and win.",
+                       "Next goal: change Karts, Starting position or Shortcuts and win.",
                        "Next goal: win with Per driver and a preset.",
                        "Next goal: change something about the items and win.",
                        "Next goal: win with Per item and a preset.",
@@ -747,8 +749,8 @@ TEXTS = {
         "vars_info_new": "One more variant with a share of %d, otherwise like the last one.<br>There can be five.",
         "vars_colors": ("no color", "blue", "gold"), "vars_sizes": ("small", "normal size", "large"), "vars_look_std": "as in the game",
         "routes_row": "Shortcuts", "routes_value": "shortcuts",
-        "routes_info": "Do the computer karts take shortcuts too?<br>No: as in the game."
-                       "<br>Yes: the riskier the shortcut, the less often, above all in the lead.",
+        "routes_info": "Do the computer karts take shortcuts too?<br>Off: as in the game."
+                       "<br>On: the riskier the shortcut, the less often, above all in the lead.",
         "startpos_row": "Starting position", "startpos": ("by rank", "at the back"),
         "startpos_info": "Where do you start in a championship?<br>By rank: as in the game."
                          "<br>At the back: from the last place in every race.",
@@ -1238,7 +1240,7 @@ def text_overrides(lang="de", version=None):
         (TXT_STARTPOS_ROW, "%s: %s" % (t["startpos_row"], t["startpos"][0])),
         (TXT_STARTPOS_ROW + 1, "%s: %s" % (t["startpos_row"], t["startpos"][1])),
         (TXT_STARTPOS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["startpos_info"])),
-        (TXT_ROUTES_ROW, "%s: %s" % (t["routes_row"], t["yesno"][0])), (TXT_ROUTES_ROW + 1, "%s: %s" % (t["routes_row"], t["yesno"][1])),
+        (TXT_ROUTES_ROW, "%s: %s" % (t["routes_row"], t["off"])), (TXT_ROUTES_ROW + 1, "%s: %s" % (t["routes_row"], t["on"])),
         (TXT_ROUTES_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["routes_info"])), (TXT_ERW_V_ROUTES, t["routes_value"]),
         (TXT_PERCHAR_ROW, "%s: %s" % (t["perchar_row"], t["off"])),
         (TXT_PERCHAR_ROW + 1, "%s: %%s" % t["perchar_row"]),       # (the preset's name)

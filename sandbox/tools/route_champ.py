@@ -45,7 +45,7 @@ def main():
 
     def init(self, g, base, karts):
         real(self, g, base, karts)
-        g.write(self.at["km_routes"], struct.pack("<I", 0 if off else 1))
+        g.write(g.gp + K.P.ROUTES_VALUE, struct.pack("<2I", 0 if off else 1, K.P.ROUTES_MAGIC))
         self.seen, self.stop = {}, threading.Event()
         threading.Thread(target=watch, args=(g, self.seen, self.stop), daemon=True).start()
         made.append(self)

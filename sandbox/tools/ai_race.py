@@ -214,7 +214,8 @@ def main():
         r.write(va + 4, bytes(ch))
         r.write(va, bytes([2 if menu else 1]))
         if menu:
-            r.write(km_field(exe, "km_routes"), struct.pack("<I", a.routes == "menu"))
+            import patch_200cc as P2
+            r.write(r.gp + P2.ROUTES_VALUE, struct.pack("<2I", a.routes == "menu", P2.ROUTES_MAGIC))
         print("routes: chances %s, %s" % (ch, a.routes_file or "as built"), flush=True)
     # the switch's marker bytes; always written, because the game stores them in settings.dat
     # when a race starts and the next run would inherit them

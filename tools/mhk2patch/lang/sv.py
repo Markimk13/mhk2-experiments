@@ -50,9 +50,10 @@ TEXTS = {
          "<br><br>Vinn med ett snabbare *Tempo* än standard eller med"
          "<br>*Förbättrade motståndare*. Då öppnas fler inställningar."
          "<br><br>Prova också: *Tävlingsläge*, *Utmaning*"),
-        ("Nytt: fler kartar", "Under *Avancerat*, *Motståndare* finns två nya rader:"
+        ("Nytt: fler kartar", "Under *Avancerat*, *Motståndare* finns tre nya rader:"
          "<br><br>*Datorkartar*: upp till 49 motståndare i ett lopp"
          "<br>*Startplats*: starta längst bak i mästerskapet"
+         "<br>*Genvägar*: datorkartarna tar dem också"
          "<br><br>Vinn ett mästerskap med en av dem ändrad.<br>Sedan får varje förare sina egna värden."),
         ("Nytt: Per förare", "Under *Avancerat*, *Motståndare* finns nu *Per förare*:"
          "<br>med den får varje förare sitt eget tempo och sin egen storlek."
@@ -107,7 +108,7 @@ TEXTS = {
          "<br>vilken variant du har. Ha så kul!")),
     "tour_goals": ("Vinn ett mästerskap, sedan kan du ställa in motståndarna.",
                    "Nästa mål: vinn med snabbare Tempo eller Förbättrade motståndare.",
-                   "Nästa mål: ändra Datorkartar eller Startplats och vinn.",
+                   "Nästa mål: ändra Datorkartar, Startplats eller Genvägar och vinn.",
                    "Nästa mål: vinn med Per förare och en mall.",
                    "Nästa mål: ändra något hos föremålen och vinn.",
                    "Nästa mål: vinn med Per föremål och en mall.",
@@ -332,8 +333,8 @@ TEXTS = {
     "vars_info_new": "En variant till med andelen %d, annars som den sista.<br>Det går att ha fem.",
     "vars_colors": ("ingen färg", "blå", "guld"), "vars_sizes": ("liten", "normal storlek", "stor"), "vars_look_std": "som i spelet",
     "routes_row": "Genvägar", "routes_value": "genvägar",
-    "routes_info": "Tar datorns kartar också genvägar?<br>Nej: som i spelet."
-                   "<br>Ja: ju mer riskabel genvägen är, desto mer sällan, mest i täten.",
+    "routes_info": "Tar datorns kartar också genvägar?<br>Av: som i spelet."
+                   "<br>På: ju mer riskabel genvägen är, desto mer sällan, mest i täten.",
     "startpos_row": "Startplats", "startpos": ("efter ställning", "längst bak"),
     "startpos_info": "Var startar du i ett mästerskap?<br>Efter ställning: som i spelet."
                      "<br>Längst bak: från sista plats i varje lopp.",

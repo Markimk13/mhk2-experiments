@@ -50,10 +50,11 @@ TEXTS = {
          "<br><br>Gagne avec une *Allure* plus rapide que par défaut ou avec"
          "<br>des *Adversaires améliorés*. La suite s'ouvrira alors."
          "<br><br>Essaie aussi : *Mode de course*, *Défi*"),
-        ("Nouveau : plus de karts", "Sous *Avancé*, *Adversaires*, il y a deux nouvelles lignes :"
+        ("Nouveau : plus de karts", "Sous *Avancé*, *Adversaires*, il y a trois nouvelles lignes :"
          "<br><br>*Karts ordinateur* : jusqu'à 49 adversaires par course"
          "<br>*Place de départ* : pars tout au fond en championnat"
-         "<br><br>Gagne un championnat en modifiant l'une des deux.<br>Ensuite, chaque pilote aura ses propres valeurs."),
+         "<br>*Raccourcis* : les karts de l'ordinateur en prennent aussi"
+         "<br><br>Gagne un championnat en modifiant l'une d'elles.<br>Ensuite, chaque pilote aura ses propres valeurs."),
         ("Nouveau : Par pilote", "Sous *Avancé*, *Adversaires*, il y a maintenant *Par pilote* :"
          "<br>chaque pilote a ainsi sa propre allure et sa propre taille."
          "<br><br>Active-le et choisis un modèle sous *Pilotes*."
@@ -107,7 +108,7 @@ TEXTS = {
          "<br>quelle variante tu as. Amuse-toi bien !")),
     "tour_goals": ("Gagne un championnat, puis tu pourras régler les adversaires.",
                    "Prochain but : gagne avec plus d'Allure ou des Adversaires améliorés.",
-                   "Prochain but : modifie Karts ordinateur ou Place de départ et gagne.",
+                   "Prochain but : modifie Karts, Place de départ ou Raccourcis et gagne.",
                    "Prochain but : gagne avec Par pilote et un modèle.",
                    "Prochain but : change un réglage des objets et gagne.",
                    "Prochain but : gagne avec Par objet et un modèle.",

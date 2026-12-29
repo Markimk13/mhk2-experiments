@@ -835,7 +835,7 @@ assert [key for key, _ in ACHIEVEMENTS[-len(ACH_LISTS):]] == list(ACH_LISTS)
 ACH_MIX = TP_SET + 8
 ACH_MIX_BITS = ACH_MIX + 4
 ACH_MIX_NEW, ACH_MIX_MAGIC = 0x3058494D, 0x3158494D     # "MIX0", "MIX1"
-assert ACH_MIX_BITS + CH_PRESET_MIX // 8 <= DAILY_ENTRY + 0xB4
+assert ACH_MIX_BITS + CH_PRESET_MIX // 8 == ROUTES_VALUE
 assert all(thr[0] in ST_RESET_ACH for _, thr in ACHIEVEMENTS if thr)    # a reset of the stats keeps them
 ACH = {key: k for k, (key, _) in enumerate(ACHIEVEMENTS)}
 # The bits of a save of 1.12 (and of the 1.13 work before 2026-12-02). The conversion (st_init,

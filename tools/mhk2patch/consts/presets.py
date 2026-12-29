@@ -345,6 +345,13 @@ STARTPOS_MARK = KARTS_MARK + 4
 STARTPOS_MAGIC = 0x4B434142     # "BACK"
 assert STARTPOS_VALUE == KARTS_VALUE + 4 and STARTPOS_VALUE + 4 <= TUNE_MARK
 assert STARTPOS_MARK + 4 <= TUNE_VALUES - 0x80
+# "Abkürzungen" (#47): do the computer karts take shortcuts; a save without this marker gets 0 (off) once. No dword is free
+# behind "Startplatz" (TUNE_MARK) nor behind its marker, so both are behind the last field of the unused highscore entry
+# DAILY_ENTRY (ACH_MIX, extras.py). The race (routes_on) checks the marker too.
+ROUTES_VALUE = TP_SET + 0x14
+ROUTES_MARK = ROUTES_VALUE + 4
+ROUTES_MAGIC = 0x54554F52       # "ROUT"
+assert ROUTES_MARK + 4 <= DAILY_ENTRY + 0xB4
 # The walkthrough (1.14, user 2026-12-19: "more like a walkthrough to introduce all new features"): the
 # step reached, the bits of what was presented or noticed (bit n = page n below), the pages still to show.
 # A save without the marker: model.tour_start. Pages 1..6 are the steps, then the tuning class, its whole
@@ -571,8 +578,8 @@ def row_offset(row):
     """Where the dword of value row `row` (1..ROW_ITEM_LAST, TRACK_ROWS, ROW_CHAR_STR..) is in GameParameters (tune_row_ptr)."""
     if row == ROW_LAPS:
         return LAPS_VALUE
-    if row == ROW_ROUTES:                       # not saved: a name in KART_MEM
-        return ROUTES_KEY
+    if row == ROW_ROUTES:
+        return ROUTES_VALUE
     if row in RESET_ROWS:
         return RESET_VALUES + 4 * (row - ROW_FALL)
     if row >= ROW_CHAR_STR:                     # "Stärke": in the "Größe" of the same character (char_size_pack)

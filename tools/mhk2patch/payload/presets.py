@@ -130,6 +130,9 @@ def emit_own_presets(a):
     a.raw("C7 80 %s %s" % (_le(STARTPOS_MARK), _le(STARTPOS_MAGIC)),
           "mov         dword ptr [eax+%08Xh],%s" % (STARTPOS_MARK, _imm(STARTPOS_MAGIC)))
     a.label("startpos_row_done")
+    # Up to 1.14-pre the fifth row of "Gegner" ("Abkürzungen", #47) was not there: off
+    ins(a, f"cmp [eax+{ROUTES_MARK}],{ROUTES_MAGIC}; je routes_row_done; mov [eax+{ROUTES_VALUE}],{ROUTES_ROW[3]}",
+        f"mov [eax+{ROUTES_MARK}],{ROUTES_MAGIC}; routes_row_done:")
     # Up to 1.14-pre6 there was nothing per character (issue #41): "Pro Fahrer" off, every
     # character's "Tempo" "Standard" and "Verbessert" off
     a.raw("81 B8 %s %s" % (_le(CHARS_MARK), _le(CHARS_MAGIC)),
@@ -908,7 +911,7 @@ def emit_value_texts(a):
     a.label("tune_row_ptr")
     d = CHAR_SIZE_VALUES - 4 * ROW_CHAR_STR            # "Stärke": in the second byte of "Größe" (char_size_pack)
     ins(a, f"lea edx,[ebx+edi*4+{d}]; cmp edi,{ROW_CHAR_STR}; jae. tune_row_ptr_done",
-        f"lea edx,[ebp+{at(a, ROUTES_KEY)}]; cmp edi,{ROW_ROUTES}; je. tune_row_ptr_done",
+        f"lea edx,[ebx+{ROUTES_VALUE}]; cmp edi,{ROW_ROUTES}; je. tune_row_ptr_done",
         f"lea edx,[ebx+edi*4+{RESET_VALUES - 4 * ROW_FALL}]; cmp edi,{ROW_FALL}; jae. tune_row_ptr_done",      # the resets
         f"lea edx,[ebx+{LAPS_VALUE}]; cmp edi,{ROW_LAPS}; je. tune_row_ptr_done")
     a.raw("8D 94 BB " + _le(TUNE_VALUES - 4), "lea         edx,[ebx+edi*4+%08Xh]" % (TUNE_VALUES - 4))

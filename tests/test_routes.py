@@ -67,16 +67,21 @@ class Chance(unittest.TestCase):
 
 
 class Row(unittest.TestCase):
-    def test_off_and_not_saved(self):
+    def test_off_and_saved(self):
         self.assertEqual(K.ROUTES_ROW, (0, 1, 1, 0))
-        self.assertEqual(K.row_offset(K.ROW_ROUTES), K.ROUTES_KEY)                    # no field of the save
-        self.assertIn(K.ROUTES_KEY, [name for name, _ in K.KART_MEM])
+        self.assertEqual(K.row_offset(K.ROW_ROUTES), K.ROUTES_VALUE)
+        self.assertEqual((K.ROUTES_VALUE, K.ROUTES_MARK), (0x2BF8, 0x2BFC))              # in the save files of the players
+        self.assertEqual(K.ROUTES_VALUE, K.ACH_MIX_BITS + 8)                            # behind the last field in there
+        with open(os.path.join(ROOT, "sandbox", "fixtures", "settings.dat"), "rb") as f:
+            self.assertNotEqual(struct.unpack_from("<I", f.read(), K.ROUTES_MARK - 4)[0], K.ROUTES_MAGIC)
         self.assertEqual(K.OPP_ITEM_ROWS.index(K.ROW_ROUTES), K.OPP_ITEM_PERCHAR - 1)
 
     def test_texts(self):
         for lang in ("de", "en", "es", "fr", "it", "sv", "ja"):
             t = dict(text_overrides(lang))
             self.assertNotEqual(t[K.TXT_ROUTES_ROW], t[K.TXT_ROUTES_ROW + 1])
+            for k in (0, 1):                                                  # the value stands in the explanation too
+                self.assertIn("<br>" + t[K.TXT_ROUTES_ROW + k].split(": ")[1], t[K.TXT_ROUTES_INFO])
             self.assertTrue(t[K.TXT_ROUTES_INFO] and t[K.TXT_ERW_V_ROUTES])
 
 
