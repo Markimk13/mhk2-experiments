@@ -28,7 +28,7 @@ einen keinen mix mehr an sprachen gibt und man weitere sprachen unterstützen ka
 
 ## The setting
 
-- `LANG_MARK` = gp+0x2BE8 (file 0x2BE4), behind `TP_SET`: low word the two letters (`en` = 0x656E), high word `LG`. Any other high word: no
+- `LANG_MARK` = gp+0x2BE8 (file 0x2BE4), behind `TP_SET`, before `ACH_MIX` (the Mix presets of an achievement): low word the two letters (`en` = 0x656E), high word `LG`. Any other high word: no
   choice yet, then Windows (GetLocaleInfoA, `LOCALE_SISO639LANGNAME`), if it has a file, else English. An old save has 120.0f there (the default of the
   unused entry), not 0.
 - The row is item `OPTIONS_ITEM_LANG` (7), the first of the group *Spiel*. The items behind it moved by one: tests use `P.OPTIONS_ITEM_*`.

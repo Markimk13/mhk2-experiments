@@ -108,10 +108,24 @@ The rest is free. Check this table before taking memory for saved challenges or 
   one's position "n von 35" at y 400 (ACH_Y_COUNT, the saved list's TXT_CHL_COUNT; user 2026-12-01: "the achievements
   should also get it"), the explanation moved 410 -> 440 (three lines still clear Zurück at 540; checked
   de / en with `doc_shots.py --only-ach` on escape and presets), earlier: explanation at y 410 and its state at 444 ("Erreicht!" or "Stand: n von m" from the
-  table `ach_prog`). Texts 600..632 names, 640..672 explanations, 680..698.
+  table `ach_prog`). Texts from 600 names, from 1520 explanations (`TXT_ACH_DESC0`, before 640), 680..698.
 - **Trap: `fpu_flags` (fnstsw ax) clobbers eax.** `st_check` reloads the achievement id after
   the compare; the first build unlocked nothing for float thresholds.
 - 2-player mode counts player 1 only, for the stats and the achievements alike (see below).
+
+## Achievements from saved times and Mix presets (1.14, 2026-12-29, package D, #45)
+
+- **The four** (one player only, the user's choice): `lv48` *Goldsammler* (gold in all 48 levels), `lvmonth` *Goldener Monat* (gold in the 24 levels of one month),
+  `drivers7` *Alle am Steuer* (a time with all 7 drivers in one highscore list), `mix10` *Gut gemixt* (10 different Mix presets finished). Code `payload/ach_lists.py`,
+  goals `ACH_LISTS` (`consts/extras.py`). None needs a step of the walkthrough. 43 in all.
+- **Nothing saved for the first three.** `ach_golds` counts with `lv_scan` and puts the drawn challenge and the race's settings back; it runs at the end of `ch_promote`, only after a run
+  with gold. `ach_drivers` counts by the rule of *Pro Fahrer*, at the end of `tt_run`. `ach_first`: one look at old times per save, in the main menu. Months: only this one and the one
+  before can be looked at, because older ones are not in the level file's lists.
+- **Saved for *Gut gemixt*** (the user allowed 64 bits, "ja merken"): `ACH_MIX` = gp+0x2BEC (file 0x2BE8) behind `LANG_MARK`: `MIX0` = the look at old times is still to come, `MIX1` = done; then 64 bits,
+  bit n = Mix preset n (`CH_SET`), to gp+0x2BF8. An older build ignores the block, but counts all earned bits in its "n von 39".
+- **"Finished"** = `st_challenge`: any challenge of one player over the finish line, a day with a Mix too. Two players never.
+- **Reset:** *Erfolge zurücksetzen* clears the 64 bits, the marker stays `MIX1`. The first three come back with the next gold medal / time trial, not from opening the page.
+- **Test** `ach_lists_test.py <build> <out> [levels month first short drivers mix daily two older:<build before> look]`; unit tests `tests/test_ach_lists.py`. Text ids 1520..1583 are the explanations' now (names 600..663).
 
 ## Two-player races and the resets (built 2026-12-02, 1.13; user: "check for inconsistencies ...
 especially the two player game modes? also, the two player game mode should only count to the
