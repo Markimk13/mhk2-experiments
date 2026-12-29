@@ -1322,6 +1322,14 @@ Older sections above say "special", "factor", km_gs3, km_lensx, km_ballk, km_hol
   and *Zufall* draws from `itml_n` entries. A further preset with variants goes to the end; one without some would have to
   stand before `ITEMS_VAR0`, which the saves forbid, so it needs that rule changed.
   An item that lost the variants its preset has is listed as "2 Varianten". Tests: `items_var_presets.py`.
+- **More of them, three with other values** (128e82b, 2026-12-29). *Starke Items*: all 400 %, *Treffer* 200 %. *Schwache Items*: 25 %. *Große Fallen*: *Größe* 400 %.
+  New at the end: 16 *Glibberschlacht*, 17 *Raketenhagel* (80 / 20 Lenkrakete / normal Schutzschild), 18 *Nur Löcher* (50 to 400 %, 20 % each), 19 *Klein, aber oho*
+  (blue small: *Größe* 50, *Treffer* 400; gold large: 300 / 25; the Lenkrakete's size is its *Reichweite*). `ITEM_PRESET_VARS` can name variants per item, a strength dict a single cell `(col, item)`.
+  Marker `ITM9`: `ITM8` saves only choose their built-in preset again, *Tempo* stays (`items_again.py 5 6 7 8 changed own own9` with the build cba0c5f). The names stand at 1460..1519 now (`TXT_ITML_NAME0`, `ITML_ROOM` 28).
+  Highscores of championships with own settings do not name the preset, so old times with the old values stay in the list, unmarked.
+- **Order in a column** is the order of the numbers: a wide name beside a wide one touches with its » «. That is why 16 / 17 (and *Hühner-Duell* 13 / *Halb und halb* 14 of *Fahrer*) stand this way.
+- **Measured:** 50 karts, *Neue Box* 1 s, each new one 20 to 60 s twice: no crash, at most 60 of 127 bodies (*Glibberschlacht*).
+- **A description wraps** to a third line above about 850 units of `text_widths.width`. A "&" is drawn as a blank although `FONT_CHARS` has it: do not use it.
 
 ## Built: the Lenkrakete's *Tempo* and size (1.14-pre220, df52510, 2026-12-24)
 

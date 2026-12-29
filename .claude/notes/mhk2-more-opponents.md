@@ -471,7 +471,10 @@ slots, *Geändert*, *Standard* and the button *Zufall*; what that changed of the
   *Fahrer*). Every built-in preset has *Verbessert* on for all seven (user 2026-12-13: "all
   presets should be with Verbesserte Gegner"; 1.14-pre49), *Rivale* and the old presets
   included, so an old save with *Rivale* in *Pro Fahrer* now loads it all improved. Names
-  TXT_FIGL_NAME0 880..889 (0 = *Eigene*).
+  TXT_FIGL_NAME0 880..895 (0 = *Eigene*). Since 128e82b (2026-12-29) the table has *Stärke* as its last field (`_STR8`: all *wie Größe*), `CHARS_STD` = 10 is a
+  constant, and there are 11 *Goliath* (computer karts 50, *Du* 200), 12 *Rempler* (50 with *Stärke* 200, *Du* 100 with 50), 13 *Hühner-Duell* (only Moorhuhn, Lesshuhn),
+  14 *Halb und halb* (Moorhuhn, Moorfrosch, Schneemann, Hank improved, *Tempo* and *Größe* 120, *Stärke* 100; the only one besides *Standard* with karts that are not improved),
+  15 *Maus und Elefant* (*Tempo* of *Umgekehrt*, *Größe* 200/170/60/80/100/50/90). Test: `driver_presets.py`.
 - **Old saves** (`tune_defaults`, model.chars_convert): PERCHAR_VALUE 2..5 (CHARS_OLD_PRESET0..)
   becomes *An* with preset value - 1 chosen; the rows' *An* and *Größe* go into CHARS_OWN2 (the
   old presets left them to the player), CHARS_OWN_VALUES already held the old *Eigene* tempo and
