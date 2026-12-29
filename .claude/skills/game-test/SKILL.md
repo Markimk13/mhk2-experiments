@@ -64,6 +64,8 @@ and, with new texts, `--check-text`. In the game, once with the final build, onl
 
 **The whole row** (`jobs.py` and all scripts above): at the end of a round, before a release, and when a part that all pages share
 changed (`common.py`, `menu_input.py`, `tabs.py`, `race_state.py`, the save files).
+**How long:** 1 h 40 min with six test games and the user's game closed (2026-12-29, 1.14-pre355): 81 min for the 68 script groups through
+`repeat_test.py`, 15 min for `jobs.py`, 3 min for `classtest.py v11`. The longest groups: `hotkeys_test.py` 26 min, `challenge_traps.py start ... full` 22, `erw_page.py` 17.
 
 The scripts also run on their own, one game at a time:
 
