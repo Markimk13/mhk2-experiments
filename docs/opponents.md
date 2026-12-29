@@ -136,8 +136,11 @@ With two players, both start at the back, in the order of their standings.
 A computer kart does not take a shortcut each time:
 
 - Each shortcut has its own chance. A safe one gets more karts than a narrow one.
-- A kart in front takes a risky shortcut less often. A kart at the back takes it more often.
+- The place of the kart counts, by the points that it gives in a championship. The first place takes a
+  risky shortcut least often. All places without points take it most often.
 - Some shortcuts need a certain speed. A kart that is too slow or too fast stays on the road.
+- On *Egypt* (*Ägypten*), improved karts drive through the first shortcut in any case. It is part of their
+  racing line. There, the setting changes only the other karts.
 - On *Factory* (*Fabrik*), the chance is lower while boxes and other movable things stand in the way.
 
 A shortcut can go wrong for a computer kart, as for you. The kart then goes back to the road and

@@ -88,8 +88,10 @@
 ; first point (car+224h), most seconds on it, distance at which the normal driver takes over; bytes: highest
 ; speed at the entry (0: any), risk in 1/256, chance and risk once the movable things are out of the way (0: the same);
 ; then the points, 5 units apart, 8 bytes each: x, y, z in 1/32 unit (int16), 2 * speed, the check.
-; The check of a point: 0 none, 1..127 the least speed (units/s) a kart needs there, 128 + v the highest; else it goes
-; back to the normal way, while the road is still beside it (the jump at Bergwerk: bumped karts fell short, fast ones flew off).
+; The check of a point: 0 none, 1..119 the least speed (units/s) a kart needs there, 128 + v the highest, 120 + k: the jump
+; in row k of rt_jumps: the kart computes its flight from its speed, mass, downforce and the gravity (rt_fly). Else it goes
+; back to the normal way, while the road is still beside it. The check of the first point is the least speed at the entry
+; once the movable things are out of the way (0: the header's).
 ; A header with 0 points ends the list.
 ;
 ; data magic: GEO1
@@ -101,7 +103,7 @@ EXTERN X_403790:NEAR, X_42CE50:NEAR, X_4017F0:NEAR, X_4437F0:NEAR, X_4438D0:NEAR
 EXTERN X_43AAF5:NEAR, X_43A9F5:NEAR, X_4395A0:NEAR, X_43A711:NEAR, X_439972:NEAR
 EXTERN X_439E50:NEAR, X_4922D0:NEAR, X_43ABE0:NEAR
 EXTERN L_opp_smart:NEAR, L_opp_changed:NEAR, L_box_aim:NEAR
-EXTERN L_routes_on:NEAR, L_route_place:NEAR, L_route_things:NEAR
+EXTERN L_routes_on:NEAR, L_route_place:NEAR, L_route_things:NEAR, L_route_gravity:NEAR
 PUBLIC geo_line
 PUBLIC geo_watch
 PUBLIC geo_obst
@@ -1356,6 +1358,14 @@ rt_there:
     movzx   eax, byte ptr [ebp+eax*8+RH+7]
     test    eax, eax
     jz      rt_checked
+    lea     ecx, [eax-120]
+    cmp     ecx, 8
+    jae     rt_speed
+    call    rt_fly
+    test    eax, eax
+    jnz     rt_quit
+    jmp     rt_checked
+rt_speed:
     mov     [esp+R_UX], eax
     and     eax, 127
     mov     [esp+R_UZ], eax
@@ -1493,7 +1503,16 @@ rt_u:
     jz      rt_end
     mov     ecx, edi                          ; fast enough?
     call    X_42CE50
+    movzx   eax, byte ptr [ebp+RH+7]          ; ... once the movable things are out of the way, if the route tells them apart
+    test    eax, eax
+    jz      rt_pace0
+    call    rt_clear
+    test    eax, eax
+    movzx   eax, byte ptr [ebp+RH+7]
+    jnz     rt_pace1
+rt_pace0:
     movzx   eax, byte ptr [ebp+3]
+rt_pace1:
     mov     [esp+R_IX], eax
     ficom   dword ptr [esp+R_IX]
     fnstsw  ax
@@ -1527,11 +1546,109 @@ rt_end:
     popad
     ret
 ;
+; rt_fly: ecx = a row of rt_jumps, edi = the car, ebx = base -> eax = 0: a kart with its speed now gets over the jump, 1: it
+; falls short or flies too far. In the air a kart falls with the gravity and its downforce (coefficient * speed ^ 2 / mass, along
+; its own down axis, which stays that of the ramp), so the flight is a parabola (model.route_jump). Changes ecx, edx.
+J_SIN   equ 0                                 ; the ramp's direction
+J_COS   equ 4
+J_DV    equ 8                                 ; the speed gained from the check to the edge
+J_NEAR  equ 12                                ; (way, height) from the edge: there the kart must be at least so high,
+J_FAR   equ 20                                ; ... and here at most so high (down again)
+J_HOLD  equ 28                                ; least (gravity + downforce) / speed ^ 2 that holds it on the bumps before the edge
+Y_VX    equ 0
+Y_VY    equ 4
+Y_AX    equ 8
+Y_AY    equ 12
+Y_V2    equ 16
+rt_fly:
+    push    esi
+    sub     esp, 20
+    shl     ecx, 5
+    lea     esi, [ebx+ecx+(rt_jumps-rt_pcn)]
+    mov     ecx, edi
+    call    X_42CE50                          ; the speed
+    fadd    dword ptr [esi+J_DV]
+    fld     st(0)
+    fmul    dword ptr [esi+J_COS]
+    fstp    dword ptr [esp+Y_VX]
+    fld     st(0)
+    fmul    dword ptr [esi+J_SIN]
+    fstp    dword ptr [esp+Y_VY]
+    fmul    st(0), st(0)
+    fst     dword ptr [esp+Y_V2]
+    fcom    dword ptr [ebx+(rt_vair-rt_pcn)]  ; the downforce grows up to DOWNFORCE_SPEED_AIR
+    fnstsw  ax
+    test    ah, 41h
+    jnz     rt_f1
+    fstp    st(0)
+    fld     dword ptr [ebx+(rt_vair-rt_pcn)]
+rt_f1:
+    fmul    dword ptr [edi+180h]
+    fdiv    dword ptr [edi+60h]
+    fld     st(0)
+    fmul    dword ptr [esi+J_SIN]
+    fstp    dword ptr [esp+Y_AX]
+    call    L_route_gravity
+    fld     st(0)
+    fsub    dword ptr [eax]
+    fld     dword ptr [esp+Y_V2]
+    fmul    dword ptr [esi+J_HOLD]
+    fcompp                                    ; needed against there
+    fnstsw  ax
+    mov     edx, eax
+    call    L_route_gravity
+    fmul    dword ptr [esi+J_COS]
+    fsubr   dword ptr [eax]
+    fstp    dword ptr [esp+Y_AY]
+    test    dh, 41h
+    jz      rt_f2                             ; it would take off too early
+    lea     ecx, [esi+J_NEAR]
+    lea     edx, [esp]
+    call    rt_height
+    fcomp   dword ptr [ecx+4]
+    fnstsw  ax
+    test    ah, 1
+    jnz     rt_f2                             ; too low (or no number)
+    add     ecx, J_FAR-J_NEAR
+    call    rt_height
+    fcomp   dword ptr [ecx+4]
+    fnstsw  ax
+    test    ah, 41h
+    jz      rt_f2                             ; still too high
+    xor     eax, eax
+    jmp     rt_f3
+rt_f2:
+    mov     eax, 1
+rt_f3:
+    add     esp, 20
+    pop     esi
+    ret
+; rt_height: edx = the flight (Y_VX ..), [ecx] = the way from the edge -> st(0) = the height there: t = 2 x / (vx + sqrt(vx ^ 2 +
+; 2 ax x)), vy t + ay t ^ 2 / 2.
+rt_height:
+    fld     dword ptr [edx+Y_AX]
+    fmul    dword ptr [ecx]
+    fadd    st(0), st(0)
+    fld     dword ptr [edx+Y_VX]
+    fmul    st(0), st(0)
+    faddp   st(1), st
+    fsqrt
+    fadd    dword ptr [edx+Y_VX]
+    fld     dword ptr [ecx]
+    fadd    st(0), st(0)
+    fdivrp  st(1), st
+    fld     dword ptr [edx+Y_AY]
+    fmul    dword ptr [ebx+(rt_half-rt_pcn)]
+    fmul    st(0), st(1)
+    fadd    dword ptr [edx+Y_VY]
+    fmulp   st(1), st
+    ret
+;
 ; rt_chance: ebp = route, edi = the car, ebx = base -> eax = its chance to take the route in 1/256: the route's,
 ; or its second one when hardly any of the track's movable things stands on the route any more (rt_clear); then by the kart's
-; place: with the risk r of the route (0..255) and the place p of n karts (0 = first) times
-; 1 + r / 256 * (2 p - (n-1)) / (n-1), so the first kart leaves out what often fails and the last one tries
-; it more, with the same mean (model.route_chance). Changes ecx, edx.
+; place: with the risk r of the route (0..255), the championship points P of the kart's place now and P1 of the first
+; place times 1 + r / 256 * (1 - 2 P / P1), so the first kart leaves out what often fails, and all places
+; without points try it more (model.route_chance). Changes ecx, edx.
 rt_chance:
     movzx   eax, byte ptr [ebp+2]
     movzx   ecx, byte ptr [ebp+17]
@@ -1549,16 +1666,13 @@ rt_c1:
     imul    ecx, eax                          ; ... times the risk
     mov     eax, [edi+304h]
     call    L_route_place
-    test    edx, edx
-    jle     rt_c2                             ; alone
     imul    eax, ecx
     mov     ecx, edx
     shl     ecx, 8
     cdq
     idiv    ecx
-    add     [esp], eax
-rt_c2:
-    pop     eax
+    pop     ecx
+    add     eax, ecx
     ret
 ;
 ; rt_clear: ebp = route, ebx = base -> eax = 1 if at most RT_FEW movable things of the track stand within RT_LANE of the
@@ -1781,6 +1895,9 @@ rt_unit dd  0.03125
 rt_32   dd  32.0
 rt_eps  dd  0.001
 rt_lane dd  2304                              ; RT_LANE ^ 2 in (1/32 unit) ^ 2: 1.5 units
+rt_vair dd  5625.0                            ; DOWNFORCE_SPEED_AIR ^ 2
+rt_jumps LABEL DWORD                          ; J_SIN, J_COS, J_DV, J_NEAR (2), J_FAR (2), J_HOLD; model.ROUTE_JUMPS
+    INCLUDE geo_jumps.inc
 rt_data LABEL BYTE
     INCLUDE geo_routes.inc
     db      20 dup (0)                        ; the end of the list

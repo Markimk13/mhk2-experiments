@@ -17,14 +17,20 @@ def emit_routes(a):
     t_tour(a, TOUR_KARTS)
     ins(a, "jb routes_on_done; mov eax,1; jmp routes_on_done; routes_on_not:; xor eax,eax; routes_on_done:; pop ebp; ret")
 
-    # route_place: eax = a kart's number -> edx = the karts of the race - 1, eax = 2 * its place - edx: -edx for the first, 0 in
-    # the middle, edx for the last (model.route_chance). Keeps the other registers.
+    # route_place: eax = a kart's number -> edx = the championship points of the first place, eax = edx - 2 * those of the
+    # kart's place now: -edx for the first, edx for all places without points (model.route_chance). Keeps the other registers.
     a.label("route_place")
     ins(a, "push ebp; push ecx; call tune_base")
     t_mov(a, "ecx", CAR_MANAGER)
-    ins(a, "push ecx; push eax")
+    ins(a, "push eax")
     a.call(RACE_PLACE_OF)
-    ins(a, "pop ecx; mov edx,[ecx+0x14]; sub edx,[ecx+0x10]; sar edx,2; dec edx; add eax,eax; sub eax,edx; pop ecx; pop ebp; ret")
+    ins(a, "xor ecx,ecx; push eax; call kart_points; mov edx,eax; pop ecx; call kart_points; add eax,eax; neg eax; add eax,edx; pop ecx; pop ebp; ret")
+
+    # route_gravity: eax = where the physics world holds its gravity (y, negative). Keeps the other registers.
+    a.label("route_gravity")
+    ins(a, "push ebp; call tune_base")
+    t_mov(a, "eax", PHYS_MANAGER)
+    ins(a, f"mov eax,[eax+4]; mov eax,[eax+4]; add eax,{WORLD_GRAVITY_Y}; pop ebp; ret")
 
     # route_things: the elements of the world: eax = the first, edx = the end, ecx = the vtable of the movable things
     # (RigidBodyElement; the place at +10h follows the body).

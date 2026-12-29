@@ -202,8 +202,9 @@ and 7700 bytes of data in a new section, `.mod200`.
     of the kart (car+33Ch) becomes the speed of the table.
   - A kart decides once for each pass, when its progress crosses the entry. It must be within 14
     units of the first point and between the least and the highest entry speed. The chance is
-    c + (2p − (n − 1)) · c · r / (n − 1) for place p (0 = first) of n karts, with the chance c and the risk r
-    of the shortcut (`route_chance` in `model.py`). The one in *Fabrik* has a second pair of values for
+    c + c · r · (1 − 2 · P / P1), with the chance c and the risk r of the shortcut (`route_chance` in
+    `model.py`). P are the championship points of the kart's place in a race of that many karts, P1 those of the
+    first place. So all places without points have c · (1 + r). The one in *Fabrik* has a second pair of values for
     a free way: at most two movable things within 1.5 units of the line.
   - A point can hold a check: the kart must have at least, or at most, a certain speed there. If
     not, it turns back to the road. The jump in *Bergwerk* uses this.

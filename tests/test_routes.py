@@ -7,7 +7,7 @@ import unittest
 
 from helpers import ROOT
 from mhk2patch import consts as K
-from mhk2patch.model import route_chance
+from mhk2patch.model import ROUTE_JUMPS, route_chance, route_jump
 from mhk2patch.payload import build_payload
 from mhk2patch.sites import site_patches
 from mhk2patch.texts import text_overrides
@@ -43,9 +43,9 @@ class Table(unittest.TestCase):
             self.assertTrue(r["clear"] == 0 or r["clear"] >= r["chance"], r)  # a free way never makes it rarer
 
     def test_checks(self):
-        """The checks on the way (the last byte of a point): the jump at Bergwerk alone has them, before it takes off."""
+        """The checks on the way (the last byte of a point): the three jumps, and Fabrik's least speed with a free way."""
         found = [(r["track"], k, p[3] >> 8 & 255) for r, points in routes() for k, p in enumerate(points) if p[3] >> 8 & 255]
-        self.assertEqual(found, [(5, 4, 128 + 45), (5, 5, 37)])
+        self.assertEqual(found, [(4, 0, 25), (5, 4, 120), (5, 5, 121), (7, 7, 122)])
 
     def test_points(self):
         for r, points in routes():
@@ -55,17 +55,34 @@ class Table(unittest.TestCase):
 
 class Chance(unittest.TestCase):
     def test_by_place(self):
-        self.assertEqual([route_chance(64, 128, p, 7) for p in range(7)], [32, 43, 54, 64, 74, 85, 96])
+        self.assertEqual([route_chance(64, 128, p, 7) for p in range(7)], [32, 45, 58, 70, 83, 89, 96])
+        self.assertEqual({route_chance(64, 128, p, 50) for p in range(21, 50)}, {96})  # 30th or 50th: the same
         self.assertEqual({route_chance(100, 0, p, 50) for p in range(50)}, {100})      # no risk: the place does not matter
-        self.assertEqual(route_chance(64, 255, 0, 1), 64)                              # alone
 
-    def test_mean_and_range(self):
+    def test_range(self):
         for karts in (2, 7, 50):
             for r, _ in routes():
                 chances = [route_chance(r["chance"], r["risk"], p, karts) for p in range(karts)]
                 self.assertEqual(chances, sorted(chances))
-                self.assertAlmostEqual(sum(chances) / karts, r["chance"], delta=1)
                 self.assertGreaterEqual(chances[0], 0)
+                self.assertLess(chances[-1], 256)
+                self.assertLess(route_chance(r["clear"], r["risk_clear"], karts - 1, karts), 256)
+
+
+class Jump(unittest.TestCase):
+    def test_table(self):
+        with open(os.path.join(ROOT, "sandbox", "tools", "geo_jumps.inc"), encoding="utf-8") as f:
+            rows = [tuple(float(v) for v in m.split(",")) for m in re.findall(r"^\s+dd\s+([^;]*)", f.read(), re.M)]
+        self.assertEqual(rows, [tuple(map(float, r)) for r in ROUTE_JUMPS])
+
+    def test_as_raced(self):
+        for row, speed, mass, downforce, gravity, over in (
+                (1, 42, 17, 0.5, 19.62, True), (1, 31, 18, 0.5, 19.62, False),        # too slow for the big jump of Bergwerk
+                (1, 42, 20, 0.5, 49.05, False), (1, 38, 23, 0.5, 4.905, True),       # Jupiter, Mondfahrt
+                (0, 52, 20, 0.5, 19.62, True), (0, 45, 18, 0.0, 19.62, False),       # no downforce: off at the bump
+                (0, 46, 4.4, 1.375, 58.86, False), (0, 60, 18, 1.75, 9.81, True),    # Wahnsinn, Mondrakete
+                (2, 45, 17, 0.5, 19.62, True), (2, 32, 17, 4.0, 19.62, False), (2, 41, 18, 0.5, 49.05, True)):
+            self.assertEqual(route_jump(row, speed, mass, downforce, gravity), over, (row, speed, mass, downforce, gravity))
 
 
 class Controller(unittest.TestCase):
