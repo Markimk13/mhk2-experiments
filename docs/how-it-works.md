@@ -191,8 +191,9 @@ and 7700 bytes of data in a new section, `.mod200`.
   place p. Race 1 starts kart N − 1 − p there, so player 1 starts last. With *Startplatz* at
   *ganz hinten*, the human players take the last places in the order of their standings. Points
   come from four tables (up to 11, 23, 49 and 50 karts). The result pages (10h, 11h, 12h) show
-  every human and the next 7 − h computer karts per page, with the page buttons from the builder
-  0x413E20.
+  every human and the next 7 − h computer karts per page. `kres_build` (in place of the builder 0x413E20) adds the page number between two
+  orange arrows, an arrow item for the mouse only. `kres_update` turns the pages with *left* and *right* or a click on an arrow, and gives
+  the selection back to the button that had it (`km_resbtn`) after each frame's input. The mouse on the number is noted in `km_reshover`.
 - **Times of the karts still on the road** (1.14). When the last human kart is through, the race
   update calls fn 0x437920 (at 0x406E7D). For each missing lap, the game writes the mean of the
   kart's finished laps, or 90 s without one, and then adds up to 1 s until the kart is behind the

@@ -16,8 +16,8 @@ versions stay.
   → [Opponents](docs/opponents.md#computer-karts)
 - **Championship:** with more karts, the championship counts every kart. You start last in the
   first race, and from the second race on the grid follows the standings. The result pages show
-  you and 6 computer karts at a time; the arrow keys left and right turn the pages (the page
-  number under the rows shows the arrows). Your row is green. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+  you and 6 computer karts at a time; ← and →, or a click on the orange arrows beside the page number, turn the pages
+  while the selection stays on *Weiter*. Your row is green. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Championship:** with more karts, more places get points: up to 11 karts the first 6 places
   (10 to 1, as in the game), from 12 karts the first 11 (15 to 1), from 24 karts the first 16
   (20 to 1), and with 50 karts the first 21 (25 to 1).

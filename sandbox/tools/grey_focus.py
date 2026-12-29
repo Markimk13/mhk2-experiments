@@ -97,7 +97,8 @@ def look(g, name, want, menu=None):
         return
     its = M.stable_items(g, menu)
     first = sel(g, menu)
-    can = [n for n, (t, _) in enumerate(its) if t in M.SELECTABLE]
+    # (the page number of the result pages is an arrow item for the mouse only, the keys pass it: menu rule 30, result_pages_look.py)
+    can = [n for n, (t, x) in enumerate(its) if t in M.SELECTABLE and not (P.RES_PAGES[0] <= state <= P.RES_PAGES[1] and re.fullmatch(r"\[ *\d+ / \d+ *\]", plain(x)))]
     grey = [n for n, (_, x) in enumerate(its) if is_grey(x)]
     lone(g, name, menu, its, state)
     takes = []

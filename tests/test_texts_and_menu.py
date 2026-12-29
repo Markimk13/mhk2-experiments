@@ -49,8 +49,6 @@ NOT_SELECTABLE = {
         "TXT_PAUSE_CLASS", "TXT_PAUSE_PRESET", "TXT_PAUSE_PHYS", "TXT_PAUSE_TOP", "TXT_PAUSE_LINES", "TXT_ERW_ROW_HINT", "TXT_ERW_ROW_GAP", "TXT_TAB_KEYS", range(K.TXT_HOT0 + 1, K.TXT_HOT0 + 8),
         "TXT_CH_P_NAME", "TXT_CH_P_DAILY", "TXT_CH_P_SEED", "TXT_CH_P_BEST", "TXT_CH_P_BEST_NONE", "TXT_CH_VALUES", "TXT_CH_TOP"],
 }
-# Its arrows are its own, at full size; the menu's go to <marker> tags too small to see (texts.py).
-SCALED_SPECIAL = {K.TXT_RES_PAGE}
 
 
 class TabLook(unittest.TestCase):
@@ -132,7 +130,7 @@ class Texts(unittest.TestCase):
         labels = not_selectable()
         for lang in TEXTS:
             texts = dict(text_overrides(lang, "1.13"))
-            scaled = {i for i, text in texts.items() if "<scale" in text} - SCALED_SPECIAL
+            scaled = {i for i, text in texts.items() if "<scale" in text}
             wrong = sorted(i for i in scaled - labels if not markers_fit(texts[i]))
             self.assertFalse(wrong, "\n%s: scaled texts without <marker> tags around the text:\n%s\n"
                              "Can the player select it (a button or an arrow item)? Write "

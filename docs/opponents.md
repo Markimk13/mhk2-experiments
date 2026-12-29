@@ -85,8 +85,8 @@ In a championship with more karts, every kart counts:
   | 24 to 49 | 1 to 16 | 20, 17, 15, 13, then 12 down to 1 |
   | 50 | 1 to 21 | 25, 22, 20, 18, then 17 down to 1 |
 
-- The result pages show you and 6 computer karts at a time. *Page forward* (*Seite vor*) and
-  *Page back* (*Seite zurück*) turn the pages. Your row is green.
+- The result pages show you and 6 computer karts at a time. ← and →, or a click on the orange arrows beside the page
+  number, turn the pages. *Next* (*Weiter*) stays selected.
 
 Item boxes give a kart the items of its place in a race of 7 karts. The last place of a large
 field gets the items of the seventh place.

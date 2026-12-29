@@ -387,6 +387,8 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_page", 4),               # the result pages: the page shown (0 = the first)
             ("km_sel", 4),                # ... the item to select after a page turn (0 = none)
             ("km_btn", 4),                # ... the item of the page number (an arrow item)
+            ("km_resbtn", 4),             # ... the button that has the selection
+            ("km_reshover", 4),           # ... 1: the mouse is on the page number
             ("km_place", 4),              # the trophy page: the human players' best place (0 = first)
             ("km_rand", 4),               # "Zufall": the karts drawn at the last race start (kart_count)
             ("km_kstr", 16),              # kart_text: the karts of "Gegner" as a string

@@ -145,12 +145,6 @@ def page_through(g, km, out, stem, st, k):
         g.shot(os.path.join(out, "%s_r%02d_p%02X_s%d.png" % (stem, k, st, page + 1)))
         if pages == 1:
             break
-        if step == 0:                             # the page number selected: one pair of arrows
-            g.write(g.overlay() + 0x148, struct.pack("<i", btn))
-            time.sleep(0.3)
-            g.shot(os.path.join(out, "%s_r%02d_p%02X_sel.png" % (stem, k, st)))
-            g.write(g.overlay() + 0x148, struct.pack("<i", sel))
-            time.sleep(0.3)
         press_key(g, "right")
         check(g.overlay_state() == st, "%s: page %02X left by 'menu right'" % (stem, st))
         check(g.u32(g.overlay() + 0x148) == sel, "%s: selection %d after the turn, expected %d"

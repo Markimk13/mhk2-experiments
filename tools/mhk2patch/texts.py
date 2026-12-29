@@ -1248,10 +1248,9 @@ def text_overrides(lang="de", version=None):
         (TXT_VERSION, "<scale 0.5><color 200 200 200 255>Patch %s</color></scale>" % (version or PATCH_VERSION)),
     ]
     # more karts (issue #16): the result pages' buttons and page number, the trophy page from place 8
-    # an arrow item, as the values of "Gegner". Its arrows (the menu adds "[ " / " ]", the font's
-    # ◀ ▶) show only while it is selected, and "Weiter" is: so the text has them itself, and the
-    # menu's own go to the <marker> tags at a scale too small to see (no second pair)
-    lines += [(TXT_RES_PAGE, "[ %d / %d ]<scale 0.01><marker><marker></scale>"),
+    # an arrow item with its own arrows ("[" and "]" of the font), as the pager of the lists of levels, always orange: left and right work wherever
+    # the selection is
+    lines += [(TXT_RES_PAGE, "<scale 0.6><color {0}255>[</color> %d / %d <color {0}255>]</color><scale 0.01><marker><marker></scale></scale>".format(CH_ROW_ORANGE)),
               (TXT_KART_PLACE, "<font 30px_redoutline><scale 2.0>%s</scale></font>" % t["kart_place"])]
     # the finish message from place 8, like the game's 140..146 ("Du bist Siebter geworden!")
     lines += [(TXT_FINISH_PLACE + place - 7, "<scale 2>%s</scale>" % (t["finish_place"] % (place + 1)))

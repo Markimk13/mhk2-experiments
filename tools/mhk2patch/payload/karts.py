@@ -1280,8 +1280,8 @@ def emit_result_pages(a):
     """The page number of the result pages, an arrow item turned by left / right (kres_build,
     kres_update)."""
     # In place of page_build (Menu::SetPage, 0x413E20; ecx = menu, [esp+4] = address of the page):
-    # the result pages 10h..12h get the page number below the rows, an arrow item as the values of
-    # the tuning pages ("« 1 / 3 »", user 2026-12-12), when there is more than one page.
+    # the result pages 10h..12h get the page number below the rows when there is more than one page: "1 / 3" between two orange
+    # arrows, as in the head of the lists of levels (user 2026-12-28), an arrow item for the mouse only (kres_update).
     a.label("kres_build")
     a.raw("8B 44 24 04", "mov         eax,dword ptr [esp+4]")
     a.raw("8B 00", "mov         eax,dword ptr [eax]")
@@ -1320,84 +1320,50 @@ def emit_result_pages(a):
     a.raw("8B CE", "mov         ecx,esi")
     a.call(ADD_BUTTON)
     a.raw("C7 00 03 00 00 00", "mov         dword ptr [eax],3")   # an arrow item (like "Qualität")
-    t_mov(a, "eax", "km_sel")                                # after a page turn: the item selected before
+    t_store(a, "km_reshover", 0)
+    t_mov(a, "eax", "km_sel")                                # after a page turn: the button selected before
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "kres_build_sel")
     a.raw("89 86 48 01 00 00", "mov         dword ptr [esi+00000148h],eax")
     t_store(a, "km_sel", 0)
     a.label("kres_build_sel")
+    ins(a, f"mov eax,[esi+0x148]; mov [ebp+{at(a, 'km_resbtn')}],eax")
     a.raw("81 C4 00 01 00 00", "add         esp,100h")
     a.label("kres_build_done")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
 
-    # In place of result_update (0x4149CC; ecx = menu, [esp+4] = the frame time): left / right, or
-    # a click on an arrow of the page number, turn the page (not past the first or the last) and
-    # build it again; everything else goes to the game's input of the result pages.
-    a.label("kres_update")
-    a.raw("8B 81 40 01 00 00", "mov         eax,dword ptr [ecx+00000140h]")
-    a.raw("83 E8 %02X" % RES_PAGES[0], "sub         eax,%s" % _imm(RES_PAGES[0]))
-    a.raw("83 F8 %02X" % (RES_PAGES[1] - RES_PAGES[0]), "cmp         eax,%s" % _imm(RES_PAGES[1] - RES_PAGES[0]))
-    a.jcc_near("ja", "result_update")
-    a.raw("56", "push        esi")
-    a.raw("55", "push        ebp")
-    a.raw("8B F1", "mov         esi,ecx")
-    a.call("tune_base")
-    a.call("kart_pages")
-    a.raw("83 F8 01", "cmp         eax,1")
-    a.jcc_near("jbe", "kres_update_game")
-    a.raw("50", "push        eax")                         # the pages
-    t_lea(a, "eax", STR_MENU_LEFT)
-    a.call("tune_pressed")
-    a.jcc_short("je", "kres_update_back")
-    t_lea(a, "eax", STR_MENU_RIGHT)
-    a.call("tune_pressed")
-    a.jcc_short("je", "kres_update_fwd")
+    # In place of result_update (0x4149CC; ecx = menu, [esp+4] = the frame time): left / right, or a click on an arrow of the page number, turn
+    # the page (not past the first or the last) and build it again; everything else goes to the game's input of the result pages.
+    # The page number is never selected (menu rule 30): after the game's input the selection goes back to the button that had it (km_resbtn). With the
+    # mouse on it (km_reshover) the game gets it as the selection for its next look at the mouse, which so stays quiet and keeps the arrow clicked.
+    page, sel, arrow, mouse = "[esi+0x140]", "[esi+0x148]", "[esi+0x14C]", "[esi+0x150]"
+    btn, last, hover, shown = (f"[ebp+{at(a, name)}]" for name in ("km_btn", "km_resbtn", "km_reshover", "km_page"))
+    ins(a, f"kres_update:; mov eax,[ecx+0x140]; sub eax,{RES_PAGES[0]}; cmp eax,{RES_PAGES[1] - RES_PAGES[0]}; ja. result_update",
+        "push esi; push ebp; mov esi,ecx; call tune_base; call kart_pages; cmp eax,1; jbe. kres_update_game; push eax")
+    for name, step in ((STR_MENU_LEFT, -1), (STR_MENU_RIGHT, 1)):
+        t_lea(a, "eax", name)
+        ins(a, f"call tune_pressed; mov edx,{step}; je. kres_update_turn")
     t_lea(a, "eax", STR_MENU_SELECT)
-    a.call("tune_pressed")
-    a.jcc_near("jne", "kres_update_pop")
-    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
-    t_mem(a, "3B", 0, "km_btn", "cmp         eax,dword ptr %s")
-    a.jcc_near("jne", "kres_update_pop")                  # not the page number
-    a.raw("8B 96 4C 01 00 00", "mov         edx,dword ptr [esi+0000014Ch]")   # arrow under the mouse: 1 left, 2 right
-    a.raw("8D 54 12 FD", "lea         edx,[edx+edx-3]")    # -1, +1
-    a.raw("83 FA 01", "cmp         edx,1")
-    a.jcc_short("jg", "kres_update_done")                 # "select" on the number itself does nothing
-    a.raw("83 FA FF", "cmp         edx,0FFFFFFFFh")
-    a.jcc_short("jl", "kres_update_done")
-    a.raw("C6 86 9D 01 00 00 01", "mov         byte ptr [esi+0000019Dh],1")   # clicked an arrow: keep the mouse on it
-    a.jmp_short("kres_update_turn")
-    a.label("kres_update_back")
-    a.raw("83 CA FF", "or          edx,0FFFFFFFFh")
-    a.jmp_short("kres_update_turn")
-    a.label("kres_update_fwd")
-    a.raw("BA 01 00 00 00", "mov         edx,1")
-    a.label("kres_update_turn")                           # edx = -1 back, +1 forward
-    t_mov(a, "eax", "km_page")
-    a.raw("03 C2", "add         eax,edx")
-    a.jcc_short("js", "kres_update_done")
-    a.raw("3B 04 24", "cmp         eax,dword ptr [esp]")
-    a.jcc_short("jae", "kres_update_done")
-    t_mem(a, "89", 0, "km_page", "mov         dword ptr %s,eax")
-    a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
-    t_mem(a, "89", 0, "km_sel", "mov         dword ptr %s,eax")
-    a.call("play_toggle")                                  # the sound of the value arrows
-    a.raw("FF B6 40 01 00 00", "push        dword ptr [esi+00000140h]")
-    a.raw("8B CE", "mov         ecx,esi")
+    ins(a, "call tune_pressed; jne. kres_update_run; call ch_click; je kres_update_key",
+        f"cmp {hover},0; je kres_update_run; mov edx,{arrow}; lea edx,[edx+edx-3]; cmp edx,1; je kres_update_click; cmp edx,-1; jne. kres_update_done",       # (a click on the number does nothing)
+        "kres_update_click:; mov byte [esi+0x19D],1; jmp. kres_update_turn",                                           # (the mouse stays on the arrow)
+        # Enter: for the button selected, wherever the mouse rests
+        f"kres_update_key:; mov {hover},0; cmp {mouse},0; jle kres_update_run; mov {mouse},0x358637BD",
+        # the game's input; [esp] = the page, +4 = the mouse was on the page number
+        f"kres_update_run:; pop eax; push {hover}; cmp {hover},0; je kres_update_call; mov eax,{btn}; mov {sel},eax",
+        f"kres_update_call:; push {page}; push [esp+20]; mov ecx,esi; call result_update; pop ecx; pop edx; cmp ecx,{page}; jne. kres_update_out",
+        f"push eax; mov {hover},0; mov eax,{sel}; cmp eax,{btn}; je kres_update_own; test eax,eax; js. kres_update_back; mov {last},eax; jmp. kres_update_back",
+        f"kres_update_own:; cmp {mouse},0; jg kres_update_mouse; test edx,edx; jne kres_update_back; cmp {last},0; mov {last},0; jne kres_update_back; mov eax,{btn}",
+        # up from the first button came to the page number, the last item: on to the last button; down from that one: to the first
+        f"kres_update_up:; dec eax; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; test [ecx],1; je kres_update_up; mov {last},eax; jmp kres_update_back",
+        f"kres_update_mouse:; mov {hover},1", f"kres_update_back:; mov eax,{last}; mov {sel},eax; pop eax", "kres_update_out:; pop ebp; pop esi; ret 4",
+        # edx = -1 back, +1 forward
+        f"kres_update_turn:; mov [ebp+{at(a, NAV_PEND)}],0; mov eax,{shown}; add eax,edx; js kres_update_done; cmp eax,[esp]; jae kres_update_done; mov {shown},eax",
+        f"mov eax,{last}; mov [ebp+{at(a, 'km_sel')}],eax; call play_toggle; push {hover}; push {page}; mov ecx,esi")          # (play_toggle: the sound of the value arrows)
     a.call(PAGE_SET)
-    a.label("kres_update_done")
-    a.raw("58", "pop         eax")
-    a.raw("5D", "pop         ebp")
-    a.raw("5E", "pop         esi")
-    a.raw("B8 9D FF FF FF", "mov         eax,0FFFFFF9Dh")      # no page change of the game's own
-    a.raw("C2 04 00", "ret         4")
-    a.label("kres_update_pop")
-    a.raw("58", "pop         eax")
-    a.label("kres_update_game")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.raw("5D", "pop         ebp")
-    a.raw("5E", "pop         esi")
-    a.jmp("result_update")
+    ins(a, f"pop edx; mov {hover},edx", "kres_update_done:; pop eax; pop ebp; pop esi; mov eax,-99; ret 4",                          # (no page change of the game's own)
+        "kres_update_game:; mov ecx,esi; pop ebp; pop esi; jmp. result_update")
 
 
 def emit_trophy_place(a):

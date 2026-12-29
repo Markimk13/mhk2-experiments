@@ -40,8 +40,6 @@ EXE = os.path.join(T.GAME, "mm_test.exe")
 C.NEW_EXE = EXE                      # km_field reads the section table of this build
 VALUES = (200, 150, 120, 100, 100, 100, 100, 100)      # of the own tuning preset
 SELECTABLE = {1: "button", 3: "arrow item"}
-# its own arrows at full size; the menu's go to <marker> tags too small to see (TXT_RES_PAGE)
-SPECIAL = re.compile(r"\[ \d+ / \d+ \]<scale 0\.01><marker><marker></scale>")
 # the text cursor of the game's name page, a button that the game draws itself
 CURSOR = "<color 255 0 0 0><scale 0.5 1.0>I</scale></color>"
 faults, lines = [], []
@@ -49,7 +47,7 @@ faults, lines = [], []
 
 def fault(text):
     """What is wrong with the text of a selectable item, or ""."""
-    if "<scale" not in text or text == CURSOR or SPECIAL.fullmatch(text):
+    if "<scale" not in text or text == CURSOR:
         return ""
     if text.count("<marker>") != 2:
         return "%d <marker> tags" % text.count("<marker>")
