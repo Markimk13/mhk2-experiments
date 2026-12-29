@@ -723,8 +723,8 @@ def days_files():
 def days(g, out, build, all_):
     TB.to_tab(g, P.CH_TAB_LIST)
     bad = []
-    for k, d in enumerate(all_):                               # (from the newest one, the last of the list, up)
-        TB.key(g, "up" if k else "down")
+    for k, d in enumerate(all_):                               # (from the newest one, the last of the list, to the first; the list shows groups of eight)
+        TB.to_entry(g, len(all_) - 1 - k)
         seed = P.challenge_daily_seed(d)
         want, col = P.challenge_draw(seed, d), P._draw_set(seed, d)
         got = (g.u32(P.CH_DAY), g.u32(g.gp + 0x20), g.u32(g.gp + 0x58), drawn(g)[2], i32(g, P.CH_SET), drawn(g)[0])

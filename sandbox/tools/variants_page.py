@@ -273,7 +273,9 @@ def race(g, out):
                 more.remove(name)
             else:
                 print("   not there now:", name)
-        check([t for t in more if t.startswith(("pu_", "trackline"))] == ["pu_%d.png" % i for i in range(1, 9)] + ["trackline.png"], "menu %d: 40 times the page, each picture loaded once: %s" % (n, more))
+        # (counted over all textures: an earlier part may have opened the page, so the pictures can be there before the first look)
+        got = sorted(t for t in now if t.startswith(("pu_", "trackline")))
+        check(got == ["pu_%d.png" % i for i in range(1, 9)] + ["trackline.png"], "menu %d: 40 times the page, each picture loaded once: %s" % (n, got))
         g.shot(os.path.join(out, "menu%d.png" % n))
         g.start_time_trial(2, 0)
         T.wait_racing(g)

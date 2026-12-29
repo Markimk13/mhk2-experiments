@@ -379,6 +379,7 @@ def main():
     for x in faults + M.faults:
         print("FAULT", x)
     print("RESULT", "FAIL (%d)" % len(faults + M.faults) if faults or M.faults else "ok")
+    sys.exit(1 if faults or M.faults else 0)
 
 
 if __name__ == "__main__":
