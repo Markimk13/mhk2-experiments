@@ -201,11 +201,16 @@ class KartStrength(unittest.TestCase):
         self.assertIn((PAGE_CHARS, ROW_CHARSX0, ROW_CHARSX0 + 37), SUB_PAGES)
         self.assertEqual(TXT_INFO[ROW_CHAR_STR - 1:ROW_STR_DU], (TXT_CHAR_STR_INFO,) * CHARS + (TXT_STR_DU_INFO,))
 
-    def test_presets_unchanged(self):
-        from mhk2patch.consts import STR_FOLLOW, char_preset_values, char_size_split
-        for k in range(1, len(CHAR_PRESETS) + 1):
-            for v in char_preset_values(k)[3 * CHARS:]:
-                self.assertEqual(char_size_split(v), (v, STR_FOLLOW))
+    def test_presets(self):
+        """Up to "Standard" no built-in preset has a "Stärke": their values are those from before it. Then "Rempler" and "Halb und halb"."""
+        from mhk2patch.consts import CHARS_STD, STR_FOLLOW, char_preset_values, char_size_split
+        got = {p[0]: [char_size_split(v) for v in char_preset_values(k)[3 * CHARS:]] for k, p in enumerate(CHAR_PRESETS, 1)}
+        for k, p in enumerate(CHAR_PRESETS, 1):
+            if k <= CHARS_STD:
+                self.assertEqual([(v, STR_FOLLOW) for v in char_preset_values(k)[3 * CHARS:]], got[p[0]])
+        self.assertEqual(got["cp_bullies"], [(50, 200)] * CHARS + [(100, 50)])
+        self.assertEqual(got["cp_half"], [(120, 100), (100, 0)] * 3 + [(120, 100), (100, 0)])
+        self.assertEqual(got["cp_goliath"], [(50, 0)] * CHARS + [(200, 0)])
 
     def test_kart_strength(self):
         from mhk2patch.consts import char_size_pack as pack
@@ -270,7 +275,7 @@ class FiguresList(unittest.TestCase):
 
     def test_row_and_storage(self):
         from mhk2patch.consts import (CHARS_OWN2, CHARS_OWN2_N, CHARS_OWN_N, CHARS_OWN_VALUES, CHARS_ON_MARK,
-                                      CHARS_PRESET_ROWS, CHARS_PRESET_VALUE, CHARS_SIZE_MARK, PERCHAR_ROW, SIZE_ROW,
+                                      CHARS_PRESET_ROWS, CHARS_PRESET_VALUE, CHARS_SIZE_MARK, PERCHAR_ROW, SIZE_ROW, STR_FOLLOW, char_size_split,
                                       TEMPO_STEPS, char_preset_values)
         self.assertEqual((PERCHAR_OFF, PERCHAR_ON), (0, 1))       # a save's 1 of 1.14-pre6..pre23 ("An") stays "An"
         self.assertEqual(PERCHAR_ROW, (0, 1, 1, 0))
@@ -284,8 +289,11 @@ class FiguresList(unittest.TestCase):
             self.assertEqual(len(v), CHARS_PRESET_ROWS)
             self.assertTrue(all(t in TEMPO_STEPS for t in v[:CHARS]))
             self.assertIn(1, v[2 * CHARS:3 * CHARS])                   # at least one character on
-            self.assertTrue(all(0 <= b < 256 for b in v[CHARS_OWN_N:]))  # the own ones are kept as bytes there
-            self.assertTrue(all(SIZE_ROW[0] <= x <= SIZE_ROW[1] for x in v[3 * CHARS:]))
+            for x in v[3 * CHARS:]:                                    # "Größe", with "Stärke" in the second byte
+                size, strength = char_size_split(x)
+                self.assertTrue(SIZE_ROW[0] <= size <= SIZE_ROW[1])
+                self.assertTrue(strength == STR_FOLLOW or SIZE_ROW[0] <= strength <= SIZE_ROW[1])
+                self.assertLess(x, 0x8000)                             # (a signed word in the table)
 
     def test_presets(self):
         from mhk2patch.consts import CHARS_DAVID, CHARS_PROS, CHARS_STD, DAVID_DU, DAVID_OPP, char_preset_values
@@ -295,8 +303,19 @@ class FiguresList(unittest.TestCase):
         rival = char_preset_values(2)
         self.assertEqual(rival[:2 * CHARS], (std,) * 4 + (200,) + (std,) * 2 + (1,) * CHARS)
         self.assertEqual(char_preset_values(CHARS_STD), (std,) * CHARS + (0,) * CHARS + (1,) * CHARS + (100,) * (CHARS + 1))
-        for k in range(1, CHARS_STD):                                   # every other preset drives improved
-            self.assertEqual(char_preset_values(k)[CHARS:2 * CHARS], (1,) * CHARS)
+        self.assertEqual(keys, ["cp_equal", "cp_rival", "cp_reverse", "cp_pros", "cp_giants", "cp_dwarfs", "cp_david", "cp_snowmen", "cp_chaos", "cp_std",
+                                "cp_goliath", "cp_bullies", "cp_hens", "cp_half", "cp_mouse"])       # the numbers are in the saves: a new one goes to the end
+        self.assertEqual(keys[CHARS_STD - 1], "cp_std")
+        for k in range(1, len(keys) + 1):                               # every other preset drives improved, "Halb und halb" in part
+            if keys[k - 1] not in ("cp_std", "cp_half"):
+                self.assertEqual(char_preset_values(k)[CHARS:2 * CHARS], (1,) * CHARS)
+        half = char_preset_values(1 + keys.index("cp_half"))            # moorhuhn, moorfrosch, schneemann, hank
+        self.assertEqual(half[:2 * CHARS], (120, std, 120, std, 120, std, 120) + (1, 0, 1, 0, 1, 0, 1))
+        self.assertEqual(char_preset_values(1 + keys.index("cp_hens"))[2 * CHARS:], (1, 1, 0, 0, 0, 0, 0) + (100,) * (CHARS + 1))
+        mouse = char_preset_values(1 + keys.index("cp_mouse"))
+        self.assertEqual(mouse[:CHARS], char_preset_values(3)[:CHARS])
+        self.assertEqual(mouse[3 * CHARS:], (200, 170, 60, 80, 100, 50, 90, 100))
+        self.assertEqual(len({char_preset_values(k) for k in range(1, len(keys) + 1)}), len(keys))      # so the values name one entry
         self.assertEqual(char_preset_values(CHARS_PROS)[:2 * CHARS], (150,) * CHARS + (1,) * CHARS)
         david = char_preset_values(CHARS_DAVID)
         self.assertEqual((set(david[3 * CHARS:4 * CHARS]), david[-1]), ({DAVID_OPP}, DAVID_DU))

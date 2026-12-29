@@ -131,8 +131,8 @@ TXT_ITEMD_STR_STD, TXT_ITEMD_STR_CHANGED, TXT_ITEMD_MIXED, TXT_ITEMD_LINE_NONE =
 assert TXT_ITEMD_LINE_NONE < TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEMD_INFO0 = TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEM_NAME0 = TXT_ITEMD_INFO0 + ITEMD_COLS_ALL
-ITML_ROOM = 20
-TXT_ITML_NAME0 = TXT_CHG_LAST + 5
+ITML_ROOM = 28
+TXT_ITML_NAME0 = 1460           # ... 1519 (there is no room for more presets behind TXT_CHG_LAST)
 TXT_ITML_INFO0 = TXT_ITML_NAME0 + ITML_ROOM
 TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
 # The variants of the items (1.14): the grid's button ("70 / 30 %"), its heading and the line under the grid; the
@@ -140,7 +140,7 @@ TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
 # the columns (the share, the icon, the strengths), the explanation of the share (those of the strengths are the grid's),
 # per look the explanation that names it; the entry of the list of changed values ("Fakebox: 3 Varianten")
 VARS_HEADS_TXT = VARS_COL_STR + len(ITEM_STR_COLS)
-TXT_VARS = TXT_ITML_HEAD0 + 8
+TXT_VARS = TXT_CHG_LAST + 5
 (TXT_VARS_BTN_FMT, TXT_VARS_HEAD, TXT_VARS_LINE, TXT_VARS_TITLE, TXT_VARS_NORMAL, TXT_VARS_SPECIAL,
  TXT_VARS_N, TXT_VARS_DEL, TXT_VARS_NEW, TXT_VARS_PCT, TXT_VARS_STR, TXT_VARS_SECS, TXT_VARS_NEVER, TXT_CHG_VARS,
  TXT_VARS_INFO_DEL, TXT_VARS_INFO_NEW, TXT_VARS_SHARE, TXT_VARS_LOOK, TXT_VARS_INFO_SHARE) = range(TXT_VARS, TXT_VARS + 19)

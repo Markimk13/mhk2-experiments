@@ -412,12 +412,12 @@ ITEM_PRESETS = (
     ("ip_equal", 1, (10,) * ITEMS_N, _P, 100),
     ("ip_attack", 1, (20, 20, 0, 0, 20, 20, 20, 0), _P, 100),
     ("ip_speed", 1, (0, 0, 50, 0, 0, 0, 0, 50), _P, 100),
-    ("ip_strong", 2, _P, _P, 200),
-    ("ip_weak", 2, _P, _P, 50),
+    ("ip_strong", 2, _P, _P, {**dict.fromkeys(ITEM_STR_COLS, 400), ITEM_COL_HIT: 200}),
+    ("ip_weak", 2, _P, _P, 25),
     ("ip_chaos", 2, (20, 15, 10, 5, 15, 10, 15, 10), (30,) * ITEMS_N,
      {ITEM_COL_SIZE: 200, ITEM_COL_DUR: 150, ITEM_COL_PUSH: 200, ITEM_COL_HIT: 50, ITEM_COL_REACH: 200,
       ITEM_COL_SPEED: 150}),
-    ("ip_bigtraps", 3, _only(ITEM_TRAPS, 10), _P, {ITEM_COL_SIZE: 200}),
+    ("ip_bigtraps", 3, _only(ITEM_TRAPS, 10), _P, {ITEM_COL_SIZE: 400}),
     ("ip_longstop", 2, _only(ITEM_ATTACK, 10), _P, {ITEM_COL_HIT: 200}),
     ("ip_shortstop", 2, _only(ITEM_ATTACK, 10), _P, {ITEM_COL_HIT: 50}),
     ("ip_trapchaos", 3, _only(ITEM_TRAPS, 10), _only(ITEM_TRAPS, 70), {ITEM_COL_SIZE: 200, ITEM_COL_HIT: 50}),
@@ -425,15 +425,34 @@ ITEM_PRESETS = (
     ("ip_jackpot", 2, _P, _P, 100),
     ("ip_turbolotto", 1, (0, 0, 50, 0, 0, 0, 0, 50), _P, 100),
     ("ip_trapmix", 3, _only(ITEM_TRAPS, 10), _P, 100),
+    ("ip_slime", 1, _only((1,), 100), _P, 100),
+    ("ip_rockets", 1, (80, 0, 0, 20, 0, 0, 0, 0), _P, 100),
+    ("ip_holes", 3, _only((4,), 100), _P, 100),
+    ("ip_smallbig", 2, _only(ITEM_ATTACK, 10), _P, 100),
 )
 # The last ones have variants (user 2026-12-21: "paar neue presets für item varianten finden"): per preset the variants
-# behind "Normal" of every item that comes, as (chance, look, strength in % as in ITEM_PRESETS). In the walkthrough they are
-# there once the variants are open (TOUR_VARS, itml_ptr).
+# behind "Normal" of every item that comes, as (chance, look, strength in % as in ITEM_PRESETS), or per item its own
+# variants (an item that is not named has only "Normal"). In the walkthrough they are there once the variants are open
+# (TOUR_VARS, itml_ptr). The last four (user 2026-12-28): "Raketenhagel" (only the Lenkrakete has variants, about every fifth
+# item is a normal Schutzschild), "Glibberschlacht", "Nur Löcher" (five sizes equally often), "Klein, aber oho" (small
+# items stop a kart for very long, large ones only shortly; the size of the Lenkrakete is its "Reichweite").
 ITEM_PRESET_VARS = {
     "ip_lucky": ((25, 1 | 0 << 4, 50), (25, 2 | 2 << 4, 200)),
     "ip_jackpot": ((10, 2 | 2 << 4, 400),),
     "ip_turbolotto": ((30, 1 | 0 << 4, 50), (20, 1 | 2 << 4, 200), (10, 2 | 2 << 4, 400)),
     "ip_trapmix": ((30, 1 | 0 << 4, {ITEM_COL_SIZE: 50, ITEM_COL_HIT: 200}), (30, 2 | 2 << 4, {ITEM_COL_SIZE: 300, ITEM_COL_HIT: 50})),
+    "ip_rockets": {0: ((25, 1 | 0 << 4, {ITEM_COL_REACH: 50, ITEM_COL_SPEED: 300, ITEM_COL_HIT: 50}),
+                       (15, 1 | 2 << 4, {ITEM_COL_REACH: 400, ITEM_COL_SPEED: 50}),
+                       (15, 2 | 1 << 4, {ITEM_COL_HIT: 200}),
+                       (10, 2 | 2 << 4, {ITEM_COL_REACH: 600, ITEM_COL_SPEED: 600, ITEM_COL_HIT: 300}))},
+    "ip_slime": ((25, 1 | 0 << 4, {ITEM_COL_SIZE: 50, ITEM_COL_REACH: 300}),
+                 (20, 1 | 2 << 4, {ITEM_COL_SIZE: 400, ITEM_COL_REACH: 75, ITEM_COL_HIT: 50}),
+                 (10, 2 | 1 << 4, {ITEM_COL_HIT: 300}),
+                 (10, 2 | 2 << 4, {ITEM_COL_SIZE: 800, ITEM_COL_HIT: 200})),
+    "ip_holes": ((20, 0 | 0 << 4, {ITEM_COL_SIZE: 50}), (20, 0 | 2 << 4, {ITEM_COL_SIZE: 200}),
+                 (20, 1 | 2 << 4, {ITEM_COL_SIZE: 300}), (20, 2 | 2 << 4, {ITEM_COL_SIZE: 400})),
+    "ip_smallbig": ((40, 1 | 0 << 4, {ITEM_COL_SIZE: 50, (ITEM_COL_REACH, 0): 50, ITEM_COL_HIT: 400}),
+                    (40, 2 | 2 << 4, {ITEM_COL_SIZE: 300, (ITEM_COL_REACH, 0): 300, ITEM_COL_HIT: 25})),
 }
 ITEMS_VAR0 = 1 + min(k for k, p in enumerate(ITEM_PRESETS) if p[0] in ITEM_PRESET_VARS)     # the first entry with variants
 assert all(p[0] in ITEM_PRESET_VARS for p in ITEM_PRESETS[ITEMS_VAR0 - 1:])
@@ -444,9 +463,9 @@ ITEM_PRESET_ROWS = len(ITEM_CELLS)
 
 
 def item_strengths(strength, cells):
-    """The values of strength cells from ITEM_PRESETS' last field: % for all, or per column those that are not 100."""
+    """The values of strength cells from ITEM_PRESETS' last field: % for all, or per column (or cell) those that are not 100."""
     return tuple(LIFE_ROW[3] if c[0] == ITEM_COL_LIFE else         # every built-in preset: "Nie", as the game
-                 item_from_pct(c, strength.get(c[0], 100) if isinstance(strength, dict) else strength) for c in cells)
+                 item_from_pct(c, strength.get(c, strength.get(c[0], 100)) if isinstance(strength, dict) else strength) for c in cells)
 
 
 def item_preset_values(k):
@@ -483,7 +502,7 @@ assert all(0 <= p <= FACTOR_ROW[1] and p % FACTOR_ROW[2] == 0 and item_from_pct(
 # always hold what a race uses. The numbers are in the saves: a new preset goes to the end.
 # Per preset: (name key in texts.py, column of the list page, "Tempo" of the seven characters
 # in the order moorhuhn, lesshuhn, moorfrosch, pumpkin, schneemann, kroet, hank, "Verbessert",
-# "An", "Größe" of each, "Größe" of "Du").
+# "An", "Größe" of each, "Größe" of "Du", "Stärke" of the seven and of "Du": STR_FOLLOW or percent).
 # "Gleich schnell" (user 2026-12-13: "use the computed top speed that they are as close as
 # possible"): its rows hold the steps of "Tempo" whose top speed comes closest to Moorhuhn's in 150,
 # 200 and 250 cc, but while it is chosen a race does not use them: at the race start chars_equal
@@ -503,35 +522,45 @@ assert all(0 <= p <= FACTOR_ROW[1] and p % FACTOR_ROW[2] == 0 and item_from_pct(
 # computer karts at 150 % / 50 %, your kart as it is), "David gegen Goliath" (every computer kart
 # 200 %, your kart 50 %: what the achievement asks for, DAVID_DU / DAVID_OPP), "Schneemänner" (only
 # Schneemann on: every computer kart is one) and "Chaos" (each character another size and tempo).
+# The last five (user 2026-12-28): "Goliath" (you large, the others small), "Rempler" (small, strong computer karts against your
+# weak one), "Halb und halb" (four drivers improved, faster and larger, the others the game's), "Hühner-Duell" (only
+# Moorhuhn and Lesshuhn), "Maus und Elefant" (the "Tempo" of "Umgekehrt", the fast ones small and the slow ones large).
 # Every built-in preset drives improved, "Verbessert" on for all seven (user 2026-12-13: "all
-# presets should be with Verbesserte Gegner"): the learned driver is the better opponent. The one
+# presets should be with Verbesserte Gegner"): the learned driver is the better opponent; "Halb und halb" has it for four. The one
 # without is "Standard" (since the own slots, as the one of "Items"): the game's own opponents, what a
 # new save starts with and what "Standardwerte" goes back to when no other preset is the base.
 _S = -125                       # OPP_STANDARD
-_ALL, _STD7 = (1,) * 7, (100,) * 7
+_ALL, _STD7, _STR8 = (1,) * 7, (100,) * 7, (STR_FOLLOW,) * 8
+_HALF = (1, 0, 1, 0, 1, 0, 1)   # "Halb und halb": Moorhuhn, Moorfrosch, Schneemann, Hank
 CHAR_PRESETS = (
-    ("cp_equal", 1, (100, 100, 150, 120, 100, 180, 110), _ALL, _ALL, _STD7, 100),
-    ("cp_rival", 1, (_S, _S, _S, _S, 200, _S, _S), _ALL, _ALL, _STD7, 100),
-    ("cp_reverse", 1, (50, 70, 170, 140, 100, 200, 120), _ALL, _ALL, _STD7, 100),
-    ("cp_pros", 1, (150,) * 7, _ALL, _ALL, _STD7, 100),
-    ("cp_giants", 2, (_S,) * 7, _ALL, _ALL, (150,) * 7, 100),
-    ("cp_dwarfs", 2, (_S,) * 7, _ALL, _ALL, (50,) * 7, 100),
-    ("cp_david", 2, (_S,) * 7, _ALL, _ALL, (200,) * 7, 50),
-    ("cp_snowmen", 3, (_S,) * 7, _ALL, (0, 0, 0, 0, 1, 0, 0), _STD7, 100),
-    ("cp_chaos", 3, (150, 60, 120, 80, 100, 130, 70), _ALL, _ALL, (50, 200, 80, 170, 120, 60, 150), 100),
-    ("cp_std", 1, (_S,) * 7, (0,) * 7, _ALL, _STD7, 100),
+    ("cp_equal", 1, (100, 100, 150, 120, 100, 180, 110), _ALL, _ALL, _STD7, 100, _STR8),
+    ("cp_rival", 1, (_S, _S, _S, _S, 200, _S, _S), _ALL, _ALL, _STD7, 100, _STR8),
+    ("cp_reverse", 1, (50, 70, 170, 140, 100, 200, 120), _ALL, _ALL, _STD7, 100, _STR8),
+    ("cp_pros", 1, (150,) * 7, _ALL, _ALL, _STD7, 100, _STR8),
+    ("cp_giants", 2, (_S,) * 7, _ALL, _ALL, (150,) * 7, 100, _STR8),
+    ("cp_dwarfs", 2, (_S,) * 7, _ALL, _ALL, (50,) * 7, 100, _STR8),
+    ("cp_david", 2, (_S,) * 7, _ALL, _ALL, (200,) * 7, 50, _STR8),
+    ("cp_snowmen", 3, (_S,) * 7, _ALL, (0, 0, 0, 0, 1, 0, 0), _STD7, 100, _STR8),
+    ("cp_chaos", 3, (150, 60, 120, 80, 100, 130, 70), _ALL, _ALL, (50, 200, 80, 170, 120, 60, 150), 100, _STR8),
+    ("cp_std", 1, (_S,) * 7, (0,) * 7, _ALL, _STD7, 100, _STR8),
+    ("cp_goliath", 2, (_S,) * 7, _ALL, _ALL, (50,) * 7, 200, _STR8),
+    ("cp_bullies", 2, (_S,) * 7, _ALL, _ALL, (50,) * 7, 100, (200,) * 7 + (50,)),
+    ("cp_hens", 3, (_S,) * 7, _ALL, (1, 1, 0, 0, 0, 0, 0), _STD7, 100, _STR8),
+    ("cp_half", 3, tuple(120 if h else _S for h in _HALF), _HALF, _ALL, tuple(120 if h else 100 for h in _HALF), 100,
+     tuple(100 if h else STR_FOLLOW for h in _HALF) + (STR_FOLLOW,)),
+    ("cp_mouse", 3, (50, 70, 170, 140, 100, 200, 120), _ALL, _ALL, (200, 170, 60, 80, 100, 50, 90), 100, _STR8),
 )
 CHARS_CHANGED = 0               # the list's entry "Geändert"; CHAR_PRESETS[k] is entry k + 1
-CHARS_STD = len(CHAR_PRESETS)   # "Standard": the entry a new save chooses
+CHARS_STD = 10                  # "Standard": the entry a new save chooses (its number is in the saves)
 assert CHAR_PRESETS[CHARS_STD - 1][0] == "cp_std"
-assert CHAR_PRESETS[CHARS_STD - 1][2:] == ((_S,) * 7, (SMART_ROW[3],) * 7, (ON_ROW[3],) * 7, (SIZE_ROW[3],) * 7, SIZE_ROW[3])
+assert CHAR_PRESETS[CHARS_STD - 1][2:] == ((_S,) * 7, (SMART_ROW[3],) * 7, (ON_ROW[3],) * 7, (SIZE_ROW[3],) * 7, SIZE_ROW[3], _STR8)
 CHARS_PRESET_ROWS = ROW_LAST + 1 - ROW_CHAR_TEMPO       # 29 values per preset
 
 
 def char_preset_values(k):
     """The 29 values of built-in preset k (1..), in the order of the rows ROW_CHAR_TEMPO..ROW_LAST."""
-    _, _, tempos, smart, on, sizes, du = CHAR_PRESETS[k - 1]
-    return tuple(tempos) + tuple(smart) + tuple(on) + tuple(sizes) + (du,)
+    _, _, tempos, smart, on, sizes, du, strengths = CHAR_PRESETS[k - 1]
+    return tuple(tempos) + tuple(smart) + tuple(on) + tuple(map(char_size_pack, (*sizes, du), strengths))
 
 
 # The columns of "Fahrer" from left to right, each with the first of its seven rows: item n shows
@@ -567,7 +596,9 @@ TEMPO_STEPS = (OPP_STANDARD,) + tuple(range(-50, 201, 10))     # 10 % steps (use
 assert _S == OPP_STANDARD and all(t in TEMPO_STEPS and len(tempos) == len(smart) == len(on) == len(sizes) == CHARS
                                   and set(smart) <= {0, 1} and set(on) <= {0, 1} and 1 in on
                                   and all(SIZE_ROW[0] <= v <= SIZE_ROW[1] and v % SIZE_ROW[2] == 0 for v in sizes + (du,))
-                                  for _, _, tempos, smart, on, sizes, du in CHAR_PRESETS for t in tempos)
+                                  and len(strengths) == CHARS + 1
+                                  and all(v == STR_FOLLOW or SIZE_ROW[0] <= v <= SIZE_ROW[1] and v % STR_STEP == 0 for v in strengths)
+                                  for _, _, tempos, smart, on, sizes, du, strengths in CHAR_PRESETS for t in tempos)
 TEMPO_MAX = TEMPO_STEPS[-1]     # the achievement "Kopf an Kopf" (rival200; before 1.14 "Tempo 200 %", tempo200)
 assert TEMPO_STEPS == tuple(sorted(TEMPO_STEPS)) and TEMPO_MAX == TUNE_ROWS[ROW_OPP - 1][1]
 # "Gleich schnell" per class and tuning (chars_equal at the race start, model.equal_tempos): the

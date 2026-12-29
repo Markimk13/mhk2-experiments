@@ -223,7 +223,7 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Pro Fahrer** (1.14, issue #41). The row's value is 0 *Aus* or 1 *An*. With *An*,
   `opp_perchar` makes the race read the rows of *Fahrer*: *Tempo* and *Verbessert* per character
   instead of the two rows of *Gegner*. The button *Alle Vorlagen* opens a list (menu page 0x20,
-  `figl_build` / `figl_update`) of ten built-in presets and eight own slots, built like the tuning
+  `figl_build` / `figl_update`) of 15 built-in presets and eight own slots, built like the tuning
   page. Its *Bearbeiten* opens the page with the values. The race reads only the rows.
 - **Own slots of the lists** (1.14, issue #43). The lists of *Fahrer* and *Items* work alike
   (`payload/list_slots.py`, emitted once per list with the prefix `figl_` or `itml_`). Entry 0 is
@@ -1414,7 +1414,7 @@ patch keeps its records.
   | 0x2B20 | *Verbessert* of the seven characters (0 or 1) |
   | 0x2B3C | *An* of the seven characters (0 or 1) |
   | 0x2B58 | *Größe* of the seven characters, then *Du* at 0x2B74. The low byte is the size in percent (50..200), the next one *Stärke*: 0 *wie Größe*, 1..16 for 50..200 % in steps of 10. So a save without *Stärke* reads as *wie Größe*. |
-  | 0x2B78 | The chosen entry of the list *Fahrer*: 0 *Geändert*, 1..10 the presets, 0x20..0x27 the own slots |
+  | 0x2B78 | The chosen entry of the list *Fahrer*: 0 *Geändert*, 1..15 the presets, 0x20..0x27 the own slots |
   | 0x2B7C | Not used any more. Up to 1.14-pre90: *An*, *Größe* and *Du* of the single *Eigene* while a preset is chosen (15 bytes) |
   | 0x2B8C | `FGSZ`: this save has the sizes. Without it, every size is 100. |
   | 0x2B90 | Not used any more. Up to 1.14-pre90: *Tempo* and *Verbessert* of the single *Eigene* (14 words) |
@@ -1429,8 +1429,8 @@ patch keeps its records.
   | 0x2A4C | *Spezial-Items* in % (0..100) |
   | 0x2A50 | *Pro Item*: 0 *Aus*, 1 *An* |
   | 0x2A54 | The 37 cells of the grid as dwords, column by column: *Anteil* and *Spezial* of the eight items, then *Größe*, *Dauer*, *Schub*, *Treffer*, *Reichweite* of the items that have them (*Dauer* in hundredths of a second, the others in %), then *Liegezeit* in s (0 *Nie*) of Wurfloch, Fakebox and X-Feld at 0x2AD8 and *Tempo* of the Lenkrakete in % at 0x2AE4 |
-  | 0x2AEC | The chosen entry of the list: 0 *Geändert*, 1..15 the presets, 0x20..0x27 the own slots |
-  | 0x2AF0 | `ITM8`: this save has the cells. With `ITM7` or an older marker (1.14-pre), *Tempo* becomes 100 %. With `ITM6` (1.14-pre), some built-in presets had other values: a chosen one is chosen again, so the save gets its values of now. *Geändert* and the own slots keep theirs. With `ITM5` (1.14-pre), *Treffer* is in hundredths of a second and becomes %, to the nearest 25 %. With `ITM4` (1.14-pre), *Dauer* is in % and becomes hundredths of a second. Both happen once, in both copies of the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie* first. Without any of them, *Pro Item* is off and *Standard* chosen. |
+  | 0x2AEC | The chosen entry of the list: 0 *Geändert*, 1..19 the presets, 0x20..0x27 the own slots |
+  | 0x2AF0 | `ITM9`: this save has the cells. With `ITM8` (1.14-pre), three built-in presets had other values: a chosen one is chosen again, so the save gets its values of now. *Geändert* and the own slots keep theirs. With `ITM7` or an older marker (1.14-pre), *Tempo* becomes 100 %. With `ITM6` (1.14-pre), a chosen built-in preset is chosen again too. With `ITM5` (1.14-pre), *Treffer* is in hundredths of a second and becomes %, to the nearest 25 %. With `ITM4` (1.14-pre), *Dauer* is in % and becomes hundredths of a second. Both happen once, in both copies of the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie* first. Without any of them, *Pro Item* is off and *Standard* chosen. |
 
   Up to 1.14-pre90 the cells of the single *Eigene* were in the free highscore entry 56, offset
   0x2990, in the same order.

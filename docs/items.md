@@ -24,7 +24,7 @@ all of them at once.
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
 | *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s | 3 s (as in the game) | How soon an item box comes back after a kart took it |
-| *Per item* (*Pro Item*) | *Off* (*Aus*), 15 presets, your own presets | *Off* | With a preset, each item has its own settings, and *Special items* is hidden. |
+| *Per item* (*Pro Item*) | *Off* (*Aus*), 19 presets, your own presets | *Off* | With a preset, each item has its own settings, and *Special items* is hidden. |
 | *Special items* (*Spezial-Items*) | 0 % to 100 % in steps of 10 % | 0 % (as in the game) | How often an item that a kart gets is a special one |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
@@ -69,22 +69,26 @@ Press ← or → on the row *Per item* to choose a preset, and Enter to change i
 | *All equal* (*Alle gleich*) | Every item equally often, on any place |
 | *Attack only* (*Nur Angriff*) | Only homing missile, slime ball, black hole, fake box and X-field |
 | *Speed only* (*Nur Tempo*) | Only siren and power can |
-| *Strong items* (*Starke Items*) | Every strength 200 %, the items by place |
-| *Weak items* (*Schwache Items*) | Every strength 50 %, the items by place |
+| *Strong items* (*Starke Items*) | Every strength 400 %, but *Hit* 200 %, the items by place |
+| *Weak items* (*Schwache Items*) | Every strength 25 %, the items by place |
 | *Chaos* | More attack items, on any place, 30 % special items, large items that last long, homing missiles 1.5 times as fast, short hits |
 | *Long stop* (*Lang gestoppt*) | Only homing missile, slime ball, black hole, fake box and X-field, a hit stops a kart twice as long |
 | *Short stop* (*Kurz gestoppt*) | The same five items, a hit stops a kart only half as long |
-| *Big traps* (*Große Fallen*) | Only traps, twice as large |
+| *Big traps* (*Große Fallen*) | Only traps, four times as large |
 | *Trap chaos* (*Fallen-Chaos*) | Only traps, twice as large, 70 % special items, hits half as long |
 | *Lucky bag* (*Wundertüte*) | Three variants of every item: 50 % normal, 25 % half as strong (blue icon), 25 % twice as strong (gold icon) |
 | *Jackpot* | The items as in the game, but one in ten is four times as strong (gold icon) |
 | *Turbo lottery* (*Turbo-Lotto*) | Only siren and power can, in four variants: half as strong, normal, twice and four times as strong |
 | *Trap mix* (*Fallen-Mix*) | Only traps: normal ones, small ones with hits twice as long and large ones with hits half as long |
+| *Missile storm* (*Raketenhagel*) | 80 % homing missiles in five variants, 20 % normal shields. One missile in ten is huge and very fast (gold icon). |
+| *Slime fight* (*Glibberschlacht*) | Only slime balls, in five variants: small and fast ones, normal ones, and large ones up to eight times the size |
+| *Holes only* (*Nur Löcher*) | Only black holes, in five sizes: 50, 100, 200, 300 and 400 %. Each size comes equally often. |
+| *Small but mighty* (*Klein, aber oho*) | The five attack items. Small ones stop a kart four times as long (blue icon), large ones only a quarter as long (gold icon). |
 
 The traps are the black hole, the fake box and the X-field. The presets with only traps give all three
 equally often, on any place. *Long stop* and *Short stop* do the same with their five items.
 
-The last four presets use [variants](#variants). In the [walkthrough](walkthrough.md), the list shows
+The last eight presets use [variants](#variants). In the [walkthrough](walkthrough.md), the list shows
 them when the variants open.
 
 *Random* (*Zufall*), left of *Edit*, picks one of the built-in presets at random, never the one that you

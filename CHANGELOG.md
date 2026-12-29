@@ -41,8 +41,8 @@ versions stay.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Computer karts:** *Pro Fahrer* has a list of presets (button *Alle Vorlagen*), built like the tuning page:
   *Standard* (as in the game), *Gleich schnell*, *Rivale*, *Umgekehrt*, *Profis* (*Tempo*),
-  *Riesen*, *Zwerge*, *David gegen Goliath* (sizes), *Schneemänner* and *Chaos*. Every preset
-  except *Standard* drives with *Verbessert* on for all drivers. Enter chooses one, and
+  *Riesen*, *Zwerge*, *David gegen Goliath*, *Goliath*, *Rempler* (sizes), *Schneemänner*, *Chaos*, *Halb und halb*,
+  *Hühner-Duell* and *Maus und Elefant*. Every preset except *Standard* and *Halb und halb* drives with *Verbessert* on for all drivers. Enter chooses one, and
   *Bearbeiten* shows its values. You can save 8 presets of your own there, with names, as in the
   tuning class. The row and the line under *Erweitert* show the preset, such as
   *Gegner: Karts 20, Profis*.
@@ -113,7 +113,7 @@ versions stay.
   With *Pro Item* on,
   each item gets its own share and strengths (*Größe*, *Dauer*, *Schub*,
   *Treffer*, *Reichweite*, *Tempo* of the *Lenkrakete*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox*
-  or *X-Feld* stays before it goes away), from 15 presets or 8 of your own, saved with names as in the
+  or *X-Feld* stays before it goes away), from 19 presets or 8 of your own, saved with names as in the
   tuning class: a grid with the share of each item and a button for its strengths, and *Alle Items* for
   all of them at once. *Dauer* is in seconds, such as 8 s for the *Blaulicht* as in the game, and
   in % for *Alle Items*. With more *Reichweite*, the *Lenkrakete* is larger too, and hits from as far as you see it.
@@ -133,12 +133,13 @@ versions stay.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43),
   [#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Items](docs/items.md#variants)
 - **Items:** the list of *Pro Item* has a column *Fallen* with presets that give only *Wurfloch*,
-  *Fakebox* and *X-Feld*, such as *Große Fallen* (twice as large) and *Fallen-Chaos* (twice as large, hits half as
+  *Fakebox* and *X-Feld*, such as *Große Fallen* (four times as large) and *Fallen-Chaos* (twice as large, hits half as
   long, 70 % special items). *Lang gestoppt* (a hit stops a kart twice as long) and *Kurz gestoppt* (half as long) give
   all five items that stop a kart. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md#per-item)
-- **Items:** four presets of *Pro Item* use the variants: *Wundertüte* (each item weak, normal or strong), *Jackpot* (one
-  item in ten is four times as strong), *Turbo-Lotto* (only *Blaulicht* and *Turbodose* in four strengths) and
-  *Fallen-Mix* (small and large traps). They are on the list once the variants are open. → [Items](docs/items.md#per-item)
+- **Items:** eight presets of *Pro Item* use the variants: *Wundertüte* (each item weak, normal or strong), *Jackpot* (one
+  item in ten is four times as strong), *Turbo-Lotto* (only *Blaulicht* and *Turbodose* in four strengths),
+  *Fallen-Mix* (small and large traps), *Raketenhagel* (mostly *Lenkraketen*), *Glibberschlacht* (only *Glibberkugeln*),
+  *Nur Löcher* (*Wurflöcher* in five sizes) and *Klein, aber oho* (small items stop a kart for long, large ones only briefly). They are on the list once the variants are open. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md#per-item)
 - **Walkthrough:** the new settings of a championship open step by step: first all of *Gegner*, then
   *Items*. Each championship that you win with a setting of the last step opens the next ones, and
   a page explains them. The page *Meisterschaft wählen* shows the next goal. Saves with the tuning

@@ -1131,7 +1131,9 @@ def item_secs(value):
 def items_convert(cells, mark=ITEMS4_OLD):
     """The cells of a save with an old marker as they are now (tune_defaults): ITEMS4_OLD had "Dauer" in
     %, ITEMS5_OLD "Treffer" in hundredths of a second (to the nearest step of 25 %); ITEMS6_OLD and ITEMS7_OLD had no
-    "Tempo" (the last cell): the game's."""
+    "Tempo" (the last cell): the game's. ITEMS8_OLD had the cells of now. (A chosen built-in preset is chosen again after it.)"""
+    if mark == ITEMS8_OLD:
+        return list(cells)
     if mark in (ITEMS6_OLD, ITEMS7_OLD):
         return list(cells[:ITEM_CELLS_36]) + [100]
     if mark == ITEMS5_OLD:
