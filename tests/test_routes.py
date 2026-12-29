@@ -45,7 +45,7 @@ class Table(unittest.TestCase):
     def test_checks(self):
         """The checks on the way (the last byte of a point): the three jumps, and Fabrik's least speed with a free way."""
         found = [(r["track"], k, p[3] >> 8 & 255) for r, points in routes() for k, p in enumerate(points) if p[3] >> 8 & 255]
-        self.assertEqual(found, [(4, 0, 1), (5, 0, 123), (5, 0, 124), (7, 0, 125)])
+        self.assertEqual(found, [(4, 0, 1), (5, 2, 120), (5, 3, 121), (7, 2, 128 + 54), (7, 3, 122)])
 
     def test_points(self):
         for r, points in routes():
@@ -77,11 +77,12 @@ class Jump(unittest.TestCase):
 
     def test_as_raced(self):
         for row, speed, mass, downforce, gravity, over in (
-                (1, 42, 17, 0.5, 19.62, True), (1, 31, 18, 0.5, 19.62, False),        # too slow for the big jump of Bergwerk
-                (1, 42, 20, 0.5, 49.05, False), (1, 38, 23, 0.5, 4.905, True),       # Jupiter, Mondfahrt
+                (1, 43, 17, 0.5, 19.62, True), (1, 31, 18, 0.5, 19.62, False),        # too slow for the big jump of Bergwerk
+                (1, 43, 20, 0.5, 49.05, False), (1, 40, 23, 0.5, 4.905, True),       # Jupiter, Mondfahrt
                 (0, 52, 20, 0.5, 19.62, True), (0, 45, 18, 0.0, 19.62, False),       # no downforce: off at the bump
-                (0, 46, 4.4, 1.375, 58.86, False), (0, 60, 18, 1.75, 9.81, True),    # Wahnsinn, Mondrakete
-                (2, 45, 17, 0.5, 19.62, True), (2, 32, 17, 4.0, 19.62, False), (2, 41, 18, 0.5, 49.05, True)):
+                (0, 46, 4.4, 1.375, 58.86, False), (0, 54, 20, 1.75, 9.81, False),   # Wahnsinn, Mondrakete: too much of it
+                (0, 43, 17, 0.5, 49.05, False), (0, 53, 21, 0.5, 49.05, True),       # Jupiter
+                (2, 48, 17, 0.5, 19.62, True), (2, 48, 52, 1.0, 19.62, False), (2, 48, 21, 0.5, 49.05, True)):
             self.assertEqual(route_jump(row, speed, mass, downforce, gravity), over, (row, speed, mass, downforce, gravity))
 
 
