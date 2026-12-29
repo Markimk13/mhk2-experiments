@@ -1033,7 +1033,7 @@ def text_overrides(lang="de", version=None):
         (TXT_CH_P_BEST, PAUSE_GAP + "<scale 0.6><br>%s %%s%%s%%s</scale>" % (TXT_GROUP % t["ch_p_best"])),
         (TXT_CH_P_BEST_NONE, PAUSE_GAP + "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["ch_p_best"], t["ch_p_best_none"])),
         (TXT_CH_P_MEDALS, "<scale 0.6><br>%s</scale>" % ", ".join(
-            "<color %s>%s%s:</color> %%s" % (c, m, medal_stars(k)) for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"])))),
+            "<color %s>%s:</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
         (TXT_CH_BEST_ANY, "<scale 0.7>%s</scale>" % (t["ch_best_any"] % "%s%s%s")),
         (TXT_CH_BEST_ANY_NONE, "<scale 0.7>%s</scale>" % t["ch_best_any_none"]),
         (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<color %s>%s</color>" % (BUTTON_GREY, t["ch_saved"])),
