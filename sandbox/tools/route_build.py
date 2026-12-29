@@ -4,7 +4,8 @@ usage: route_build.py <spec.json> [out.inc]        writes geo_routes.inc (or out
        route_build.py --show [file.inc]
 
 spec.json: a list of routes, each {"name", "track" 0..7, "chance" 0..1, "vmin", "vmax" (0: any), "risk" 0..1, "chance_clear",
-"risk_clear" (once no movable thing stands on it; 0: as before), "tmax", and the way:
+"risk_clear" (once at most two movable things stand on it; 0: as before), "tmax", perhaps "checks" {point: speed} (1..127 the
+least speed there, 128 + v the highest; else the kart goes back to the normal way), and the way:
   "points": [[x, y, z, speed], ...]  or
   "run": [recording, t0, t1]}        (a race_recorder.py CSV: kart 0 between two race times)
 The way starts on the road before the shortcut and must run on for 50 units after the place where the normal
@@ -61,9 +62,11 @@ def encode(route, exact=False):
     b256 = lambda key, std=0.0: min(255, int(round(256 * route.get(key, std))))
     blob = struct.pack("<4B3f4B", route["track"], len(pts), b256("chance", 1 / 3), int(route.get("vmin", 0)), route["entry"], route["tmax"], end,
                        int(route.get("vmax", 0)), b256("risk"), b256("chance_clear"), b256("risk_clear"))
-    for x, y, z, v in pts:
+    checks = {int(k): v for k, v in route.get("checks", {}).items()}
+    assert not checks or exact, "the checks belong to points: exact only"
+    for k, (x, y, z, v) in enumerate(pts):
         assert max(abs(x), abs(y), abs(z)) < 1023
-        blob += struct.pack("<3h2B", *(int(round(32 * c)) for c in (x, y, z)), max(2, min(254, int(round(2 * v)))), 0)
+        blob += struct.pack("<3h2B", *(int(round(32 * c)) for c in (x, y, z)), max(2, min(254, int(round(2 * v)))), checks.get(k, 0))
     return blob
 
 
@@ -74,7 +77,8 @@ def decode(blob):
         pts = [struct.unpack_from("<3h2B", blob, p + HEADER + 8 * i) for i in range(n)]
         out.append(dict(track=track, chance=chance / 256, vmin=vmin, entry=entry, tmax=tmax, end=end, vmax=vmax,
                         risk=risk / 256, chance_clear=chance2 / 256, risk_clear=risk2 / 256,
-                        points=[(x / 32, y / 32, z / 32, v / 2) for x, y, z, v, _ in pts]))
+                        points=[(x / 32, y / 32, z / 32, v / 2) for x, y, z, v, _ in pts],
+                        checks={k: q[4] for k, q in enumerate(pts) if q[4]}))
         p += HEADER + 8 * n
     return out
 

@@ -87,7 +87,9 @@
 ; number of points, chance in 1/256, least speed at the entry (units/s); floats: progress of the
 ; first point (car+224h), most seconds on it, distance at which the normal driver takes over; bytes: highest
 ; speed at the entry (0: any), risk in 1/256, chance and risk once the movable things are out of the way (0: the same);
-; then the points, 5 units apart, 8 bytes each: x, y, z in 1/32 unit (int16), 2 * speed, 0.
+; then the points, 5 units apart, 8 bytes each: x, y, z in 1/32 unit (int16), 2 * speed, the check.
+; The check of a point: 0 none, 1..127 the least speed (units/s) a kart needs there, 128 + v the highest; else it goes
+; back to the normal way, while the road is still beside it (the jump at Bergwerk: bumped karts fell short, fast ones flew off).
 ; A header with 0 points ends the list.
 ;
 ; data magic: GEO1
@@ -1064,6 +1066,9 @@ geo_wpc:
     jne     geo_won
     call    L_opp_changed                     ; 50 to 150 cc: only with a changed "Gegner" value
     test    eax, eax
+    jnz     geo_won
+    call    rt_active                         ; or with shortcuts: after a failed one a kart may stand between two walls
+    test    eax, eax
     jz      geo_wend
 geo_won:
     mov     byte ptr [ecx+24Ch], 1            ; every reset goes to the road, see above
@@ -1125,6 +1130,22 @@ geo_wend:
 rt_pcb:                                       ; -> ebx = rt_pcn, the base for the data below
     call    rt_pcn
 rt_pcn:
+    pop     ebx
+    ret
+;
+; rt_active: eax = 1 if the computer karts take shortcuts, else 0. Keeps the other registers.
+rt_active:
+    push    ebx
+    push    ecx
+    push    edx
+    call    rt_pcb
+    movzx   eax, byte ptr [ebx+(rt_on-rt_pcn)]          ; 0 off, 1 on (tests), 2 as the menu says
+    cmp     eax, 2
+    jne     rt_aend
+    call    L_routes_on
+rt_aend:
+    pop     edx
+    pop     ecx
     pop     ebx
     ret
 ;
@@ -1228,20 +1249,15 @@ R_UX    equ 10h
 R_UZ    equ 14h
 R_N     equ 18h
 R_FT    equ 20h+20h+4+8Ch
+R_S0    equ 1Ch                ; the place on the route in the last frame
 route_step:
     pushad
     sub     esp, 20h
     call    rt_pcb
     mov     edi, [esi+10h]
-    mov     al, [ebx+(rt_on-rt_pcn)]          ; 0 off, 1 on (tests), 2 as the menu says
-    test    al, al
-    jz      rt_zero
-    cmp     al, 2
-    jne     rt_wanted
-    call    L_routes_on
+    call    rt_active
     test    eax, eax
     jz      rt_zero
-rt_wanted:
     cmp     byte ptr [edi+308h], 0            ; a human drives it
     jne     rt_zero
     cmp     dword ptr [edi+2D0h], 2           ; the race runs?
@@ -1268,6 +1284,8 @@ rt_wanted:
     fnstsw  ax
     test    ah, 1
     jnz     rt_late
+    mov     eax, [esi+C_S]
+    mov     [esp+R_S0], eax
     mov     dword ptr [esp+R_N], 4            ; the place on the route: at most 4 pieces a frame
 rt_adv:
     fld     dword ptr [esi+C_S]
@@ -1328,6 +1346,31 @@ rt_in:
 rt_back:
     fstp    st(0)
 rt_there:
+    fild    dword ptr [esp+R_IX]              ; came to a new point in this frame?
+    fmul    dword ptr [ebx+(rt_five-rt_pcn)]
+    fcomp   dword ptr [esp+R_S0]
+    fnstsw  ax
+    test    ah, 41h
+    jnz     rt_checked
+    mov     eax, [esp+R_IX]
+    movzx   eax, byte ptr [ebp+eax*8+RH+7]
+    test    eax, eax
+    jz      rt_checked
+    mov     [esp+R_UX], eax
+    and     eax, 127
+    mov     [esp+R_UZ], eax
+    mov     ecx, edi
+    call    X_42CE50
+    ficomp  dword ptr [esp+R_UZ]
+    fnstsw  ax
+    and     ah, 1                             ; 1: slower than the check
+    test    byte ptr [esp+R_UX], 80h
+    jz      rt_least
+    xor     ah, 1
+rt_least:
+    test    ah, ah
+    jnz     rt_quit
+rt_checked:
     fld     dword ptr [esi+C_S]
     fcomp   dword ptr [ebp+12]
     fnstsw  ax

@@ -40,6 +40,11 @@ class Table(unittest.TestCase):
             self.assertGreater(len(points), 12)                              # 50 units of road behind the route
             self.assertTrue(r["clear"] == 0 or r["clear"] >= r["chance"], r)  # a free way never makes it rarer
 
+    def test_checks(self):
+        """The checks on the way (the last byte of a point): the jump at Bergwerk alone has them, before it takes off."""
+        found = [(r["track"], k, p[3] >> 8 & 255) for r, points in routes() for k, p in enumerate(points) if p[3] >> 8 & 255]
+        self.assertEqual(found, [(5, 4, 128 + 45), (5, 5, 37)])
+
     def test_points(self):
         for r, points in routes():
             for (x, y, z, _), (x2, y2, z2, _) in zip(points, points[1:]):
