@@ -14,7 +14,7 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
    below them only where the page has the same line further down (*Rennmodus*). Decided 2026-12-27 (CH, tabs in the game's style).
 2. Order of the tabs: Tuning, Gegner, Items, Strecke. Decided 2026-12-20 / 22 (ME).
 3. Q / E change the tab; a button selected below stays selected. Decided 2026-12-23 (ME, CH).
-4. Challenges: Enter on the open tab and on *Fahrer* works like down. Decided 2026-12-23 / 26 (CH).
+4. Challenges: Enter on the open tab works like down. Decided 2026-12-23 (CH). Rows with arrows: rule 29.
 5. *Zufall* and *Standardwerte* change only the open tab. Decided 2026-12-22 (ME).
 6. *Standardwerte* = the game's values; *Zurücksetzen* = back to the preset or the saved state. Decided 2026-12-23 (ME).
 7. Own presets save themselves when the page is left; only *Löschen* asks. Decided 2026-12-21 (ME).
@@ -29,10 +29,11 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
 14. At least 20 units between a text and a line. Decided 2026-11-30, the number 2026-12-27 ("ok").
 15. The tabs of *Erweitert* have *Weiter*, the edit pages *Zurück*. Decided 2026-12-27: "weiter heisst es hier vor allem weil es
     danach auch auf meisterschaft starten springt".
-16. A picker ◀ ▶ with two options turns over; with three or more it stops at both ends, for keys and clicks, so that holding
-    the key always leads to the end. Tabs go round. Decided 2026-12-27 ("ja so machen"). The challenge pages follow it since package 5: the
-    preset, the driver, the choice of the list, its groups. The highscore pages follow it since package 4b: the track and the
-    class (`HSB_ENDS`, `HSB_CLICKS`, `HSB_SIDES`); the championship's row and *Rangliste* / *Pro Fahrer* have two entries and turn over.
+16. A picker ◀ ▶ goes round when its entries have no clear order (*Moorhuhn* < *Hank* is only the order of the enum): drivers, tracks, presets, languages,
+    championships, the looks of a variant, tabs, for keys and clicks alike; the arrows then always do something. In the row of a preset on *Erweitert*, *Aus* is one of the entries.
+    What has a real order stops at both ends, so that holding the key leads to the end: percent values, numbers, levels and their groups, months, weeks, days, classes
+    (50 cc and up, on the highscore pages with the presets behind them: `HSB_ENDS`), qualities. Two options turn over. Bild auf / ab, Pos1 and Ende stop at the ends of every row.
+    Decided 2026-12-28 ("fahrer durchblättern: sollte im kreis gehen. generell falls die elemente keine klare sortierung haben können"); before (2026-12-27), three or more stopped.
 17. Three greys. 128 128 128 (`BUTTON_GREY`, the game's): only a button that is off and cannot be selected (*Speichern*, *Gesperrt*,
     *Gespeichert*, *Nächstes Level*, *Vorbei*, *Neue Variante* with five, *Löschen* and *Weiter* without an entry, *Rennen wiederholen* / *Neustart* with the time of two players up, a locked class or track). 160 160 160 (`CH_TAB_GREY`): everything else that is grey
     (tabs, locked rows of a list, fixed rows, key hints, old entries of the highscores). 200 200 200 (`DESC_GREY`): explanations.
@@ -70,6 +71,12 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
     einzige button der zeile z.b. ganz rechts steht. das ist im normalfall immer ein indiz, dass die anderen buttons grau statt unsichtbar sein
     sollten." `grey_focus.py` fails for one on every page (`lone`), but not in the columns of the preset lists (1Dh, 20h, 29h). Example: *Seed eingeben*
     and *Neue Strecke* beside *Weiter* after a round of two players.
+29. Enter leads on. On a row ◀ ▶ that has no action of its own for Enter, Enter goes to the next row, from the last one to *Weiter* (*Zurück* where there is none),
+    past the buttons between them (*Zufall*, *Regeln*, the reset of the points), so that Enter alone ends on *Weiter*. A click beside the arrows does nothing. Own actions
+    stay: a list, a table or a page opens, a cell opens, an offer is chosen, a switch turns over, *Sprache* steps, *Zufall* of a championship draws new tracks.
+    Decided 2026-12-28 ("sodass man nur durch enter irgendwann auf weiter kommt (sollte generell eine regel sein)"). A new row: `enter_next`, `enter_key` or `tab_row_enter`; test `enter_test.py`.
+30. Pages of a table (result pages of a championship): the page number between two orange arrows, not selectable. Left / right turn the pages wherever the cursor is, a click on an
+    arrow does too, the selection stays on its button; they stop at the first and last page; one page has no number. Decided 2026-12-28 ("orange pfeile und nicht selektierbar"). Test `result_pages_look.py`.
 
 ## Built in more than one way
 

@@ -169,18 +169,17 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
   computer karts in rank order; P = (N + 6 - 2h) / (7 - h) pages. Humans in green (`RES_HL`).
   A copy is named "<character> <group>", group = (k - h) // (7 - h) + 1 ("Hank 2").
   `kres_build` (0x413E20) adds the page number "p / P" (y 425, text 787) as an arrow item (kind 3,
-  like the values of *Gegner*; `km_btn` = its item index). `kres_update` (0x4149CC): "menu left" /
-  "menu right" anywhere on the page, or "select" with the mouse on one of its arrows
-  ([menu+14Ch] 1 / 2), turn km_page by one, not past the first or the last page (user
-  2026-12-12: no wrap from 3 / 3 to 1 / 3), play the toggle sound and rebuild the same page; the
-  selection stays where it was (`km_sel`). The result pages are in NAV_NOT_PAGES, or nav_pre
+  like the values of *Gegner*; `km_btn` = its item index), since 28ad4dc for the mouse only (menu rule 30). `kres_update` (0x4149CC): "menu left" /
+  "menu right" anywhere on the page, or a click with the mouse on one of its arrows ([menu+14Ch] 1 / 2), turn km_page by one, not past the first
+  or the last page (user 2026-12-12: no wrap from 3 / 3 to 1 / 3), play the toggle sound and rebuild the same page. After the game's own input the
+  selection goes back to its button (`km_resbtn`; `km_sel` carries it over the rebuild). `km_reshover` = 1: the mouse is on the number. Then the game gets the number as the selection
+  before its next `Menu::Navigate`, or it would play the hover sound in every frame and lose the arrow clicked (+19Dh). Up from the first button came to the number: on to the last button. The result pages are in NAV_NOT_PAGES, or nav_pre
   (left / right on a button, 1.12) took the key on *Weiter* first and moved the selection. Up to 1.14-pre17 there were two buttons "Seite zurück"
   / "Seite vor" (texts 785 / 786, now unused) that turned the pages around. The text is
-  "[ %d / %d ]<scale 0.01><marker><marker></scale>": the font draws "[" / "]" as the arrow
+  the one of the pager of the levels (scale 0.6, both arrows in `CH_ROW_ORANGE`): the font draws "[" / "]" as the arrow
   items' ◀ ▶ (the menu's fn 0x411300 adds "[ " / " ]" to the selected arrow item, "&gt; " / " &lt;",
-  » «, to a button), so the arrows show while "Weiter" is selected, and the menu's own pair goes
-  into the tiny <marker> tags (no second pair when the number is selected). The font has no « ».
-  Quick look without a race: `result_pages_look.py` (13 s). Text 788: the trophy
+  » «, to a button), and the menu's own pair goes into the tiny <marker> tags. The font has no « ».
+  Without a race: `result_pages_look.py <build> <out>` (keys, mouse, Enter, under a minute). The game's own read of "menu select" on these pages is a one-shot in the test builds: put the call at 0x421BDB back for a real Enter. Text 788: the trophy
   place (789 / 790: the row *Karts* and its explanation).
   With 7 karts the pages look as in the game (one page, no page number) except the green row.
   The place column has room for one digit, and `<scale>` has no effect in a cell (tried

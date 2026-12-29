@@ -33,8 +33,7 @@ einen keinen mix mehr an sprachen gibt und man weitere sprachen unterstützen ka
   unused entry), not 0.
 - The row is item `OPTIONS_ITEM_LANG` (7), the first of the group *Spiel*. The items behind it moved by one: tests use `P.OPTIONS_ITEM_*`.
 - `lang_step`: FindFirstFileA over `text-??.csv`, only two small letters; the next one in the order German, English, then the alphabet of the languages' own names
-  (`lang_key`: text 1399 of each file, lstrcmpiA; last the names that start with two bytes >= 0x80, another script: Japanese, a player's Russian). Two languages turn over at the ends (left and right
-  both change), from three on the ends stop, Enter goes round.
+  (`lang_key`: text 1399 of each file, lstrcmpiA; last the names that start with two bytes >= 0x80, another script: Japanese, a player's Russian). The row goes round (47ce6e7): when none lies in the direction, the one furthest on the other side.
 
 ## The texts
 

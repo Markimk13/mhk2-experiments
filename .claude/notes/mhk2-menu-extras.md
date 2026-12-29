@@ -1078,7 +1078,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   `tabs_build` (`tab_of`) and coloured and placed the wrong items. `tab_built` reads `km_tabpage`.
 - **The page *Erweitert* with its three buttons and lines is gone.** The text of a tab (`erw_row_*`, up to five lines) is the
   explanation while the cursor is on a tab, a button or the row of a preset that is on (`tab_info`).
-- **The row of a preset** (`tab_step`): off, the built-in ones, the own slots; it stops at both ends. Switching on keeps the entry
+- **The row of a preset** (`tab_step`): off, the built-in ones, the own slots, round (47ce6e7; from the last one right to off, which chooses the first one for the next step). Several steps at once (`km_steps`: Bild auf / ab, Pos1, Ende; not on the tab *Tuning*, which does not read them) stop at the ends. Switching on keeps the entry
   chosen (the walkthrough chooses *Gleich schnell* / *Alle gleich* before), only *Standard* of *Fahrer*, the last built-in
   one, becomes the first. *Geändert* (since 2026-12-22,
   user: "pro figur sollte weiterblättern"): a step away keeps the values in memory (`km_keep_tune` / `_figl` / `_itml`: the base + 1, the values, for

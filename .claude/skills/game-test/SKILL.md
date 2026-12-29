@@ -54,12 +54,12 @@ and, with new texts, `--check-text`. In the game, once with the final build, onl
 | challenge pages (`challenge_*` in `payload/`) | the `challenge_*.py` of that page; the layout: `challenge_layout.py`; keys: `challenge_tabs.py` |
 | two players, traps | `challenge_two.py`, `challenge_traps.py` |
 | pause page, HUD | `pause_look.py`, `items_pause_look.py`, `classtest.py pause hud`, `challenge_layout.py pause` |
-| result pages, finish line | `challenge_next.py`, `result_look.py`, `result_class_look.py`, `finish_test.py` |
+| result pages, finish line | `challenge_next.py`, `result_look.py`, `result_class_look.py`, `result_pages_look.py`, `finish_test.py` |
 | *Erweitert*, *Gegner*, *Fahrer* | `erw_page.py`, `figl_test.py`, `tabs_look.py`, `classtest.py gegner` |
 | items, variants | `items_*.py` and `variants_*.py` of that part, `rocket_*.py` for the Lenkrakete, one `combos_*.py` |
 | tuning, classes | `pick_test.py`, `classtest.py tuning tunepick tunekart` |
 | highscores, phantoms | `hs_presets_test.py`, `hs_version_test.py`, `ghosttest.py` |
-| buttons, focus, keys of a page | `grey_focus.py`, `nav_test.py` |
+| buttons, focus, keys of a page | `grey_focus.py`, `nav_test.py`, `enter_test.py` |
 | texts, fonts, languages | `language_test.py`, `text_test.py`; `MHK2_LANG=ja` only for pictures (most scripts compare raw text) |
 
 **The whole row** (`jobs.py` and all scripts above): at the end of a round, before a release, and when a part that all pages share
