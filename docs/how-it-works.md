@@ -194,6 +194,24 @@ and 7700 bytes of data in a new section, `.mod200`.
   every human and the next 7 − h computer karts per page. `kres_build` (in place of the builder 0x413E20) adds the page number between two
   orange arrows, an arrow item for the mouse only. `kres_update` turns the pages with *left* and *right* or a click on an arrow, and gives
   the selection back to the button that had it (`km_resbtn`) after each frame's input. The mouse on the number is noted in `km_reshover`.
+- **Shortcuts** (1.14). `sandbox/tools/geo_driver.asm`, "Routes", holds the code and the format. The
+  ways are a table in the code section (`geo_routes.inc`, about 3.9 KB): points every 5 units with an
+  absolute place and a speed. Path progress and lateral are of no use beside the road.
+  - Both drivers, the game's and the learned one, steer along the planner's ten nodes. The hook at
+    0x439F08 puts the nodes of a kart on a shortcut onto the points of the table. The speed limit
+    of the kart (car+33Ch) becomes the speed of the table.
+  - A kart decides once for each pass, when its progress crosses the entry. It must be within 14
+    units of the first point and between the least and the highest entry speed. The chance is
+    c + (2p − (n − 1)) · c · r / (n − 1) for place p (0 = first) of n karts, with the chance c and the risk r
+    of the shortcut (`route_chance` in `model.py`). Two shortcuts have a second pair of values for
+    a free way: at most two movable things within 1.5 units of the line.
+  - A point can hold a check: the kart must have at least, or at most, a certain speed there. If
+    not, it turns back to the road. The jump in *Bergwerk* uses this.
+  - A kart gives up when it falls, is set back, is more than 14 units beside the way or takes too
+    long. Then it takes no shortcut for a tenth of a lap. A kart that stands uses the game's own reset.
+  - With *Auch Gegner*, the rule of 5 seconds without progress holds in every class.
+  - The state is 20 bytes behind the controller of the kart. The game creates controllers at two
+    places, at the start (0x40976D) and for a human kart at the finish (0x406CD7). Both now ask for 0E0h bytes.
 - **Times of the karts still on the road** (1.14). When the last human kart is through, the race
   update calls fn 0x437920 (at 0x406E7D). For each missing lap, the game writes the mean of the
   kart's finished laps, or 90 s without one, and then adds up to 1 s until the kart is behind the
@@ -1408,6 +1426,7 @@ patch keeps its records.
   | 0x2DA8 | `PE20` (1.13): the number of the preset loaded last counts 20 built-in presets. Without it, an own slot's number (19 to 26) moves up by one. |
   | 0x2DAC | `KRTS` (1.14): *Computer-Karts* is the dword at 0x2E70: the karts of the race, 7 to 50 (the page shows it minus the human players). Without it, 7. |
   | 0x2DB0 | `BACK` (1.14): *Startplatz* is the dword at 0x2E74: 0 *nach Wertung*, 1 *ganz hinten*. Without it, 0. |
+  | 0x2BFC | `ROUT` (1.14): *Abkürzungen* is the dword at 0x2BF8, behind the bits of *Gut gemixt*: 0 *Nur Du*, 1 *Auch Gegner*. Without it, 0. |
   | 0x2DB4 | `TOUR` (1.14): the [walkthrough](#walkthrough): the step at 0x2DB8, the pages done at 0x2DBC, the pages that wait at 0x2DC0. Without it, the game takes the start from the won championships. |
   | 0x2DC4 | Only builds 1.14-pre134 to pre163: *Runterfall-Zeit*, 0 to 400 %, with the marker `FALL` at 0x2D8C. The game turns it once into *Wasser / Abgrund*, 1.25 s for 100 % rounded to half a second (100 % is *Standard*). |
 - **Mix presets of *Gut gemixt*** (1.14). In the entry of 50 cc, track 60, behind the settings of the challenges and the language: at

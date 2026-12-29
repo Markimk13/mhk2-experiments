@@ -1,4 +1,4 @@
-r"""Learns the shortcuts of a track without a recording of a player (issue #47: a trial).
+r"""Learns the shortcuts of a track without a recording of a player (issue #47).
 
 usage: route_learn.py <track> <out dir> [--rounds 3] [--cls 4] [--seconds 90] [--folders game,game2,game3] [--most 8] [--exe geo200.exe] [--found found.json] [--improved 6] [--karts 7] [--after 20] [--flat]
 Without the karts in each other's way: --exe geo200nc.exe (prep_nocontact.py) --karts 50 --improved 49 --after 5 --flat

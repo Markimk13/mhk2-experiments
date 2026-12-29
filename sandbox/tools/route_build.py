@@ -1,4 +1,4 @@
-r"""Routes for the computer karts (a trial of 2026-12-28): other ways than the track's own line.
+r"""Routes for the computer karts (their shortcuts, issue #47): other ways than the track's own line.
 
 usage: route_build.py <spec.json> [out.inc]        writes geo_routes.inc (or out.inc) and prints the routes
        route_build.py --show [file.inc]

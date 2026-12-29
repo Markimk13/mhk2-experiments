@@ -26,6 +26,10 @@ versions stay.
   every race of a championship from the last place, even when you lead the standings, and have
   to overtake the whole field again. The default *nach Wertung* keeps the game's grid.
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+- **Computer karts:** a new row *Abkürzungen* (shortcuts) on the page *Gegner*. With *Auch Gegner*, the
+  computer karts take the shortcuts of all eight tracks too, each one as often as it works for them.
+  With the default *Nur Du*, they stay on the road as in the game. ([#47](https://github.com/Markimk13/mhk2-experiments/issues/47))
+  → [Opponents](docs/opponents.md#shortcuts)
 - **Computer karts:** each driver can have its own *Tempo* and drive improved or not. Switch
   on the new row *Pro Fahrer* on the page *Gegner* with →, then set the values on the new page
   *Fahrer* (Enter on the row). Copies of a driver drive with its
@@ -541,7 +545,7 @@ versions stay.
   ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
 - `settings.dat`: the row *Computer-Karts* holds the karts of the race (7 to 50), a dword behind
   *Verbesserte Gegner*, with the marker `KRTS`. The row *Startplatz* is the dword behind it, with
-  the marker `BACK`.
+  the marker `BACK`. The row *Abkürzungen* is at 0x2BF8, with the marker `ROUT` behind it.
 - `settings.dat`: the switch *60 FPS driving physics* is on unless the three bytes at offset
   0x49 are `4F 46 46` (`OFF`). Switched on, the patch still writes `36 30 46` (`60F`), which
   older versions also read as on.

@@ -1,4 +1,4 @@
-r"""Looks for shortcuts of a track from its files alone, without a recording (issue #41, point 9: a trial).
+r"""Looks for shortcuts of a track from its files alone, without a recording (issue #47).
 
 usage: route_find.py <track 0..7> [--cell 2.5] [--min 0.3] [--known cuts.txt] [--out found.json]
        route_find.py --routes <found.json> <track> <spec.json> [number ...]     the ways as routes for route_build.py (all, or by rank)

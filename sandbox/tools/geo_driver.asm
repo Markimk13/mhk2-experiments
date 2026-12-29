@@ -71,7 +71,7 @@
 ;   the allowed speed at sqrt((its speed + OV)^2 + A2 * distance), so the kart arrives no faster
 ;   than OV above it. OV 0 = off.
 ;
-; Routes (issue #47; the menu's switch, off): other ways than the track's own line, the shortcuts.
+; Routes (issue #47; the row "Abkuerzungen" of the page "Gegner"): other ways than the track's own line, the shortcuts.
 ; Both drivers, the game's and the learned one, steer along the planner's 10 nodes (5 units apart).
 ; route_nodes (hooked at 0x439F08, the last step of the planner) puts the nodes of a kart that is on
 ; a route onto that route, so one format serves both. route_step (from geo_watch, every frame)
