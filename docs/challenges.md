@@ -119,9 +119,9 @@ tuning values, its medal times and your best time.
 
 *Random* tells you when the seed belongs to an open level, to a level of the month or to a saved challenge. The line above the medal times then has its name:
 
-- **The same preset.** You see the name and your best time in the colour of its medal, for example *Level 2: 00:18:66*. The race has the phantom of that time.
-- **Another preset.** While you have no time with your preset, the line shows the fastest time with another one, for example *Level 2, Brake Failure: 00:18:66*
-  (*Level 2, Bremsversagen: 00:18:66*). Your preset and its medal times do not change.
+- **The same preset.** You see the name and your best time in the colour of its medal, for example *Level 1.2: 00:18:66*. The race has the phantom of that time.
+- **Another preset.** While you have no time with your preset, the line shows the fastest time with another one, for example *Level 1.2, Brake Failure: 00:18:66*
+  (*Level 1.2, Bremsversagen: 00:18:66*). Your preset and its medal times do not change.
 - **A saved seed.** The button says *Saved* (*Gespeichert*) with every preset, because all of them belong to it.
 - **No time.** Without any time, you see the name and *no time yet* (*noch keine Zeit*).
 
@@ -150,28 +150,28 @@ driver and the same tuning values. A new day begins at midnight UTC (1:00 in Ger
 ## Levels
 
 The tab *Levels* has 48 fixed challenges. Each level has a fixed stretch and a fixed preset. The driver is your
-choice. Levels 1 to 8 have each of the 8 tracks once, and so do the next eight, up to *Level 48*. Most of the first levels use slow presets such as *150 cc*. Later ones use faster and wilder presets, up to *Black Ice* (*Glatteis*) and
+choice. The levels come in 6 groups of 8, from *Level 1.1* to *Level 6.8*. The first number is the group, the second one the track. Each group has each of the 8 tracks once, always in the same order. Most of the first levels use slow presets such as *150 cc*. Later ones use faster and wilder presets, up to *Black Ice* (*Glatteis*) and
 *Madness* (*Wahnsinn*).
 
 ![levels](../screenshots/36-challenge-levels.png)
 
-- **Unlocking.** *Level 1* is open. A bronze medal or better opens the next level. You cannot skip a level. A
+- **Unlocking.** *Level 1.1* is open. A bronze medal or better opens the next level. You cannot skip a level. A
   locked level is grey and shows *Locked* (*Gesperrt*). You see its stretch and which level needs a bronze medal first, but you cannot start it.
 - **Everything unlocked.** This switch (*Alles freigeschaltet*, on the options page) opens all levels.
-- **The list.** It shows 8 levels at a time, one for each track: 1-8, 9-16 and so on. Each row has the track, the preset and your best time in the colour of its medal.
+- **The list.** It shows one group at a time: 1.1-1.8, 2.1-2.8 and so on. Each row has the track, the preset and your best time in the colour of its medal.
   The page opens on the next level to do. The chosen level is orange, with its track and preset. While you are elsewhere on the page, it is green. Above the list are your medals of each kind.
 - **The next level.** The result page and the pause page have the button *Next level* (*Nächstes Level*). It starts the next level at
   once, with the same driver. While that level is locked, the button is grey, and also after the last level. After your first medal on a level, *Challenges* leads back to the page with the next level chosen.
 
 1. Press ↓ or Enter to go from the tab to *Driver*. Press it again for the choice of the list, and once more to go to the levels.
-2. Choose a level with ↑ and ↓. ← and → go to the next 8 levels and stay in the same row. The arrows of *1-8 of 48* above the list do the same with the mouse. They are orange while ← and → work on them.
+2. Choose a level with ↑ and ↓. ← and → go to the next 8 levels and stay in the same row. The arrows of *1.1-1.8 (1 of 6)* above the list do the same with the mouse. They are orange while ← and → work on them.
    ↑ on the first row that you see and ↓ on the last one leave the list.
 3. Press Enter to go to *Next*. Press Enter again to start the race.
 
 ### Levels of the month
 
 On the choice of the list (*Levels*), press → for the 24 levels of the month (*Month 12/2026*). Press → again for the levels of the
-month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for all players, and all of them are open. Each track comes three times in a month.
+month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for all players, and all of them are open. They have 3 groups, from *Level 1.1* to *Level 3.8*, so each track comes three times in a month.
 
 - **The preset.** Each level of a month has one fixed preset, as the 48 levels do. The driver is your choice. A row shows the track, the preset and your best time in the colour of its medal.
 - **The next level.** On the result page and the pause page, the button *Next level* (*Nächstes Level*) starts the next level of the same month at once. After the last one it is grey.
@@ -199,10 +199,10 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
   A line with the name of your driver can follow ([The best time of each driver](#the-best-time-of-each-driver)).
 - **The minimap.** It shows the stretch in magenta and the finish in white. The rest of the
   track is grey.
-- **The name at the start.** The countdown shows the name of the challenge and below it the preset, for example *Level 22* and *Black Ice* (*Glatteis*). The names are those of the pause page.
+- **The name at the start.** The countdown shows the name of the challenge and below it the preset, for example *Level 6.5* and *Black Ice* (*Glatteis*). The names are those of the pause page.
   They fade out together with the *GO*. You see them only when you start from a challenge page or with *Next level*, not after a restart. With two players, each player sees them once per round.
 - **The pause page.** The first two lines are the same in every mode. Below a small gap stands what the challenge adds:
-  - the name and the preset. The name is *Level 12*, *Month 12/2026, level 3*, *Saved 3*, or *Daily challenge* (*Tägliche Herausforderung*) with the date. A saved
+  - the name and the preset. The name is *Level 2.4*, *Month 12/2026, level 1.3*, *Saved 3*, or *Daily challenge* (*Tägliche Herausforderung*) with the date. A saved
     level has both names. A random challenge that you did not save shows its seed instead,
   - the top speed,
   - below the gap: your best time in the colour of its medal,
@@ -250,7 +250,7 @@ the pause page show them. The result page shows the medal that your time won:
 A green line below the medal says what you won:
 
 - **A better medal than before:** *New medal* (*Neue Medaille*). When it opens the next level, the line says that too, for example
-  *New medal, level 8 unlocked* (*Neue Medaille, Level 8 freigeschaltet*).
+  *New medal, level 1.8 unlocked* (*Neue Medaille, Level 1.8 freigeschaltet*).
 - **Only a faster time:** *New best time* (*Neue Bestzeit*).
 
 With a preset without medal times, the page shows only the times, and *New best time* when it is one.
@@ -487,15 +487,15 @@ pairs, by 1 to 22 % (the most for *Snail* on Island). The limit is the top speed
 all computer karts, whichever is faster.
 
 This limit was not enough for long stretches at full speed. It left out the standing start, and it did not count what the power can gives.
-On *Level 8* (*150 cc* on Swamp, 1459 m), gold needed 183 km/h on average, with a top speed of 180 km/h. So the patch also computes
+On *Level 1.8* (*150 cc* on Swamp, 1459 m), gold needed 183 km/h on average, with a top speed of 180 km/h. So the patch also computes
 a run at full speed over each stretch: the top speed, the standing start and one power can. The computer karts' time that counts for
 the medals is at least so long that gold is 3.5 % slower than this run. This changes three levels by more than 0.1 seconds:
 
 | Level | Preset, track | Gold before | Gold now |
 | --- | --- | --- | --- |
-| 6 | *Jupiter*, Mine | 19.19 s | 20.25 s |
-| 8 | *150 cc*, Swamp | 28.63 s | 29.66 s |
-| 16 | *200 cc*, Swamp | 26.66 s | 27.59 s |
+| 1.6 | *Jupiter*, Mine | 19.19 s | 20.25 s |
+| 1.8 | *150 cc*, Swamp | 28.63 s | 29.66 s |
+| 2.8 | *200 cc*, Swamp | 26.66 s | 27.59 s |
 
 The time that one power can saves depends on the preset. The patch's formula gives these values for a flat road at top speed: 1.5 seconds
 with *150 cc*, 0.6 seconds with *200 cc*, and 2.6 seconds with *300 cc* and *Rocket* (*Rakete*). Right after the start, a power can saves

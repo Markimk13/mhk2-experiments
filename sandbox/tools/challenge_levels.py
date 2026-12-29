@@ -177,7 +177,7 @@ def look(g, out, part):
         shot(g, out, "new_locked")
         check("a locked level: no 'Weiter', no 'Speichern'", [C.items(g, raw=True)[n][0] for n in (P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT)] == [0, 0])
         its = C.items(g, raw=True)
-        why = C.plain(F.TEXT[P.TXT_LV_WHY]) % (g.u32(P.CH_LEVEL) - 1)
+        why = C.plain(F.TEXT[P.TXT_LV_WHY]) % P.challenge_level_number(g.u32(P.CH_LEVEL) - 1)
         check("... and why, in the line of the medal times, with the level before", [C.plain(t) for _, y, t in its if round(y) == P.CH_Y_MEDALS] == [why], repr([(y, t) for _, y, t in its][-8:]))
         check("... 'Speichern' and 'Gesperrt' grey in their places", [C.untag(its[n][2]) for n in (P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT)] == [C.untag(F.TEXT[n]) for n in (P.TXT_CH_SAVE, P.TXT_LV_LOCKED_BUTTON)]
               and all(P.BUTTON_GREY in its[n][2] and round(its[n][1]) == P.CH_Y_BOTTOM for n in (P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT)), repr([its[n] for n in (P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT)]))
@@ -479,7 +479,7 @@ def race(g, out, again):
     check("level 1 starts", start(g, P.CHL_ITEM_NEXT))
     menu, page = PL.pause(g)
     pt = [C.plain(t) for _, t in PL.items(g, menu)]
-    check("the pause page names the level", any(("Level 1" in t) for t in pt), repr(pt))
+    check("the pause page names the level", any(P.level_name(LANG[0], 1) in t for t in pt), repr(pt))
     shot(g, out, "race_pause")
     press_continue(g, menu, 4 if page == 0x0B else 3)
     check("the race goes on", T.wait_racing(g))

@@ -44,7 +44,7 @@ def places(g, name, best=True, driver=True):
     if name.startswith(("7", "8", "9")) or g.u32(P.CH_PRESET) == P.CH_N_PRESETS:
         want["medals"] = []                                            # two players: their times stand there; Maximale Energie: none
     if g.u32(C.km_field("km_lvlock", C.MOUSE_EXE)):                    # a locked level: why, in place of the medal times
-        got["medals"] = ys(lambda t: t == plain(P.TXT_LV_WHY) + " %d" % (g.u32(P.CH_LEVEL) - 1))
+        got["medals"] = ys(lambda t: t == C.plain(F.TEXT[P.TXT_LV_WHY]) % P.challenge_level_number(g.u32(P.CH_LEVEL) - 1))
     check("%s: the common heights" % name, got == want, "%r instead of %r" % (got, want))
     xs = [C.item_x(g, n) for n, (_, _, t) in enumerate(C.items(g, raw=True)) if re.fullmatch(r"Seed \d+ \d{3}|\d\d[./]\d\d[./]\d{4}", C.untag(t).strip())]
     check("%s: the seed or the date above the track's picture" % name, xs == [P.CH_X_SEED], repr(xs))

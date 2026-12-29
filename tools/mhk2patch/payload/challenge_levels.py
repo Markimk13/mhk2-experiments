@@ -54,9 +54,11 @@ def emit_levels(a):
     # Clobbers ecx, edx.
     near(a, f"lv_all:; cmp eax,{LV_LEVELS}; jae lv_all_month; inc eax; ret", f"lv_all_month:; push eax; call lv_now; pop ecx; sub ecx,{LV_LEVELS}; cmp ecx,{LV_MONTHLY}; jb lv_all_this; dec eax; sub ecx,{LV_MONTHLY}",
          f"lv_all_this:; shl eax,{LV_MONTH_ID}; lea eax,[eax+ecx+1]; ret")
-    # eax = an id: eax -> its name, "Level 7" or "Monat 12/2026, Level 7" (km_lvname). Clobbers ecx, edx.
-    near(a, f"lv_name:; cmp eax,{1 << LV_MONTH_ID}; jae lv_name_month; push eax; push {TXT_LV_NAME}; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,12; jmp lv_name_out",
-         f"lv_name_month:; movzx ecx,al; push ecx; shr eax,{LV_MONTH_ID}; xor edx,edx; mov ecx,12; div ecx; inc edx; push eax; push edx; push {TXT_LV_NAME_MONTH}; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,20",
+    # eax = the number of a level in its list (from 1): eax = its group, ecx = the track in it, both from 1: "2.3" (challenge_level_number). Keeps the others.
+    ins(a, f"lv_nums:; dec eax; mov ecx,eax; and ecx,{CHL_ROWS - 1}; inc ecx; shr eax,{CHL_ROWS.bit_length() - 1}; inc eax; ret")
+    # eax = an id: eax -> its name, "Level 1.7" or "Monat 12/2026, Level 1.7" (km_lvname). Clobbers ecx, edx.
+    near(a, f"lv_name:; cmp eax,{1 << LV_MONTH_ID}; jae lv_name_month; call lv_nums; push ecx; push eax; push {TXT_LV_NAME}; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,16; jmp lv_name_out",
+         f"lv_name_month:; mov edx,eax; movzx eax,al; call lv_nums; push ecx; push eax; mov eax,edx; shr eax,{LV_MONTH_ID}; xor edx,edx; mov ecx,12; div ecx; inc edx; push eax; push edx; push {TXT_LV_NAME_MONTH}; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,24",
          f"lv_name_out:; lea eax,[ebp+{m('km_lvname')}]; ret")
     # What the random challenge drawn is called: eax -> the name of the level (its own, CH_LEVEL, or the level with the same seed
     # and preset, lv_which), of the saved one, or both; 0 without any. In km_lvname. Clobbers ecx, edx.

@@ -1569,9 +1569,9 @@ def mode(g):
 def level_seeds(g):
     """{seed: the name of its level} of the 96 levels a round can have."""
     now = P.challenge_month(int(time.time() // 86400) + 134774)
-    out = {seed: "Level %d" % (k + 1) for k, (seed, _) in enumerate(P.CH_LEVELS)}
+    out = {seed: "Level %d.%d" % P.challenge_level_number(k + 1) for k, (seed, _) in enumerate(P.CH_LEVELS)}
     for month in (now, now - 1):
-        out.update({P.challenge_month_seed(month, k): "%d/%d, Level %d" % (month % 12 + 1, month // 12, k + 1) for k in range(24)})
+        out.update({P.challenge_month_seed(month, k): "%d/%d, Level %d.%d" % (month % 12 + 1, month // 12, *P.challenge_level_number(k + 1)) for k in range(24)})
     return out
 
 
@@ -1590,7 +1590,7 @@ def levels(g):
     check("... of all three lists, never the same twice in a row", len(kinds) == 3 and all(a != b for a, b in zip(seen, seen[1:])), repr((kinds, len(set(seen)))))
     press(g, MID, wait=0.12)
     month = next(s for s in names if "/" in names[s])
-    for seed, name in ((P.CH_LEVELS[30][0], "Level 31"), (month, names[month]), (STRAIGHT, None)):
+    for seed, name in ((P.CH_LEVELS[30][0], "Level 4.7"), (month, names[month]), (STRAIGHT, None)):
         type_seed(g, seed)
         check("the seed %d typed: %s" % (seed, name), any(t.lower().endswith(name.lower()) for t in said(g)) if name else not any("Level" in t for t in said(g)), repr(said(g)[-6:]))
         shot(g, "levels_%d" % seed)
@@ -1830,7 +1830,7 @@ def intro(g):
     choose(g)
     for name in ("two_1", "two_2"):
         got = begin_race(name)
-        check("... the level's name", got[0] == says(P.TXT_LV_NAME, 22), repr(got))
+        check("... the level's name", got[0] == says(P.TXT_LV_NAME, *P.challenge_level_number(22)), repr(got))
         pause_leave(g, pause(g)[0])
 
 

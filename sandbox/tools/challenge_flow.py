@@ -289,7 +289,7 @@ def result_lines(g, name):
     if medals[0]:
         head, line = [TEXT[P.TXT_CH_R_GOLD + won]], []
         if got_medal or new:
-            head.append(TEXT[P.TXT_CH_R_WON + 1] % got_medal if got_medal > 1 else TEXT[P.TXT_CH_R_WON if got_medal else P.TXT_CH_R_NEW])
+            head.append(TEXT[P.TXT_CH_R_WON + 1] % P.challenge_level_number(got_medal) if got_medal > 1 else TEXT[P.TXT_CH_R_WON if got_medal else P.TXT_CH_R_NEW])
         if won:
             rows.append((medals[won - 1], TEXT[P.TXT_CH_R_MEDAL + won - 1], TEXT[P.TXT_CH_R_TIME]))
             gap = max(cents(run) - cents(medals[won - 1]), 1)

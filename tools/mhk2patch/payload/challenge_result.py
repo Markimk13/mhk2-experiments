@@ -32,8 +32,8 @@ def emit_result_lines(a):
     near(a, f"ch_won:; pushad; mov eax,[esi+0x58]; call lv_medal; mov edi,eax; mov eax,[ebp+{m(CH_BEST)}]; call lv_medal; cmp edi,eax; jbe ch_won_out; mov [ebp+{m('km_chwon')}],1; test eax,eax; jne ch_won_out",
          f"mov eax,[ebp+{m(CH_LEVEL)}]; lea ecx,[eax-1]; cmp ecx,{LV_LEVELS - 1}; jae ch_won_out; cmp [ebp+{m('km_lvlist')}],0; jne ch_won_out; test byte [ebp+eax+{m('km_lvmed')}],{LV_LOCKED}; je ch_won_out; inc eax; mov [ebp+{m('km_chwon')}],eax",
          "ch_won_out:; popad; ret")
-    # edx -> the text "Neue Medaille, Level 8 freigeschaltet" for the try just driven, else "equal". Clobbers eax, ecx.
-    near(a, f"ch_won_text:; mov ecx,[ebp+{m('km_chwon')}]; test ecx,ecx; je ch_won_text_out; mov eax,{TXT_CH_R_WON}; cmp ecx,1; je ch_won_text_print; inc eax", "ch_won_text_print:; push ecx; push eax; push edx; call tune_printf; add esp,12; test esp,esp", "ch_won_text_out:; ret")
+    # edx -> the text "Neue Medaille, Level 1.8 freigeschaltet" for the try just driven, else "equal". Clobbers eax, ecx.
+    near(a, f"ch_won_text:; mov eax,[ebp+{m('km_chwon')}]; test eax,eax; je ch_won_text_out; call lv_nums; push ecx; push eax; mov eax,{TXT_CH_R_WON}; cmp [ebp+{m('km_chwon')}],1; je ch_won_text_print; inc eax", "ch_won_text_print:; push eax; push edx; call tune_printf; add esp,16; test esp,esp", "ch_won_text_out:; ret")
 
     # esi = menu; keeps every register. ebx = GameParameters, ebp = tune_T, edi = the y of the next line.   frame: +0 a std::string, +40h a text,
     # +140h another one

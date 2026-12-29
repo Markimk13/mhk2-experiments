@@ -240,8 +240,8 @@ versions stay.
   challenge each time you choose it. On the open tab, Enter goes down like ↓. The saved challenges are the last tab, not a page of their own. *Zurück* goes back to *Rennmodus* from every
   tab. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
   → [Challenges](docs/challenges.md#how-to-use-it)
-- **Challenges:** the lists of the levels and of the saved challenges show 8 rows at a time: 1-8, 9-16 and so on. ← and → go to the next 8 and stay in
-  the same row, as the arrows of *9-16 von 48* above the list show. The arrows are orange while ← and → work on them. The chosen row is orange, with its track and preset, and green while you are elsewhere on the page.
+- **Challenges:** the lists of the levels and of the saved challenges show 8 rows at a time: levels 1.1-1.8, 2.1-2.8 and so on, saved ones 1-8, 9-16 and so on. ← and → go to the next 8 and stay in
+  the same row, as the arrows of *2.1-2.8 (2 von 6)* above the list show. The arrows are orange while ← and → work on them. The chosen row is orange, with its track and preset, and green while you are elsewhere on the page.
   ↑ on the first row that you see and ↓ on the last one leave the list, in every group.
   Above the list are your gold, silver and bronze medals, and above them the preset and the driver.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
@@ -287,10 +287,10 @@ versions stay.
   than a run at full speed with one *Powerdose* (power can). *Täglich* skips presets that do not work on its
   track, and the Schneemann on *Sumpf* (swamp).
   ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
-- **Challenges:** the new first tab *Level* has 48 fixed challenges, *Level 1* to *Level 48*. They get harder and faster, from
-  *150 cc* to *Wahnsinn* (madness), and every eight levels have each track once. At least bronze opens the next level. *Alles freigeschaltet* (everything unlocked) opens all of
+- **Challenges:** the new first tab *Level* has 48 fixed challenges in 6 groups, *Level 1.1* to *Level 6.8*: the group, then the track. They get harder and faster, from
+  *150 cc* to *Wahnsinn* (madness), and every group has each track once. At least bronze opens the next level. *Alles freigeschaltet* (everything unlocked) opens all of
   them. A locked level says which level needs bronze first. The driver is your choice.
-  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
+  ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
 - **Challenges:** the tab *Level* also has 24 *levels of the month*: the same for all players, new ones every month, all open.
   Each has a fixed preset, as the other levels do. The levels of the month before stay open too, in their own list (*Vormonat 11/2026*).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels-of-the-month)
@@ -326,10 +326,10 @@ versions stay.
   in the colour of its medal. The line below says how much is missing (*Es fehlen 0.33 s zu Gold*, 0.33 s short of gold).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** a new medal has a green line of its own, also behind the finish line: *Neue Medaille* (new medal), with the level that it opens, for example
-  *Neue Medaille, Level 8 freigeschaltet* (new medal, level 8 unlocked). Bronze has one star behind its name, silver two and gold three.
+  *Neue Medaille, Level 1.8 freigeschaltet* (new medal, level 1.8 unlocked). Bronze has one star behind its name, silver two and gold three.
   The same stars stand behind your best time in every list of challenges, on the challenge page and on the pause page.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
-- **Challenges:** the countdown shows the name of the challenge and its preset, for example *Level 22* and *Glatteis*. Both fade out with the *GO*. After *Neustart* (restart), it does not come again.
+- **Challenges:** the countdown shows the name of the challenge and its preset, for example *Level 6.5* and *Glatteis*. Both fade out with the *GO*. After *Neustart* (restart), it does not come again.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** behind the finish line, Enter or a click on *Rennen wiederholen* (repeat race) starts the race again at once. Your time, medal and
   phantom are already saved. *Nächstes Level* (next level) is beside it for a level or a saved challenge: choose with left and right.

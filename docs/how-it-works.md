@@ -674,7 +674,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   Its preset comes from `lv_preset`: the random place `ch_mix(10000000h | month << 5 | k) % 15` in the list of the daily challenge (`CH_DAY_PRESETS`), then the next preset that the track allows and that was not in the month yet. When all were there, it starts again,
   but not with the preset of the level before or of the same track. November and December 2026 have a table (`LV_MONTH_SET`) with the first of the three offers that their levels had before. `challenge_month_presets()` in the patcher does the same in Python.
   `CH_LEVEL` (0x8851FC) says what is drawn: 0 no level, 1 to 48 the level, or month << 8 | 1 to 24. `lv_id` turns a row into this number, `lv_of`
-  gives its seed and preset, `lv_name` its name for the pause page.
+  gives its seed and preset, `lv_name` its name for the pause page. The player sees the number as group and track, 1.1 to 6.8: `lv_nums` turns it into
+  both (`challenge_level_number()` in the patcher). The seeds, the save and the files keep 1 to 48.
 - **The times of the levels** (1.14). `data\Phantom\levels1.dat` has the entries of the list file. The day is 0 for a level and C0000000h | month for
   a level of a month. In place of the track stands the number of the phantom file: ((month & 1) * 24 + k) * 3. (Until 1.14-pre295, a level of a month had three offers, and + 1 and + 2 were the other two. No new time gets these numbers now.) `lv_put` writes a new best time and
   copies the phantom. So a month and the month before have their own numbers. A new time takes the entry and the file with the same number, which is two
@@ -911,7 +912,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   the challenge that was drawn before once more.
 - **List page** (menu page 23h). Items 0 to 7 are the rows (buttons, or empty labels behind the
   last entry), 8 *Seed eingeben*, 9 *Löschen*, 10 *Weiter*, 11 *Zurück*, 12 to 15 the tab row, 16 the driver, 18 the pager for the mouse
-  (`ch_pager`, shared with the levels), 19 the preset (a label). The number of a row is its place in the file + 1. A
+  (`ch_pager`; the levels have their own text there), 19 the preset (a label). The number of a row is its place in the file + 1. A
   row that gets the selection draws its challenge, and the page is built again with that
   challenge's lines.
 - **The week** (1.14). Page 32h is the tab *Täglich*, built like 23h (`payload/challenge_week.py`). Seven rows are the days, the eighth row counts the times and adds them. A day to come and the eighth row are

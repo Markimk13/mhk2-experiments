@@ -473,8 +473,24 @@ class Levels(unittest.TestCase):
         of = [model.challenge_level_of(i) for i in ids]
         self.assertEqual([seed // 100000 for seed, _ in of], list(range(1, 9)) * 12)
         self.assertTrue(all(model.challenge_medals(seed, 0, preset)[0] > 0 for seed, preset in of))
-        self.assertEqual([level_name("de", ids[k]) for k in (6, 54, 78)], ["Level 7", "Monat 1/2027, Level 7", "Monat 12/2026, Level 7"])
-        self.assertEqual([level_name("en", ids[k]) for k in (6, 78)], ["Level 7", "Month 12/2026, level 7"])
+        self.assertEqual([level_name("de", ids[k]) for k in (6, 54, 78)], ["Level 1.7", "Monat 1/2027, Level 1.7", "Monat 12/2026, Level 1.7"])
+        self.assertEqual([level_name("en", ids[k]) for k in (6, 78)], ["Level 1.7", "Month 12/2026, level 1.7"])
+
+    def test_level_names(self):
+        """A level is named by its group and its track in it, 1.1 to 6.8, of a month 1.1 to 3.8: the first and the last of each group."""
+        from mhk2patch import consts as c
+        from mhk2patch.texts import TEXTS, level_name
+        for group in range(1, c.LV_LEVELS // c.CHL_ROWS + 1):
+            for n, track in ((group * 8 - 7, 1), (group * 8, 8)):
+                self.assertEqual(c.challenge_level_number(n), (group, track))
+                self.assertEqual(level_name("de", n), "Level %d.%d" % (group, track))
+                if n <= c.LV_MONTHLY:
+                    self.assertEqual(level_name("de", (2026 * 12 + 11) << 8 | n), "Monat 12/2026, Level %d.%d" % (group, track))
+        self.assertEqual([c.challenge_level_number(n) for n in range(1, 49)], [(g, t) for g in range(1, 7) for t in range(1, 9)])
+        self.assertEqual((c.LV_LEVELS % c.CHL_ROWS, c.LV_MONTHLY % c.CHL_ROWS), (0, 0))         # (the pager says 8 for the last one of every group)
+        for lang, t in TEXTS.items():
+            self.assertEqual(t["lv_pager_levels"].count("%d"), 4, lang)
+            self.assertTrue(all("%d.%d" in text for text in (t["lv_name"], t["lv_name_month"], t["lv_why"], t["ch_r_won"][1])), lang)
 
     def test_open(self):
         opened = model.challenge_levels_open
@@ -871,7 +887,7 @@ class Tabs(unittest.TestCase):
             self.assertIn("CH_Y_PRESET", code, name)
             self.assertIn("CH_Y_DRIVER", code, name)
         for name in ("Level", "Gespeicherte"):
-            self.assertIn("call ch_pager", pages[name])
+            self.assertRegex(pages[name], "call ch_pager|TXT_LV_PAGER_LEVELS")
             self.assertRegex(pages[name], "call ch_rows.*(?s:.*)call ch_row_cells")
         self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_TIMES", "TP_Y_BUTTON", "TP_Y_RULES"})
         # glyphs: a 0.8 text about 22 units high, a 0.6 row 17, a line of the values 19 (three of them)

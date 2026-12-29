@@ -629,9 +629,16 @@ WK_HEAD, WK_BYTES = 12, 12 + 8 * WK_SLOTS + 4
 (TXT_LV_LIST_BEFORE, TXT_WK_THIS, TXT_WK_LAST, TXT_WK_ROW) = range(1383, 1387)      # the month before in its picker; the picker of the weeks; a row
 TXT_WK_DAY0 = 1387                                      # 1387..1393: Monday to Sunday with the date
 TXT_WK_DAYS, TXT_WK_TIME, TXT_WK_HIDDEN, TXT_WK_OVER = range(1395, 1399)      # the last row: "5 von 7", the time; "???"; "Weiter" of the last week
+
+
+def challenge_level_number(n):
+    """How the number of a level (1..48, of a month 1..24) is shown, "2.3" (mirrors lv_nums): (its group, the track in it), both from 1."""
+    return (n - 1) // CHL_ROWS + 1, (n - 1) % CHL_ROWS + 1
+
+
 LV_FILE_MAX = LV_LEVELS + 2 * LV_MONTHLY * LV_MONTH_FILES   # the entries that STR_LV_FILE can have
 TXT_CHL_NAME, TXT_CHL_NAME_ALSO, TXT_CH_DAILY_NAME, TXT_CHL_NAME_DAILY = range(1355, 1359)      # a saved one: its name, the same behind a level's name; the day's, the same saved
-(TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, _, TXT_LV_ROW, TXT_LV_PAGER_ONE, TXT_CHL_CELL,
+(TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, TXT_LV_PAGER_LEVELS, TXT_LV_ROW, TXT_LV_PAGER_ONE, TXT_CHL_CELL,
  TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, _, _, TXT_LV_WHY, TXT_LV_NAME, TXT_LV_NAME_MONTH) = range(1295, 1310)
 # The challenge of two players (1.14, #45; payload/challenge_two.py, challenge_two_page.py) on one PC, one after the other, page 31h. A
 # round: the stretch of a random level (one of the LV_ALL, whatever is locked) or of a typed seed, the same preset for both, TP_LIMIT seconds of driving for each. Its phases (km_tpphase): the starter picks the

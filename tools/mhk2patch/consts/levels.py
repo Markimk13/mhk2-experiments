@@ -18,7 +18,7 @@ from .challenges import LV_LEVELS
 from .presets import TUNE_PRESETS
 
 CH_LEVELS = (
-    # pack 1: levels 1 to 8
+    # pack 1: levels 1 to 8, shown as 1.1 to 1.8
     (110478, "150 cc"),
     (279680, "250 cc"),
     (313537, "150 cc"),
@@ -27,7 +27,7 @@ CH_LEVELS = (
     (606780, "Jupiter"),
     (799437, "150 cc"),
     (810866, "150 cc"),
-    # pack 2: levels 9 to 16
+    # pack 2: levels 9 to 16, shown as 2.1 to 2.8
     (124928, "200 cc"),
     (257412, "300 cc"),
     (356716, "Schwergewicht"),
@@ -36,7 +36,7 @@ CH_LEVELS = (
     (676142, "Rallye"),
     (727496, "200 cc"),
     (846854, "200 cc"),
-    # pack 3: levels 17 to 24
+    # pack 3: levels 17 to 24, shown as 3.1 to 3.8
     (187944, "Mondfahrt"),
     (282477, "Bremsversagen"),
     (301416, "250 cc"),
@@ -45,7 +45,7 @@ CH_LEVELS = (
     (660037, "Schwergewicht"),
     (752344, "Rallye"),
     (809474, "250 cc"),
-    # pack 4: levels 25 to 32
+    # pack 4: levels 25 to 32, shown as 4.1 to 4.8
     (118457, "300 cc"),
     (205845, "Rallye"),
     (342803, "Bremsversagen"),
@@ -54,7 +54,7 @@ CH_LEVELS = (
     (657869, "Federleicht"),
     (737004, "300 cc"),
     (819895, "300 cc"),
-    # pack 5: levels 33 to 40
+    # pack 5: levels 33 to 40, shown as 5.1 to 5.8
     (169591, "Bremsversagen"),
     (200401, "Mondrakete"),
     (354742, "Rakete"),
@@ -63,7 +63,7 @@ CH_LEVELS = (
     (640680, "Rakete"),
     (741034, "Mondfahrt"),
     (893868, "Formel 1"),
-    # pack 6: levels 41 to 48
+    # pack 6: levels 41 to 48, shown as 6.1 to 6.8
     (186769, "Formel 1"),
     (292248, "Wahnsinn"),
     (309943, "Formel 1"),

@@ -7,7 +7,7 @@ and the pager (for the mouse; the keys have left and right on a row).
 from ..consts import *
 from .challenge_levels import near
 from .challenge_list_keys import SEL, list_input
-from .challenge_rows import FRAME, NUM, PRESET, REC, R_LABEL, R_NUM, R_PRESET, R_TAG, R_TIME, R_TRACK, TRACK, add_text
+from .challenge_rows import FRAME, NUM, PRESET, REC, R_LABEL, R_NAME, R_NUM, R_PRESET, R_TAG, R_TIME, R_TRACK, TRACK, add_text
 from .common import *
 from .items_list import f32
 from .ops import at, ins
@@ -22,8 +22,9 @@ def emit_level_page(a):
     ins(a, "lea ecx,[esi+0x130]")
     a.call(ITEMS_CLEAR)
     ins(a, f"sub esp,{FRAME}; xor edi,edi")
-    # the rows: the number, the one selected in green, a locked one grey; the track; the preset
-    near(a, f"lv_build_row:; call ch_row_at; mov [esp+{REC}],edx; mov eax,[ebp+{m('km_lvlist')}]; mov ecx,[ebp+eax*4+{m('km_lvtop')}]; add ecx,edi; mov [esp+{NUM}],ecx; lea eax,[ecx+1]; mov [edx+{R_NUM}],eax",
+    # the rows: the name ("Level 2.3"), the one selected in green, a locked one grey; the track; the preset
+    near(a, f"lv_build_row:; call ch_row_at; mov [esp+{REC}],edx; mov eax,[ebp+{m('km_lvlist')}]; mov ecx,[ebp+eax*4+{m('km_lvtop')}]; add ecx,edi; mov [esp+{NUM}],ecx; lea eax,[ecx+1]; call lv_nums",
+         f"push ecx; push eax; push {TXT_LV_NAME}; lea eax,[edx+{R_NAME}]; mov [edx+{R_NUM}],eax; push eax; call tune_printf; add esp,16; mov edx,[esp+{REC}]; mov ecx,[esp+{NUM}]",
          f"mov byte [edx+{R_PRESET}],0; mov byte [edx+{R_TIME}],0; mov [edx+{R_LABEL}],0; call lv_cur; cmp eax,ecx; lea eax,[ebp+{m('lv_tag_on')}]; je lv_build_row_tag; xor eax,eax",
          f"test byte [ebp+ecx+{m('km_lvmed')}],{LV_LOCKED}; je lv_build_row_tag; lea eax,[ebp+{m('lv_tag_grey')}]",
          f"lv_build_row_tag:; mov [edx+{R_TAG}],eax; mov eax,ecx; call lv_key; mov [esp+{PRESET}],edx; xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx; dec eax; mov edx,[esp+{REC}]; mov [edx+{R_TRACK}],eax",
@@ -48,7 +49,9 @@ def emit_level_page(a):
     near(a, "jmp lv_build_pager", f"lv_build_month:; mov eax,[ebp+{m('km_lvmonth')}]; xor edx,edx; mov ecx,12; div ecx; inc edx; mov [esp+{NUM}],edx; mov [esp+{TRACK}],eax",
          f"mov ecx,{TXT_LV_LIST_MONTH}; cmp [ebp+{m('km_lvlist')}],1; je lv_build_month_text; mov ecx,{TXT_LV_LIST_BEFORE}", "lv_build_month_text:")
     add_text(a, "ecx", [(NUM,), (TRACK,)], CH_Y_HEAD, 3, LV_X_LIST)
-    near(a, f"lv_build_pager:; call lv_total; mov ecx,eax; mov eax,[ebp+{m('km_lvlist')}]; mov eax,[ebp+eax*4+{m('km_lvtop')}]; call ch_pager")
+    # "2.1-2.8 (2 von 6)": the group shown and how many there are, all of them whole
+    near(a, f"lv_build_pager:; call lv_total; shr eax,{CHL_ROWS.bit_length() - 1}; mov [esp+{TRACK}],eax; mov eax,[ebp+{m('km_lvlist')}]; mov eax,[ebp+eax*4+{m('km_lvtop')}]; inc eax; call lv_nums; mov [esp+{NUM}],eax")
+    add_text(a, TXT_LV_PAGER_LEVELS, [(NUM,), (NUM,), (NUM,), (TRACK,)], CH_Y_HEAD, 3, LV_X_PAGER)
     # the preset; in the middle of the head: how many medals of each kind
     ins(a, f"xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_label", f"mov eax,{cnt(3)}; mov ecx,{cnt(2)}; mov edx,{cnt(1)}; call ch_counts")
     # the lines of the challenge drawn, the columns of the rows

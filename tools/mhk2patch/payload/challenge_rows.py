@@ -1,4 +1,4 @@
-"""The rows of a list on the challenge pages (Level, Täglich, Gespeicherte): CHL_ROWS at a time, always a whole group (1-8, 9-16, ...), in columns: the
+"""The rows of a list on the challenge pages (Level, Täglich, Gespeicherte): CHL_ROWS at a time, always a whole group (1-8, 9-16, ...; levels: 1.1-1.8, 2.1-2.8, ...), in columns: the
 name (the button), the track, the preset, the time. A page fills km_rows, a record of CHL_ROW_SIZE bytes per row (row_disp), and calls
 ch_rows (items 0..CHL_ROWS - 1) and, behind all items with a number, ch_row_cells. Also the pager and the medals in the head of the list and what builds a text (add_text).
 """
@@ -103,7 +103,7 @@ def emit_rows_of_list(a):
     add_text(a, TXT_LV_STATUS, [(NUM,), (TRACK,), (PRESET,)], CH_Y_STATUS)
     ins(a, f"mov eax,{f32(LV_X_COUNTS)}", *(f"cmp [esp+{k}],100; jae ch_counts_wide" for k in (NUM, TRACK, PRESET)), f"jmp ch_counts_x; ch_counts_wide:; mov eax,{f32(LV_X_COUNTS_WIDE)}; ch_counts_x:; call st_last_x; add esp,{FRAME}; ret")
 
-    # The pager in the head of the list, "9-16 von 50" between two arrows (their colour: ch_rows_look): left and right go to the next group. One group: only the text. eax = the first
+    # The pager in the head of Gespeicherte (the one of the levels: lv_build), "9-16 von 50" between two arrows (their colour: ch_rows_look): left and right go to the next group. One group: only the text. eax = the first
     # place shown (from 0), ecx = the length of the list; esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
     near(a, f"ch_pager:; sub esp,{FRAME}; mov [esp+{PRESET}],ecx; inc eax; mov [esp+{NUM}],eax; add eax,{CHL_ROWS - 1}; cmp eax,ecx; jbe ch_pager_last; mov eax,ecx", f"ch_pager_last:; mov [esp+{TRACK}],eax; cmp ecx,{CHL_ROWS}; jbe ch_pager_one")
     add_text(a, TXT_LV_PAGER, [(NUM,), (TRACK,), (PRESET,)], CH_Y_HEAD, 3, LV_X_PAGER)

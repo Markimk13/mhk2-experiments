@@ -144,11 +144,11 @@ TEXTS = {
         "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte", "ch_custom": "%s: eigene Einstellungen", "res_custom": "%s, eigene Einstellungen", "res_custom2": "%s<br>eigene Einstellungen",
         "opp": "Gegner", "resets": "Strecke", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h", "top_two": "ca. %d / %d km/h",
         "ch_left": "Noch %d m",
-        "lv_tab": "Level", "lv_month": "Monat %d/%d", "lv_month_before": "Vormonat %d/%d", "lv_pager": "%d-%d von %d",
+        "lv_tab": "Level", "lv_month": "Monat %d/%d", "lv_month_before": "Vormonat %d/%d", "lv_pager": "%d-%d von %d", "lv_pager_levels": "%d.1-%d.8 (%d von %d)",
         "wk_this": "Diese Woche", "wk_last": "Letzte Woche", "wk_date": "%s %%02d.%%02d.", "wk_days": ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"),
         "wk_of": "%d von 7", "wk_over": "Vorbei",
-        "lv_locked": "Gesperrt", "lv_why": "Gesperrt: erst Bronze in Level %d",
-        "lv_name": "Level %d", "lv_name_month": "Monat %d/%d, Level %d", "ch_next": "Nächstes Level",
+        "lv_locked": "Gesperrt", "lv_why": "Gesperrt: erst Bronze in Level %d.%d",
+        "lv_name": "Level %d.%d", "lv_name_month": "Monat %d/%d, Level %d.%d", "ch_next": "Nächstes Level",
         "mode_players": ("1 Spieler", "2 Spieler"), "tp_player": "Spieler %d", "tp_starts": "Spieler %d fängt an", "tp_next": "Spieler %d ist dran", "tp_wins": "Spieler %d gewinnt die Runde",
         "tp_tie": "Gleichstand: kein Punkt", "tp_nobody": "Keine Zeit, kein Punkt", "tp_none": "keine Zeit",
         "tp_rules": "Jeder hat %d:%02d Minuten am Stück, die beste Zeit zählt",
@@ -163,7 +163,7 @@ TEXTS = {
         "ch_best": "Deine Bestzeit heute: %s", "ch_best_none": "Heute noch keine Zeit",
         "ch_p_daily": "Tägliche Herausforderung", "ch_p_random": "Zufällige Herausforderung:",
         "ch_p_date": "%02d.%02d.%d", "ch_l_date": "%02d.%02d.%02d", "ch_p_best": "Bestzeit:", "ch_p_best_none": "noch keine Zeit",
-        "ch_r_new": "Neue Bestzeit", "ch_r_won": ("Neue Medaille", "Neue Medaille, Level %d freigeschaltet"), "ch_r_lack": ("Es fehlen %d.%02d s zu Gold", "Es fehlen %d.%02d s zu Silber", "Es fehlen %d.%02d s zu Bronze"),
+        "ch_r_new": "Neue Bestzeit", "ch_r_won": ("Neue Medaille", "Neue Medaille, Level %d.%d freigeschaltet"), "ch_r_lack": ("Es fehlen %d.%02d s zu Gold", "Es fehlen %d.%02d s zu Silber", "Es fehlen %d.%02d s zu Bronze"),
         "ch_save": "Speichern", "ch_saved": "Gespeichert", "ch_list": "Gespeicherte",
         "conf": ("Herausforderung löschen?", "Vorlage löschen?"),
         "conf_delete": "Ja, löschen", "conf_overwrite": "Ja, überschreiben", "conf_cancel": "Abbrechen",
@@ -553,11 +553,11 @@ TEXTS = {
         "hs_tune": "Tuning: %s", "hs_tune_other": "other values", "ch_custom": "%s: custom settings", "res_custom": "%s, custom settings", "res_custom2": "%s<br>custom settings",
         "opp": "Opponents", "resets": "Track", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h", "top_two": "about %d / %d km/h",
         "ch_left": "%d m to go",
-        "lv_tab": "Levels", "lv_month": "Month %d/%d", "lv_month_before": "Last month %d/%d", "lv_pager": "%d-%d of %d",
+        "lv_tab": "Levels", "lv_month": "Month %d/%d", "lv_month_before": "Last month %d/%d", "lv_pager": "%d-%d of %d", "lv_pager_levels": "%d.1-%d.8 (%d of %d)",
         "wk_this": "This week", "wk_last": "Last week", "wk_date": "%s %%02d/%%02d", "wk_days": ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
         "wk_of": "%d of 7", "wk_over": "Over",
-        "lv_locked": "Locked", "lv_why": "Locked: first win bronze in level %d",
-        "lv_name": "Level %d", "lv_name_month": "Month %d/%d, level %d", "ch_next": "Next level",
+        "lv_locked": "Locked", "lv_why": "Locked: first win bronze in level %d.%d",
+        "lv_name": "Level %d.%d", "lv_name_month": "Month %d/%d, level %d.%d", "ch_next": "Next level",
         "mode_players": ("1 player", "2 players"), "tp_player": "Player %d", "tp_starts": "Player %d starts", "tp_next": "Player %d is next", "tp_wins": "Player %d wins the round",
         "tp_tie": "Tied: no point", "tp_nobody": "No time, no point", "tp_none": "no time",
         "tp_rules": "%d:%02d minutes in one go for each, the best time counts",
@@ -572,7 +572,7 @@ TEXTS = {
         "ch_best": "Your best time today: %s", "ch_best_none": "No time yet today",
         "ch_p_daily": "Daily challenge", "ch_p_random": "Random challenge:",
         "ch_p_date": "%02d/%02d/%d", "ch_l_date": "%02d/%02d/%02d", "ch_p_best": "Best time:", "ch_p_best_none": "no time yet",
-        "ch_r_new": "New best time", "ch_r_won": ("New medal", "New medal, level %d unlocked"), "ch_r_lack": ("%d.%02d s short of gold", "%d.%02d s short of silver", "%d.%02d s short of bronze"),
+        "ch_r_new": "New best time", "ch_r_won": ("New medal", "New medal, level %d.%d unlocked"), "ch_r_lack": ("%d.%02d s short of gold", "%d.%02d s short of silver", "%d.%02d s short of bronze"),
         "ch_save": "Save", "ch_saved": "Saved", "ch_list": "Saved list",
         "conf": ("Delete challenge?", "Delete preset?"),
         "conf_delete": "Yes, delete", "conf_overwrite": "Yes, overwrite", "conf_cancel": "Cancel",
@@ -890,9 +890,9 @@ def itemd_time_info(t, cell):
 
 
 def level_name(lang, level):
-    """The name of a level by its id (challenge_level_id; mirrors lv_name): "Level 7", "Monat 12/2026, Level 7"."""
-    t, month = TEXTS[lang], level >> LV_MONTH_ID
-    return t["lv_name_month"] % (month % 12 + 1, month // 12, level & 255) if month else t["lv_name"] % level
+    """The name of a level by its id (challenge_level_id; mirrors lv_name): "Level 1.7", "Monat 12/2026, Level 1.7"."""
+    t, month, number = TEXTS[lang], level >> LV_MONTH_ID, challenge_level_number(level & 255)
+    return t["lv_name_month"] % (month % 12 + 1, month // 12, *number) if month else t["lv_name"] % number
 
 
 def text_overrides(lang="de", version=None):
@@ -1052,7 +1052,7 @@ def text_overrides(lang="de", version=None):
         # the rows of a list: the name (a button) and the other columns, each with a colour tag around it; a time in its medal's colour (ch_tags).
         # <marker>: the menu puts its » « there for the selected row (fn 0x411300), so they take the row's scale (without the tag it adds
         # them around the text, at full size)
-        *((n, "<halign left><scale 0.6>%%s<marker> %s <marker>%%s%s</scale></halign>" % (t[name], CHL_ROW_FILL)) for n, name in ((TXT_LV_ROW, "lv_name"), (TXT_CHL_ROW, "chl_no"))),
+        (TXT_CHL_ROW, "<halign left><scale 0.6>%%s<marker> %s <marker>%%s%s</scale></halign>" % (t["chl_no"], CHL_ROW_FILL)),
         (TXT_CHL_CELL, "<halign left><scale 0.6>%s%s%s</scale></halign>"), (TXT_CHL_TIME, "%s%s%s"), (TXT_CHL_DAY, "%%s <scale 0.45>(%s)</scale>" % t["ch_l_date"]),
         # the name of a saved one on the pause page
         (TXT_CHL_NAME, t["chl_name"]), (TXT_CHL_NAME_ALSO, ", " + t["chl_name"]), (TXT_CH_DAILY_NAME, t["ch_p_daily"]), (TXT_CHL_NAME_DAILY, t["chl_name"] + ", " + t["ch_daily"]),
@@ -1111,11 +1111,11 @@ def text_overrides(lang="de", version=None):
         # ("[", "]": the arrows, always there; the ones of the selection as small as nothing. The pager's get their colour in ch_rows_look)
         *((n, "<scale 0.6>[ %s ]<scale 0.01><marker><marker></scale></scale>" % name) for n, name in ((TXT_LV_LIST, t["lv_tab"]), (TXT_LV_LIST_MONTH, t["lv_month"]), (TXT_LV_LIST_BEFORE, t["lv_month_before"]),
                                                                                                           (TXT_WK_THIS, t["wk_this"]), (TXT_WK_LAST, t["wk_last"]))),
-        # the tab Täglich: a row has its day as a text (no space at its end: the « would touch the track); the sum
-        (TXT_WK_ROW, "<halign left><scale 0.6>%%s<marker> %%s<marker>%%s%s</scale></halign>" % CHL_ROW_FILL),
+        # the tabs Level and Täglich: a row has its name or its day as a text (no space at its end: the « would touch the track); the sum of the week
+        *((n, "<halign left><scale 0.6>%%s<marker> %%s<marker>%%s%s</scale></halign>" % CHL_ROW_FILL) for n in (TXT_LV_ROW, TXT_WK_ROW)),
         *((TXT_WK_DAY0 + k, t["wk_date"] % name) for k, name in enumerate(t["wk_days"])),
         (TXT_WK_DAYS, t["wk_of"]), (TXT_WK_TIME, "%02d:%02d:%02d"), (TXT_WK_HIDDEN, "???"), (TXT_WK_OVER, "<color %s>%s</color>" % (BUTTON_GREY, t["wk_over"])),
-        (TXT_LV_PAGER, "<scale 0.6><color 255 255 255 255>[</color> %s <color 255 255 255 255>]</color><scale 0.01><marker><marker></scale></scale>" % t["lv_pager"]),
+        *((n, "<scale 0.6><color 255 255 255 255>[</color> %s <color 255 255 255 255>]</color><scale 0.01><marker><marker></scale></scale>" % t[name]) for n, name in ((TXT_LV_PAGER, "lv_pager"), (TXT_LV_PAGER_LEVELS, "lv_pager_levels"))),
         (TXT_LV_PAGER_ONE, "<scale 0.6>%s</scale>" % t["lv_pager"]),
         (TXT_LV_STATUS, "<scale 0.5>%s</scale>" % "   ".join("<color %s>%s %%d</color>" % (c, medal) for c, medal in zip(CH_MEDAL_COLORS, t["medals"]))),
         (TXT_LV_LOCKED, "<color %s>%s</color>" % (CH_TAB_GREY, t["lv_locked"])),
