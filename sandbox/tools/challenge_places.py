@@ -110,10 +110,10 @@ def go_preset(g, p):
 
 
 def rows(g):
-    """[(number, preset, time)] of the rows shown."""
+    """[(number, preset, time)] of the rows shown, the times without the stars of their medals (challenge_saved.py checks those)."""
     names = [t for t, _ in CS.names(g)]
     pre, tim = CS.cells(g, P.CHL_X_PRESET), CS.cells(g, P.CHL_X_TIME)
-    return [(names[k], pre[k][1], tim[k][1]) for k in range(len(names))]
+    return [(names[k], pre[k][1], tim[k][1].split(" ")[0]) for k in range(len(names))]
 
 
 def no(n):

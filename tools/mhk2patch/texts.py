@@ -997,7 +997,7 @@ def text_overrides(lang="de", version=None):
         (TXT_CH_P_BEST, PAUSE_GAP + "<scale 0.6><br>%s %%s%%s%%s</scale>" % (TXT_GROUP % t["ch_p_best"])),
         (TXT_CH_P_BEST_NONE, PAUSE_GAP + "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["ch_p_best"], t["ch_p_best_none"])),
         (TXT_CH_P_MEDALS, "<scale 0.6><br>%s</scale>" % ", ".join(
-            "<color %s>%s:</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
+            "<color %s>%s%s:</color> %%s" % (c, m, medal_stars(k)) for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"])))),
         (TXT_CH_BEST_ANY, "<scale 0.7>%s</scale>" % (t["ch_best_any"] % "%s%s%s")),
         (TXT_CH_BEST_ANY_NONE, "<scale 0.7>%s</scale>" % t["ch_best_any_none"]),
         (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<color %s>%s</color>" % (BUTTON_GREY, t["ch_saved"])),
@@ -1017,7 +1017,7 @@ def text_overrides(lang="de", version=None):
         # <marker>: the menu puts its » « there for the selected row (fn 0x411300), so they take the row's scale (without the tag it adds
         # them around the text, at full size)
         *((n, "<halign left><scale 0.6>%%s<marker> %s <marker>%%s%s</scale></halign>" % (t[name], CHL_ROW_FILL)) for n, name in ((TXT_LV_ROW, "lv_name"), (TXT_CHL_ROW, "chl_no"))),
-        (TXT_CHL_CELL, "<halign left><scale 0.6>%s%s%s</scale></halign>"), (TXT_CHL_TIME, "%s%s%s"), (TXT_CHL_DAY, "%%s (%s)" % t["ch_l_date"]),
+        (TXT_CHL_CELL, "<halign left><scale 0.6>%s%s%s</scale></halign>"), (TXT_CHL_TIME, "%s%s%s"), (TXT_CHL_DAY, "%%s <scale 0.45>(%s)</scale>" % t["ch_l_date"]),
         # the name of a saved one on the pause page
         (TXT_CHL_NAME, t["chl_name"]), (TXT_CHL_NAME_ALSO, ", " + t["chl_name"]), (TXT_CH_DAILY_NAME, t["ch_p_daily"]), (TXT_CHL_NAME_DAILY, t["chl_name"] + ", " + t["ch_daily"]),
         (TXT_NEXT, t["next"]), (TXT_BACK, t["back"]),
@@ -1052,7 +1052,7 @@ def text_overrides(lang="de", version=None):
         *((TXT_CH_R_NAME + k, "<halign left><scale 0.7><color 255 170 0 255>%s</color></scale></halign>" % name)
           for k, name in enumerate((game_texts(lang)[102], t["tp_player"] % 1, t["tp_player"] % 2, game_texts(lang)[TXT_HUD_BEST]))),
         *((TXT_CH_R_MEDAL + k, "<halign left><scale 0.7><color %s>%s</color></scale></halign>" % (c, medal)) for k, (c, medal) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))),
-        *((TXT_CH_R_GOLD + k, "<scale 0.8><color %s>%s %s</color></scale>" % (c, medal, FONT_STAR * (3 - k))) for k, (c, medal) in enumerate(zip(CH_MEDAL_COLORS, t["ch_r_medals"]))),
+        *((TXT_CH_R_GOLD + k, "<scale 0.8><color %s>%s%s</color></scale>" % (c, medal, medal_stars(k))) for k, (c, medal) in enumerate(zip(CH_MEDAL_COLORS, t["ch_r_medals"]))),
         (TXT_CH_R_NONE, "<scale 0.8>%s</scale>" % t["ch_r_none"]), (TXT_CH_R_NEW_HEAD, CH_R_NEW_COLOR % ("<scale 0.8>%s</scale>" % t["ch_r_new"])),
         *((TXT_CH_R_LACK + k, "<scale 0.7>%s</scale>" % lack) for k, lack in enumerate(t["ch_r_lack"])),
         (TXT_CH_R_TIME, "<halign right><scale 0.7>%s</scale></halign>"),
@@ -1115,7 +1115,7 @@ def text_overrides(lang="de", version=None):
             "<color %s>%s</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
     ] + [(TXT_DR_HUD + k, "<scale %s>%s</scale>" % ("0.45" if len(name) > 9 else "0.5", name)) for k, name in enumerate(t["chars"])] + [(TXT_CH_HUD_MEDAL + k, "<scale 0.5><color %s>%s</color></scale>" % (c, m))      # beside the game's labels (102..104)
          for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))] + [
-        (TXT_CH_FIN_GOLD + k, "<scale 2><color %s>%s!!! %s</color></scale>" % (c, m, FONT_STAR * (3 - k)))
+        (TXT_CH_FIN_GOLD + k, "<scale 2><color %s>%s!!!%s</color></scale>" % (c, m, medal_stars(k)))
         for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))] + [
         (TXT_PAUSE_MUSIC, ""), (TXT_PAUSE_MUSIC + 1, t["volumes"][0] + ": %d %%"),
         (TXT_PAUSE_MUSIC + 2, ""), (TXT_PAUSE_MUSIC + 3, t["volumes"][1] + ": %d %%"),

@@ -82,7 +82,7 @@ def expect(g, what, seed, chosen, name, preset, medal, seconds, shot=None, out=N
     if name is not None:
         full = "%s, %s" % (name, CP.preset_name(sys.argv[1], preset)) if preset != chosen else name
         tag = color_of(medal)
-        want = F.TEXT[P.TXT_CH_KNOWN] % (full, tag, text(seconds), "</color>" if tag else "") if seconds else F.TEXT[P.TXT_CH_KNOWN_NONE] % full
+        want = F.TEXT[P.TXT_CH_KNOWN] % (full, tag, text(seconds), (P.medal_stars(medal - 1) if medal < 4 else "") + "</color>" if tag else "") if seconds else F.TEXT[P.TXT_CH_KNOWN_NONE] % full
     got = known_line(g)
     drawn = P.challenge_draw(seed, 0, chosen, CP.drawn(g)[1])
     check("%s: %s" % (what, re.sub("<[^>]*>", "", want)), bare(got) == bare(want), repr(got))

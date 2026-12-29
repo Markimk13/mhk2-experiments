@@ -106,6 +106,11 @@ def cells(g):
     return [(its[k][0], clean(k), *(clean(first + 3 * k + c) for c in range(3))) for k in range(8)]
 
 
+def stars(day, seconds):
+    """Behind a time: the stars of its medal."""
+    return next((P.medal_stars(k) for k, m in enumerate(medals(day)) if seconds <= m), "")
+
+
 def want_cells(monday, today, times):
     """What cells() has to give."""
     out = []
@@ -118,7 +123,7 @@ def want_cells(monday, today, times):
             continue
         track = P.challenge_draw(P.challenge_daily_seed(day), day)[0]
         preset = F.preset_name(P.challenge_day_tuning(day, track)[1] ^ P.CH_PRESET_MIX)
-        out.append((1, name, F.TRACKS[track], preset, F.time_text(times[day]) if day in times else ""))
+        out.append((1, name, F.TRACKS[track], preset, F.time_text(times[day]) + stars(day, times[day]) if day in times else ""))
     week = [t for d, t in times.items() if monday <= d < monday + 7]
     n, cents = P.challenge_week_total(week)
     return out + [(0, "", "", TEXT[P.TXT_WK_DAYS] % n, "%02d:%02d:%02d" % (cents // 6000, cents // 100 % 60, cents % 100) if n else "")]

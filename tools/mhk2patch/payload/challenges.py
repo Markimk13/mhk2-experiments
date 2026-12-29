@@ -498,24 +498,9 @@ def emit_result(a):
     a.raw("5D", "pop         ebp")
     a.jmp(CH_HUDROW_BACK)
 
-    # eax = a time (float): eax = the opening colour tag of the best medal it reaches, edx = the
-    # closing tag; two empty strings without a medal. ebp = tune_T. Clobbers ecx.
-    a.label("ch_tags")
-    a.raw("D9 00", "fld         dword ptr [eax]")
-    for k in range(3):
-        t_lea(a, "ecx", "ch_tag%d" % k)
-        t_mem(a, "D8", 2, CH_MEDALS + 4 * k, "fcom        dword ptr %s")
-        fpu_flags(a, 0x41)
-        a.jcc_short("jne", "ch_tags_won")                                     # time <= medal
-    a.raw("DD D8", "fstp        st(0)")
-    t_lea(a, "eax", "ch_tag_none")
-    a.raw("8B D0", "mov         edx,eax")
-    a.raw("C3", "ret")
-    a.label("ch_tags_won")
-    a.raw("DD D8", "fstp        st(0)")
-    a.raw("8B C1", "mov         eax,ecx")
-    t_lea(a, "edx", "ch_tag_close")
-    a.raw("C3", "ret")
+    # eax -> a time (float): eax = the opening colour tag of the best medal it reaches, edx = its stars and the
+    # closing tag (lv_tag); two empty strings without a medal. ebp = tune_T. Clobbers ecx.
+    ins(a, "ch_tags:; mov eax,[eax]; call lv_medal; test eax,eax; je ch_tags_none; jmp. lv_tag", f"ch_tags_none:; lea eax,[ebp+{at(a, 'ch_tag_none')}]; mov edx,eax; ret")
 
 
 def emit_date(a):

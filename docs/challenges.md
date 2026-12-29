@@ -263,6 +263,7 @@ lost race, and your driver does not cheer.
 
 Your best time has the colour of the best medal it reaches: on the challenge page, the pause
 page and the result page. Without a medal, it stays white.
+In the lists, on the challenge page and on the pause page, the stars of the medal stand behind the time: one for bronze, two for silver, three for gold.
 
 The times come from races of computer karts on the same track with the same tuning values. A
 good run with the power can is about as fast as these computer karts, and that wins silver. For

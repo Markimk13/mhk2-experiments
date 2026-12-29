@@ -129,20 +129,20 @@ def buffer_faults(texts):
     fits(0x40, *(len(t[TXT_CH_CHANCE0 + k]) for k in range(CH_CHANCES)))
     known = 64 + 2 + 0x1F                                                    # (km_lvname, ", ", a preset: known_line)
     fits(0xA0, known)
-    fits(0x180, len(t[TXT_CH_KNOWN]) + known + len("<color 255 255 255 255>99:99:99</color>"))
+    fits(0x180, len(t[TXT_CH_KNOWN]) + known + len("<color 255 255 255 255>99:99:99</color>" + medal_stars(0)))
     fits(0x180, len(t[TXT_CH_KNOWN_NONE]) + known)
     fits(0x200, len(t[TXT_CH_VALUES] % all_values) + max(len(t[TXT_CH_TOP] % 999), len(t[TXT_CH_TOP_TWO] % (999, 999))))
     fits(0x200, len(t[TXT_CH_MEDALS] % ((time,) * 3)))
-    tags = ("<color %s>" % max(CH_MEDAL_COLORS, key=len), "</color>")      # ch_tags around a best time
+    tags = ("<color %s>" % max(CH_MEDAL_COLORS, key=len), medal_stars(0) + "</color>")      # ch_tags around a best time
     pause_head = max(len(t[TXT_CH_P_NAME] % ("x" * 64, name20)), len(t[TXT_CH_P_DAILY] % (t[TXT_CHL_NAME_DAILY] % 99999, 31, 12, 30000, name20))) + len(t[TXT_PAUSE_TOP] % 999)
     fits(pause, pause_head + max(len(t[TXT_CH_P_BEST] % (tags[0], time, tags[1])), len(t[TXT_CH_P_BEST_NONE])) + len(t[TXT_CH_P_MEDALS] % ((time,) * 3)))
     fits(pause, pause_head + len(t[TXT_TP_P_HEAD] % (1, 9, 59)))
     fits(0x100, *(len(t[n] % (tags[0], time, tags[1])) for n in (TXT_CH_BEST, TXT_CH_BEST_ANY)))
-    row = CHL_ROW_SIZE - 0x40                                 # a record's text of the time; that of the preset has 30h
+    row = 0x70                                                # a record's text of the time; that of the preset has 40h (challenge_rows)
     fits(0x180, *(len(t[n] % (tags[0], 99999, tags[1])) for n in (TXT_LV_ROW, TXT_CHL_ROW)))
     fits(0x180, len(t[TXT_CHL_CELL]) + len(tags[0]) + len(tags[1]) + row)
     fits(row, len(t[TXT_CHL_TIME] % (tags[0], time, tags[1])))
-    fits(0x30, len(t[TXT_CHL_DAY] % (name20, 31, 12, 99)))
+    fits(0x40, len(t[TXT_CHL_DAY] % (name20, 31, 12, 99)))
     fits(0x40, len(t[TXT_LV_NAME_MONTH] % (12, 2099, 24) + t[TXT_CHL_NAME_ALSO] % 99999))
     fits(0xF0, *(len(t[n].replace("%s", time)) for n in range(TXT_TP_POINTS, TXT_TP_P_HEAD) if n in t))
     fits(0x100, *(len(t[n]) for n in (TXT_CH_R_NEW, TXT_CH_R_NEW_HEAD, TXT_CH_R_WON, TXT_CH_R_WON + 1, TXT_TP_R_LOST, TXT_TP_R_TIE, TXT_TP_R_TIE + 1, *range(TXT_CH_R_GOLD, TXT_CH_R_NONE + 1), *range(TXT_CH_R_NAME, TXT_CH_R_NAME + 4), *range(TXT_CH_R_MEDAL, TXT_CH_R_MEDAL + 3))),

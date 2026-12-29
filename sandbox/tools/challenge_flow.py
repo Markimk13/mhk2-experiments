@@ -409,8 +409,8 @@ def pause_check(g, out, daily, drawn, start, length):
         day = i32(g, P.CH_DAY)
         best = time_text(week_time(day))
         head = "%s: %s, %s %s" % (w("Tägliche Herausforderung"), date_text(day), w("Vorlage") + ":", name)
-        check("pause: the best time in gold (the shortened stretch)", "<color %s>%s</color>" % (P.CH_MEDAL_COLORS[0], best) in texts[-1], repr(texts[-1]))
-        best = "%s %s" % (w("Bestzeit") + ":", best)
+        check("pause: the best time in gold (the shortened stretch)", "<color %s>%s%s</color>" % (P.CH_MEDAL_COLORS[0], best, P.medal_stars(0)) in texts[-1], repr(texts[-1]))
+        best = "%s %s%s" % (w("Bestzeit") + ":", best, P.medal_stars(0))
     else:
         head = "%s, %s %s" % (plain(P.TXT_CH_DRAW_SEED, seed // 1000, seed % 1000), w("Vorlage") + ":", name)
         best = "%s %s" % (w("Bestzeit") + ":", w("noch keine Zeit"))
@@ -418,7 +418,7 @@ def pause_check(g, out, daily, drawn, start, length):
     medals = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
     check("pause: the name and the preset, the top speed, a gap, the best time, the medal times, nothing else",
           len(got) == 4 and PL.gap_at(g, menu) == 2 and got[0] == head and got[1].startswith(w("Top speed") + ": ") and got[1].endswith(" km/h") and got[2] == best
-          and got[3] == ", ".join("%s: %s" % (w(n), time_text(m)) for n, m in zip(("Gold", "Silber", "Bronze"), medals)), repr((got, head, best)))
+          and got[3] == ", ".join("%s%s: %s" % (w(n), P.medal_stars(k), time_text(m)) for k, (n, m) in enumerate(zip(("Gold", "Silber", "Bronze"), medals))), repr((got, head, best)))
 
 
 def main():
@@ -708,7 +708,7 @@ def run(g, out, daily):
     show(g, "daily again")
     g.shot(os.path.join(out, "5_daily_again.png"))
     best = week_time(day)
-    gold = "<color %s>%s</color>" % (P.CH_MEDAL_COLORS[0], time_text(best))
+    gold = "<color %s>%s%s</color>" % (P.CH_MEDAL_COLORS[0], time_text(best), P.medal_stars(0))
     raw = [t for k, t in PL.items(g, g.menu) if k == 0]             # with the colour tags
     check("the best time of the day in its row, in gold (the shortened stretch)", any(gold in t for t in raw), repr(raw))
     check("the same draw again", settings_of(g) == drawn, "now %s, first %s" % (settings_of(g), drawn))

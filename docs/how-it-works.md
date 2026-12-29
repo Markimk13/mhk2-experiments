@@ -697,6 +697,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Rows of both lists** (1.14, `payload/challenge_rows.py`). Each page fills one record per row in `km_rows`: the name, the track, the preset, the time and a colour
   tag. `ch_rows` makes the rows from them. An item is the name with 30 letters of no opacity behind it (`CHL_ROW_FILL`), so the mouse finds the whole row. The other columns are
   labels. The row chosen has the green tag. `ch_rows_look` turns it to white while the row is selected, because the menu's orange would darken it.
+- **The stars behind a best time** (1.14). `lv_tag` gives the colour tag of a medal and its closing tag. The stars are part of the closing tag (`ch_tag_end0..2`, `medal_stars()`), so they stand behind every time that has the colour of its medal.
 - **Two players** (1.14, page 31h, `payload/challenge_two.py` and `challenge_two_page.py`). A round is a random challenge that belongs to nobody:
   while `km_tp` is set, `ch_promote` goes to `tp_promote`. That keeps the best time of the turn in `km_tptime` and copies the run to
   `data\Phantom\two-1.mhk2` or `two-2.mhk2`. It writes no list, no level, no daily entry and no medal. `km_tpphase` is 0 for the first turn, 1 for the second

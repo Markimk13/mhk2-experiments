@@ -41,6 +41,13 @@ FONT_WIDTH, FONT_WIDTH_CALLS = 0x0048A2B0, (0x0048C997, 0x0048E449)      # how w
 FONT_FIND, FONT_FIND_CALLS = 0x004947B0, (0x0048A2D3, 0x0048A33D, 0x0048A3CD)     # string::find(char, from): a character's place in the font's list, for its width, its texture, its size
 FONT_SPACING = 0x7C
 FONT_STAR = "*"                                         # the star of the medals, the last one of the list; no text of the game has this character
+
+
+def medal_stars(k):
+    """What stands behind medal k (0 gold .. 2 bronze), its name or its time, in its colour: three, two, one star."""
+    return " " + FONT_STAR * (3 - k)
+
+
 FONT_KANA = 1                                          # stands for each kana in the list of a font that has them, at its end
 FONT_H, FONT_H_ROW, FONT_H_COLUMNS = 7, 28, (1, 6, 9)  # the H: its place in the list; where it has the colours of the outline, of the letter, of its darker side
 FONT_ONE, FONT_SPACE_SCALE = 0x00595EA0, 0x00596000    # 1.0, the space as a part of the mean width of the glyphs

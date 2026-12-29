@@ -269,6 +269,8 @@ def emit_challenge_data(a):
     for k, c in enumerate(CH_MEDAL_COLORS):
         a.label("ch_tag%d" % k)
         a.data(("<color %s>" % c).encode() + b"\0", "the colour tag of %s" % ("gold", "silver", "bronze")[k])
+        a.label("ch_tag_end%d" % k)
+        a.data((medal_stars(k) + "</color>").encode() + b"\0", "its stars and the closing tag")
     a.label("ch_tag_close")
     a.data(b"</color>\0", "the closing colour tag")
     a.label("ch_tag_none")
