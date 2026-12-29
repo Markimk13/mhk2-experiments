@@ -40,8 +40,6 @@ EXE = os.path.join(T.GAME, "mm_test.exe")
 C.NEW_EXE = EXE                      # km_field reads the section table of this build
 VALUES = (200, 150, 120, 100, 100, 100, 100, 100)      # of the own tuning preset
 SELECTABLE = {1: "button", 3: "arrow item"}
-# its own arrows at full size; the menu's go to <marker> tags too small to see (TXT_RES_PAGE)
-SPECIAL = re.compile(r"\[ \d+ / \d+ \]<scale 0\.01><marker><marker></scale>")
 # the text cursor of the game's name page, a button that the game draws itself
 CURSOR = "<color 255 0 0 0><scale 0.5 1.0>I</scale></color>"
 faults, lines = [], []
@@ -49,7 +47,7 @@ faults, lines = [], []
 
 def fault(text):
     """What is wrong with the text of a selectable item, or ""."""
-    if "<scale" not in text or text == CURSOR or SPECIAL.fullmatch(text):
+    if "<scale" not in text or text == CURSOR:
         return ""
     if text.count("<marker>") != 2:
         return "%d <marker> tags" % text.count("<marker>")
@@ -270,12 +268,16 @@ def two(g):
         if g.u32(phase) != n:
             faults.append("two players: phase %d instead of %d" % (g.u32(phase), n))
         look(g, "two players: " + name, P.PAGE_TP)
+        F.press(g, P.TP_ITEM_RULES, wait=0.6)
+        look(g, "two players: 'Regeln', " + name, P.PAGE_TR)
         if n == P.TP_FIRST:                                               # its other choice, with "Fallen" on
-            for item in (P.TP_ITEM_TRAPS, P.TP_ITEM_MODE):
+            for item in (P.TR_ITEM_TRAPS, P.TR_ITEM_MODE):
                 g.write(g.menu + 0x148, struct.pack("<i", item))
                 C.press(g, "right")
+            look(g, "two players: 'Regeln', all presets", P.PAGE_TR)
+            F.press(g, P.TR_ITEM_BACK, wait=0.6)
             look(g, "two players: the first player, all presets", P.PAGE_TP)
-    F.press(g, P.TP_ITEM_RESET, wait=0.6)
+    F.press(g, P.TR_ITEM_RESET, wait=0.6)
     look(g, "two players: the question of the reset", P.PAGE_CONF)
     F.press(g, P.CONF_ITEM_NO, wait=0.6)
 
@@ -286,6 +288,7 @@ def part_two(g, over):
     time.sleep(0.5)
     F.open_two(g)
     n0, t0 = g.init_count(), time.time()
+    F.press(g, P.TP_ITEM_OFFER0, wait=0.4)                                # (a new round asks for one of the offers)
     F.press(g, P.CHL_ITEM_NEXT, wait=0.2)
     while g.init_count() == n0 and time.time() - t0 < 90:
         time.sleep(0.2)

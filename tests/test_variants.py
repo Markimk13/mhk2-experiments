@@ -107,6 +107,7 @@ class Storage(unittest.TestCase):
             self.assertEqual(len(block), K.VAR_BLOCK)
             self.assertEqual(any(block), k >= K.ITEMS_VAR0, k)
             self.assertEqual(model.vars_custom(block), k >= K.ITEMS_VAR0, k)
+            self.assertEqual({p[0] for p in K.ITEM_PRESETS[K.ITEMS_VAR0 - 1:]}, set(K.ITEM_PRESET_VARS))
             for item in range(K.ITEMS_N):
                 v = model.var_load(values, block, item)
                 self.assertEqual(model.var_save(values, block, item, v), (values, block))
@@ -125,6 +126,26 @@ class Storage(unittest.TestCase):
         size, hit = (K.var_cells(trap).index(cell(c, trap)) for c in (K.ITEM_COL_SIZE, K.ITEM_COL_HIT))
         self.assertEqual([(c, s[size], K.item_pct((K.ITEM_COL_HIT, trap), s[hit])) for c, _, s in got],
                          [(40, 100, 100), (30, 50, 200), (30, 300, 50)])
+
+    def test_presets_of_one_item(self):
+        """"Raketenhagel", "Glibberschlacht", "Nur Löcher", "Klein, aber oho": which items come, their variants."""
+        number = {p[0]: k for k, p in enumerate(K.ITEM_PRESETS, 1)}
+        load = lambda key, item: model.var_load(list(K.item_preset_values(number[key])), K.item_preset_block(number[key]), item)
+
+        def pcts(key, item, col):
+            at = K.var_cells(item).index(cell(col, item))
+            return [(c, K.item_pct((col, item), s[at])) for c, _, s in load(key, item)]
+        self.assertEqual([number[n] for n in ("ip_slime", "ip_rockets", "ip_holes", "ip_smallbig")], [16, 17, 18, 19])
+        self.assertEqual(K.item_preset_values(17)[:8], (80, 0, 0, 20, 0, 0, 0, 0))
+        self.assertEqual(K.item_preset_block(16)[3 * K.VAR_ITEM:4 * K.VAR_ITEM], bytes(K.VAR_ITEM))      # the shield: as the game has it
+        self.assertEqual([c for c, _, _ in load("ip_rockets", 3)], [100, 0])
+        self.assertEqual(pcts("ip_rockets", 0, K.ITEM_COL_SPEED), [(35, 100), (25, 300), (15, 50), (15, 100), (10, 600)])
+        self.assertEqual(pcts("ip_slime", 1, K.ITEM_COL_SIZE), [(35, 100), (25, 50), (20, 400), (10, 100), (10, 800)])
+        self.assertEqual(sorted(pcts("ip_holes", 4, K.ITEM_COL_SIZE)), [(20, 50), (20, 100), (20, 200), (20, 300), (20, 400)])
+        for item in K.ITEM_ATTACK:
+            self.assertEqual(pcts("ip_smallbig", item, K.ITEM_COL_HIT), [(20, 100), (40, 400), (40, 25)])
+            self.assertEqual(pcts("ip_smallbig", item, K.ITEM_COL_SIZE if item else K.ITEM_COL_REACH), [(20, 100), (40, 50), (40, 300)])
+        self.assertEqual(pcts("ip_smallbig", 1, K.ITEM_COL_REACH), [(20, 100), (40, 100), (40, 100)])      # (only the Lenkrakete's is its size)
 
     def test_round_trip(self):
         rnd = random.Random(5)

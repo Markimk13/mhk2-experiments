@@ -3,7 +3,7 @@ month), Zufall (all presets, offers), Gespeicherte, two players (both turns); on
 No keyboard, focus or mouse.
 usage: challenge_driver.py <build dir> <out dir> [level] [random] [saved] [two] [winter]     (German or English build)
 
-level, random, saved, two   the down key, then Enter and Space on the row: the same place, the same driver, no race, no click sound; Enter while
+level, random, saved, two   the down key, then Enter and Space on the row: the same place (two players: "Weiter", past "Regeln"), the same driver, no race, no click sound; Enter while
         the mouse rests on an arrow too; a click on an arrow: the next driver, a click on the text: nothing.
 winter  the track's name without a space at its end: read from the game's texts and from every item of the pages that show it, with pictures
         (the race choice, the highscores, Level, Zufall, Gespeicherte, two players).
@@ -30,8 +30,8 @@ def now(g):
     return TB.state(g)[:2] + (g.u32(g.gp + 0x58), g.init_count(), g.u32(P.CH_SEED0))
 
 
-def row(g, name, want):
-    """The row of the driver of the page shown; want: the item that down goes to."""
+def row(g, name, want, enter=None):
+    """The row of the driver of the page shown; want: the item that down goes to, enter: the one of Enter (None: the same)."""
     mouse, off, _, click = TB.mouse_tools(g)
     sounds = lambda: (g.u32(P.CLK_N), g.u32(P.CLK_OWN))
     it = item(g)
@@ -41,12 +41,13 @@ def row(g, name, want):
     TB.key(g, "down")
     down = now(g)
     check("%s: down: item %d" % (name, want), old[1] == it and down == old[:1] + (want,) + old[2:] and sounds() == n0, "%r -> %r" % (old, down))
+    down = down[:1] + (want if enter is None else enter,) + down[2:]       # from here on: after Enter
     # (real presses: the row and the page both read "menu select", and the test build's one-shot is gone after the first read)
     for how, code in (("Enter", 0x0D), ("Space", 0x20)):
         TB.put(g, it)
         n0 = sounds()
         TB.real_press(g, code, 0.5)                                    # (held: it must not press "Weiter" too)
-        check("%s: %s as down" % (name, how), now(g) == down and sounds() == n0, "%r, down %r" % (now(g), down))
+        check("%s: %s goes on" % (name, how), now(g) == down and sounds() == n0, "%r, wanted %r" % (now(g), down))
     W.shot(g, name.replace(" ", "_") + "_enter")
     # the mouse: its arrows (1, 2) and the text (0); their places change with the driver's name
     y = (P.CH_Y_DRIVER + 14) * 0.88
@@ -76,11 +77,11 @@ def row(g, name, want):
         rest()
         TB.real_press(g, 0x0D)
         time.sleep(0.5)
-        check("%s: Enter with the mouse on %s: as down" % (name, ("the text", "the left arrow", "the right arrow")[arrow]), now(g) == down, "%r, down %r" % (now(g), down))
+        check("%s: Enter with the mouse on %s: goes on" % (name, ("the text", "the left arrow", "the right arrow")[arrow]), now(g) == down, "%r, wanted %r" % (now(g), down))
         rest()
         click()
         got = now(g)
-        char = min(max(down[2] + (0, -1, 1)[arrow], 0), 6)              # (no way on at the ends)
+        char = (down[2] + (0, -1, 1)[arrow]) % 7                        # (the row goes round)
         # (a shorter name can move the arrow away from the resting mouse: then nothing is selected, -1, as in the builds before)
         check("%s: a click there: driver %d, the same page" % (name, char), got[1] in (it, -1) and got[:1] + got[2:] == (down[0], char) + down[3:], repr(got))
         down = down[:2] + (char,) + down[3:]
@@ -125,9 +126,9 @@ def saved(g):
 
 def two(g):
     W.fresh(g, (3, 2))
-    row(g, "two first", P.TP_ITEM_MODE)
+    row(g, "two first", P.TP_ITEM_RULES, W.NEXT)
     W.turn_of(g, 0.0, 2)
-    row(g, "two second", P.CHL_ITEM_NEXT)
+    row(g, "two second", P.TP_ITEM_RULES, W.NEXT)
 
 
 def winter(g):

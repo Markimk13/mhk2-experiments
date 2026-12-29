@@ -9,7 +9,7 @@ import unittest
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (ITEM_FACTOR_COLS, ITEM_COL_SPEED, ITEM_CELLS_36, ITEMS7_OLD, ITEM_FX, ITEM_HALF, PU_MISSILE, KITEM_KART, ROCKET_REACH, ROCKET_KART, ROCKET_STEP, ROCKET_STEP_SMALL,
+from mhk2patch.consts import (ITEM_FACTOR_COLS, ITEM_COL_SPEED, ITEM_CELLS_36, ITEMS7_OLD, ITEMS8_OLD, ITEM_FX, ITEM_HALF, PU_MISSILE, KITEM_KART, ROCKET_REACH, ROCKET_KART, ROCKET_STEP, ROCKET_STEP_SMALL,
                               ROCKET_STEPS_MAX, GS_ROCKET_SPEED, GS_ROCKET_LOCKED, VAR_ITEM, VAR_BLOCK, ITEM_COL_SPECIAL, CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_ALPHA, HOLE_RADIUS, HOLE_SIZE, HOLE_HIGH, HOLE_SLOPE, HOLE_STEEP, HOLE_GROW, HOLE_FACE, HOLE_ABOVE, VAR_MAX, ICON_SIZES, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
                               ITEM_RESPAWN_VALUE, ITEM_SPECIAL_VALUE, ITEMS_BASE,
                               ITEMS_END, ITEMS_MARK, KITEM_LEN_SITES, PAGE_ITEMS, RESPAWN_ROW, RESPAWN_STD,
@@ -174,7 +174,8 @@ class PerItem(unittest.TestCase):
         self.assertEqual([p[0] for p in ITEM_PRESETS],
                          ["ip_std", "ip_equal", "ip_attack", "ip_speed", "ip_strong", "ip_weak", "ip_chaos",
                           "ip_bigtraps", "ip_longstop", "ip_shortstop", "ip_trapchaos",
-                          "ip_lucky", "ip_jackpot", "ip_turbolotto", "ip_trapmix"])
+                          "ip_lucky", "ip_jackpot", "ip_turbolotto", "ip_trapmix",
+                          "ip_slime", "ip_rockets", "ip_holes", "ip_smallbig"])
         self.assertLess(ITML_N, LIST_OWN0)
         presets = [list(item_preset_values(k)) + list(item_preset_block(k)) for k in range(1, ITML_N)]
         self.assertEqual(len(set(map(tuple, presets))), len(presets))        # so the values name one entry
@@ -187,9 +188,9 @@ class PerItem(unittest.TestCase):
     def test_traps(self):
         """The presets of only the placed items (the column "Fallen"), and those of all five that stop a kart, each item
         equally often: the changed strengths only for the items that come."""
-        self.assertEqual(ITML_COLUMNS[2], (5, 6, 7, 9, 10, 12, 13))
-        self.assertEqual(ITML_COLUMNS[3], (8, 11, 15))
-        for k, items, size, hit, special in ((8, (4, 5, 6), 200, 100, 0), (9, (0, 1, 4, 5, 6), 100, 200, 0),
+        self.assertEqual(ITML_COLUMNS[2], (5, 6, 7, 9, 10, 12, 13, 19))
+        self.assertEqual(ITML_COLUMNS[3], (8, 11, 15, 18))
+        for k, items, size, hit, special in ((8, (4, 5, 6), 400, 100, 0), (9, (0, 1, 4, 5, 6), 100, 200, 0),
                                              (10, (0, 1, 4, 5, 6), 100, 50, 0), (11, (4, 5, 6), 200, 50, 70)):
             for (col, item), v, std in zip(ITEM_CELLS, item_preset_values(k), item_std_values()):
                 comes = item in items
@@ -361,7 +362,8 @@ class PerItem(unittest.TestCase):
     def test_life(self):
         # the markers; a save of point 3 (ITM3) keeps its cells and gets "Nie" in "Liegezeit", one of
         # point 4 (ITM4) gets seconds in "Dauer", one of ITM5 % in "Treffer" (Seconds.test_convert)
-        self.assertEqual(struct.pack("<I", ITEMS3_MAGIC), b"ITM8")
+        self.assertEqual(struct.pack("<I", ITEMS3_MAGIC), b"ITM9")
+        self.assertEqual(struct.pack("<I", ITEMS8_OLD), b"ITM8")
         self.assertEqual(struct.pack("<I", ITEMS7_OLD), b"ITM7")
         self.assertEqual(struct.pack("<I", ITEMS6_OLD), b"ITM6")
         self.assertEqual(struct.pack("<I", ITEMS5_OLD), b"ITM5")
@@ -771,9 +773,29 @@ class Rocket(unittest.TestCase):
         self.assertAlmostEqual(model.rocket_reach(3) - model.rocket_reach(2), ITEM_HALF[PU_MISSILE])   # its nose
         self.assertAlmostEqual(model.rocket_reach(1, 200) - model.rocket_reach(1), KITEM_KART)
 
+    def test_rocket_never_slower_than_the_karts(self):
+        """rocket_floor, rocket_lock: every "Tempo" at least the fastest kart's top speed; up to 150 cc one of 100 % as in the game."""
+        presets = dict(model.TUNE_PRESETS)
+        for cls, values in [(c, model.class_values(c)) for c in range(5)] + [(5, list(v[:8])) for v in presets.values()]:
+            for karts in ([(0, 100)], [(0, 100)] + [(c, 200) for c in range(1, 7)]):
+                fastest = max(model.top_speed(model.equal_values(values, t), c) for c, t in karts)
+                last = 0
+                for tempo in (0, 0.1, 0.5, 1, 2, 12):
+                    free, locked = (model.rocket_speed(values, cls, tempo, karts, locked=x) for x in (False, True))
+                    self.assertGreaterEqual(free, fastest)
+                    self.assertGreaterEqual(locked, free)
+                    self.assertGreaterEqual(free, last)
+                    last = free
+        for cls in range(3):
+            for thrower in (0, 80):                    # (a thrower down a hill with a Turbodose changes nothing either)
+                self.assertEqual([model.rocket_speed(model.class_values(cls), cls, 1, thrower=thrower, locked=x) for x in (False, True)], [70, 90])
+        self.assertEqual(model.rocket_speed(model.class_values(2), 2, 0.5, thrower=60), 60)
+        self.assertAlmostEqual(model.rocket_speed(model.class_values(4), 4, 2), 2 * model.rocket_speed(model.class_values(4), 4, 1))
+
     def test_steps(self):
         """As in the game: one update; faster or smaller: no step longer than ROCKET_STEP(_SMALL), so it cannot jump a kart."""
         self.assertEqual(model.rocket_steps(90, 1 / 60, 1, 1), 1)
+        self.assertEqual(model.rocket_steps(63, 1 / 60, 63 / 70, 1), 1)               # lifted to the karts' speed (rocket_floor)
         self.assertEqual(model.rocket_steps(45, 1 / 60, 0.5, 3), 1)
         for fps in (60, 200):
             for tempo in (1.25, 2, 4, 12):
@@ -811,9 +833,9 @@ class Seconds(unittest.TestCase):
         self.assertEqual([p[0] for p in ITEM_PRESETS[4:7]], ["ip_strong", "ip_weak", "ip_chaos"])
         for cell, s, up, down, c in zip(ITEM_CELLS, std, strong, weak, chaos):
             if cell in ITEM_SECS_STD:
-                self.assertEqual((s, up, down), (ITEM_SECS_STD[cell], 2 * s, s / 2))
+                self.assertEqual((s, up, down), (ITEM_SECS_STD[cell], 4 * s, s / 4))
                 self.assertEqual(c * 100, s * 150)
-        for values, pcts in ((std, (100, 100)), (strong, (200, 200)), (weak, (50, 50)), (chaos, (150, 50))):
+        for values, pcts in ((std, (100, 100)), (strong, (400, 200)), (weak, (25, 25)), (chaos, (150, 50))):
             self.assertEqual(tuple(model.items_all_value(values, c) for c in (ITEM_COL_DUR, ITEM_COL_HIT)), pcts)
 
     def test_convert(self):
@@ -831,6 +853,7 @@ class Seconds(unittest.TestCase):
         # ITM6, ITM7: the 36 cells as they are, "Tempo" (there 0) 100 %
         for mark in (ITEMS6_OLD, ITEMS7_OLD):
             self.assertEqual(model.items_convert(list(range(ITEM_CELLS_36)) + [0], mark), list(range(ITEM_CELLS_36)) + [100])
+        self.assertEqual(model.items_convert(list(range(ITEM_CELLS_36 + 1)), ITEMS8_OLD), list(range(ITEM_CELLS_36 + 1)))      # ITM8: as they are
         # its steps of 0.5 s in between go to the nearest 25 %
         for item, v, want in ((0, 50, 25), (0, 350, 125), (0, 1200, 400), (4, 150, 125), (4, 500, 400), (6, 250, 125), (6, 0, 0)):
             old5 = [v if c == ITEM_COL_HIT and i == item else 0 for c, i in ITEM_CELLS]

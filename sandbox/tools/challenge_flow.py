@@ -47,7 +47,7 @@ import classtest as C
 import harness as H
 import patch_200cc as P
 import pause_look as PL
-from mhk2patch import model
+from mhk2patch import kana, model
 
 MENU_INJ = 0x00884F10          # one-shot back, select, left, right (test builds)
 TRACKS = ("Moorhuhn X", "Winter", "Insel", "Ägypten", "Fabrik", "Bergwerk", "Burg", "Sumpf")
@@ -270,7 +270,40 @@ def finish_state(g, timeout=40):
 
 def overlay_texts(g):
     st = g.u32(g.u32(0x5E851C) + 4)
-    return [t for _, t in PL.items(g, g.u32(st + 0x144))]
+    texts = [t for _, t in PL.items(g, g.u32(st + 0x144))]
+    if gametexts.language(T.GAME) == "ja":               # (a byte is a kana there)
+        texts = [kana.unpack(b"".join(c.encode("latin-1" if "\x80" <= c < "\xA0" else "cp1252") for c in t)) for t in texts]
+    return texts
+
+
+def result_lines(g, name):
+    """The lines of a result page for one player, as they stand there: the medal of this try, what is new, the times from fast to slow (the best one in the colour of its
+    medal), what is missing. The page must show the try, the best time and the medal times that are in the memory. Returns the medal: 0 gold .. 2 bronze, 3 none."""
+    run, best, medals, new = f32(g, g.gp + P.PHANTOM_RUN + 0x58), f32(g, P.CH_BEST), struct.unpack("<3f", g.read(P.CH_MEDALS, 12)), i32(g, P.CH_NEWBEST) == 1
+    cents = model.two_player_cents
+    clock = lambda t: "%02d:%02d:%02d" % (t // 60, t % 60, cents(t) % 100)
+    won = next((k for k in range(3) if run <= medals[k]), 3)
+    of_best = next((k for k in range(3) if best <= medals[k]), 3)
+    rows = [(best, TEXT[P.TXT_CH_R_NAME + 3], TEXT[P.TXT_CH_R_TIME_MEDAL + of_best if of_best < 3 else P.TXT_CH_R_TIME])]
+    got_medal = i32(g, C.km_field("km_chwon"))                      # 1: a new medal, else also the level that it opens
+    if medals[0]:
+        head, line = [TEXT[P.TXT_CH_R_GOLD + won]], []
+        if got_medal or new:
+            head.append(TEXT[P.TXT_CH_R_WON + 1] % got_medal if got_medal > 1 else TEXT[P.TXT_CH_R_WON if got_medal else P.TXT_CH_R_NEW])
+        if won:
+            rows.append((medals[won - 1], TEXT[P.TXT_CH_R_MEDAL + won - 1], TEXT[P.TXT_CH_R_TIME]))
+            gap = max(cents(run) - cents(medals[won - 1]), 1)
+            line = [TEXT[P.TXT_CH_R_LACK + won - 1] % divmod(gap, 100)]
+    else:
+        head, line = [TEXT[P.TXT_CH_R_NEW_HEAD]] * new, []
+    rows = [(run, TEXT[P.TXT_CH_R_NAME], TEXT[P.TXT_CH_R_TIME])] + sorted(rows, key=lambda r: r[0])
+    want = head + [s for t, what, time_ in rows for s in (what, time_ % clock(t))] + line
+    texts = overlay_texts(g)
+    ours = {TEXT[n] for n in (P.TXT_CH_R_NEW, P.TXT_CH_R_NEW_HEAD, P.TXT_CH_R_WON, *range(P.TXT_CH_R_GOLD, P.TXT_CH_R_NONE + 1), *range(P.TXT_CH_R_NAME, P.TXT_CH_R_NAME + 4), *range(P.TXT_CH_R_MEDAL, P.TXT_CH_R_MEDAL + 3))}
+    pattern = re.compile("|".join(re.escape(TEXT[n]).replace("%d", "[0-9]+").replace("%02d", "[0-9]+").replace("%s", "[0-9:-]+") for n in (P.TXT_CH_R_WON + 1, P.TXT_CH_R_TIME, P.TXT_CH_R_TIME_NEW, *range(P.TXT_CH_R_TIME_MEDAL, P.TXT_CH_R_TIME_MEDAL + 3), *range(P.TXT_CH_R_LACK, P.TXT_CH_R_LACK + 3))))
+    got = [t for t in texts if t in ours or pattern.fullmatch(t)]
+    check("%s: %s" % (name, " | ".join(map(C.untag, want))), got == want, repr((texts, run, best, medals, new)) if got != want else "")
+    return won
 
 
 def ghost_char(g):
@@ -367,35 +400,25 @@ def pause_check(g, out, daily, drawn, start, length):
     for t in texts:
         print("   ", t[:160])
     g.shot(os.path.join(out, "7_pause.png"))
-    head = next((t for t in texts if w("Herausforderung").lower() in t.lower() and t != TEXT[P.TXT_CH_RETURN]), "")
+    got, preset = PL.lines(g, menu), i32(g, P.CH_PRESET)
+    name = preset_name(preset if preset >= 0 else i32(g, P.CH_SET) ^ P.CH_PRESET_MIX)           # (a tuning set of a daily one: its Mix)
+    plain = lambda n, *args: C.untag(TEXT[n] % args if args else TEXT[n])
+    seed = g.u32(P.CH_SEED0)
+    track, st, share, char, values = python_draw(g)
     if daily:
         day = i32(g, P.CH_DAY)
-        best = week_time(day)
-        mmss = "%02d:%02d:%02d" % (int(best) // 60, int(best) % 60, int(best * 100) % 100)
-        check("pause: 'Tägliche Herausforderung', the date and the best time",
-              w("Tägliche Herausforderung") + ":" in head and date_text(day) in head and w("Bestzeit") + ":" in head
-              and mmss[:5] in head, repr(head))
-        check("pause: the best time in gold (the shortened stretch)",
-              "<color %s>%s</color>" % (P.CH_MEDAL_COLORS[0], mmss) in head, repr(head))
+        best = time_text(week_time(day))
+        head = "%s: %s, %s %s" % (w("Tägliche Herausforderung"), date_text(day), w("Vorlage") + ":", name)
+        check("pause: the best time in gold (the shortened stretch)", "<color %s>%s%s</color>" % (P.CH_MEDAL_COLORS[0], best, P.medal_stars(0)) in texts[-1], repr(texts[-1]))
+        best = "%s %s%s" % (w("Bestzeit") + ":", best, P.medal_stars(0))
     else:
-        seed = g.u32(P.CH_SEED0)
-        track, st, share, char, values = python_draw(g)
-        check("pause: 'Zufällige Herausforderung' and the seed of the draw",
-              w("Zufällige Herausforderung") + ":" in head and "seed " + P.challenge_seed_text(seed) in head.lower()
-              and (drawn["track"], drawn["char"], drawn["values"]) == (track, char, values), repr(head))
-    preset = i32(g, P.CH_PRESET)
-    name = preset_name(preset if preset >= 0 else i32(g, P.CH_SET) ^ P.CH_PRESET_MIX)           # (a tuning set of a daily one: its Mix)
-    check("pause: no class, the name of the preset (%d)" % preset, not any(w("Klasse") + ":" in t for t in texts)
-          and any("%s:</color> %s<" % (w("Vorlage"), name) in t for t in texts), repr(texts))
+        head = "%s, %s %s" % (plain(P.TXT_CH_DRAW_SEED, seed // 1000, seed % 1000), w("Vorlage") + ":", name)
+        best = "%s %s" % (w("Bestzeit") + ":", w("noch keine Zeit"))
+        check("pause: the draw is that of the seed", (drawn["track"], drawn["char"], drawn["values"]) == (track, char, values))
     medals = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
-    vals = next((t for t in texts if w("Gold") + ":" in t), "")
-    check("pause: the three medal times", all(w(n) + ":</color> " + time_text(m) in vals
-                                              for n, m in zip(("Gold", "Silber", "Bronze"), medals)), repr(vals))
-    metres = round(length * P.CH_PATHS[drawn["track"]])
-    line = next((t for t in texts if w("Strecke") + ":" in t), "")
-    check("pause: the values, the top speed, track, metres, start and driver in one label",
-          re.sub("<[^>]*scale[^>]*>", "", model.values_list(drawn["values"], P.VALUES_PAUSE, LANG[0])) in line and w("Top speed") in line and TRACKS[drawn["track"]] in line
-          and "%d %s %d %%" % (metres, w("m ab"), P.challenge_percent(start)) in line and CHARS[drawn["char"]] in line, repr(line))
+    check("pause: the name and the preset, the top speed, a gap, the best time, the medal times, nothing else",
+          len(got) == 4 and PL.gap_at(g, menu) == 2 and got[0] == head and got[1].startswith(w("Top speed") + ": ") and got[1].endswith(" km/h") and got[2] == best
+          and got[3] == ", ".join("%s%s: %s" % (w(n), P.medal_stars(k), time_text(m)) for k, (n, m) in enumerate(zip(("Gold", "Silber", "Bronze"), medals))), repr((got, head, best)))
 
 
 def main():
@@ -551,11 +574,8 @@ def run(g, out, daily):
     texts = overlay_texts(g)
     print("-- result overlay:", texts)
     g.shot(os.path.join(out, "4b_result.png"))
-    mmss = w("Deine Zeit") + ": %02d:%02d:" % (int(run_time) // 60, int(run_time) % 60)
-    check("result overlay: 'Deine Zeit' with the run's time, no lap lines, no 'Gesamt'", any(mmss in t for t in texts)
-          and not any("Runde" in t or "Gesamt" in t for t in texts), "%r, run %.2f s" % (texts, run_time))
-    check("result overlay: 'Goldmedaille!' (the shortened stretch is far below gold)",
-          any(t.endswith(w("Goldmedaille!") + "</color>") for t in texts), repr(texts))
+    check("result overlay: gold (the shortened stretch is far below it), a new best time", result_lines(g, "result overlay") == 0 and i32(g, P.CH_NEWBEST) == 1)
+    check("... no lap lines, no 'Gesamt'", not any("Runde" in t or "Gesamt" in t for t in texts), repr(texts))
     line = [t for t in texts if w("Spitze") + ":" in t]
     check("result overlay: the line of the race below (top speed, average, crashes; no power-ups)",
           len(line) == 1 and w("Power-ups") not in line[0] and w("Unfälle") + ":" in line[0], repr(texts))
@@ -566,18 +586,16 @@ def run(g, out, daily):
     if daily:
         check("stats: a daily streak of 1 and one day with gold",
               (i32(g, g.gp + P.ST["streak"]), i32(g, g.gp + P.ST["beststreak"]), i32(g, g.gp + P.ST["dgold"])) == (1, 1, 1))
-    # the first run (since 1.12 a random challenge has a best time too)
-    check("result overlay: 'Neue Bestzeit!' in green", any(t == P.CH_R_NEW_COLOR % w("Neue Bestzeit!") for t in texts),
-          repr(texts))
     page = g.select(0)
     check("result 'Weiter' leads to the result list (no name entry)", page == 0x0F, "page %s" % page)
     time.sleep(1.0)
     texts = overlay_texts(g)
     print("-- result list:", texts)
     g.shot(os.path.join(out, "4d_list.png"))
+    result_lines(g, "result list")
     check("result list: the buttons, the result lines and the title 'Herausforderung', no highscore table",
           texts[:3] == ["Rennen wiederholen", w("Speichern"), TEXT[P.TXT_CH_RETURN]]
-          and any(t.startswith(w("Deine Zeit") + ": ") for t in texts) and any(w("Herausforderung") in t for t in texts)
+          and any(w("Herausforderung") in t for t in texts)
           and not any("Rang" in t or "Highscore" in t or "Spieler" in t for t in texts), repr(texts))
     phantom = os.path.join(T.PH, "daily-%d.mhk2" % day)
     if daily:
@@ -590,7 +608,7 @@ def run(g, out, daily):
               and not any(f.startswith("daily-") for f in os.listdir(T.PH)))
     # 4b. "Rennen wiederholen": the same stretch from its start again. Daily: with medal times below
     # any run, the result says "no medal" and gives the bronze time. Random: gold below the run,
-    # silver and bronze above it: "Silbermedaille!" with the gold time (1.12)
+    # silver and bronze above it: silver with the gold time (1.12)
     g.write(P.CH_MEDALS, struct.pack("<3f", 0.1, 0.2, 0.3) if daily else struct.pack("<3f", 0.1, 999.0, 999.5))
     n_restart = g.init_count()
     g.select(0)
@@ -623,23 +641,18 @@ def run(g, out, daily):
     texts = overlay_texts(g)
     print("-- result overlay, second run:", texts)
     g.shot(os.path.join(out, "4c_result_again.png"))
+    won = result_lines(g, "result overlay, second run")
     if daily:
-        check("result overlay: 'Keine Medaille' with the bronze time", "%s<br><scale 0.7><color %s>%s:</color> 00:00:30</scale>" % (w("Keine Medaille"), P.CH_MEDAL_COLORS[2], w("Bronze")) in texts, repr(texts))
+        check("result overlay: no medal", won == 3, str(won))
         check("no medal: no cheering (car state 4, 'RACE_failure')", state == 4, "state %s" % state)
     else:
-        check("result overlay: 'Silbermedaille!', below it the gold time in gold",
-              any(t.endswith("%s</color><br><scale 0.7><color %s>%s:</color> 00:00:10</scale>" % (w("Silbermedaille!"), P.CH_MEDAL_COLORS[0], w("Gold"))) for t in texts), repr(texts))
+        check("result overlay: silver", won == 1, str(won))
         check("silver: the driver cheers (car state 3)", state == 3, "state %s" % state)
     if daily:
         run2 = f32(g, g.gp + P.PHANTOM_RUN + 0x58)
         best = week_time(day)
-        if run2 < run_time:
-            want = P.CH_R_NEW_COLOR % w("Neue Bestzeit!")
-        else:
-            want = w("Bestzeit") + ": %02d:%02d:" % (int(best) // 60, int(best) % 60)
-        check("result overlay, second run: 'Neue Bestzeit!' only when faster, else 'Bestzeit'",
-              any(want in t for t in texts) and best == min(run_time, run2),
-              "%r; runs %.3f / %.3f, best %.3f" % (texts, run_time, run2, best))
+        check("second run: a new best time only when faster", (i32(g, P.CH_NEWBEST) == 1) == (run2 < run_time) and best == min(run_time, run2),
+              "runs %.3f / %.3f, best %.3f" % (run_time, run2, best))
     check("again the result list", g.select(0) == 0x0F)
     if not daily:
         # 4c. "Speichern" on the result list (1.12): the list file gets the challenge with its best
@@ -695,7 +708,7 @@ def run(g, out, daily):
     show(g, "daily again")
     g.shot(os.path.join(out, "5_daily_again.png"))
     best = week_time(day)
-    gold = "<color %s>%s</color>" % (P.CH_MEDAL_COLORS[0], time_text(best))
+    gold = "<color %s>%s%s</color>" % (P.CH_MEDAL_COLORS[0], time_text(best), P.medal_stars(0))
     raw = [t for k, t in PL.items(g, g.menu) if k == 0]             # with the colour tags
     check("the best time of the day in its row, in gold (the shortened stretch)", any(gold in t for t in raw), repr(raw))
     check("the same draw again", settings_of(g) == drawn, "now %s, first %s" % (settings_of(g), drawn))

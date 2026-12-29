@@ -149,7 +149,7 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **The look of the tabs** (1.14, `payload/tab_look.py`). The table `TAB_LOOK` has one row for each page with tabs: *Rennmodus*, the four pages of
   *Erweitert* and the three of the challenges. The open tab has the game's font `30px_redoutline`, the others are grey (`TAB_ON`, `TAB_OFF` in `texts.py`).
   `tab_place` runs when a page is built. It measures the texts with the game's text renderer (`0x4908F0`) and
-  puts the tabs side by side around the middle, with the gap `TAB_GAP` between any two. So the gaps are the same in both languages. It also adds *Q / E*.
+  puts the tabs side by side around the middle, with the gap `TAB_GAP` between any two. So the gaps are the same in every language. It also adds *Q / E*.
   `tab_lines` runs in each frame behind the items. It draws the game's `line.png` (menu +ECh), turned by a quarter, in the middle of
   each gap. On *Rennmodus* it also draws the two long lines.
 - **Erweitert** (1.14, `payload/tabs.py`). The four tabs are four menu pages: 2Ch *Tuning*, 21h *Gegner*,
@@ -159,7 +159,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   pages. It finds the next item from the places of the items, like in the tables. `rep_update` reads Q and E and notes a new press in `km_tabkey` (`TAB_KEYS`).
   `tab_nav` and, for the challenges, `tab_side` go to the next tab then. `tab_nav` keeps the selection on *Zufall*,
   *Standardwerte* or *Weiter* (`TAB_NEXT`), and takes *Weiter* when the new tab does not have the button. `tab_step` changes the
-  preset of a row, in the order of the list's columns (`step_order_*`). When it leaves changed values, it keeps them in `km_keep_*`, behind the preset they came
+  preset of a row, in the order of the list's columns (`step_order_*`). One step goes round at the ends, for *Pro Fahrer* and *Pro Item* through *Aus*; *Bild auf / ab*, *Pos1* and *Ende* (`km_steps`) stop there. When it leaves changed values, it keeps them in `km_keep_*`, behind the preset they came
   from (`model.preset_steps`). `tab_enter` opens its table. `km_tabedit` notes that a tab opened the table, so
   Esc leads back to the row and not to the list. `km_erw` does the same for the tuning page. A preset's name
   wider than `NAME_WIDE` is drawn smaller. The tag `<valign center>` and a space of the normal size put it in the middle of
@@ -191,8 +191,9 @@ and 7700 bytes of data in a new section, `.mod200`.
   place p. Race 1 starts kart N − 1 − p there, so player 1 starts last. With *Startplatz* at
   *ganz hinten*, the human players take the last places in the order of their standings. Points
   come from four tables (up to 11, 23, 49 and 50 karts). The result pages (10h, 11h, 12h) show
-  every human and the next 7 − h computer karts per page, with the page buttons from the builder
-  0x413E20.
+  every human and the next 7 − h computer karts per page. `kres_build` (in place of the builder 0x413E20) adds the page number between two
+  orange arrows, an arrow item for the mouse only. `kres_update` turns the pages with *left* and *right* or a click on an arrow, and gives
+  the selection back to the button that had it (`km_resbtn`) after each frame's input. The mouse on the number is noted in `km_reshover`.
 - **Times of the karts still on the road** (1.14). When the last human kart is through, the race
   update calls fn 0x437920 (at 0x406E7D). For each missing lap, the game writes the mean of the
   kart's finished laps, or 90 s without one, and then adds up to 1 s until the kart is behind the
@@ -222,7 +223,7 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Pro Fahrer** (1.14, issue #41). The row's value is 0 *Aus* or 1 *An*. With *An*,
   `opp_perchar` makes the race read the rows of *Fahrer*: *Tempo* and *Verbessert* per character
   instead of the two rows of *Gegner*. The button *Alle Vorlagen* opens a list (menu page 0x20,
-  `figl_build` / `figl_update`) of ten built-in presets and eight own slots, built like the tuning
+  `figl_build` / `figl_update`) of 15 built-in presets and eight own slots, built like the tuning
   page. Its *Bearbeiten* opens the page with the values. The race reads only the rows.
 - **Own slots of the lists** (1.14, issue #43). The lists of *Fahrer* and *Items* work alike
   (`payload/list_slots.py`, emitted once per list with the prefix `figl_` or `itml_`). Entry 0 is
@@ -374,7 +375,7 @@ and 7700 bytes of data in a new section, `.mod200`.
   show text 393 with the class's name (332 + class), formatted by STR_FORMAT at 0x4240D7 and
   0x4248B8 and placed by AddLabel(text, x, y) 0x413B10 at x 580 / 620, y 180. `res_class` builds
   the name instead: in the tuning class *Tuning: <preset>* (the preset the values equal, as the
-  tuning page's *Vorlage* row, or *Geändert*), with own settings (`ch_custom`) *, eigene Einstellungen*,
+  tuning page's *Vorlage* row, or *<base> (geändert)*: `tune_row_name`), with own settings (`ch_custom`) *, eigene Einstellungen*,
   in the tuning class as a second line. The text starts with `<halign right>` and the label's x is
   678 − 800, so it ends at the line under it. With two lines, `res_class_label` (at the two
   AddLabel calls) puts the label 22 units higher, so the second line stays in the row of the
@@ -453,11 +454,17 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   (0x417BE0), which a race runs after `items_on`.
 - **The homing missile's speed.** The cell of *Tempo* scales GameSettings +28h (70 units/s) and +3Ch (90, with a
   target) in each variant's copy. `item_arm` divides the time until it looks for a target (+2Ch, 2 s) by the same
-  factor, so it flies as far as in the game before. `rocket_owner` keeps the game's time for the kart that
+  factor (its real speed / 70), so it flies as far as in the game before. `rocket_owner` keeps the game's time for the kart that
   fired it. Otherwise a fast missile of the kart in first place came back after 0.2 s.
   The missile ends within 1 unit of its point beside the target, and at 1200 % it flies up to 22 units per frame.
   So `rocket_step` (the update, 0x457B30) splits the frame into steps of at most 1.5 units, or 0.75 for a small missile.
   A missile of the game's speed and size takes the game's one step.
+- **The homing missile is never slower than the karts.** When a missile starts, `rocket_floor` raises its speed
+  (+78h) to the top speed of the fastest kart, if it is lower. `tune_top_v` computes that speed from the class, the
+  driver and, for a computer kart, its *Tempo* above 100 %. The speed of the thrower at the throw is a second
+  minimum. `rocket_lock` keeps the speed when the missile finds its target. The time until it looks for a target
+  follows the real speed, so it flies 140 units first. The life time does not change. Up to 150 cc, a missile of
+  the game's speed or more skips all this.
 - **The homing missile's size.** *Reichweite* scales its life (+30h) and its search (+34h), and now also its model
   (+2Ch) and its hit reach. The game hits within 2.0 of the target, and the missile's drawn half is 1.94.
   `rocket_hit` adds the growth of that half. A smaller missile goes down to 0.64, the half of a kart. `rocket_aim`
@@ -633,8 +640,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   min(1000 m, 40 % of the path) to min(1600 m, 70 % of the path).
 - **Preset and driver** (1.14). A random challenge takes them from `CH_PICK` in the save (`ch_pick`): the preset 0 to 19, or 64 for a Mix, and the
   driver, or 255 for the player's own one. `CH_PRESET` (0x8851F4) holds the preset of the challenge drawn. The two rows are the
-  arrow items 8 and 9 of page 22h (`ch_row_add`, `ch_row_input`). They stop at both ends. A change draws the same seed again and looks for its
-  entry in the list (`chl_find`). On the list page the preset is item `CHL_ITEM_PRESET`, and `sv_pick` keeps it in the list file, not in `CH_PICK`.
+  arrow items 8 and 9 of page 22h (`ch_row_add`, `ch_row_input`). They go round, as the presets of an entry (`sv_step`) do; the chance of a Mix stops at its ends. A change draws the same seed again and looks for its
+  entry in the list (`chl_find`). On the list page the preset is item `CHL_ITEM_PRESET`, and `km_svsel` keeps it while the entry stays selected, not `CH_PICK`.
 - **The presets of the challenges** (1.14). `CH_PRESETS` in the patcher is the list for the levels, the days and the offers: the presets 0 to 18, without
   *Maximale Energie* (19). A random challenge can have 19 too, without medals, and 64 to 127: the tuning set `preset − 64` of the daily challenge, shown as
   *Mix 1* to *Mix 64* (`ch_known`, `ch_preset_name`). `CH_SET`, the column of the pace tables, is `CH_PRESET ^ 64`. So a Mix has the medals of its set.
@@ -652,7 +659,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The colours of the chosen row** (1.14). `ch_rows_look` runs before each picture of the menu and writes the colour into the texts of the row's cells: orange with the cursor on it, green without.
   The name has white in place of orange, for the menu tints the selected item itself. The arrows of the pager get their colour there too: orange while the cursor is on a row, because left and right change the group then.
 - **The medals above a list** (1.14). `ch_counts` draws three numbers. For the levels they come from `lv_scan` (`km_lvcnt`), for *Gespeicherte* from `chl_counts` (`km_svcnt`): each row with
-  the preset it shows, over the whole list. It takes the times from the entries in memory. Only a seed that is in `levels1.dat` too goes through `chl_find`, for a faster time there. So 900 entries take about 6 ms.
+  the preset it shows (`sv_shown`), over the whole list. It takes the times from the entries and from `levels1.dat`, both in memory.
 - **The choice on *Zufall*** (1.14). The mode is `CH_MODE` in the save (`ch_mode`). The save does not hold the offer chosen: `ch_offer_cur` finds `CH_PRESET` in the offers. Another seed or a change of the
   mode sets `CH_PRESET` again (`ch_pick_preset`): to the first offer, or to the preset in `CH_PICK`. The row of the mode is item 10 of page 22h, the chance of a Mix item 11, the
   offers are the buttons 12 to 14 (`ch_offer_row`, `ch_offer_input`). Item 8 is an empty label then. `ch_offer_row` keeps its first item in `km_choff`, so the page of two players uses it too.
@@ -686,10 +693,12 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   `ch_lines` draws the seed, values and medals for every page. For a locked level (`km_lvlock`), the reason stands in place of the medals (`TXT_LV_WHY`). `ch_best_line` adds the best time (`CH_Y_BEST`) on the pages without a list. A preset or driver that the player cannot change is a label (`ch_row_label`).
 - **Keys of both lists** (1.14). `list_input` in `payload/challenge_list_keys.py` writes the same input for the pages 23h and 30h: up and down by one
   entry, left and right by `CHL_ROWS` (8). The list shows fixed groups of 8. A jump keeps the row and goes to the last row of a shorter group.
-  It stops at the first and the last group, only two groups turn over (`ch_group`, `challenge_group()` in the patcher). From top to bottom: the tab, the preset (only on *Gespeicherte*), the driver, the head of the list, the rows, the buttons.
+  Up on the first row shown and down on the last row shown leave the list, in every group.
+  A jump stops at the first and the last group, only two groups turn over (`ch_group`, `challenge_group()` in the patcher). From top to bottom: the tab, the preset (only on *Gespeicherte*), the driver, the head of the list, the rows, the buttons.
 - **Rows of both lists** (1.14, `payload/challenge_rows.py`). Each page fills one record per row in `km_rows`: the name, the track, the preset, the time and a colour
   tag. `ch_rows` makes the rows from them. An item is the name with 30 letters of no opacity behind it (`CHL_ROW_FILL`), so the mouse finds the whole row. The other columns are
   labels. The row chosen has the green tag. `ch_rows_look` turns it to white while the row is selected, because the menu's orange would darken it.
+- **The stars behind a best time** (1.14). `lv_tag` gives the colour tag of a medal and its closing tag. The stars are part of the closing tag (`ch_tag_end0..2`, `medal_stars()`), so they stand behind every time that has the colour of its medal.
 - **Two players** (1.14, page 31h, `payload/challenge_two.py` and `challenge_two_page.py`). A round is a random challenge that belongs to nobody:
   while `km_tp` is set, `ch_promote` goes to `tp_promote`. That keeps the best time of the turn in `km_tptime` and copies the run to
   `data\Phantom\two-1.mhk2` or `two-2.mhk2`. It writes no list, no level, no daily entry and no medal. `km_tpphase` is 0 for the first turn, 1 for the second
@@ -697,24 +706,32 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **The level of a round** (1.14). `tp_new` takes a random one of the 96 numbers of `lv_all` and only the seed from `lv_of`, and the next one when that is the stretch of now. `tp_level` finds the level of a seed again (`km_tplevel`,
   0: none), so a typed seed and an open round from the file have it too. `tp_name` gives the name for the page, the pause page and the start of the race.
 - **The preset of a round** (1.14). `tp_round` draws the offers and the Mix as *Zufall* does (`ch_pick_new`). `tp_keep` copies the preset, the offers and the Mix into the round's own fields after each change, and
-  `tp_draw` copies them back, because *Zufall* uses the same ones. The rows of the page are those of *Zufall* (`ch_row_input`).
+  `tp_draw` copies them back, because *Zufall* uses the same ones. With *Drei Angebote*, each draw of offers sets `km_tpask`. While it is set, no offer is green, *Weiter* selects the first offer (`tp_ask`), and only a choice clears it.
+  It is not in a file: a round that has not begun is drawn anew after a start of the game. The offers and the driver are those of *Zufall* (`ch_row_input`).
+- **The page *Regeln*** (1.14, page 33h, `payload/challenge_rules_page.py`). It has the settings of two players and the reset of the points. Its rows are those of *Zufall* too. After the first phase
+  they are grey labels (`ch_row_label`). The page of two players has its button (`TP_Y_BUTTON`) and one line about them below it, one text for each mode and state of the traps (`TXT_TP_SUM`).
 - **The settings of two players** (1.14). *Auswahl*, *Mix-Chance* and *Fallen* are one block of 4 bytes in the save (`TP_SET`), apart from those of *Zufall* and from the round. `tp_set_get` reads it, and only `tp_set` writes it.
   A block with an impossible value gives the defaults (`two_player_settings()` in the patcher is the same rule in Python). `ch_mode` and `mix_chance` take their value from it while `km_tp` is set.
   *Fallen* also goes into `km_trapon` until the first race of the round. From then on the round keeps its own, also in its file.
 - **The clock of a turn** (1.14). `race_tick` hooks the update of the race state at 0x406ADA. The paused frames leave before it. It adds the frame time
   to `km_tptaken` from the first green light on (phase [state + 118h] = 2), then also in later countdowns. The game limits a frame to 0.3 s, so loading adds almost nothing.
   A game that is minimized, or not in front in full screen, runs no frames. Then the clock stands. `tp_left` is 90 s minus `km_tptaken`. When nothing is left before the green light, the hook jumps to the game's own way out of the race (0x406A5D). In phase 5, `tp_page_left` writes the time left into the result page once a second.
+- **The result pages of a challenge** (1.14, `payload/challenge_result.py`). One player and two have the same layout (`CH_R_*`). `ch_result_lines` writes the medal, the times and the gap to the next medal, in hundredths as
+  they are shown. `ch_won` runs in `ch_promote`, before the old best time is overwritten, and keeps in `km_chwon` if the medal is better than that of the old time, and which level it opens (the next of the 48, when it was locked). `ch_won_text`
+  makes the green line of it, for `race_hud` too. `tp_result_lines` writes `TXT_TP_NEXT` and the time left. `tp_verdict` says if the player who drives has won, lost or tied, or if it is still open. The times stand in two columns
+  (`ch_result_row`: the names `TXT_CH_R_NAME`, as on the race's display, left-aligned, the times right-aligned) and one line. The order of the times of two players is that of the display (`tp_row_won`).
 - **The button behind the finish line** (1.14, every challenge, `payload/race_state.py`). In phase 4 the state waits 4 s ([state + 138h]). `race_hud` draws
   *Rennen wiederholen* then, and `race_tick` reads "menu select" (Enter, Space, the left mouse button). A press jumps to the restart of
   the pause page (0x406A39). The frame of the finish has already booked everything. In the first 0.5 s nothing happens, because Space also fires a power-up.
-  `race_again` says if two players have another try. If not, the button is *Fertig* and only ends the wait. The game's fade of 2 s follows.
-  With one player, `race_pick` asks `ch_after` in that first 0.5 s for the next one of the list. When it is open, *Nächstes Level* shows too (`km_racenext`, `km_racesel`). "menu left" and
+  `race_again` says if two players have another try. If not, the button is grey (`TXT_RACE_OFF`), and *Fertig* beside it only ends the wait. The game's fade of 2 s follows.
+  With one player, `race_pick` asks `ch_after` in that first 0.5 s for the next one of the list. When there is one, *Nächstes Level* shows too (`km_racenext`, `km_racesel`), grey when it is not open (`km_racenext` = -1). "menu left" and
   "menu right" choose. The game reports them only in the frame of the press, for a gamepad's stick too, so a direction that you still hold does nothing. The press calls `ch_after_press`,
   as the result page does, and leaves the race (0x406A5D).
 - **The traps of the first player** (1.14, `payload/traps.py`). The game makes no item boxes while the race mode is 0 (time trial, challenge). A hook in its object factory (0x40EA9A, `trap_boxes`)
   allows them in the race of the first player. `trap_item` replaces the item that the game draws with one of the three that lie on the road. When the first player has a new best time, `trap_store` keeps the kind,
-  place and rotation of up to 32 of them in memory. `trap_tick` makes them again in the first frame of every later try. It drops a trap when its object is gone or no longer armed. The phantom touches none: the game's
-  hit tests skip it. `trap_hud` writes the number of traps below the times. The traps, their number, the option and a checksum stand in `two-round.dat` behind the best time they belong to, written together with it at each new best time and each
+  place and rotation of up to 32 traps on the road, the new ones and those of the tries before. `trap_tick` makes them again in the first frame of every later try. It drops a trap when its object is gone or no longer armed. The phantom touches none: the game's
+  hit tests skip it. `trap_hud` writes the number of traps below the times. `traps_set` makes the text *3 Fallen gesetzt* for `race_hud` (phase 4) and for the result
+  pages, after a new best time only. It takes the number of the new ones, which `trap_store` counts (`km_trapnew`). The traps, their number, the option and a checksum stand in `two-round.dat` behind the best time they belong to, written together with it at each new best time and each
   hit. A block that is missing, damaged or of another time counts as no traps; the round goes on.
 - **An open round** (1.14). A turn that has begun counts. `tp_return` ends it after every way out of the race and after *Aufgeben*. `tp_store` writes the
   round to `data\Phantom\two-round.dat` (13 dwords, `TPR_FIELDS`) at each start of a race, after a better time and at the end of a turn. `tp_load`
@@ -726,12 +743,13 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   right show the other player's time and the own best time (`tp_row_first`, `tp_row_second`, hook at 0x4195D2).
   A missing time is -1.0, which the game writes as `--:--:--`. When the own time is faster, behind the finish line, it stands first.
 - **The name at the start** (1.14, every challenge). `ch_start` starts every race of a challenge from its page and sets `km_chintro` to 2. `ch_intro`, called with the grid of each start and restart, counts it down.
-  At 1 it writes the name (`ch_start_name`) and the preset into `km_chintxt`, and `race_hud` draws both until the countdown ([state + 13Ch], from 4.0 down) is at 1 s. The game draws no display while the camera waits before the countdown.
+  At 1 it writes the name (`ch_start_name`) and the preset into `km_chintxt`, and `race_hud` draws both through the whole countdown (phase 1, 4 s) and the 2 s after it.
+  In these 2 s the game's countdown (+13Ch of the race state) goes on from 0 to -2, and the *GO* has the opacity (countdown + 2) / 2 (0x419954). Both texts get the same one, so a pause stops their fade too. The game draws no display while the camera waits before the countdown.
 - **The finish of a race of two** (1.14). `ch_finish` calls `tp_finish`. It compares the time with the best one of the turn, or in the second turn with the
   other player's. A faster time gives the game's car state 3 with the sound `RACE_finish`, any other one state 4 with `RACE_failure`. The game has no animation for state 4.
   In the second turn a faster time also sets `km_tpwon`. Then `race_tick` takes the way out of the race after the wait, in place of the result pages.
   `two_player_finish()` in the patcher is the same rule in Python.
-- **The points of a round** (1.14). `tp_score` compares the times in hundredths, cut as the game shows them. `two_player_round()` in the patcher is the same rule in Python.
+- **The points of a round** (1.14). `tp_score` compares the times in hundredths, cut as the game shows them. The same time changes only the starter, not the points. `two_player_round()` in the patcher is the same rule in Python.
 - **The draw of a day.** `ch_draw` reads `CH_DAY`. The driver and the tuning values of a daily challenge come from an
   xorshift32 generator: `x ^= x << 13; x ^= x >> 17; x ^= x << 5`. It starts from the day with bit 31 set, through
   MurmurHash3's finalizer (`ch_mix`). The first number gives the character (% 7). Of the days 2n and 2n + 1, one has a
@@ -771,7 +789,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   point, so `ch_return` draws the challenge again first. The buttons of the pages 0Ah, 0Bh and 0Fh get text 1285 (`ch_return_text`).
 - **The next one** (1.14). `ch_after` finds the place below the challenge just driven, on the pages 23h and 30h only. The result list (page 0Fh)
   then has the new button as item 2 and the way out as item 4. Item 3 is the game's line. The pause page has the button in place of its way out
-  (item 5 of page 0Ah, 6 of page 0Bh). The way out is two items behind it. A locked level makes the button a grey label (type 0).
+  (item 5 of page 0Ah, 6 of page 0Bh). The way out is two items behind it. A locked level makes the button a grey label (type 0), and so does the last one of a list.
   The button has the same text in all three lists (1314, grey 1318).
 - **The jump** (1.14). `km_chnextk` holds the place. The button copies it to `km_chnext` (`ch_after_press`) and leaves the race to the main menu.
   On the pause page, `pause_sel` (0x414BD8) does this. `ch_return` then selects that place (`ch_after_take`),
@@ -818,10 +836,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **HUD.** The lap line (text 100 at 0x419078) becomes text 105 with the metres:
   (length − progress) × path length. The minimap gives each vertex of its track line its colour
   at 0x418C28. A challenge colours the stretch magenta, the finish white and the rest dim.
-- **Pause page.** In a challenge, the pause page gets other lines than in the tuning class:
-  *Tägliche Herausforderung* with the date and the best time of the day, or *Zufällige
-  Herausforderung* with the seed. A level, a saved challenge or both have their names in front of the seed (`ch_names`). Then the changed values, the top speed, the track, the driver, the preset and the medal times. The
-  date comes from the day number with H. Hinnant's `civil_from_days` (`challenge_date()` in the
+- **Pause page.** In a challenge, `pause_ch` writes the lines. The first one has the name (`ch_names`, `ch_daily_name`, `tp_name`) or the seed, and the preset.
+  The second one has the top speed. Below a gap of half a line (`PAUSE_GAP`, a small line with an invisible dot) stand the best time (`ch_tags` gives its colour) and the medal times,
+  or the player and the time left. The date comes from the day number with H. Hinnant's `civil_from_days` (`challenge_date()` in the
   patcher).
 - **Records and phantoms.** In a challenge, the result pages' "top five" test (0x412A90) says no,
   and the best-run copy skips the track's phantom. Since 1.12 every challenge has a best time
@@ -865,18 +882,20 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **What a daily challenge skips.** `ch_draw_daily` draws the driver, the preset or the set again while its bit is set in
   `CH_CHAR_OUT`, `CH_PRESET_OUT` or `CH_PAIR_OUT` of the track.
 - **Saved challenges** (1.12). The list file `data\Phantom\challenges4.dat` (up to 1.13 `challenges.dat`, with the old seeds) holds 32 bytes per
-  seed and preset, oldest first: day (0 = random), seed, best time (float, 0 = none), track, two unused fields (metres and start, 0 since 1.14),
-  the preset chosen last, character. The preset chosen last is in the oldest entry of a seed, with the marker 4B50h in the high word; older builds have a speed there. The character is the driver of the best time. Bits 8 to 15 of its field hold the
+  seed and preset, oldest first: day (0 = random), seed, best time (float, 0 = none), track, three unused fields (metres, start and speed, 0 since 1.14),
+  character. The character is the driver of the best time. Bits 8 to 15 of its field hold the
   draw version, bits 16 to 23 the preset + 1 (0 = a set). Every draw looks for its day, seed,
   version and preset in the
   file (`chl_find`) and sets `CH_SAVED` (the place in the list, −1 = not saved), `km_svrec` (the entry, −1 = none with this preset) and `CH_BEST`. *Speichern*
   appends an entry (`sv_append`). `chl_drop` moves the later entries up by one, cuts the file with
   `SetEndOfFile` and deletes the phantom with `DeleteFileA` (found with `GetProcAddress`).
 - **One place per seed** (1.14). `sv_read` reads the whole file into memory and gives each entry its place: the random ones of one seed share the place of the oldest
-  of them, each daily one has its own. So the file did not change, and older lists need no conversion. `sv_preset` gives the preset that a place shows: the one chosen last,
-  else that of its newest entry. A new best time of a saved seed gets an entry of its own when its preset has none (`chl_set_best`). *Löschen* (`chl_delete`) drops all
+  of them, each daily one has its own. So the file did not change, and older lists need no conversion. `sv_best` gives the preset that a place shows: the one driven best (gold, silver,
+  bronze, a time without a medal; the first in the usual order among equal ones), else that of its newest entry. `sv_fill` finds the medal of each preset, also from `levels1.dat`.
+  For the selected row, `sv_shown` gives the preset chosen there (`km_svsel`). `chl_load` sets it to the best one again. A new best time of a saved seed gets an entry of its own when its preset has none (`chl_set_best`). *Löschen* (`chl_delete`) drops all
   entries of a place, the newest first. *Speichern* first saves the runs of `chal-current` when they had another preset of the same seed.
-- **The presets of a place** (1.14). `sv_step` goes through the named presets, the Mixes that have an entry (`km_svmix`, one bit each) and one new Mix (`km_mix`, `sv_mixes`).
+- **The presets of a place** (1.14). `sv_mixes` writes the row *Vorlage* of a place into `km_svlist`: the driven presets with the best first, the other named ones, the Mixes with an entry but
+  without a time, and one new Mix (`km_mix`). `sv_step` goes through this list. `challenge_saved_order()` in the patcher does the same in Python.
 - **Question page** (menu page 26h, `conf_build` / `conf_update`). *Löschen* on the list page and
   on an own preset sets `CONF_KIND` (0x8850A0: 1 challenge, 2 delete slot) and opens it. An own
   preset is not asked about otherwise: `edit_leave` stores it when its edit page is left. Item 0 is *Ja, …*, item 1
@@ -890,7 +909,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   (`ch_pager`, shared with the levels), 19 the preset (a label). The number of a row is its place in the file + 1. A
   row that gets the selection draws its challenge, and the page is built again with that
   challenge's lines.
-- **The week** (1.14). Page 32h is the tab *Täglich*, built like 23h (`payload/challenge_week.py`). Seven rows are the days, the eighth row is the sum. A day to come and the sum are
+- **The week** (1.14). Page 32h is the tab *Täglich*, built like 23h (`payload/challenge_week.py`). Seven rows are the days, the eighth row counts the times and adds them. A day to come and the eighth row are
   labels (`R_LABEL`). A day to come is never drawn. A week is the days 7n to 7n + 6, because day 0 (1601-01-01) was a Monday.
 - **The file of the weeks** (1.14). `data\Phantom\week1.dat` has 128 bytes: a marker, the draw version, the last Monday on which the tab showed the week before,
   14 slots (day and best time as a float) and a checksum. A day has the slot day % 14, so a wrong clock deletes nothing before a race. A damaged file counts as empty. `wk_read` also takes the time
@@ -904,7 +923,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   *Weiter*, *Zurück*, the rows of the preset and the driver, the row of the choice and the three offers. The four buttons have the same places on all pages (`CH_X_BOTTOM`, `CH_Y_BOTTOM`, `CH_Y_BACK`). On 23h, 30h and 32h the tabs follow *Zurück*, so the rows keep their item numbers.
   Left or right on a tab, and Q or E everywhere, choose the next tab, round the row (`tab_side`). A click
   chooses the tab under the selection (`ch_tab_go`), also the active one. Enter does the same on another tab. On the active tab,
-  Enter does what *menu down* does. It does the same on the row of the driver. *menu select* is Enter, Space, the left mouse button or a gamepad button.
+  Enter does what *menu down* does. It does the same on every row with arrows (*Enter leads on* under [Menu keys](#menu-keys)). *menu select* is Enter, Space, the left mouse button or a gamepad button.
   `ch_click` tells a click by the mouse's own press in this frame (mouse +30h and not +2Ch). After `Menu::Navigate`, down from a
   tab goes to the preset or the offer chosen, the choice of the week (*Täglich*) or the driver, up goes to *Zurück*, and a key move from below onto the tab
   row lands on the active tab. Q and E keep a selected button: `tab_side` notes it in `km_chbtn`, and `ch_keep` selects it on the
@@ -938,7 +957,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   `1 / (h·(c + k·h))` and `k·dt / (c + k·h)` with a fixed `h` = 1/60 s. This gives the spring
   and the damper of 60 FPS for any `dt`.
 - **Lists of values** (1.14). `values_text_id` writes only the values that differ from the preset *250 cc*, three or four in a line
-  (`VALUES_CH`, `VALUES_PAUSE`, `VALUES_OWN`). Without one, it writes text 1286. `values_list()` in the patcher does the same in Python.
+  (`VALUES_CH`, `VALUES_OWN`). Without one, it writes text 1286. `values_list()` in the patcher does the same in Python.
 - **Top speed on the pause page** (1.11). The top speed model is fitted to runs with the switch
   on. With the switch off, the pause page shows `(km/h · 77 + 50) / 100` in integers, the share
   measured at 200 FPS (`TOP_OFF_PCT`). The tuning pages and the challenge page keep the model's
@@ -968,8 +987,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   the button *Lade Phantom Kart*. In the view of the drivers, `hsb_view_table` (0x41C3D0) writes seven rows in place of the game's six. The times come from the headers
   of the `own-` files. When the track's phantom is the player's own run and faster than its driver's file, its time counts, because a build before may have left it. The game builds the page anew when
   the track, the class or the view changes, so the files are read only then.
-- **Ends of the highscore rows** (1.14). The game counts the track and the class modulo their number. `HSB_CLICKS` and `HSB_SIDES` are the seven branches that lead to a step, and
-  `hsb_end_*` skips it at the first and the last entry, before the sound. The championship's own row has two entries and still turns over.
+- **Ends of the highscore rows** (1.14). The game counts the track and the class modulo their number. Only the class stops now. `HSB_CLICKS` and `HSB_SIDES` are the seven branches that lead to a step, and
+  `hsb_end_*` skips it at the first and the last class, before the sound. The championship's own row has two entries and still turns over.
 - **Online buttons** (1.13). The game's *Phantom Kart übertragen* (result list, item 1) and
   *Lade Phantom Kart* (time trial highscore browser) needed the game's server. The second one only opened
   a web address with the track and the class (text 556, fn 0x496C50), and the view of the drivers has its place now.
@@ -1095,6 +1114,13 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   `km_pts` of kart 0 at 100, and `ch_opp_stock` (the check of the highscore lists of own
   settings, `ch_custom`, without the karts). The Python mirrors are `model.ach_hundred`,
   `ach_rival`, `ach_pros` and `ach_david`.
+- **From saved times (1.14).** *Goldsammler*, *Goldener Monat* and *Alle am Steuer* have no counter of their own
+  (`payload/ach_lists.py`). `ach_golds` counts the gold medals of the 48 levels, of this month and of the month before with
+  `lv_scan`, then draws the challenge of the race again. It runs after a challenge with gold (at the end of `ch_promote`).
+  `ach_drivers` counts the drivers with a time in one list, by the rule of *Pro Fahrer* in the highscores; it runs after each
+  time trial (at the end of `tt_run`). `ach_first` looks at all of them once per save, in the main menu.
+- ***Gut gemixt* (1.14).** `st_challenge` sets a bit for the tuning set of each finished challenge (`CH_SET` below 64): 64 bits
+  in the [save file](#save-file).
 - ***Geschenkesammler* (1.13).** The table `BOX_GROUPS` holds the item boxes of each track in
   groups (x, z and radius of each row or single box; made from the tracks' `objects.txt` by
   `sandbox/tools/box_groups.py`). A hook where a kart takes a box (0x45889D) puts the
@@ -1195,7 +1221,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   three pairs of labels, the names with `<halign right>` at x −410, the values with
   `<halign left>` at x 410 (the item's x moves the edge that the text aligns to). The
   achievements are page 25h: 8 rows at full size that scroll (the menu's » « fit only unscaled text), *Zurück*, the explanation and the progress.
-  The texts are 600..632 (names), 640..672 (explanations) and 680..698.
+  The texts are 600 on (names), 1520 on (explanations) and 680..698.
 - **Hidden achievements (1.13).** `ach_hidden` says whether an achievement of `ACH_TUNING`
   (*Tuning-Meister*, *500 km/h*, *Formel 1*, *Alle Vorlagen*, and since 1.14 the four of *Gegner*) is hidden: not
   earned, and its step of the [walkthrough](#walkthrough) (`ACH_NEED`) not open. The page then shows text 727 (*?*) as its name and 728 as
@@ -1230,11 +1256,17 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   Since 1.14, a button alone in its row leads to the next row of two or more (`lone_target` in `model.py`):
   ← to the first button of the row above, → to the last one of the row below. When only one of these rows is
   there, both keys go to it. This holds for the tabs, the edit pages and the challenge pages.
+- **Enter leads on** (1.14, issue #45). On an item with arrows that has no action of its own for "menu select", a key does what *menu down* does,
+  and from the last such item it goes to *Weiter* or *Zurück*, past the buttons between them (*Zufall* on *Erweitert*, *Regeln*, the reset of the points).
+  A click beside the arrows still does nothing. `ch_tab_key` tells the two apart. The tabs of *Erweitert* use `tab_row_enter`, the challenge pages their own way
+  of the keys, the settings page (volumes, *Qualität*) and the highscore pages `enter_key`, the page *Regeln* `enter_next`. Own actions stay: a switch, the
+  language, the row of a preset on *Erweitert*, a cell of a table, *Zufall* of a championship (new tracks).
 - **Grey buttons** (1.14). A grey button is a label (type 0), so the keys, the mouse and a click pass over it. The game had two that kept the
   selection. *Rennen starten* on the track page changes its type with its text (`track_nav`, 0x41DF10). *Starte Meisterschaft* is added as
   a label (`champ_start`, 0x41BD53). Both look at the start of the text, the game's own grey colour (`grey_text`). *Gespeichert* on the
   result page becomes a label in `ch_save_text`. After each input of a page, `sel_fix` moves the
   selection from a label to the next item above that takes it, else below. Locked levels and achievements stay buttons.
+  `grey_item` makes a button of a page such a label and puts the grey colour around its own text (`TXT_GREY`), so no button needs a second text.
 
   A button that turns grey while it is selected keeps the selection. `sel_fix` remembers the item, page and menu of the last frame. When
   the item there was a button and is a grey label now, it makes it a button again (`km_gheld`). *Speichern* notes itself (`sel_keep`), for a
@@ -1242,7 +1274,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   and the keys lead on from it. "menu select" is not read in this state (`tune_pressed`, `read_hook`), so Enter and a click do nothing. When
   the selection leaves the item, it becomes a label.
 - **Lists.** The page of achievements (25h) takes left and right as up and down in its own input. The two lists of challenges
-  jump by eight entries instead (see *Keys of both lists* under [Challenges](#challenges)). All of them act as if all entries were visible: ↑ on the first entry
+  jump by eight entries instead (see *Keys of both lists* under [Challenges](#challenges)). The list of achievements acts as if all entries were visible, the lists of challenges only within a group: ↑ on the first entry
   goes to the page's last item (*Zurück*; on 23h and 30h, since 1.14, to the row above first), ↑ on a
   button below the list goes to the last entry, and ↓ on *Zurück* starts the list at its
   top. On 23h, 30h and 32h, the list keeps the chosen entry.
@@ -1273,8 +1305,9 @@ The word *Experiments* under the 2 is a picture of the patch's own (143 x 36 pix
 
 ## Texts
 
-**One file for each language** (1.14, `payload/language.py`, `game_texts.py`). `data\MK2\text-de.csv` and
-`text-en.csv` have all texts: those of the patch, and the game's own ones in new words. The game's text
+**One file for each language** (1.14, `payload/language.py`, `game_texts.py`). `data\MK2\text-de.csv`,
+`text-en.csv` and the others have all texts: those of the patch, and the game's own ones in new words. German and English are in `texts.py`
+and `game_texts.py`, each other language in a module of `lang/`. A text that a module lacks is English in its file, and `test_language.py` names it. The game's text
 loader (0x4918C0) reads `text.csv` from the archive and then merges `text-01.csv` to `text-99.csv` over it. The
 patch changes this loop. It has three passes now, and it reads no numbered file:
 
@@ -1289,7 +1322,26 @@ id). The game loads its texts at each change between the menu and a race.
 
 **The choice.** `lang_pick` reads the language from `settings.dat` ([Save file](#save-file)). Without one, or if its file is
 gone, it takes the language of Windows (GetLocaleInfoA), or else English. The row *Sprache* (`lang_step`) finds the files with
-FindFirstFileA (`text-??.csv`, two letters), takes the next one by name, loads the texts again and builds the page anew.
+FindFirstFileA (`text-??.csv`, two letters). It sorts them by a key (`lang_key`): German, English, then the others by their own names,
+which is text 1399 of each file, last the names that start with two bytes from 0x80 on (another script). It takes the next one, round the row, loads the texts again and builds the page anew.
+
+**The letters with accents** (1.14, `payload/font_letters.py`). The game's fonts have 111 characters. Letters such as `á`, `ì`, `Ñ` and `¿` are
+not there. A font is one picture with all characters in a row, and the game finds them by the empty columns between them (0x48B1F0).
+`font_scan` replaces this call. It makes the picture wider, puts each new letter together out of two characters of the same
+picture, and searches again. For example, `á` is `a` and the accent of `é`. The table `font_letters.py` has only the places of the parts. `sandbox/tools/font_accents.py --table` writes it. So the
+patch contains no picture of the font. The width of a space is the mean width of all characters. `font_pack` computes it
+from the first 111 only, so German and English look the same as before.
+
+**The kana** (1.14, `kana.py`, `kana_glyphs.py`). The game's text code knows one byte for each character.
+- **The bytes.** `text-ja.csv` is Shift-JIS. After the parser, `kana_pack` makes one byte of each kana: 0x82 and up, but not the bytes of `ä ö ü Ä Ö Ü ß é è`, which
+  typed names can have. A kana with ゛ or ゜ is two bytes, the plain kana and the mark (0x80, 0x81). `font_find` finds one glyph for
+  both, and the mark itself has no width.
+- **The glyphs** come from the font *Dela Gothic One* (SIL Open Font License, `OFL.txt`), as packed pictures in the exe (about 50 KB).
+  They have no color, only how much outline, letter and shadow a pixel has. `kana_draw` takes the colors from the `H` of the same game font.
+  So they look like the game's letters in each of its four menu fonts. `sandbox/tools/kana_font.py` writes the table.
+- **When.** `font_scan` adds the kana in every language, because the fonts stay loaded when the player changes the language. They count only while the language is
+  Japanese (`km_lang`). The pictures of the fonts are 1024 x 512 pixels instead of 512 x 512.
+- **The star** of the medals is one more such glyph (`star_glyph.py`, drawn by `sandbox/tools/star_font.py`). It is the character `*`, in every language.
 
 The menu adds » « to the selected button inside its text (fn 0x411300): around the text, or at
 two `<marker>` tags when the text has them. The rows of the saved challenges and the update
@@ -1298,8 +1350,11 @@ button are scaled, so their texts carry the tags: then the markers take the row'
 The pause page shows the volumes as one line each (1.11): the headings (texts 131 and 133) are
 empty, and the value texts 132 and 134 carry the names, as in *Lautstärke Musik: 50 %*. The patch
 moves the pause items to the new rows (the y values at 0x413E92 and the three buttons). In a
-championship, `pause_opp` adds the lines under the button *Erweitert* without *Tuning* (`erw_lines`, 1.14) and moves
-the volumes and the buttons 24 units further down for each (`PAUSE_Y_LINE`).
+championship, `pause_opp` adds the lines under the button *Erweitert* without *Tuning* (`erw_lines`, 1.14),
+below the same gap as in a challenge (`PAUSE_GAP`).
+
+The patch's lines are one label at `PAUSE_Y_HEAD`, all in the same size (`pause_info`, 1.14). There are at most five, and five end above the volumes. So
+the volumes and the buttons have the same places in every mode.
 
 The options menu (1.11) keeps the game's items 0 to 6 and changes their texts: 211 and 216
 (the headings of the music volume and the quality) become the group headings *Ton und Bild* and
@@ -1355,6 +1410,9 @@ patch keeps its records.
   | 0x2DB0 | `BACK` (1.14): *Startplatz* is the dword at 0x2E74: 0 *nach Wertung*, 1 *ganz hinten*. Without it, 0. |
   | 0x2DB4 | `TOUR` (1.14): the [walkthrough](#walkthrough): the step at 0x2DB8, the pages done at 0x2DBC, the pages that wait at 0x2DC0. Without it, the game takes the start from the won championships. |
   | 0x2DC4 | Only builds 1.14-pre134 to pre163: *Runterfall-Zeit*, 0 to 400 %, with the marker `FALL` at 0x2D8C. The game turns it once into *Wasser / Abgrund*, 1.25 s for 100 % rounded to half a second (100 % is *Standard*). |
+- **Mix presets of *Gut gemixt*** (1.14). In the entry of 50 cc, track 60, behind the settings of the challenges and the language: at
+  0x2BE8 the marker, `MIX0` while the look at older times (`ach_first`) is still to come, then `MIX1`. The 64 bits follow at
+  0x2BEC. Without a marker, all bits are 0. *Erfolge zurücksetzen* clears them. Older versions do not read them.
 - **Pro Fahrer and Fahrer** (1.14). A highscore entry that the game never reaches: 50 cc, track
   58, offset 0x2AFC, 0xB4 bytes:
 
@@ -1366,7 +1424,7 @@ patch keeps its records.
   | 0x2B20 | *Verbessert* of the seven characters (0 or 1) |
   | 0x2B3C | *An* of the seven characters (0 or 1) |
   | 0x2B58 | *Größe* of the seven characters, then *Du* at 0x2B74. The low byte is the size in percent (50..200), the next one *Stärke*: 0 *wie Größe*, 1..16 for 50..200 % in steps of 10. So a save without *Stärke* reads as *wie Größe*. |
-  | 0x2B78 | The chosen entry of the list *Fahrer*: 0 *Geändert*, 1..10 the presets, 0x20..0x27 the own slots |
+  | 0x2B78 | The chosen entry of the list *Fahrer*: 0 *Geändert*, 1..15 the presets, 0x20..0x27 the own slots |
   | 0x2B7C | Not used any more. Up to 1.14-pre90: *An*, *Größe* and *Du* of the single *Eigene* while a preset is chosen (15 bytes) |
   | 0x2B8C | `FGSZ`: this save has the sizes. Without it, every size is 100. |
   | 0x2B90 | Not used any more. Up to 1.14-pre90: *Tempo* and *Verbessert* of the single *Eigene* (14 words) |
@@ -1381,8 +1439,8 @@ patch keeps its records.
   | 0x2A4C | *Spezial-Items* in % (0..100) |
   | 0x2A50 | *Pro Item*: 0 *Aus*, 1 *An* |
   | 0x2A54 | The 37 cells of the grid as dwords, column by column: *Anteil* and *Spezial* of the eight items, then *Größe*, *Dauer*, *Schub*, *Treffer*, *Reichweite* of the items that have them (*Dauer* in hundredths of a second, the others in %), then *Liegezeit* in s (0 *Nie*) of Wurfloch, Fakebox and X-Feld at 0x2AD8 and *Tempo* of the Lenkrakete in % at 0x2AE4 |
-  | 0x2AEC | The chosen entry of the list: 0 *Geändert*, 1..15 the presets, 0x20..0x27 the own slots |
-  | 0x2AF0 | `ITM8`: this save has the cells. With `ITM7` or an older marker (1.14-pre), *Tempo* becomes 100 %. With `ITM6` (1.14-pre), some built-in presets had other values: a chosen one is chosen again, so the save gets its values of now. *Geändert* and the own slots keep theirs. With `ITM5` (1.14-pre), *Treffer* is in hundredths of a second and becomes %, to the nearest 25 %. With `ITM4` (1.14-pre), *Dauer* is in % and becomes hundredths of a second. Both happen once, in both copies of the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie* first. Without any of them, *Pro Item* is off and *Standard* chosen. |
+  | 0x2AEC | The chosen entry of the list: 0 *Geändert*, 1..19 the presets, 0x20..0x27 the own slots |
+  | 0x2AF0 | `ITM9`: this save has the cells. With `ITM8` (1.14-pre), three built-in presets had other values: a chosen one is chosen again, so the save gets its values of now. *Geändert* and the own slots keep theirs. With `ITM7` or an older marker (1.14-pre), *Tempo* becomes 100 %. With `ITM6` (1.14-pre), a chosen built-in preset is chosen again too. With `ITM5` (1.14-pre), *Treffer* is in hundredths of a second and becomes %, to the nearest 25 %. With `ITM4` (1.14-pre), *Dauer* is in % and becomes hundredths of a second. Both happen once, in both copies of the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie* first. Without any of them, *Pro Item* is off and *Standard* chosen. |
 
   Up to 1.14-pre90 the cells of the single *Eigene* were in the free highscore entry 56, offset
   0x2990, in the same order.

@@ -4,6 +4,7 @@ each entry, the highscore browser's class row, the highscore music, the champion
 from ..asm import _imm, _le
 from ..consts import *
 from ..version import patch_version
+from .challenge_levels import near
 from .common import *
 from .ops import ins
 
@@ -454,12 +455,8 @@ def emit_browser(a):
     for site, row, step, out in HSB_ENDS:
         name = "hsb_end_%X" % site
         ins(a, f"{name}:; pushad; call tune_base")
-        if row == "track":                        # 0 .. the number of tracks - 1
-            t_mov(a, "ecx", GP_POINTER)
-            ins(a, f"mov eax,[ecx+{0xFB70}]; dec eax; cmp eax,[esi+{0x1A4}]" if step > 0 else f"cmp [esi+{0x1A4}],0")
-        else:
-            hsb_args(a, step, row == "champ")
-            ins(a, "call hsb_end")
+        hsb_args(a, step, row == "champ")
+        ins(a, "call hsb_end")
         ins(a, f"popad; je {name}_out")
         a.jmp(site)
         a.label(name + "_out")
@@ -560,8 +557,8 @@ def emit_result_class(a):
     settings (res_class, res_class_label)."""
     # In place of the call STR_FORMAT(out, text 393, class name) of the result pages 10h..12h
     # (RES_CLASS_SITES; cdecl, the caller removes the three arguments): the class's name, in the
-    # tuning class "Tuning: <preset>" (the preset the values match, as the tuning page's "Vorlage"
-    # row: tune_match, tune_preset_name; "Geändert" when none does), with own "Gegner" settings
+    # tuning class "Tuning: <preset>" (as the tuning page's "Vorlage" row, tune_row_name:
+    # "300 cc (geändert)" with changed values), with own "Gegner" settings
     # (ch_custom; the pages exist only in championships, which have computer karts)
     # "<name>, eigene Gegner" (the tuning class: "Tuning: <preset><br>eigene Gegner", and
     # res_class_label puts the label one line higher); then "<halign right>": the label's x is
@@ -578,18 +575,8 @@ def emit_result_class(a):
     a.raw("8B B4 24 2C 01 00 00", "mov         esi,dword ptr [esp+0000012Ch]")     # the class's name
     a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
     a.jcc_short("jne", "res_class_opp")
-    a.call("tune_match")
     a.raw("8D 94 24 80 00 00 00", "lea         edx,[esp+00000080h]")
-    a.raw("83 F8 FF", "cmp         eax,0FFFFFFFFh")
-    a.jcc_short("jne", "res_class_named")
-    a.raw("68 " + _le(TXT_PICK_CHANGED), "push        %s" % _imm(TXT_PICK_CHANGED))
-    a.raw("52", "push        edx")
-    a.call("tune_printf")
-    a.raw("83 C4 08", "add         esp,8")
-    a.jmp_short("res_class_tune")
-    a.label("res_class_named")
-    a.call("tune_preset_name")
-    a.label("res_class_tune")
+    a.call("tune_row_name")
     a.raw("8D 84 24 80 00 00 00", "lea         eax,[esp+00000080h]")             # "Tuning: <preset>" at +0
     a.raw("50", "push        eax")
     a.raw("56", "push        esi")
@@ -698,6 +685,18 @@ def emit_music(a):
     a.label("hs_retry_done")
     a.raw("61", "popad")
     a.jmp(0x00421A15)                                       # the game's "jmp 004223D2"
+
+    # In fn 0x488FD0 (esi = the music), in place of "mov eax,[esi+40h]; add esp,4" in front of the release of its buffer: the timer off, then
+    # wait until its thread has left the music. The lock stays taken, so a refill that just begins leaves at once.
+    near(a, f"music_free:; push ebp; push edi; call tune_base; cmp byte [esi+{MUSIC_HAS_TIMER}],0; je music_free_go; push [esi+{MUSIC_TIMER}]")
+    t_call_import(a, IMP_TIMEKILLEVENT)
+    near(a, "push 0x64")
+    t_call_import(a, IMP_TIMEENDPERIOD)
+    near(a, f"mov byte [esi+{MUSIC_HAS_TIMER}],0; mov edi,{MUSIC_WAIT}", f"music_free_wait:; push 1; lea eax,[esi+{MUSIC_LOCK}]; push eax")
+    t_call_import(a, IMP_EXCHANGE)
+    near(a, "test eax,eax; je music_free_go; push 1")
+    t_call_import(a, IMP_SLEEP)
+    near(a, "dec edi; jne music_free_wait", f"music_free_go:; pop edi; pop ebp; mov eax,[esi+{MUSIC_BUFFER}]; add esp,4; jmp {MUSIC_FREE_SITE + 6:#x}")
 
 
 def emit_champ_tables(a):

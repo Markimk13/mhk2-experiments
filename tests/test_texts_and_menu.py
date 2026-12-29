@@ -5,10 +5,13 @@ import unittest
 
 import helpers  # noqa: F401 - puts tools on sys.path
 import mhk2patch.consts as K
+from mhk2patch import kana
+from mhk2patch.lang import ENCODINGS
 from mhk2patch.consts import PICK_LAST_ITEM, PICK_NAV_N, TUNE_PRESETS, hsv_key, hsv_parts, pick_nav, preset_text_id
 from mhk2patch.consts import TROPHY_MSG_LINE, TROPHY_N, TROPHY_Y_BACK, TROPHY_Y_BACK_MAX, TROPHY_Y_MSG
 from mhk2patch.consts import RES_CLASS_FRAME, RES_CLASS_RIGHT, TXT_RES_CLASS, TXT_RES_CUSTOM, TXT_RES_CUSTOM2, TXT_RES_TUNE
 from mhk2patch.model import trophy_layout, trophy_step
+from mhk2patch.text_check import in_game
 from mhk2patch.texts import TEXTS, text_overrides
 
 
@@ -21,7 +24,7 @@ NOT_SELECTABLE = {
         ("TXT_FIGL_HEAD0", 4), ("TXT_ITML_HEAD0", 4), ("TXT_ITEMD_HEAD0", 3), "TXT_ITEMD_NAME_FMT", "TXT_VERSION", "TXT_HS_DRIVER",
         "TXT_VARS_HEAD", "TXT_VNAME_INFO", ("TXT_VARS_COL0", K.VARS_HEADS_TXT),
         "TXT_PICK_NONE", "TXT_OWN_EMPTY", "TXT_CHL_EMPTY", "TXT_CHL_COUNT", "TXT_CHL_CELL", "TXT_LV_PAGER_ONE",
-        ("TXT_TP_POINTS", 6), ("TXT_TP_TIME", 4), "TXT_TP_CONF_INFO", ("TXT_TP_HUD_BEAT", 2), "TXT_RACE_AGAIN", "TXT_RACE_DONE", range(1315, 1317), range(1345, 1346), ("TXT_TP_R_BEST", 4), "TXT_TP_P_HEAD", "TXT_TP_LEVEL"],
+        ("TXT_TP_POINTS", 6), ("TXT_TP_TIME", 4), "TXT_TP_CONF_INFO", ("TXT_TP_HUD_BEAT", 2), "TXT_RACE_AGAIN", "TXT_RACE_DONE", "TXT_RACE_OFF", range(1315, 1317), range(1345, 1346), ("TXT_TP_R_LEFT", 3), "TXT_TP_R_NEW_TRAPS", ("TXT_TP_R_TIE", 2), "TXT_TP_P_HEAD", "TXT_TP_LEVEL"],
     "explanations and lines of values": [
         "TXT_INFO", "TXT_HINT", ("TXT_FIGL_INFO0", K.FIGL_N + 1), ("TXT_ITML_INFO0", K.ITML_N + 1), "TXT_ITEMD_LINE",
         "TXT_ITEMD_LINE2", "TXT_VARS_LINE", "TXT_VARS_INFO_DEL", "TXT_VARS_INFO_NEW", "TXT_VARS_INFO_SHARE", ("TXT_VARS_LOOK0", len(K.VAR_LOOKS)),
@@ -29,12 +32,13 @@ NOT_SELECTABLE = {
         "TXT_LIMIT_OVER", "TXT_TOP", "TXT_CHAMP_OPP_VALUES", "TXT_EDIT_FULL", "TXT_ERW_CONF_INFO",
         ("TXT_CONF_RESET_INFO0", 2),
         ("TXT_TOUR_TEXT0", K.TOUR_PAGES), ("TXT_TOUR_GOAL0", K.TOUR_STEPS + 3), ("TXT_TOUR_PICK0", len(K.TOUR_PRESETS)),
-        "TXT_ERW_ROW_LABEL", "TXT_TRAP_HUD", ("TXT_TRAP_LABEL", 2)],
+        "TXT_ERW_ROW_LABEL", "TXT_TRAP_HUD", ("TXT_TRAP_LABEL", 2), ("TXT_TR_FIXED", 3), ("TXT_TP_SUM", 4), ("TXT_TRAPS_SET", 2), ("TXT_CH_R_WON", 2), ("TXT_CH_R_TIME_MEDAL", 3), "TXT_TP_R_LOST", ("TXT_TP_FIN_WON", 3), "TXT_TP_ASK"],
     "challenges: the draw, the best time, the medals": [
-        ("TXT_CH_ROW2", K.CH_ROWS), "TXT_CH_P_PRESET", "TXT_CH_P_MEDALS",
+        ("TXT_CH_ROW2", K.CH_ROWS), "TXT_CH_P_MEDALS",
         "TXT_CH_DRAW", "TXT_CH_TOP_TWO", "TXT_CH_DRAW_SEED", "TXT_CH_DRAW_DATE", "TXT_CH_BEST", "TXT_CH_BEST_NONE", "TXT_CH_BEST_ANY",
         "TXT_CH_BEST_ANY_NONE", "TXT_CH_KNOWN", "TXT_CONF_CHL_ALL", "TXT_CH_KNOWN_NONE", "TXT_CH_MEDALS", "TXT_LV_STATUS",
-        "TXT_LV_WHY", "TXT_LV_PAUSE", range(K.TXT_CH_R_GOLD + 1, K.TXT_CH_R_NONE + 1)],
+        "TXT_LV_WHY", range(K.TXT_CH_R_GOLD, K.TXT_CH_R_NONE + 1), "TXT_CH_R_NEW_HEAD",
+        "TXT_CHL_DAY", "TXT_CH_R_TIME", ("TXT_CH_R_TIME_NEW", 2), ("TXT_CH_R_NAME", 4), ("TXT_CH_R_MEDAL", 3), ("TXT_CH_R_LACK", 3)],
     "stats and achievements": [
         "TXT_ST_L1", "TXT_ST_L2", "TXT_ST_L3", "TXT_ST_N1", "TXT_ST_N2", "TXT_ST_N3", "TXT_ACH_DONE", "TXT_ACH_DESCF",
         ("TXT_ACH_PROG0", 4), "TXT_ACH_PRESETS"],
@@ -42,11 +46,9 @@ NOT_SELECTABLE = {
         "TXT_CH_LEFT", range(K.TXT_CH_START[1], K.TXT_CH_START[1] + 1), range(K.TXT_HUD_LAPS + 1, K.TXT_HUD_LAPS + 3), range(K.TXT_HUD_LAPS + 4, K.TXT_HUD_LAPS + 6), "TXT_LAPS_LINE_SMALL", "TXT_LAPS_ALL_SMALL", "TXT_SPEED", "TXT_ST_POPUP", ("TXT_CH_FIN_GOLD", 3), ("TXT_CH_HUD_MEDAL", 3), ("TXT_DR_HUD", K.CHARS), ("TXT_FINISH_PLACE", K.KARTS_MAX - 7),
         "TXT_KART_PLACE", "TXT_RS_TT", "TXT_RS_RACE"],
     "lines on the pause page": [
-        "TXT_PAUSE_VALUES", "TXT_PAUSE_PLAIN", "TXT_PAUSE_TUNING", "TXT_PAUSE_LINES", "TXT_ERW_ROW_HINT", "TXT_ERW_ROW_GAP", "TXT_TAB_KEYS", range(K.TXT_HOT0 + 1, K.TXT_HOT0 + 8), "TXT_TOP_PAUSE",
-        "TXT_CH_P_DAILY", "TXT_CH_P_DAILY_NONE", "TXT_CH_P_RANDOM", "TXT_CH_P_DRAW", "TXT_CH_VALUES", "TXT_CH_TOP"],
+        "TXT_PAUSE_CLASS", "TXT_PAUSE_PRESET", "TXT_PAUSE_PHYS", "TXT_PAUSE_TOP", "TXT_PAUSE_LINES", "TXT_ERW_ROW_HINT", "TXT_ERW_ROW_GAP", "TXT_TAB_KEYS", range(K.TXT_HOT0 + 1, K.TXT_HOT0 + 8),
+        "TXT_CH_P_NAME", "TXT_CH_P_DAILY", "TXT_CH_P_SEED", "TXT_CH_P_BEST", "TXT_CH_P_BEST_NONE", "TXT_CH_VALUES", "TXT_CH_TOP"],
 }
-# Its arrows are its own, at full size; the menu's go to <marker> tags too small to see (texts.py).
-SCALED_SPECIAL = {K.TXT_RES_PAGE}
 
 
 class TabLook(unittest.TestCase):
@@ -112,7 +114,7 @@ class Texts(unittest.TestCase):
             for i, text in text_overrides(lang, "1.13"):
                 self.assertNotIn("\n", text, (lang, i))
                 self.assertNotIn(";", text, (lang, i))      # the text would end there
-                text.encode("cp1252")                       # the game reads cp1252
+                kana.pack(text) if lang in ENCODINGS else text.encode("cp1252")       # the game reads cp1252, or kana
 
     def test_tags_balanced(self):
         for lang in TEXTS:
@@ -128,7 +130,7 @@ class Texts(unittest.TestCase):
         labels = not_selectable()
         for lang in TEXTS:
             texts = dict(text_overrides(lang, "1.13"))
-            scaled = {i for i, text in texts.items() if "<scale" in text} - SCALED_SPECIAL
+            scaled = {i for i, text in texts.items() if "<scale" in text}
             wrong = sorted(i for i in scaled - labels if not markers_fit(texts[i]))
             self.assertFalse(wrong, "\n%s: scaled texts without <marker> tags around the text:\n%s\n"
                              "Can the player select it (a button or an arrow item)? Write "
@@ -147,7 +149,7 @@ class Texts(unittest.TestCase):
             self.assertEqual([s.count("%s") for s in (cls, tune, custom, custom2)], [1, 2, 1, 1], lang)
             self.assertIn("<br>", custom2)
             names = list(t["presets"]) + ["W" * 15, t["pick_changed"]]
-            longest = max(len((cls % (custom2 % (tune % (t["tuning"], n)))).encode("cp1252")) for n in names)
+            longest = max(len(in_game(cls % (custom2 % (tune % (t["tuning"], n))))) for n in names)
             self.assertLess(longest, RES_CLASS_FRAME // 2, lang)
         self.assertLess(RES_CLASS_RIGHT, 800)          # the label's x (the right edge - 800) is negative
 

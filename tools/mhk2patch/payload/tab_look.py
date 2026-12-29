@@ -47,7 +47,7 @@ def emit_tab_place(a):
         f"fld [esp+8]; fdiv [esi+{MENU_SCALE_X}]; fst [esp+8]; fmul {k(0)}; fadd [esp+{x}]; fstp [ecx+0x24]; fld [esp+8]; fadd [edi+{GAP_}]; fadd [esp+{x}]; fstp [esp+{x}]",
         f"tab_place_skip:; inc ebx; cmp ebx,[edi+{COUNT_}]; jb tab_place_tab",
         f"call {HUD_FONT}; mov [eax+0x34],0; mov edx,[esp+{y}]; mov eax,{TXT_TAB_KEYS}; call tune_label",
-        f"fld [esp+{first}]; fsub {k(4)}; fstp [esp+{first}]; mov eax,[esp+{first}]; call st_last_x; add esp,0x1C", "tab_place_out:; popad; ret")
+        f"fld [esp+{first}]; fsub {k(4)}; fstp [esp+{first}]; mov eax,[esp+{first}]; cmp eax,{f32(TAB_X_KEYS_MIN)}; jbe tab_place_keys; mov eax,{f32(TAB_X_KEYS_MIN)}", "tab_place_keys:; call st_last_x; add esp,0x1C", "tab_place_out:; popad; ret")
 
 
 def emit_tab_lines(a):

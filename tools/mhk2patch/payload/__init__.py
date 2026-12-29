@@ -49,13 +49,16 @@ the two passes of build_payload resolve labels that are defined further down (a.
     challenge_week       the tab Täglich: the days of this week and of the last one, their times
     challenge_drivers    the best time of each driver in a challenge
     driver_trial         the best time and phantom of each driver in the time trial
+    ach_lists            the achievements that follow from saved times and from the Mix presets (1.14)
     driver_list          ... their times in the highscores
     second_phantom       the own best run of the driver chosen as a second phantom
     challenge_list_keys  the input that the tabs Level, Täglich and Gespeicherte have in common
     challenge_rows       the rows of their lists
+    challenge_result     the lines of its result pages, for one player and for two
     challenge_two        two players one after the other: the round, its clock, the points
     traps                the first player's traps in a challenge of two players
     challenge_two_page   the page of a challenge of two players
+    challenge_rules_page  its page "Regeln"
     challenge_map        the track's minimap on the challenge pages
     variants_page        the page of an item's variants
     items_list           the settings per item of "Items": its list of presets, the grid
@@ -65,12 +68,13 @@ the two passes of build_payload resolve labels that are defined further down (a.
     update_check         the update check and its button
     laps                 the number of laps of a championship race
     language             the language of the texts: which files the game loads, the row "Sprache"
+    font_letters         the letters with accents that the game's fonts lack, and the kana
     logo                 the word EXPERIMENTS on the main menu's logo and the loading screens
     data                 the tables, numbers and strings behind the code
 """
 from . import (
-    advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_rows, challenge_saved, challenge_two, challenge_two_page, challenge_week, challenges, chars_list, classes, common, data,
-    debug_hud, driver_list, driver_trial, finish_times, gegner_ach, highscores, hud, items, items_list, kart_size, language, laps, limit, list_slots, logo, menu,
+    ach_lists, advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_result, challenge_rows, challenge_saved, challenge_rules_page, challenge_two, challenge_two_page, challenge_week, challenges, chars_list, classes, common, data,
+    debug_hud, driver_list, driver_trial, finish_times, font_letters, gegner_ach, highscores, hud, items, items_list, kart_size, language, laps, limit, list_slots, logo, menu,
     grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, race_state, second_phantom, stats, tab_look,
     stats_finish, stats_pages, tabs, tour, traps, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
@@ -144,6 +148,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenge_list.emit_file(a)
     challenge_list.emit_save_delete(a)
     challenge_saved.emit_saved(a)
+    challenge_saved.emit_saved_best(a)
     challenge_saved.emit_saved_mix(a)
     challenge_list.emit_seed(a)
     challenge_list_page.emit_list_page(a)
@@ -163,6 +168,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     powerups.emit_hit(a)
     powerups.emit_rocket_and_boxes(a)
     powerups.emit_rocket(a)
+    powerups.emit_rocket_floor(a)
     stats_pages.emit_stats_page(a)
     stats_pages.emit_ach_page(a)
     stats_pages.emit_input(a)
@@ -176,6 +182,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenge_levels.emit_levels(a)
     challenge_levels.emit_level_file(a)
     challenge_levels.emit_level_scan(a)
+    ach_lists.emit_ach_lists(a)
     challenge_rows.emit_rows_of_list(a)
     challenge_level_page.emit_level_page(a)
     challenge_level_page.emit_level_input(a)
@@ -191,12 +198,15 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenge_two.emit_two(a)
     challenge_two.emit_two_file(a)
     challenge_two.emit_two_race(a)
+    challenge_result.emit_result_lines(a)
     race_state.emit_views(a)
     race_state.emit_race_tick(a)
     traps.emit_traps(a)
     traps.emit_trap_file(a)
     challenge_two_page.emit_two_page(a)
     challenge_two_page.emit_two_input(a)
+    challenge_rules_page.emit_rules_page(a)
+    challenge_rules_page.emit_rules_input(a)
     update_check.emit_update_check(a, version)
     tuning_input.emit_rows_refresh(a)
     tuning_input.emit_chars_names(a)
@@ -248,6 +258,8 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     options.emit_options_page(a)
     language.emit_lang_load(a)
     language.emit_lang_pick(a)
+    font_letters.emit_font_letters(a)
+    font_letters.emit_kana(a)
     phantoms.emit_stamp_promote(a)
     phantoms.emit_names(a)
     phantoms.emit_data_version(a)
@@ -294,6 +306,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     data.emit_challenge_data(a)
     data.emit_menu_data(a, version, hsv_all)
     language.emit_lang_data(a)
+    font_letters.emit_font_data(a)
     tab_look.emit_data(a)
     tour.emit_tour_data(a)
     logo.emit_logo_data(a)

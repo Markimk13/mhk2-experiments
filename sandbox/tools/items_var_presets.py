@@ -1,7 +1,7 @@
-"""The built-in presets of *Items* that have variants (1.14: "Wundertüte", "Jackpot", "Turbo-Lotto", "Fallen-Mix"; ITEM_PRESET_VARS)
+"""The built-in presets of *Items* that have variants (1.14: "Wundertüte" .. "Klein, aber oho"; ITEM_PRESET_VARS)
 in a test build without keys, focus or mouse (sandbox; belongs in sandbox/tools/).
 
-usage: items_var_presets.py <out dir> [list] [locked] [race[:<entry>]]
+usage: items_var_presets.py <out dir> [list] [locked] [race[:<entry>[:<karts>[:<seconds>]]]]
 (E2E_PLANNERS: the hex address the patcher prints as "planners at"; MHK2_GAME=game_en for the English pages)
 
   list    each one chosen on the list: its values and variants, the description; the grid; a changed variant gives "Geändert"
@@ -19,6 +19,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _here)
 os.environ.setdefault("E2E_PLANNERS", "8DC000")
 import classtest as C          # noqa: E402
+import e2e_race as E           # noqa: E402
 import own_slots as O          # noqa: E402
 import variants_page as V      # noqa: E402
 import zufall_test as Z        # noqa: E402
@@ -29,6 +30,13 @@ L = O.List("itml")
 NEW = range(P.ITEMS_VAR0, P.ITML_N)
 state = lambda g: (L.preset(g), L.get(g), V.block(g))
 want = lambda e: (e, list(P.item_preset_values(e)), P.item_preset_block(e))
+
+
+def varied(e):
+    """The items that entry e gives, the ones with several variants first."""
+    cells, block = want(e)[1:]
+    given = [i for i in range(P.ITEMS_N) if cells[i] or not any(cells[:P.ITEMS_N])]
+    return sorted(given, key=lambda i: len(model.var_load(cells, block, i)) < 2)
 
 
 def start(tour=True, **kw):
@@ -52,7 +60,7 @@ def test_list(out):
             O.press(g, "select", L.item_edit)
             check("... Bearbeiten: the grid with its name", (g.menu_state(), O.texts(g)[-2]), (L.edit, T[L.name0 + e]))
             shot("grid%d" % e)
-            V.page(g, 7 if e != NEW[-1] else 5)
+            V.page(g, varied(e)[0])
             shot("vars%d" % e)
             O.go(g, P.PAGE_ITEMS)
             shot("tab%d" % e)
@@ -108,7 +116,7 @@ def test_locked(out):
         check("... down from the last of its column: Bearbeiten or Zurück", C.sel(g) in (L.item_edit, L.item_back))
         O.go(g, P.PAGE_ITEMS)
         O.press(g, "right", P.ITEMS_ITEM_PERITEM)
-        check("... → on the row from the last one: it stays", L.preset(g), last)
+        check("... → on the row from the last one: round to the first one", L.preset(g), P.ITEMS_STD)
         O.go(g, L.page)
         got = set()
         for _ in range(40):
@@ -120,14 +128,14 @@ def test_locked(out):
         C.restore()
 
 
-def test_race(out, entries=NEW):
+def test_race(out, entries=NEW, karts=20, secs=25):
     for e in entries:
         g = start()
         try:
             O.go(g, L.page)
             O.press(g, "select", L.item(e))
             C.set_i32(g, P.ITEM_RESPAWN_VALUE, 10)
-            C.set_i32(g, P.KARTS_VALUE, 20)
+            C.set_i32(g, P.KARTS_VALUE, karts)
             g.write(g.gp + P.KARTS_MARK, struct.pack("<I", P.KARTS_MAGIC))
             cs = Z.start_race(g, 2, 1, 0)
             _, cells, block = want(e)
@@ -136,7 +144,12 @@ def test_race(out, entries=NEW):
             base = V.K.km(V.BASE, "km_spec")
             kno = [struct.unpack("<i", g.read(c + 0x304, 4))[0] for c in cs]
             held, got, t0, wall = [-1] * len(cs), collections.Counter(), g.race_time(), time.time()
-            while g.race_time() - t0 < 25 and time.time() - wall < 45:
+            E.take_over(g, 0)
+            most = size = 0
+            while g.race_time() - t0 < secs and time.time() - wall < secs * 2 + 20:
+                world = g.u32(g.u32(cs[0] + 0x44) + 0x24)
+                size, used = struct.unpack("<2I", g.read(world + 0x48, 8))
+                most = max(most, used)
                 for k, c in enumerate(cs):
                     i = struct.unpack("<i", g.read(c + P.CAR_HELD_POWERUP, 4))[0]
                     if i != held[k] and 0 <= i < 8:
@@ -146,8 +159,12 @@ def test_race(out, entries=NEW):
                 time.sleep(0.01)
             n = collections.Counter(v for (_, v), c in got.items() for _ in range(c))
             print("  drawn per variant:", dict(sorted(n.items())), "items:", sorted({i for i, _ in got}))
-            check("... several variants drawn, none that is not there", len(n) > 1 or e == P.ITEMS_VAR0 + 1, True)
-            check("... only variants there are", max(n) < len(model.var_load(cells, block, 7 if cells[7] or not any(cells[:8]) else 5)), True)
+            print("  per item and variant:", dict(sorted(got.items())))
+            print("  %.0f s of race, %d karts, at most %d of %d bodies" % (g.race_time() - t0, len(cs), most, size))
+            check("... the race runs to its end", g.race_time() - t0 >= secs * 0.95 and len(cs) == karts and most <= size, True)
+            check("... several variants drawn", len(n) > 1 or e == P.ITEMS_VAR0 + 1, True)
+            check("... only items and variants there are",
+                  [x for x in got if x[0] not in varied(e) or x[1] >= len(model.var_load(cells, block, x[0]))], [])
             g.shot(os.path.join(out, "race%d.png" % e))
         finally:
             g.kill()
@@ -164,5 +181,5 @@ if __name__ == "__main__":
     for part in sys.argv[2:] or ["list", "locked", "race"]:
         print("== " + part, flush=True)
         name, _, entry = part.partition(":")
-        {"list": test_list, "locked": test_locked, "race": test_race}[name](sys.argv[1], *([(int(entry),)] if entry else ()))
+        {"list": test_list, "locked": test_locked, "race": test_race}[name](sys.argv[1], *([(int(entry.split(":")[0]),), *map(int, entry.split(":")[1:])] if entry else ()))
     print("RESULT", "ok" if not O.FAILS else "FAIL: %d %s" % (len(O.FAILS), O.FAILS))

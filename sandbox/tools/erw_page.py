@@ -65,6 +65,12 @@ def press(g, what, item=None):
     S.press(g, what, item)
 
 
+def named(g, last, n, std, name0, *args):
+    """model.erw_parts; "Geändert" is "Riesen (geändert)" when the values come from a preset other than "Standard"."""
+    parts, base = model.erw_parts(*args), v(g, last)
+    return parts[:-1] + [T[P.TXT_CHG_CHANGED] % T[name0 + base]] if parts and parts[-1] == 0 and 0 < base <= n and base != std else parts
+
+
 def entry(g, who, step=P.TOUR_STEPS):
     """What the line shows for "Gegner" ("opp") or "Items" at this step of the walkthrough (model.erw_parts)."""
     def val(off, std, text, show=None):
@@ -74,11 +80,11 @@ def entry(g, who, step=P.TOUR_STEPS):
         more = (val(P.KARTS_VALUE, P.KARTS_STOCK, P.TXT_ERW_V_KARTS,
                     lambda n: T[P.TXT_KARTS_RANDOM] if n == P.KARTS_RANDOM else str(n - 1)),
                 val(P.STARTPOS_VALUE, 0, P.TXT_ERW_V_START)) if step >= P.TOUR_KARTS else ()
-        return model.erw_parts(v(g, P.PERCHAR_VALUE) == 1 and step >= P.TOUR_CHARS, v(g, P.CHARS_PRESET_VALUE), P.CHARS_STD,
+        return named(g, P.FIGL_LAST, len(P.CHAR_PRESETS), P.CHARS_STD, P.TXT_FIGL_NAME0, v(g, P.PERCHAR_VALUE) == 1 and step >= P.TOUR_CHARS, v(g, P.CHARS_PRESET_VALUE), P.CHARS_STD,
                                (val(P.OPP_VALUE, P.OPP_STANDARD, P.TXT_ERW_V_TEMPO), val(P.NEW_VALUE, 0, P.TXT_ERW_V_NEW)), more)
     if step < P.TOUR_ITEMS:
         return []
-    return model.erw_parts(v(g, P.ITEM_PERITEM_VALUE) == 1 and step >= P.TOUR_PERITEM, v(g, P.ITEM_PRESET_VALUE), P.ITEMS_STD,
+    return named(g, P.ITML_LAST, len(P.ITEM_PRESETS), P.ITEMS_STD, P.TXT_ITML_NAME0, v(g, P.ITEM_PERITEM_VALUE) == 1 and step >= P.TOUR_PERITEM, v(g, P.ITEM_PRESET_VALUE), P.ITEMS_STD,
                            (val(P.ITEM_SPECIAL_VALUE, 0, P.TXT_ERW_V_SPECIAL),),
                            (val(P.ITEM_RESPAWN_VALUE, P.RESPAWN_STD, P.TXT_ERW_V_BOX, secs),))
 
@@ -661,7 +667,9 @@ def test_steps(out, tabs=(0, 1, 2)):
                 C.set_i32(g, preset, order[0])
                 before = now()
                 press(g, "left", row)
-                check("tab %d, off: left stays off" % k, (now(), where(g)), (before, (k, row)))
+                check("tab %d, off: left goes round to the last" % k, (now(), where(g)), ((1, order[-1]), (k, row)))
+                press(g, "right", row)
+                check("... right: off again, with the first one", (now(), where(g)), (before, (k, row)))
                 press(g, "select", row)
                 check("... Enter opens the list", g.menu_state(), page)
                 press(g, "back")
@@ -673,14 +681,25 @@ def test_steps(out, tabs=(0, 1, 2)):
             check("tab %d: right through every preset" % k, seen, want)
             shot("%d_last" % k)
             press(g, "right", row)
-            check("... it stops at the last", (now(), where(g)), (want[-1], (k, row)))
+            check("... round: %s" % ("off" if L else "the first"), (now(), where(g)), ((0, order[0]) if L else order[0], (k, row)))
+            press(g, "left", row)
+            check("... and back to the last", (now(), where(g)), (want[-1], (k, row)))
+            for bit, name, to in ((7, "Ende", want[-1]), (4, "Bild auf", want[-1]), (6, "Pos1", (0, order[0])), (5, "Bild ab", (0, order[0])), (7, "Ende", want[-1])) if L else ():      # (the tab "Tuning" does not have these keys)
+                g.write(g.menu + 0x148, struct.pack("<i", row))
+                time.sleep(0.05)
+                g.write(P.REP_INJ, struct.pack("<I", 1 << bit))
+                time.sleep(0.12)
+                g.write(P.REP_INJ, struct.pack("<I", 0))
+                time.sleep(0.4)
+                check("... %s stops at the end" % name, (now(), where(g)), (to, (k, row)))
             if L:
                 check("... with its values, its name in the row", (L.get(g), S.WIDE.decode() in texts(g)[row]), (list(L.preset_values(1)), True))
             for _ in want[1:] if L else want:
                 press(g, "left", row)
             check("... left back to the first", (now(), where(g)), (want[0] if L else order[0], (k, row)))
-            press(g, "left", row)
-            check("... and one more: %s" % ("off" if L else "it stays"), (now(), where(g)), ((0, order[0]) if L else order[0], (k, row)))
+            if L:
+                press(g, "left", row)
+                check("... and one more: off", (now(), where(g)), ((0, order[0]), (k, row)))
             if L:
                 check("... the row says so", texts(g)[row], T[P.TXT_PERCHAR_ROW].split(": ")[1])
                 press(g, "right", row)

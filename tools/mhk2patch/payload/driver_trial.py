@@ -60,7 +60,7 @@ def emit_trial(a):
     t_call_import(a, IMP_WSPRINTF)
     ins(a, "add esp,16; mov eax,esp; push 0; push ebx; push eax")
     t_call_import(a, IMP_COPYFILE)
-    ins(a, "add esp,64", "tt_run_out:; add esp,64; popad; ret")
+    ins(a, "add esp,64", "tt_run_out:; call ach_drivers_run; add esp,64; popad; ret")
 
     # The race start (ph2_create; eax = the track, 1 ..): in a time trial the entry of its phantom (km_ttent) and the own time of the driver chosen
     # (km_ttown, 0: none); both 0 in every other race. Keeps every register.   km_tthdr: what tt_name reads of a header (+4Ch .. +54h)

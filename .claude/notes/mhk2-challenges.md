@@ -198,9 +198,18 @@ and (only *Täglich*) the best time of the day; *Weiter* races against the best-
 - `challenge_flow.py` checks all of it (daily 33, random 26, tuned 33 checks).
 - Not changed: the HUD's *Bestzeit* (top right) stays "--:--:--" in a daily race, and the result
   list (0Fh) after *Weiter* shows the tuning class's normal highscore list of the track.
-- **Result lines (user, 2026-11-27):** "Deine Zeit: …" (header time gp+FB04h+58h), and in a daily
-  challenge "Bestzeit: …" or the green "Neue Bestzeit!" (texts 168..170, y 270 / 320; random: the
-  first line only). `ch_result` builds them and jumps to 0x4233B5, where all stock line blocks
+- **Result lines (new layout 2026-12-28, abec909, `payload/challenge_result.py`; user: "ein spieler, lieber im gleichen format wie es jetzt neu auch
+  im 2 spieler ist"):** both pages (0Eh, 0Fh), one player and two, one build. `ch_result_lines`: the medal of this try as the headline in its colour ("Keine Medaille" white; without
+  medal times "Neue Bestzeit" in green when it is one, else no headline), then *Zeit* (gp+FB04h+58h) and from fast to slow the next medal and *Bestzeit* (in the colour of its medal, white without;
+  a0ee981, user: "zudem sollte die bestzeit bei 1 spieler dort auch die medailenfarbe haben"), then one line: "Es fehlen 0.33 s zu Gold" (`TXT_CH_R_LACK`, one text per medal because of the grammar). Places `CH_R_Y_*`,
+  `CH_R_X_*`; the line with the top speed always at `RS_Y_CH`. The gap is the difference of the hundredths shown (`tp_cents`); a medal is n.99, so it is 1 or more when the medal is missed, but for a
+  time within 0.0001 s above the medal: there it says 0.01 s. Test: `F.result_lines(g, name)` in `challenge_flow.py` compares a page with the memory (called on every result page
+  of `challenge_next.py`); `challenge_next.py lines` has all cases with pictures.
+- **What was won (a0ee981, 2026-12-29; menu rule 28):** a green line below the headline: "Neue Medaille", with the level it opens "Neue Medaille, Level 8 freigeschaltet" (`TXT_CH_R_WON`), else "Neue Bestzeit". `ch_won` runs in
+  `ch_promote` before CH_BEST is overwritten: `km_chwon` 0 none, 1 a better medal than that of the old best time, n >= 2 it also opens level n. A medal opens only the next of the 48 levels; the months are never locked, two players have no medals.
+  Behind the finish line the same line at `CH_WON_Y` (240, below "Gold!!!"; at 212 it overlapped).
+- **Stars (a0ee981):** 1 / 2 / 3 behind the medal's name on the result pages and behind "Bronze!!!" .. "Gold!!!", in the medal's colour (`FONT_STAR`, see [languages](mhk2-languages.md)). Behind, not in front: the name stays the start of the line (compared in pictures).
+  `ch_result` builds them and jumps to 0x4233B5, where all stock line blocks
   end. `ch_promote` sets CH_NEWBEST (CH_DATA+34h) when it copied a faster daily run (0 else), so
   a tie shows "Bestzeit".
 - **Result list and HUD (user, 2026-11-27, sixth commit):** page 0Fh builds its buttons
@@ -301,13 +310,8 @@ stretch from them at the draw.
   pause page, a fourth line (text 172) behind track and driver; the result (texts 173..175 for
   gold..bronze, 176 "Keine Medaille (Bronze: %s)"), compared with fcom: time <= medal wins.
   Since 1.12 (user: "when winning a silver/bronze medal, also show the next better medal's
-  time", then "show it in a separate line and color the Gold etc. also in the respective color",
-  "a little extra space above bestzeit") 174..176 end in "<br><color c>Gold:</color> %s" (Silber,
-  Bronze; 176 is "Keine Medaille" + the bronze line): `ch_result_lines` pushes
-  CH_MEDALS[text - 173 - 1] for 174..176 alike (`push [ebp+edi*4+disp]`). A label's y is its top
-  and a second line sits about 50 units lower, so the lines moved up (CH_R_Y 220 / 270 / 320; user:
-  "all texts a bit up, that they don't clash with the buttons below") and the best line goes to
-  CH_R_Y_BEST2 = 382 (370 since the next medal's line is <scale 0.7>) below a two-line medal text (the result list's buttons start near 465).
+  time", then "show it in a separate line and color the Gold etc. also in the respective color") the next medal's time stands there too; since 1.14 as a row of its own
+  (the result lines above).
   `challenge_flow.py --random` checks silver, the daily mode "Keine Medaille".
   Colours CH_MEDAL_COLORS (gold, silver grey, bronze), also used by the stats page (the former
   ST_MEDAL_COLOURS is merged into it). 2026-12-01 (user: the colours looked "not that much
@@ -318,8 +322,8 @@ stretch from them at the draw.
 - **Pause page compacted for room**: texts 131/133 (volume headings) empty, 132/134 carry the name
   ("Lautstärke Musik: %d %%"); PAUSE_Y_NEW moves all seven items (data patches at 0x413E92 +
   8 x row, buttons at 0x413FE1, 0x41405B, 0x4140D2). Empty texts are fine: the game shows
-  nothing, no fallback. `classtest.py pause` expects the new stock list. (In championships
-  `pause_opp` moves them PAUSE_Y_LINE further down for each line of a changed part.)
+  nothing, no fallback. `classtest.py pause` expects the new stock list. (Since
+  2026-12-28 nothing moves them: menu rule 25.)
 - **Measurement** (`stretch_pace.py` -> `pace_sNN_tN.json` in `runs\medals\pace`):
   `ai_race.py` championship race, class 5 with the set's values, `--tempo 100 --improved 6
   --physics60 --char (s+t)%7`, `--seconds auto` = max(75, path/2222 x 100). Per kart the
@@ -407,8 +411,8 @@ stretch from them at the draw.
   t["medals"]; 127..129 are free in both stock text.csv files) centred at CH_FIN_Y = 170 x the
   y scale, right from the finish frame; no medal: nothing. Pictures: `result_look.py ch:g ch:s
   ch:b ch:n` (shots\finmedal, finmedal_en).
-- **Best time of the day in its medal's colour (user, 2026-11-28)**: TXT_CH_BEST, TXT_CH_P_DAILY,
-  TXT_CH_R_BEST take "%s%s%s" (open tag, time, close tag); `ch_tags` (eax = the float) returns
+- **Best time of the day in its medal's colour (user, 2026-11-28)**, on the result pages by `TXT_CH_R_TIME_MEDAL`: TXT_CH_BEST, TXT_CH_P_DAILY
+  take "%s%s%s" (open tag, time, close tag); `ch_tags` (eax = the float) returns
   the gold / silver / bronze tag or two empty strings. Not in the HUD's *Bestzeit* top right.
 - **Every pair measured, medals per pair, pairs out of the draw (2026-11-28)**: the user's seed
   50270500 (set 7 on the snow track, index 1) showed 208 km/h on the page, but the user drove
@@ -977,7 +981,7 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 ## Two players on one PC (1.14, #45 point 6)
 
 - **Rules (user).** One after the other, 1:30 minutes each, the best time counts, a running try may be finished. The starter picks one of the three
-  offers, the other drives the same preset against the starter's phantom. Drivers are free. The better time 1 point, the same time 1 each, no time none. The starter
+  offers, the other drives the same preset against the starter's phantom. Drivers are free. The better time 1 point, the same time nobody (4c0e7a5; before: 1 each; user: "so wäre später first to 5 auch mit einem punkt abstand möglich"), no time none. The starter
   swaps each round. The points and the starter are in the save.
 - **The page** 31h (`PAGE_TP`, opened by *Herausforderung* with *2 Spieler* since the second round below, no tab), items like page 23h: 0 points, 1 to 3 lines, 4 *Seed eingeben*, 5 *Neue Strecke* / *Aufgeben*, 6 *Weiter* /
   *Nächste Runde*, 7 *Zurück*, 8 to 11 empty labels (the tabs of the other pages), 12 driver, 13 *Punkte zurücksetzen*, 14 seed, 15 to 17 offers. Code: `payload/challenge_two.py`, `challenge_two_page.py`.
@@ -1040,7 +1044,8 @@ Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save
 - **Race state** (update 0x4067B0; edi = state): phase +118h: 0 the camera before the countdown (Enter starts), 1 countdown, 2 race, 3 way out, 4 behind the finish (+138h = 4.0 s, then a fade of about 2 s), 5 result pages.
   +144h the menu, +148h paused. 0x406ADA runs in every frame that is not paused: `RACE_TICK_HOOK`. The frame time [esp+D4h] is limited to 0.3 s. 0x406A5D (`RACE_LEAVE`, esi = 1.0f) is the way out.
 - **The clock** (`race_tick`): `km_tptaken` grows from the first phase 1 of a turn on (since the third round: from the first phase 2). The time up in phase 0 or 1 ends the turn like *Fertig* (the times so far count). In phase 2 the try may be finished. In
-  phase 4 Enter starts the next try, or sets the wait to 0.001 s when there is none (*Fertig*). In phase 5 `tp_page_left` writes the time left into the label `km_tplab` once a second (`km_tpsec`) and takes *Rennen wiederholen* away at 0.
+  phase 4 Enter starts the next try, or sets the wait to 0.001 s when there is none (*Fertig*). In phase 5 `tp_page_left` writes the time left into the label `km_tplab` once a second (`km_tpsec`) and makes *Rennen wiederholen* grey at 0 (`tp_no_try`; since 2026-12-28, before it went away). Selected at that moment, it stays selected (menu rule 12), so an Enter meant for
+  another try does not end the turn; a page that opens with the time up has *Fertig* selected.
 - **The display**: `race_hud` (from `st_hud`, in `payload/race_state.py`) draws *1:09* or *Zeit um* centred at y 16 of 600, above the countdown; text renderer +34h = 2 is centred with x = 0. Row 2 top right is the own best time, row 3 the other
   player's, named *Spieler 1* (`ch_hudbeat`, 0x4195D2). A row without a time is left out. The achievement popup is at the bottom left.
 - **Decisions (Claude, the user may change them).** The picker is the game's item 0. The countdown and all animations count, only the pause page and the loading do not; the short camera before the
@@ -1053,10 +1058,11 @@ Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save
 User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeichert (wobei so wie jetzt ist auch schon ziemlich gut)". Commit cc8bf3b.
 
 - **The button** (`TXT_CH_NEXT` 1314: *Nächstes Level* for all three lists since 1.14-pre262, user: "sollte immer nächstes Level heissen"; before, three texts) on the result list (page 0Fh). `ch_after` says which place comes next:
-  the one below in the list of the page, 0 after the last one, on Täglich, Zufall and with two players. A level only when it is open: `km_lvmed` of the next one, or a medal
-  time in CH_BEST (this race has just opened it). Without bronze no button: the medal line already says which time is missing.
+  the one below in the list of the page, 0 on Täglich, Zufall and with two players. A level only when it is open: `km_lvmed` of the next one, or a medal
+  time in CH_BEST (this race has just opened it). `ch_after`: eax = the place, edx = the text; the grey text (`TXT_CH_NEXT_LOCKED`) for a locked level and, since 2026-12-28, behind the last one of a list (eax is not 0 then, so the page has its four buttons);
+  eax = 0 only where there is never a next one: Täglich, Zufall, two players.
 - **Items of the page**: 0 *Rennen wiederholen*, 1 *Speichern*, 2 the next one (else the way out), **3 the game's red line (at y 540, no button)**, 4 the way out, added with
-  `tune_button`. `RESULT_ITEM_NEXT`, `RESULT_ITEM_OUT`, `RESULT_Y_NEXT`. The lines of the result move up by `RESULT_LINES_UP` (30) for the fourth button. Selected stays *Rennen wiederholen*.
+  `tune_button`. `RESULT_ITEM_NEXT`, `RESULT_ITEM_OUT`, `RESULT_Y_NEXT`. The lines of the result end at y 356, above the first of four buttons (410), so they stay in their places. Selected stays *Rennen wiederholen*.
 - **The way**: `chres_update` copies `km_chnextk` to `km_chnext` and returns 1 (leave to the main menu); `main_build` -> `ch_return` -> `ch_after_take` selects and draws the place;
   the first frame of page 23h / 30h starts it (`ch_after_go`). So the race is the one that the page starts (compared: the same settings, seed, medals, phantom). 3.1 to 3.5 s
   from the button to the loading of the race, in the test window. In the pictures (every 0.35 s) there is a fade and two loading screens, never the page.
@@ -1097,7 +1103,7 @@ User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeicher
 - **Applause or boo** (`tp_finish`, from `ch_finish`; `model.two_player_finish`): in hundredths against the own best time of the turn, in the second turn against the other player's. No time to beat: applause.
   Car state 3 + `RACE_finish`, or state 4 + `RACE_failure`; state 4 has no animation of its own in the game.
 - **The end**: applause in the second turn sets `km_tpwon`; when the wait behind the finish is over, `race_tick` jumps to `RACE_LEAVE` (phase 3) in place of the result pages (phase 5). `tp_grid` clears it.
-- **The button behind the finish line** (texts 1317, 1329, y 536; was *Überspringen*, since package 2 *Rennen wiederholen* or *Fertig*): drawn by `race_hud` in phase 4 while the wait is > 0.01 s; `km_tprace` = the race state.
+- **The button behind the finish line** (texts 1317, 1329, y 536; was *Überspringen*, since package 2 *Rennen wiederholen*, with the time of two players up *Rennen wiederholen* in grey and *Fertig* beside it): drawn by `race_hud` in phase 4 while the wait is > 0.01 s; `km_tprace` = the race state.
   The race has no cursor. "menu select" holds the left mouse button, so a click anywhere presses it.
 - **Trap: a text of the CSV ends at ";"**, so `&gt;` in a text cuts it ("gt" on the screen). The » « come as `%s` from the game's strings `STR_MARK_LEFT`, `STR_MARK_RIGHT`. A unit test looks for ";" now.
 - **Trap in tests: 0x884FC0..CF is the test build's "menu up" / "menu down"** (`prep_class5.py` NAV_INJ). A log there pressed "up" on the next page.
@@ -1129,7 +1135,7 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
 - **After a race** *Weiter* is selected on every tab (Gespeicherte had the row); on a locked level *Zurück*.
 - **Kept different, with a reason**: down from the tab *Level* goes to the choice of the list first (Gespeicherte has none); Enter on a row goes to *Weiter* (on one of the month to its offers until package 6c);
   after *Löschen* the entry in its place is selected; two players have no tabs, so the page opens on the first thing to choose.
-- **Two players**: full-size buttons; the longer texts are a little beside `CH_X_BOTTOM` (`TP_X_NEW`, `TP_X_ROUND`; *Aufgeben* is in the middle place, `TP_X_GIVEUP`). *Punkte zurücksetzen* stays at 0.7: at full size it touches *Zurück* and runs over the edge.
+- **Two players**: full-size buttons; the longer texts are a little beside `CH_X_BOTTOM` (`TP_X_NEW`; *Aufgeben* is in the middle place, `TP_X_GIVEUP`). After a round *Seed eingeben* and *Neue Strecke* are grey beside *Weiter* (3ef8371); *Nächste Runde* is gone, it was too wide beside them in every language. *Punkte zurücksetzen* is on *Regeln* since 2026-12-28, at full size.
   The result shows the top speeds of both drivers, "ca. 182 / 180 km/h", one number if equal (`tp_top_text`, `TXT_CH_TOP_TWO` 1276; `tune_top_of` in `limit.py`: the speed for character ecx).
 - **Test**: `challenge_layout.py` (pictures of every page, the heights read from the menu, a sheet). `--res 680x382` is a wide window that starts; 1280x720 and 1360x768 do not reach the menu.
 - **Trap**: the menu picks its background at random after each race. With Winter the textures `snow.bmp` and `Tanne_UV.bmp` are loaded; `challenge_pics.py race` ignores them.
@@ -1143,11 +1149,11 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
   right of the preset, the track's left of the list, the map below. The line of the best time (446) is only on Täglich, Zufall and the question before *Löschen*: a list has it in the row. *Auswahl* 290. Two players since package 7: the rows of Zufall in their places (290, 318), *Fallen* 346, points 378, status 412, reset 442, the rule 476; the times in the second turn and the result at 290 / 318.
 - **Rows** (`payload/challenge_rows.py`): a page fills `km_rows` (`CHL_ROW_SIZE` bytes per row: number, track, colour tag, preset, time), `ch_rows` makes the buttons (items 0..7), `ch_row_cells` the other columns as labels. The button's text ends with invisible
   letters (`CHL_ROW_FILL`), so the mouse has the whole row; tools that read a row must take them out. `ch_rows_look` (from `menu_pics`) makes the chosen row's name green when the cursor is elsewhere, orange under it.
-- **Groups** (`ch_group`; `challenge_group` in model.py): left / right go to the same row of the next group, in a shorter last one to its last row. Menu rule 16: two groups turn over, more stop at both ends. Up from the first row leads to the group before. *Vorlage*, *Fahrer* and the choice of the list stop at both ends too (`ch_row_input`, `lv_update_list`): no sound, no new page.
+- **Groups** (`ch_group`; `challenge_group` in model.py): left / right go to the same row of the next group, in a shorter last one to its last row. Menu rule 16: two groups turn over, more stop at both ends. Up on the first row shown and down on the last row shown leave the list in every group (menu rule 23, 2026-12-28; before, they led into the next group). The choice of the list stops at both ends too (`lv_update_list`): no sound, no new page. *Vorlage* and *Fahrer* go round (47ce6e7, `ch_row_input`, `sv_step`).
 - **Numbers**: *Gespeicherte* is in the order of the file, so 1 is the oldest, a new one is the last and the numbers close up after *Löschen*. Opening the tab selects the newest. `ch_names` makes the name for the pause page: "Level 9, Gespeichert 2", also when a saved
   one only has a level's seed and preset (`lv_which`); a saved day is "Gespeichert 3, Täglich: 30.11.2026".
 - **Fault found on the way**: Enter on the chosen offer moved to the driver, and the page read the same press again there. `ch_offer_input` now answers "taken".
-- **Enter on *Fahrer*** is down on every page (rule 4); with two players it leads to *Auswahl* (first turn) or *Weiter*.
+- **Enter on a row with arrows** goes to the next row on every page (menu rule 29, 1730501), a key only (`ch_tab_key`, `enter_next`, `ch_update_down`, `ch_arrow` gives 2); with two players *Fahrer* leads to *Weiter*, past *Regeln*. `enter_test.py` presses it on every such row and walks from each tab to *Weiter* with Enter alone. An injected "select" of the test builds is gone after the first read, so it needs `TB.real_press`.
 - **Tests**: `challenge_layout.py` parts `lists` (0, 1, 8, 9, 128 entries, last groups, locked) and `pause` (the names). **Traps**: a test build's "menu select" is gone after the first read, so where a row and the page both read Enter only `TB.real_press` shows the
   truth. The tools patch their build folder from the source tree: do not change the patcher while one runs, and give each its own copy.
 
@@ -1166,7 +1172,7 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
 - **The button in phase 4** jumps to 0x406A39, the pause page's restart (vtable call), so nothing else is needed: the frame of the finish has booked all (best time, file, phantom, medal, stats, achievements), phase 5 only copies
   times for the result page. No press in the first 0.5 s (`RACE_PRESS_GUARD`): Space is "menu select" and fires items for one player. The wait is 4 s, then a fade of 2 s in phase 4 with no button.
 - ***Nächstes Level* beside it** (1.14-pre270, user: "bei 1 spieler sollte bei der end animation auch "Nächstes Level" möglich sein als 2. Option"). One player, a list with an open next one (`ch_after`: Level, both
-  months, Gespeicherte); locked, the last one, Täglich, Zufall: one button as before. `race_pick` asks `ch_after` in every frame of the guard (all is booked then, so a level that this race opens counts) and
+  months, Gespeicherte); locked or the last one: the second button is grey (`TXT_RACE_OFF`, `km_racenext` = -1; since 2026-12-28); Täglich, Zufall: one button. `race_pick` asks `ch_after` in every frame of the guard (all is booked then, so a level that this race opens counts) and
   selects *Rennen wiederholen* (`km_racenext`, `km_racesel`). After the guard "menu left" / "menu right" select, without a wrap. No own look for a held key is needed: the game gives both only in the frame of the
   press (keyboard map +1Ch; the stick: +254h / +255h, over 500 now and not in the frame before). The press: `km_chnextk`, `ch_after_press`, then `RACE_LEAVE` as with two players; the rest is the result page's way.
 - **The two are drawn** by `race_hud_btn` (texts `TXT_RACE_PAIR`, each one selected and not) at `RACE_PAIR_X`, `RACE_PAIR_Y` (560, below the map; one button stays at 536). The x of the text renderer with +34h = 2 is the
@@ -1234,7 +1240,7 @@ hit: "nein, sobald einmal reingefahren, sind sie weg". Code: `payload/traps.py`,
   (4 boxes; 21,600 seeds computed), on average 10 (Ägypten) to 21.
 - **The item:** `trap_item`, behind the draw in `item_got`: rand(3) + 4, so Wurfloch, Fakebox, X-Feld alike. It replaces the Turbodose in the hand, as the game does. Boxes come back after 3 s.
 - **Which traps count:** at a new best time of the first player (`tp_promote`) `trap_store` copies what lies armed on the road from this try into `km_traps` (32 entries of 32 bytes: kind,
-  position, rotation); the older ones go. A hole still in the air does not count. A slower try, one that is broken off, giving up: the traps of the best time stay; no time: no traps.
+  position, rotation), the older ones that still stand too (user, 2026-12-28: "es sollen alle fallen stehen bleiben, die am ende der bestzeit stehen, nicht nur die neuen"; 2 become 4). The Turbodose that the first player loses with a box stays so ("erstmal so lassen"). A hole still in the air does not count. A slower try, one that is broken off, giving up: the traps of the best time stay; no time: no traps.
 - **Laying:** `trap_tick` (from `race_tick`) in the first frame after each start (`tp_grid` clears `km_trapset`): factory, vfunc +18h position, +20h rotation, no owner, variant "Normal", no
   sound; the hole gets +4Ch = -10 (landed) and is armed. No body of the physics world. Then it looks every frame of phase 2 whether an element is gone or disarmed: hit, out of `km_traps` for the round.
   Behind the finish line the computer drives, its hits do not count.
@@ -1280,15 +1286,17 @@ User: "unter gespeichert sollte man mmN alles (vorlage+fahrer) auswählen könne
 
 - **The file did not change its form**: `challenges4.dat` keeps one record per seed + preset, so no conversion and no lost time. `sv_read` (`payload/challenge_saved.py`) reads it whole (`km_svbuf`, grows, `km_svn` records, `km_svp`
   places) and gives each record a place: random ones of one seed share that of the oldest, each daily one has its own. `CHL_SEL`, `CHL_COUNT`, `CH_SAVED` are places; `km_svrec` is the record of the preset drawn or -1.
-- **The preset shown** (`sv_preset`): the field `pick` (was km/h) of the oldest record, high word `SV_PICK_MAGIC` 4B50h; without it the newest record's with a known preset. Written by the picker, *Speichern* and each new best time (`sv_pick`).
-  `metres` and `start` are written as 0, nothing reads them.
-- **The picker** is item `CHL_ITEM_PRESET` (= `LV_ITEM_LIST`): 20 named, the Mixes with a record by number (`km_svmix`), a new one at the end (`sv_step`, `sv_mixes`, `sv_new`). R on a Mix: another one without a record. The choice does not touch
+- **The preset shown**: the one driven best, see "The best preset on Gespeicherte" below (until 2026-12-28 the one chosen last, kept in the field `pick` of the oldest record).
+  `metres`, `start` and `pick` are written as 0, nothing reads them (`CHL_UNUSED`).
+- **The picker** is item `CHL_ITEM_PRESET` (= `LV_ITEM_LIST`): the driven ones first, then the other named ones and the Mixes with a record, a new one at the end (`km_svlist`; `sv_step`, `sv_mixes`, `sv_new`). R on a Mix: another one without a record. The choice does not touch
   `CH_PICK` of Zufall. The driver is still the one of all tabs.
 - **Races**: a new best time of a saved seed with a preset without a record appends one (`chl_set_best`), from every tab. Zufall and the result say *Gespeichert* with every preset of a saved seed; Level and the months go by the
   exact record (`sv_saved`), so the time of a month can still be saved.
 - **Speichern with another preset than the one driven**: `ch_save` first saves chal-current's challenge when it is the same seed, else its time would have been out of reach.
 - **Löschen** drops all records of the place (`chl_delete` -> `chl_drop`, newest first), phantoms and drivers' times too; the question says "Alle 4 Vorlagen ..." (text 1372) from two on.
-- **Rows**: "Nr. 77" (text `TXT_CHL_ROW`), columns 132, 258, 396, 680 on Level and Gespeicherte (ba7d5b1). A saved daily one: "200 cc (24.12.26)" (`TXT_CHL_DAY`: preset, day, month, year - 2000), always with the year; the widest, "Bremsversagen (17.01.26)", ends about 24 units before the time (`challenge_places.py year`).
+- **Rows**: "Nr. 77" (text `TXT_CHL_ROW`), columns 132, 268, 395, 634 in all lists (284db8d: « of the French "Niveau 48" touched the track; before 258, 392, 632, cb2e3ba), so that three stars fit behind the time. A saved daily one: "200 cc (24.12.26)" (`TXT_CHL_DAY`: preset, day, month, year - 2000), always with the year, the date at scale 0.45 (cb2e3ba) so that the widest, "Bremsversagen (17.01.26)", ends before the time (`challenge_places.py year`).
+- **The stars behind a best time** (cb2e3ba): `lv_tag` (also behind `ch_tags`) gives as closing tag the stars and `</color>` (`ch_tag_end0..2`, `medal_stars(k)`), so every time in its medal's colour has them: lists, best time and known line, pause page.
+  The medal times on the pause page have them behind the medal's name. Not there: the medal times on the challenge page (the line would run into the picture of the track), the counts in the head, the times on the result page, the HUD, two players.
 - **Old files**: written by the game of 1.14-pre282, all entries, times and choices right; `challenges.dat` of 1.13 stays untouched and is not read, as before.
 - **Seed or date** (ba7d5b1; user: "der sollte schon bei der strecke stehen z.b. über dem bild der strecke"): `CH_Y_SEED` 286, `CH_X_SEED` = the middle of the track's picture, on every page. For it the picture went from 292 to 306 and the map from 388 to 399:
   at the old height the seed would have touched the longest line of values and the head of the list. The seed reaches from 10 to 122 units, its letters begin about 6 below those of the head, so "◀ Vormonat 11/2026 ▶" (package 10) fits above it.
@@ -1298,10 +1306,21 @@ User: "unter gespeichert sollte man mmN alles (vorlage+fahrer) auswählen könne
   its text before each picture: orange with the cursor on a row, else white. The choice of the list needs nothing: the menu draws the item selected orange, arrows too. One group: no arrows, as before.
 - **Medals above every list** (a76342f; user: "kann glaub auch bei den monatlichen (statt "bis 31.12") und gespeichert angezeigt werden"): `ch_counts` (eax gold, ecx silver, edx bronze; esi = menu) draws them at `CH_Y_STATUS`, `LV_X_COUNTS`; from 100 on at `LV_X_COUNTS_WIDE`,
   32 to the left, only possible on Gespeicherte, where nothing stands there. Levels and months: `km_lvcnt` of `lv_scan`. Gespeicherte: `chl_counts` -> `km_svcnt`, every place with the preset that its row shows, by the same rules as the row (version,
-  preset, a faster time of a level): 3 to 7 ms for 900 entries, for only seeds that are in levels1.dat go through `chl_find`. Gone: "Bis 31.12." (`lv_build_until`, `km_lvlast`, text 1299) and "Noch keine Zeit" of Gespeicherte (the line on Zufall and Täglich stays).
+  preset, a faster time of a level): 3 to 7 ms for 900 entries (measured before 2026-12-28; since then `levels1.dat` is in memory too, `sv_levels`). Gone: "Bis 31.12." (`lv_build_until`, `km_lvlast`, text 1299) and "Noch keine Zeit" of Gespeicherte (the line on Zufall and Täglich stays).
 - **Room for package 10**: in units of 800, German: the choice "◀ Monat 12/2026 ▶" 91 to 281, the medals with three two-digit counts about 302 to 550 (one digit each: 319 to 535), the pager "◀ 17-24 von 24 ▶" from about 583. "Vormonat" is about 25 wider: too close to
   two-digit counts. Move `LV_X_COUNTS` by up to 16 to the right, or put two blanks in place of three between the medals (`TXT_LV_STATUS`), 10 units.
 - **Tests**: `challenge_places.py` (`head`: arrows by keys and page, the medals against the file, 900 entries).
+
+## The best preset on Gespeicherte, leaving a list (1.14, #45, 2026-12-28, b0bfa7e)
+
+- **User's rule:** another entry selected, or the tab opened: the preset jumps to the one driven best: gold, silver, bronze, a time without a medal, else the one it was saved with. The picker has the driven ones first, in this order.
+- **Code** (`payload/challenge_saved.py`): `sv_fill` gives each preset of a place its rank in `km_svrank` (0 not there, 1 saved without a time, 2 a time, 3 / 4 / 5 bronze / silver / gold), from `challenges4.dat` and, as `lv_find`, from `levels1.dat`
+  (`sv_levels`, in memory behind the places). `sv_best` = what a row shows, `sv_shown` = for the selected row the preset chosen there (`km_svsel`), `sv_mixes` writes the picker `km_svlist`. Python: `challenge_saved_order`.
+- **Equal medals:** the usual order of the picker decides, not the time (times of different presets do not compare; decision of the session).
+- **It stays** while the entry is selected, also after a race; `chl_load` (another entry, opening the tab) takes the best one. *Täglich* entries are fixed as before.
+- **The driver** does not jump: he is one choice for all tabs (`CH_PICK`). The best driver per preset would come from `drivers1.dat`.
+- **Leaving a list:** `list_input` (Level, months, *Täglich*, *Gespeicherte*) tests `place & 7`. No other page has groups: the achievements scroll by one row and act as one long list.
+- **Tests:** `challenge_places.py` (`list`, `keys`, `head`, `race`), `challenge_levels.py keys`, `challenge_known.py rows`, `test_saved_order`.
 
 ## One preset per level of a month (1.14, #45, 2026-12-28, package 6c: 9e8a1b2)
 
@@ -1324,20 +1343,45 @@ User: "alle 96 sind dann über den multiplayer möglich", "also levels bleiben a
   and an open round from the file have the name too, and `two-round.dat` did not have to change. `tp_name`: the level's name, else "Herausforderung" (page, pause page, start of the race).
 - **The preset:** `tp_round` draws offers and Mix like Zufall (`ch_pick_new`), *Auswahl* and *Mix-Chance* look the same but are settings of their own (`TP_SET`), the preset and driver are per player (`TP_PICKS`). Zufall uses the same
   `km_offers` / `km_mix`, so the round keeps copies: `tp_keep` after each change, `tp_draw` puts them back (`TP_KEPT`). A preset 64..127 in the file is a Mix (`ch_known` at `tp_load`). No medals with two players.
-- **Items of page 31h:** 16 driver, 17 reset, 18..20 the offers or the preset and two empty labels, 21 *Auswahl*, 22 *Mix-Chance*, 23 *Fallen* (`TP_ITEM_*`). Up and down go by the places (`grid_target`), onto the offers to the chosen one,
+- **Items of page 31h** (17 and 21..23 until *Regeln*, see below): 16 driver, 17 reset, 18..20 the offers or the preset and two empty labels, 21 *Auswahl*, 22 *Mix-Chance*, 23 *Fallen* (`TP_ITEM_*`). Up and down go by the places (`grid_target`), onto the offers to the chosen one,
   from above onto the buttons to *Weiter*.
+- **No offer chosen at first** (a0ee981, user: "sonst nimmt oft aus versehen immer die 1. option"): `ch_pick_offer` sets `km_tpask` at each draw of offers of two players (a new round, *Neue Strecke*, a typed seed, *Auswahl*, *Mix-Chance*). While it is set: no offer green,
+  `TXT_TP_ASK` in place of the values, left / right only move, Enter, a click, R or Entf choose, *Weiter* goes to the first offer (`tp_first`, `tp_ask`). Only in memory: a round that has not begun is drawn anew after a start of the game. Tools: `choose(g)` in `challenge_two.py`; a test that presses *Weiter*
+  without it starts no race.
 - **The row *Fallen*:** row 4 of `ch_row_input` (`CH_ROW_TRAPS`), only the starter before the first race; the second player has a grey label. The setting is in `TP_SET`, default off;
   `tp_set` copies it into `km_trapon` of the round until its first race.
 - **The settings of the mode** (user, 2026-12-27: an online mode fixes them at the start of a match): one block of 4 bytes in settings.dat behind `CH_MIX_SAVE`, `TP_SET`: *Auswahl* (1 = three offers), chance 0..4, *Fallen*, marker 0x53.
   `tp_set_get` reads (an impossible value: all defaults), `tp_set` (eax = the block) is the only writer, `tp_set_part` changes one byte. `ch_mode` / `mix_chance` answer from it while `km_tp` is set. Zufall's own stay as they are.
   Python: `two_player_settings()`.
-- **The name at the start:** every challenge. `ch_start` (eax = page) is the one way into the race from a page (level, daily and Zufall, Gespeicherte, two) and sets `km_chintro` = 2; `ch_intro` in `ch_grid` counts down at each start and restart, at 1 it writes both texts
-  (`km_chintxt`), `race_hud` draws them in phase 1 until the countdown (+13Ch, 4.0 down to 0) is at 1 s: 3 s. y 84 and 118, between the time left at the top and the numbers. **In phase 0** (the camera, the real game waits there for Enter) the game draws no display, so nothing can stand there without a new hook.
+- **The name at the start:** every challenge. `ch_start` (eax = page) is the one way into the race from a page (level, daily and Zufall, Gespeicherte, two) and sets `km_chintro` = 2; `ch_intro` in `ch_grid` counts down at each start and restart, at 1 it writes both names
+  (`km_chintxt`), `race_hud` draws them through phase 1, the whole countdown (+13Ch, 4.0 down to 0), and they fade with the *GO* in the first 2 s of phase 2 (e937511): +13Ch goes on below 0, the game draws the numbers at 0x419954 from x = +13Ch + 1, f = x - trunc(x): scale 2 + f, opacity (1 + f) / 2, so the *GO* goes from 1 to 0 between 0 and -2 s. Both texts take that opacity in their colour tags. A pause stops +13Ch. Test: `challenge_two.py fade`, `series`. y 84 and 118, between the time left at the top and the numbers. **In phase 0** (the camera, the real game waits there for Enter) the game draws no display, so nothing can stand there without a new hook.
   The test builds skip phase 0 (`prep_fps.py`, 0x407081); its bytes written back live show it.
 - **Top right for the second player** (menu rule 18): the first player's time, then the own best one (`tp_row_first`, `tp_row_second`), then *Fallen*. A missing time is -1.0 = "--:--:--", never a missing row (user, 2026-12-27). Behind the finish line a faster own time stands first; a tie keeps the order.
-  The result page has the time, the one to beat, the own best one, the time left.
+  The result pages of a turn (89fc016, `tp_result_lines` in `payload/challenge_result.py`, both pages): "Spieler 1 ist dran" in gold, the time left; two columns (`ch_result_row`) with *Zeit*, then the first player's time and *Bestzeit*
+  from fast to slow (`tp_row_won`), a new best time green, for the second player only when it wins (a0ee981); one line: "Neue Bestzeit" (with traps ", 3 Fallen gesetzt") or, for the second player, "Es fehlen 0.97 s"; with the same time "Gleichstand, fahr schneller!", when the time is up only
+  "Gleichstand" (fee2fe5, `TXT_TP_R_TIE`; `km_tptie` = the item of that line, `tp_page_left` changes it when the time ends on the open page). The second player never sees a win there:
+  the round leaves the race before. So the verdict stands big behind the finish line (a0ee981, `race_hud`, `TXT_TP_FIN_WON`): "Gewonnen" green, "Verloren", "Gleichstand", from the view of the player who drives (user: "dass später auch beim multiplayer
+  brauchbar"). `tp_verdict`: eax 1 won, 2 lost, 3 tie, 0 open. With time left a slower try is open: only "Es fehlen". Lost: "Verloren" is the headline (`km_tphead`), `tp_page_left` changes it when the time ends on the open page. The names have texts of their own (`TXT_CH_R_NAME`): the display's 102, 104 have a scale, and the inner scale counts in this game, nested ones do not multiply.
 - **`ins` and shifts by cl:** `shl edx,cl` was assembled as `shl edx,1` without an error, and the patch-check cannot see that (listing and bytes agree). Now it is right, another register as the count is an error (`tests/test_asm.py`).
-- **Tests:** `challenge_two.py` levels, traprow, settings, old, intro (new parts). Text ids 1374..1398 are taken; free: 1399 and up.
+- **Tests:** `challenge_two.py` levels, traprow, settings, old, intro (new parts).
+
+### The pause page is short, the page *Regeln*, the number of traps (1.14, #45, 2026-12-28: 90ad454, d3d4dc7, c495c99, 0dba6e2)
+
+User: "im pause menü stehen zu viele infos", "die 2 spieler seite finde ich etwas voll/unübersichtlich", "neue seite regeln für 2 spieler ist ne gute idee".
+
+- **Pause page:** all lines are one label (`pause_info`), scale 0.6, the first at `PAUSE_Y_HEAD` (121), 30.5 units each, below the second one a gap of half a line (`PAUSE_GAP`: a line of scale 0.3 with an invisible dot, in front of
+  `TXT_PAUSE_LINES`, `TXT_CH_P_BEST`, `TXT_CH_P_BEST_NONE`, `TXT_TP_P_HEAD`). There is room for five and the gap in every mode, so the volumes and buttons do not
+  move any more (`PAUSE_Y_NEW`: 294 / 330, 394 / 434 / 474, a fourth button `PAUSE_Y_WAY` 514). The best time beside the medals would leave the screen in French. `pause_ch_items` writes the challenge's lines, `pause_opp` those of a championship.
+  Texts: `TXT_PAUSE_*`, `TXT_CH_P_*`. `pause_look.lines()` reads them for the tests, `gap_at()` says where the gap is.
+- **Page 33h, *Regeln*** (`PAGE_TR`, `payload/challenge_rules_page.py`): items 0 *Auswahl*, 1 *Mix-Chance*, 2 *Fallen* (rows 2..4 of `ch_row_input`), 3 *Punkte zurücksetzen*, 4, 5 two lines, 6 *Zurück*. After
+  `TP_FIRST` the rows are grey labels with "Änderbar vor dem Start der nächsten Runde"; no reset in `TP_SECOND`, as before. With all presets *Mix-Chance* is a grey label, so there is no hole.
+- **Page 31h now:** 17 *Regeln* (`TP_ITEM_RULES`, at `TP_Y_BUTTON` above the line about the rules, as far as *Erweitert* above its lines; down from the driver, or Enter there, leads to it, then to
+  *Weiter*; left and right stay on it), 18..20 the offers; the points, the status, the times and the line about the rules
+  (`TXT_TP_SUM` + 2 x mode + traps) have the same places in every phase.
+- **"3 Fallen gesetzt":** `traps_set` (traps.py) gives the text only to the first player after a new best time with traps. Behind the finish line (`race_hud`, y 84) and on the result pages in the line "Neue Bestzeit, 3 Fallen gesetzt", both green.
+  It counts only the new ones (a0ee981, user): `trap_store` counts elements that are not in `km_trapel` into `km_trapnew`; 3 old, 1 hit, 2 new = "2 Fallen gesetzt"; none new = no line. The line *Fallen* top right counts all.
+- **Tests:** `challenge_two.py` (`rules()`, `home()`, `sums()`), `challenge_traps.py lay` (the line and pictures), `menu_markers.py two`, `items_pause_look.py`, `challenge_layout.py pause`.
+  Text ids 1418..1424 and 1425..1427 (`TXT_TP_SUM`), 1428, 1429 are taken; free: 1430 and up. Free page: 34h.
 
 ### For an online mode later (nothing is built)
 
@@ -1363,6 +1407,7 @@ User (2026-12-27): "später online sollen die multiplayers settings am anfang ei
 - **Eine Woche:** `st_week` writes `a_week` (the field of `a_beststreak`): the days from Monday to the last one when the streak reaches back to that Monday, else 0. Whoever has the achievement keeps it.
 - **Last week first:** once per week, only when it has a time. After a race over the week's end the way back shows the last week with the day selected, and counts as shown.
 - **Not there:** *Nächstes Level* on *Täglich* (decision of the session).
+- **The 8th row** has no name since 2026-12-28 (user: "im täglich tab braucht es das wort "Summe" glaub nicht"), only "1 von 7" and the time.
 - **Level:** the picker says "Vormonat 11/2026" for the month before; the pause page and *Zufall* still say "Monat 11/2026, Level 7".
 - **Tests:** `challenge_week.py`; Python: `challenge_week_*` in `model.py`, class `Week` in `tests/test_challenges.py`. A test sets the day by writing `ch_today` (`L.set_day`), never the PC's clock.
   The game writes `settings.dat` only when a race starts: a test of an older build must start a second race before it kills the game.

@@ -24,7 +24,7 @@ all of them at once.
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
 | *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s | 3 s (as in the game) | How soon an item box comes back after a kart took it |
-| *Per item* (*Pro Item*) | *Off* (*Aus*), 15 presets, your own presets | *Off* | With a preset, each item has its own settings, and *Special items* is hidden. |
+| *Per item* (*Pro Item*) | *Off* (*Aus*), 19 presets, your own presets | *Off* | With a preset, each item has its own settings, and *Special items* is hidden. |
 | *Special items* (*Spezial-Items*) | 0 % to 100 % in steps of 10 % | 0 % (as in the game) | How often an item that a kart gets is a special one |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
@@ -69,22 +69,26 @@ Press ← or → on the row *Per item* to choose a preset, and Enter to change i
 | *All equal* (*Alle gleich*) | Every item equally often, on any place |
 | *Attack only* (*Nur Angriff*) | Only homing missile, slime ball, black hole, fake box and X-field |
 | *Speed only* (*Nur Tempo*) | Only siren and power can |
-| *Strong items* (*Starke Items*) | Every strength 200 %, the items by place |
-| *Weak items* (*Schwache Items*) | Every strength 50 %, the items by place |
+| *Strong items* (*Starke Items*) | Every strength 400 %, but *Hit* 200 %, the items by place |
+| *Weak items* (*Schwache Items*) | Every strength 25 %, the items by place |
 | *Chaos* | More attack items, on any place, 30 % special items, large items that last long, homing missiles 1.5 times as fast, short hits |
 | *Long stop* (*Lang gestoppt*) | Only homing missile, slime ball, black hole, fake box and X-field, a hit stops a kart twice as long |
 | *Short stop* (*Kurz gestoppt*) | The same five items, a hit stops a kart only half as long |
-| *Big traps* (*Große Fallen*) | Only traps, twice as large |
+| *Big traps* (*Große Fallen*) | Only traps, four times as large |
 | *Trap chaos* (*Fallen-Chaos*) | Only traps, twice as large, 70 % special items, hits half as long |
 | *Lucky bag* (*Wundertüte*) | Three variants of every item: 50 % normal, 25 % half as strong (blue icon), 25 % twice as strong (gold icon) |
 | *Jackpot* | The items as in the game, but one in ten is four times as strong (gold icon) |
 | *Turbo lottery* (*Turbo-Lotto*) | Only siren and power can, in four variants: half as strong, normal, twice and four times as strong |
 | *Trap mix* (*Fallen-Mix*) | Only traps: normal ones, small ones with hits twice as long and large ones with hits half as long |
+| *Missile storm* (*Raketenhagel*) | 80 % homing missiles in five variants, 20 % normal shields. One missile in ten is huge and very fast (gold icon). |
+| *Slime fight* (*Glibberschlacht*) | Only slime balls, in five variants: small and fast ones, normal ones, and large ones up to eight times the size |
+| *Holes only* (*Nur Löcher*) | Only black holes, in five sizes: 50, 100, 200, 300 and 400 %. Each size comes equally often. |
+| *Small but mighty* (*Klein, aber oho*) | The five attack items. Small ones stop a kart four times as long (blue icon), large ones only a quarter as long (gold icon). |
 
 The traps are the black hole, the fake box and the X-field. The presets with only traps give all three
 equally often, on any place. *Long stop* and *Short stop* do the same with their five items.
 
-The last four presets use [variants](#variants). In the [walkthrough](walkthrough.md), the list shows
+The last eight presets use [variants](#variants). In the [walkthrough](walkthrough.md), the list shows
 them when the variants open.
 
 *Random* (*Zufall*), left of *Edit*, picks one of the built-in presets at random, never the one that you
@@ -155,7 +159,7 @@ The page has one row for each variant. These are its columns:
 - To change an icon, press Enter on it. Then ← and → go through the nine icons. With the mouse,
   click the arrows beside the icon. The text under the table names the icon.
 - *New variant* (*Neue Variante*) adds a variant. It starts as a copy of the last one, with the
-  share 10 and another icon.
+  share 10 and another icon. With five variants, the button is grey.
 - To remove a name of your own, leave the name empty. The variant is then called *Normal*, *Special* or
   *Variant 2* (*Variante 2*) again.
 - The names belong to your values. Your own presets save them too. The game shows them on this page. The line under
@@ -184,7 +188,7 @@ of 5 s, up to 96 s for the siren, 180 s for the shield and 60 s for the power ca
 | *Hit* (*Treffer*) | 0 % to 400 % | 100 % | How long a hit stops a kart, see [Hit](#hit). 100 % is 1.8 s to 3 s for the homing missile, the slime ball and the fake box, 1.1 s to 1.4 s for the black hole, depending on the driver, and 2 s for the X-field. | Homing missile, slime ball, black hole, fake box, X-field |
 | *Reach* (*Reichweite*) | 0 % to 400 % | 100 % | How far the item flies or looks for a kart. It also sets how large the homing missile is. | Homing missile, slime ball, black hole |
 | *Lying* (*Liegezeit*) | *Never* (*Nie*), 5 s to 60 s in steps of 5 s | *Never* (as in the game) | How long a placed item stays on the track. *Never*: until a kart drives into it. | Black hole, fake box, X-field |
-| *Speed* (*Tempo*) | 0 % to 400 % | 100 % | How fast the item flies. With 0 % it stays where you fire it. | Homing missile |
+| *Speed* (*Tempo*) | 0 % to 400 % | 100 % | How fast the item flies, but never slower than the karts. | Homing missile |
 
 The last row of the grid, *All items* (*Alle Items*), opens the same page for all items at once.
 A change there sets the strength of every item that has it. With the variants open, it changes only
@@ -206,6 +210,11 @@ from as far as you see it. A larger missile also flies higher above the road. Wi
 
 A homing missile hunts the kart in first place. If you are in first place, your own missile can hit you, as in the
 game. A faster missile does not do that sooner than in the game.
+
+A homing missile is never slower than the karts. It flies at least at the top speed of the fastest kart in the race.
+If you fire it while you drive faster than that, it keeps your speed. So a *Speed* of 50 % makes the missile about as
+fast as a kart at full speed. Up to 150 cc, a missile with *Speed* 100 % flies exactly as in the game.
+A slow missile flies as long as a normal one, so it does not get farther.
 
 ### Hit
 
@@ -286,8 +295,9 @@ of 2 karts.
 | Variants with *Hit* 25 %, 50 %, 200 % and 300 % | The hit lasts as long as set, within 0.02 s |
 | A siren, a shield and a power can with *Time* 0.5 s to 6 s in five variants | Each works as long as set, within 0.05 s |
 | A homing missile with *Reach* 1200 % | It flies for 180 s instead of 15 s |
-| A homing missile with *Speed* 50 %, 100 %, 200 %, 400 % and 1200 %, in 150 cc | 35, 70, 140, 280 and 840 units/s; with a target 45, 90, 180, 360 and 1080 units/s |
+| A homing missile with *Speed* 50 %, 100 %, 200 %, 400 % and 1200 %, in 150 cc | 50 (lifted to the karts' top speed), 70, 140, 280 and 840 units/s; with a target 50, 90, 180, 360 and 1080 units/s |
 | A homing missile with *Speed* 100 % in 250 cc | 86 units/s, with a target 110 units/s |
+| A homing missile with *Speed* 50 %, and the top speed of the karts | 61 units/s for both in 250 cc, 67 in *300 cc*, 91 with *Rakete* |
 | A homing missile with *Speed* 1200 %, fired at a kart 8 times | 7 or 8 hits, at 60 and at 200 FPS |
 | How large a homing missile with *Reach* 50 %, 300 % and 1200 % looks | 0.5, 3 and 12 times the game's size |
 | A hit by the homing missile, the slime ball or the fake box, until the game puts the kart back | 3.0 s for Moorhuhn; 1.8 s to 3.0 s for the others, because each driver has its own animation |

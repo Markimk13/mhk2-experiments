@@ -16,19 +16,19 @@ Short answers about the patch. The pages of the features have more.
   through the line counts one lap, with the time of both laps. So the jump costs you one lap.
   Only the tuning class with a high *Gearing* (*Übersetzung*) and a power-up is fast enough for
   this jump.
-- **Language.** *Settings → Language* (*Einstellungen → Sprache*) sets the language of all texts, German or
-  English. It works at once, with the German and with the English game. The voices of the drivers
+- **Language.** *Settings → Language* (*Einstellungen → Sprache*) sets the language of all texts: German,
+  English, Spanish, French, Italian, Swedish or Japanese. It works at once, with the German and with the English game. The voices of the drivers
   stay as they are in your game. You can add a language: [Languages](translating.md).
 - **Menu layout.** The options menu has one line for each setting. The names stand on the left,
   the values on the right. Two headings group the lines: *Sound and graphics* (*Ton und Bild*) and
   *Game* (*Spiel*). The tuning pages and *Opponents* (*Gegner*) use the same two columns. On the pause page, each
   volume is one line, and the items are lower. This makes room for the class and the values.
-- **Grey buttons.** A grey button does nothing. The arrow keys pass over it, and you cannot click it. For example, *Start race*
+- **Grey buttons.** A grey button does nothing now, but it can work again later. The arrow keys pass over it, and you cannot click it. For example, *Start race*
   (*Rennen starten*) is grey on a locked track. A button that turns grey while it is selected, such as *Save* (*Speichern*) for a
   challenge, stays selected until you leave it. You can still select locked [levels](challenges.md#levels) and
   [achievements](stats.md) that you do not have yet, because the page shows what to do for them.
 - **Files the game needs.** The patched game runs with four files: `MHK2-XXL.exe`,
-  `text-de.csv` and `text-en.csv` in `data\MK2`, and `data\mhk2-00.dat`. The last one comes from
+  `text-en.csv` and the text file of your language in `data\MK2`, and `data\mhk2-00.dat`. The last one comes from
   your game, the others from the zip. `data\mhk2-01.dat` is optional (see the next point).
 - **V1.1 data.** The zip has `data\mhk2-01.dat`, the track data of the official V1.1 update. It
   changes walls and placed objects on seven tracks. The game uses it only with the switch

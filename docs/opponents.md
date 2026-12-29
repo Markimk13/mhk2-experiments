@@ -29,7 +29,7 @@ all of them at once.
 | *Computer karts* | *Random* (*Zufall*), 1 to 49 (two players: 1 to 48) | 6 | How many computer karts race with you |
 | *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better line |
 | *Starting position* | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) | *by rank* | Where you start in the races of a championship |
-| *Per driver* | *Off* (*Aus*), ten presets, your own presets | *Off* | *Off*: *Pace* and *Improved opponents* count for all karts. With a preset, each driver has its own values. |
+| *Per driver* | *Off* (*Aus*), 15 presets, your own presets | *Off* | *Off*: *Pace* and *Improved opponents* count for all karts. With a preset, each driver has its own values. |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
 every class. In a time trial, they have no effect.
@@ -85,8 +85,8 @@ In a championship with more karts, every kart counts:
   | 24 to 49 | 1 to 16 | 20, 17, 15, 13, then 12 down to 1 |
   | 50 | 1 to 21 | 25, 22, 20, 18, then 17 down to 1 |
 
-- The result pages show you and 6 computer karts at a time. *Page forward* (*Seite vor*) and
-  *Page back* (*Seite zurück*) turn the pages. Your row is green.
+- The result pages show you and 6 computer karts at a time. ← and →, or a click on the orange arrows beside the page
+  number, turn the pages. *Next* (*Weiter*) stays selected.
 
 Item boxes give a kart the items of its place in a race of 7 karts. The last place of a large
 field gets the items of the seventh place.
@@ -199,9 +199,14 @@ driver also joins, as *Moorhuhn 2*.
 | *David and Goliath* (*David gegen Goliath*) | All computer karts at size 200 %, your kart at 50 %: the sizes of the achievement of the same name |
 | *Snowmen* (*Schneemänner*) | Only *Snowman* is on. All computer karts are snowmen. |
 | *Chaos* | Each driver has its own size and *Pace*. |
+| *Goliath* | Your kart at size 200 %, all computer karts at size 50 %: the opposite of *David and Goliath* |
+| *Bullies* (*Rempler*) | All computer karts at size 50 % with *Strength* 200. Your kart has size 100 % and *Strength* 50. |
+| *Half and half* (*Halb und halb*) | *Moorhuhn*, *Moorfrosch*, *Snowman* and *Hank* are improved, with *Pace* and size 120 % and *Strength* 100. The other three are as in the game. |
+| *Chicken duel* (*Hühner-Duell*) | Only *Moorhuhn* and *Lesshuhn* are on. |
+| *Mouse + elephant* (*Maus und Elefant*) | The *Pace* of *Reversed*. The fast drivers are small and the slow ones large: *Moorhuhn* has size 200 %, *Kröt* 50 %. |
 
 The presets set every driver on, improved, at *default* and at size 100 %, unless the table says
-otherwise. *Strength* is *as Size* in all of them. When you change a value of *Equal pace*, the *Pace* values are then fixed: 100, 100, 150,
+otherwise. *Strength* is *as Size*, unless the table says otherwise. When you change a value of *Equal pace*, the *Pace* values are then fixed: 100, 100, 150,
 120, 100, 180 and 110 % (*Moorhuhn* to *Hank*), a fit for 150 to 250 cc.
 
 Until you save your changes, the column *Own* shows them as *Changed* (*Geändert*). They count in

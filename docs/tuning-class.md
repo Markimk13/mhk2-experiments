@@ -173,10 +173,9 @@ on flat ground, without power-ups. The siren and the power can go faster.
 
 During a race, press Esc. The pause page shows:
 
-- the class and the switch *60 FPS driving physics* (*60-FPS-Fahrphysik*),
-- in the tuning class: the preset that your values match, the kart and gravity values that differ from *250 cc*,
-  and the top speed,
-- in a championship: what you changed on the tabs *Opponents*, *Items* and *Track* of the page [Advanced](advanced.md).
+- the class, or in the tuning class the preset that your values match, for example *Preset: 300 cc (changed)*,
+- the top speed, and the switch *60 FPS driving physics* (*60-FPS-Fahrphysik*) when it is off,
+- in a championship, below a small gap: what you changed on the tabs *Opponents*, *Items* and *Track* of the page [Advanced](advanced.md).
 
 ![pause page in the tuning class](../screenshots/15-pause-info.png)
 
@@ -197,7 +196,7 @@ During a race, press Esc. The pause page shows:
   class's phantom (see [Phantom karts](phantom-karts.md)).
 - **Championship results:** the result pages of a championship name the preset that your
   values equal, such as *Tuning: Rocket* (*Tuning: Rakete*), the name of your own preset, or
-  *Tuning: Changed* (*Tuning: Geändert*) when they equal none. With your own settings of
+  the preset you started from, such as *Tuning: Rocket (changed)*, when they equal none. With your own settings of
   *Opponents* or *Items*, a second line says *custom settings* (*eigene Einstellungen*).
 - **Thrown power-ups:** the homing rocket (*Lenkrakete*) and the slime ball
   (*Glibberkugel*) get faster with

@@ -17,7 +17,7 @@ The variants (each a run of the patcher's own command line, in its own process):
     hsall     --hs-version-all                release the plain release number (no -preN)
     factors   other class factors and pulls (--factor, --pull, --factor-250, --pull-250)
 
-Each gives MHK2-XXL.exe, data\MK2\text-de.csv, text-en.csv and the --listing file. The version is pinned:
+Each gives MHK2-XXL.exe, the text files of all languages and the --listing file. The version is pinned:
 record stores the one it built with (default: the working tree's patch_version()), check builds
 with the stored one, so a new commit (1.13-pre53 -> 1.13-pre54) changes nothing here.
 
@@ -60,7 +60,6 @@ import paths                                        # noqa: E402
 ROOT = os.path.join(paths.SANDBOX, "builds", "identical")
 BASELINE = os.path.join(ROOT, "baseline.json")
 TOOLS = os.path.dirname(paths.PATCHER)
-FILES = ("MHK2-XXL.exe", os.path.join("data", "MK2", "text-de.csv"), os.path.join("data", "MK2", "text-en.csv"), "listing.txt")
 VARIANTS = (            # name, the release number instead of the pinned version, more arguments
     ("std", False, []),
     ("hsall", False, ["--hs-version-all"]),
@@ -209,7 +208,9 @@ def build_all(tools, folder, version, release):
         out = os.path.join(folder, name)
         os.makedirs(out)
         run_worker("build", tools, out, release if plain else version, json.dumps(args))
-        return name, {f.replace(os.sep, "/"): sha(os.path.join(out, f)) for f in FILES}
+        texts = os.path.join("data", "MK2")
+        files = ["MHK2-XXL.exe", *(os.path.join(texts, f) for f in sorted(os.listdir(os.path.join(out, texts)))), "listing.txt"]
+        return name, {f.replace(os.sep, "/"): sha(os.path.join(out, f)) for f in files}
     with concurrent.futures.ThreadPoolExecutor() as pool:
         hashes = dict(pool.map(one, VARIANTS))
     api = json.loads(run_worker("api", tools))

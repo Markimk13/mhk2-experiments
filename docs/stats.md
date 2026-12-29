@@ -3,7 +3,7 @@
 # Stats and achievements
 
 The game counts your races: race time, distance, top speed, wins, medals and more. It also has
-39 achievements. Some are goals that you reach over time, such as 1000 km. Others ask for a
+43 achievements. Some are goals that you reach over time, such as 1000 km. Others ask for a
 special moment in one race, such as a win in the last seconds. When you earn one in a race, a
 line at the bottom left tells you.
 
@@ -47,8 +47,8 @@ The page *Stats* shows these numbers, the names on the left and your numbers on 
 
 ## The achievements
 
-The page *Achievements* lists all 39, seven at a time. An earned achievement has its name in gold. The
-others are grey. Press ↑ and ↓ to scroll. Right below the list, *9 of 39* (*9 von 39*) shows where
+The page *Achievements* lists all 43, seven at a time. An earned achievement has its name in gold. The
+others are grey. Press ↑ and ↓ to scroll. Right below the list, *9 of 43* (*9 von 43*) shows where
 the selected one is in the list. Below that you see how to earn it, and for a number like
 *1000 km* how far you are.
 
@@ -69,10 +69,14 @@ The page lists the achievements in eight groups, in the order of this table:
 | | *500 km/h* | Reach 500 km/h before you use a turbo can (*Turbodose*) in that race. |
 | | *100 km*, *1000 km* | Drive that far in all. |
 | Time trial | *Phantom hunter* (*Phantomjäger*) | Beat your own phantom 10 times. A new record counts when you already had a record on that track in the same highscore list: the class, or in the tuning class the preset from *Rocket* (*Rakete*) on (other values share one list). |
+| | *Everyone drives* (*Alle am Steuer*) | Set a time with each of the 7 drivers in the same highscore list: the same track and the same class, or in the tuning class the same preset from *Rocket* on (other values share one list). |
 | Challenges | *Gold!* | Win a gold medal in a challenge. |
+| | *Gold collector* (*Goldsammler*) | Win gold in each of the 48 [levels](challenges.md#levels). |
+| | *Golden month* (*Goldener Monat*) | Win gold in each of the 24 [levels of one month](challenges.md#levels-of-the-month). Any month counts. |
 | | *Golden days* (*Goldene Tage*) | Win gold in the daily challenge of the day, on 10 days. |
 | | *One week* (*Eine Woche*) | Drive every daily challenge of one week, Monday to Sunday, each on its own day. |
 | | *Challenger* (*Herausforderer*) | Finish 50 challenges. |
+| | *Well mixed* (*Gut gemixt*) | Finish challenges with 10 different *Mix* presets. The same *Mix* again does not count. A daily challenge with a *Mix* counts. |
 | Races | *No help* (*Ohne Hilfe*) | Win a race without picking up a power-up. |
 | | *Gift collector* (*Geschenkesammler*) | Pick up every item box in every lap of a race. One box of each row is enough. You do not have to win. |
 | | *Perfect race* (*Perfektes Rennen*) | Win a race in 150 cc, 200 cc or 250 cc without a crash and without a power-up that stops your kart. |
@@ -96,6 +100,11 @@ The page lists the achievements in eight groups, in the order of this table:
 | | *Head to head* (*Kopf an Kopf*) | Win a race against a single computer kart that drives at *Pace* 200 % and improved. With *Per driver* on, the values of its driver count. Any class. |
 | | *Pros* (*Profis*) | Win a 250 cc race against 49 computer karts with *Per driver* on and the preset *Pros* (*Profis*) chosen under *Drivers* (*Fahrer*). *Custom* with the same values does not count. |
 | | *David and Goliath* (*David gegen Goliath*) | Win a race with your kart at size 50 % (*You*, *Du*) against at least 6 computer karts that are all at 200 %. Sizes count only in a championship with *Per driver* on. The preset *David and Goliath* (*Drivers*) sets these sizes. |
+
+The times and medals that you already have count for *Everyone drives*, *Gold collector* and
+*Golden month*. *Well mixed* starts at 0. Challenges and duels for two players do not count for these four. After
+*Reset achievements*, *Gold collector* and *Golden month* come back with your next gold medal in a challenge, and
+*Everyone drives* with your next time trial in a complete list.
 
 "Win a race" means first place in a race against computer karts: a single race or a race of a
 championship, also the championship for two players. A duel has no computer karts, so it gives

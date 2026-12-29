@@ -8,7 +8,7 @@ import helpers  # noqa: F401 - puts tools on sys.path
 import mhk2patch.consts as K
 from mhk2patch.model import (changes_chars, changes_items, changes_tune, erw_line, erw_parts, erw_row, erw_width,
                              erw_wrap, preset_steps, var_save)
-from mhk2patch.texts import PAUSE_GAP, text_overrides
+from mhk2patch.texts import text_overrides
 
 
 class Erw(unittest.TestCase):
@@ -84,11 +84,10 @@ class Erw(unittest.TestCase):
             self.assertLessEqual(len(line(["ganz hinten"], [K.ITEMS_CHANGED], "250 cc", custom=False)), K.CHAMP_LINES)
 
     def test_pause(self):
-        """The same lines on the pause page: a gap above them, the volumes and buttons lower for each."""
+        """The same lines on the pause page, below the top speed and in its size."""
         for lang in ("de", "en"):
             t = dict(text_overrides(lang))
-            for k, scale in zip(K.TXT_PAUSE_LINES, ("0.5", "0.6")):
-                self.assertEqual(t[k] % "x", PAUSE_GAP + "<scale %s><br>x</scale>" % scale)
+            self.assertEqual(t[K.TXT_PAUSE_LINES] % "x", K.PAUSE_GAP + "<scale 0.6><br>x</scale>")
         self.assertEqual(K.PAUSE_LINES, K.CHAMP_LINES - 1)            # (without "Tuning")
 
     def test_wrap(self):
@@ -144,9 +143,9 @@ class Erw(unittest.TestCase):
             return "".join(changes_items(t, v, block, base and K.item_preset_values(base)))
 
         self.assertEqual(text(), "")
-        self.assertEqual(text(entry=5), "Lenkrakete: Tempo 200 %<br>Alle: Größe 200 %, Dauer 200 %, Schub 200 %, Treffer 200 %, Reichweite 200 %")
+        self.assertEqual(text(entry=5), "Lenkrakete: Tempo 400 %<br>Alle: Größe 400 %, Dauer 400 %, Schub 400 %, Reichweite 400 %, Treffer 200 %")
         self.assertEqual(text(entry=2), "Alle: gleich oft")
-        self.assertEqual(text(entry=8), "Nur Fallen: Größe 200 %, gleich oft")
+        self.assertEqual(text(entry=8), "Nur Fallen: Größe 400 %, gleich oft")
         self.assertEqual(text({cell(K.ITEM_COL_DUR, 2): 450, cell(K.ITEM_COL_LIFE, 4): 10, 15: 30}),
                          "Wurfloch: Liegezeit 10 s<br>Blaulicht: Dauer 4.5 s<br>Turbodose: Spezial 30 %")
         self.assertEqual(text({7: 20}, 2, 2), "Turbodose: Anteil 22 %")
@@ -196,10 +195,10 @@ class Erw(unittest.TestCase):
                     self.assertLessEqual(erw_width(part), 82, (lang, row))
 
     def test_preset_steps(self):
-        # "Geändert" stands right behind the preset it came from, and every way back leads to it
+        # "Geändert" stands right behind the preset it came from, every way back leads to it, and the row goes round
         entries, at, kept = [0, 1, 2, 4], (2, True), None
-        for way, want in ((1, (4, False)), (1, (4, False)), (-1, (2, True)), (-1, (2, False)), (-1, (1, False)), (-1, (0, False)),
-                          (-1, (0, False)), (1, (1, False)), (1, (2, False)), (1, (2, True)), (1, (4, False)), (1, (4, False))):
+        for way, want in ((1, (4, False)), (1, (0, False)), (-1, (4, False)), (-1, (2, True)), (-1, (2, False)), (-1, (1, False)), (-1, (0, False)),
+                          (-1, (4, False)), (1, (0, False)), (1, (1, False)), (1, (2, False)), (1, (2, True)), (1, (4, False)), (1, (0, False))):
             at, kept = preset_steps(entries, at, kept, way)
             if want == (2, True):
                 self.assertIsNone(kept)

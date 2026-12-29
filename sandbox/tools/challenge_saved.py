@@ -13,7 +13,7 @@ Steps (pictures in <out dir>):
    entry each, the item becomes "Gespeichert".
 3. "Gespeicherte": the list page, the oldest first, numbered from 1, in groups of eight (1-8, 9-16, ...); it opens on the newest entry,
    drawn, its name green. The other columns: track, preset (a daily one: its date in front), time; the pager.
-4. "menu down" and "menu up" go through all entries, also into the next group; each one selected is drawn (seed, day). The page from top to
+4. "menu down" and "menu up" go through the entries of a group and leave the list at its ends (only left / right change the group); each one selected is drawn (seed, day). The page from top to
    bottom: the tab, the preset and the driver (none for a daily one), the entries, Weiter (left of it Löschen, Seed eingeben), Zurück, round. Left / right on
    an entry: the group before or behind, the same row of it, in a shorter one its last (two groups turn over, more stop).
 5. A saved entry with a best time has it in its row, in its medal's colour (drawing the rows leaves the selected challenge drawn). "Löschen"
@@ -138,7 +138,7 @@ def run(g, out, build):
     char = F.pick(g)[1]
     track, start, share, char, values = P.challenge_draw(seeds[0], 0, P.TUNE_PRESET_DEFAULT, char)
     e = ent[0]
-    check("an entry: track, the preset chosen, driver", e[3:7] == (track, 0, 0, P.SV_PICK_MAGIC << 16 | P.TUNE_PRESET_DEFAULT) and e[7] & 0xFF == char, "%r, python %r %d" % (e, track, char))
+    check("an entry: track, driver", e[3:7] == (track, 0, 0, 0) and e[7] & 0xFF == char, "%r, python %r %d" % (e, track, char))
     check("every entry carries draw version %d" % P.CH_DRAW_VERSION,
           all(x[7] >> P.CHL_VER_SHIFT & 0xFF == P.CH_DRAW_VERSION for x in ent), repr([x[7] for x in ent]))
     # a best time for the oldest random entry, as a race would have written it
@@ -171,7 +171,7 @@ def run(g, out, build):
     nav(g, "down")
     check("down from the tab: the entry (a daily one has no driver to choose)", cur() == (8, 8, 0), repr(cur()))
     nav(g, "up")
-    check("up from it: the group before, its last row", cur() == (0, 7, 7), repr(cur()))
+    check("up from it, the first row of its group: out of the list, the tab", cur() == (8, 8, T0 + P.CH_TAB_LIST), repr(cur()))
     nav(g, "down")
     check("down: back on it", cur() == (8, 8, 0), repr(cur()))
     side(g, "right")
@@ -180,23 +180,31 @@ def run(g, out, build):
     check("the tracks in the second column", {k: t for k, (_, t) in cells(g, P.CHL_X_TRACK).items()} == {k: F.TRACKS[ent[k][3]] for k in range(R)}, repr(cells(g, P.CHL_X_TRACK)))
     check("the presets in the third", {t for _, t in cells(g, P.CHL_X_PRESET).values()} == {F.TEXT[P.preset_text_id(P.TUNE_PRESET_DEFAULT)]}, repr(cells(g, P.CHL_X_PRESET)))
     medals = P.challenge_medals(seeds[0])
-    want = next((c for c, m in zip(P.CH_MEDAL_COLORS, medals) if 12.34 <= m), None)
-    timed = {0: ("<color %s>" % want, "00:12:34")}
+    want, stars = next(((c, P.medal_stars(k)) for k, (c, m) in enumerate(zip(P.CH_MEDAL_COLORS, medals)) if 12.34 <= m), (None, ""))
+    timed = {0: ("<color %s>" % want, "00:12:34" + stars)}
     at0 = {k: v for k, v in cells(g, P.CHL_X_TIME).items() if v[1]}
-    check("the best time in its row, in its medal's colour (%s)" % want, want is not None and at0 == timed and abs(f32(g, P.CH_BEST) - 12.34) < 1e-4, repr(at0))
+    check("the best time in its row, in its medal's colour with its stars (%s)" % want, want is not None and at0 == timed and abs(f32(g, P.CH_BEST) - 12.34) < 1e-4, repr(at0))
     g.shot(os.path.join(out, "4_first.png"))
     for k in range(1, R):
         nav(g, "down")
         check("down: number %d selected, green and drawn" % (k + 1), cur() == (0, k, k) and g.u32(P.CH_SEED0) == seeds[k] and g.u32(P.CH_DAY) == 0 and [n for n, on in names(g) if on] == [name % (k + 1)]
               and {r: v for r, v in cells(g, P.CHL_X_TIME).items() if v[1]} == timed and F.settings_of(g)["track"] == P.challenge_draw(seeds[k])[0], repr(cur()))
     nav(g, "down")
-    check("down on the last row: the next group", cur() == (8, 8, 0) and g.u32(P.CH_DAY) == day, repr(cur()))
+    check("down on the last row of a group: out of the list, Weiter; number 8 stays", cur() == (0, 7, P.CHL_ITEM_NEXT) and g.u32(P.CH_SEED0) == seeds[7], repr(cur()))
+    nav(g, "up")
+    check("up: back on number 8", cur() == (0, 7, 7), repr(cur()))
+    side(g, "right")
+    check("right: the next group", cur() == (8, 8, 0) and g.u32(P.CH_DAY) == day, repr(cur()))
     nav(g, "down")
     check("down on the last entry: Weiter; its name is green now, orange as the selected one before", C.sel(g) == P.CHL_ITEM_NEXT and "120 230 120" in raw_rows(g)[0], repr((cur(), raw_rows(g)[0])))
     nav(g, "up")
     check("up from it: the entry chosen", cur() == (8, 8, 0), repr(cur()))
     nav(g, "up")
-    check("up on the first row of a group with a daily one: the group before", cur() == (0, 7, 7), repr(cur()))
+    check("up on the first row of a group with a daily one: the tab", cur() == (8, 8, T0 + P.CH_TAB_LIST), repr(cur()))
+    nav(g, "down")
+    side(g, "left")
+    for _ in range(7):
+        nav(g, "down")
     got = []
     for key in ("right", "left", "up", "left", "left"):
         side(g, key) if key != "up" else nav(g, key)

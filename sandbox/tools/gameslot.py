@@ -42,6 +42,7 @@ import harness as H
 HERE = os.path.dirname(os.path.abspath(__file__))
 SANDBOX = os.path.dirname(HERE)
 MAX_GAMES = int(os.environ.get("MHK2_MAX_GAMES", "6"))
+WAIT = int(os.environ.get("MHK2_WAIT", "3600"))           # seconds that a start waits for a free slot or the end of the user's game
 QUIET = 40                                  # seconds of no game before a build with the lock starts
 
 LOCK_VA = 0x0046F3AC                        # call InstanceLock (file offset == rva - 0x400000 here)
@@ -143,7 +144,7 @@ def try_claim(folder):
     return True
 
 
-def claim_dir(folder, timeout=3600):
+def claim_dir(folder, timeout=WAIT):
     """Claim a game folder for this process, waiting while another test uses it."""
     t0 = time.time()
     told = False
@@ -261,7 +262,7 @@ def pick_game_dir():
         if not told:
             say("waiting: all %d game folders are in use" % len(names))
             told = True
-        if time.time() - t0 > 3600:
+        if time.time() - t0 > WAIT:
             raise SystemExit("no free game folder")
         time.sleep(3)
 
@@ -282,7 +283,7 @@ class launch_mutex:
         k32.CloseHandle(self.h)
 
 
-def wait_turn(exe, timeout=3600):
+def wait_turn(exe, timeout=WAIT):
     """Wait until rules 2 and 3 let this exe start."""
     lock = exe_has_lock(exe)
     t0 = time.time()

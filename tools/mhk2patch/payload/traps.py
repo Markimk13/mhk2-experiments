@@ -1,6 +1,6 @@
 """Traps in the challenge of two players (1.14, #45): the first player drives with item boxes, which give only items that are
-laid on the road (ITEM_TRAPS). What lies there at the finish of the try whose time counts lies on the road again in every
-later try, for the second player and for the first one. A trap that was hit is gone for the rest of the round.
+laid on the road (ITEM_TRAPS). What lies there at the finish of the try whose time counts, from this try and from those before, lies on the road
+again in every later try, for the second player and for the first one. A trap that was hit is gone for the rest of the round.
 
 km_traps has them, km_trapon switches them on; both are in the file of the open round (emit_trap_file). The race state is the world: its vector of elements is at ELEMENTS.
 """
@@ -67,15 +67,16 @@ def emit_traps(a):
              *((f"mov [ebx+{TRAP_HOLE_FLIGHT}],{f32(TRAP_HOLE_LANDED)}; mov byte [ebx+{ITEM_ARMED}],1",) if kind == PU_HOLE else ()), f"trap_lay_not{kind}:")
     near(a, "mov eax,ebx", "trap_lay_out:; pop ebx; ret")
 
-    # The first player has a new best time (tp_promote, at the finish line): the traps of this try, armed now, are the round's. The ones
-    # that were laid at its start belong to the time before. Then km_trapel no longer fits the table, so it is emptied. Keeps every register.
-    near(a, f"trap_store:; call trap_first; je trap_store_out; pushad; mov edi,[ebp+{m('km_tprace')}]; test edi,edi; je trap_store_done; call trap_clear; lea edx,[ebp+{m('km_traps')}]; mov ebx,[edi+{ELEMENTS + 4}]",
+    # The first player has a new best time (tp_promote, at the finish line): all traps that stand on the road now, armed, are the round's: the ones
+    # laid at the start of this try (first in the world's vector) and its own. km_trapnew: how many of them are its own.
+    # Then km_trapel no longer fits the table, so it is emptied. Keeps every register.
+    near(a, f"trap_store:; call trap_first; je trap_store_out; pushad; mov edi,[ebp+{m('km_tprace')}]; test edi,edi; je trap_store_done; call trap_clear; mov [ebp+{m('km_trapnew')}],0; lea edx,[ebp+{m('km_traps')}]; mov ebx,[edi+{ELEMENTS + 4}]",
          f"trap_store_next:; cmp ebx,[edi+{ELEMENTS + 8}]; jae trap_store_end; lea eax,[ebp+{m('km_traps', TRAPS_N * TRAP_SIZE)}]; cmp edx,eax; jae trap_store_end; mov esi,[ebx]; add ebx,4; test esi,esi; je trap_store_next")
     for kind, (_, vtable, _) in TRAP_KINDS.items():
         t_lea(a, "eax", vtable)
         near(a, f"mov ecx,{kind}; cmp [esi],eax; je trap_store_kind")
-    near(a, f"jmp trap_store_next", f"trap_store_kind:; cmp byte [esi+{ITEM_ARMED}],0; je trap_store_next; xor eax,eax",
-         f"trap_store_old:; cmp [ebp+eax*4+{m('km_trapel')}],esi; je trap_store_next; inc eax; cmp eax,{TRAPS_N}; jb trap_store_old",
+    near(a, f"jmp trap_store_next", f"trap_store_kind:; cmp byte [esi+{ITEM_ARMED}],0; je trap_store_next; xor eax,eax", f"trap_store_old:; cmp [ebp+eax*4+{m('km_trapel')}],esi; je trap_store_put; inc eax; cmp eax,{TRAPS_N}; jb trap_store_old; inc [ebp+{m('km_trapnew')}]",
+         "trap_store_put:",
          "push edi; mov [edx],ecx; lea edi,[edx+4]; add esi,16; mov ecx,7; rep movsd; pop edi; add edx,%d; jmp trap_store_next" % TRAP_SIZE,
          f"trap_store_end:; lea edi,[ebp+{m('km_trapel')}]; mov ecx,{TRAPS_N}; xor eax,eax; rep stosd", "trap_store_done:; popad", "trap_store_out:; ret")
 
@@ -86,6 +87,10 @@ def emit_trap_file(a):
     head = lambda name: f"[ebp+{at(a, 'km_traphead', 4 * TRAP_HEAD.index(name))}]"
     # ecx = how many traps the round has. Clobbers eax.
     near(a, f"trap_count:; xor ecx,ecx; xor eax,eax", f"trap_count_next:; cmp [ebp+eax+{m('km_traps')}],1; sbb ecx,-1; add eax,{TRAP_SIZE}; cmp eax,{TRAPS_N * TRAP_SIZE}; jb trap_count_next; ret")
+    # edx -> the text "3 Fallen gesetzt" when the try just driven is the first player's new best time and has laid some that stand (only these: trap_store), else "equal".
+    # Clobbers eax, ecx.
+    near(a, f"traps_set:; call trap_first; je traps_set_out; cmp [ebp+{m(CH_NEWBEST)}],0; je traps_set_out; mov ecx,[ebp+{m('km_trapnew')}]; test ecx,ecx; je traps_set_out",
+         f"mov eax,{TXT_TRAPS_SET}; cmp ecx,1; je traps_set_print; inc eax", "traps_set_print:; push ecx; push eax; push edx; call tune_printf; add esp,12; test esp,esp", "traps_set_out:; ret")
     # eax = the checksum of the block, 0 in its place. Clobbers ecx.
     near(a, f"trap_sum:; mov {head('sum')},0; mov eax,{TRAP_SUM_START}; xor ecx,ecx",
          f"trap_sum_next:; xor eax,[ebp+ecx*4+{m('km_traphead')}]; imul eax,eax,{TRAP_SUM_MUL}; inc ecx; cmp ecx,{TRAP_BLOCK // 4}; jb trap_sum_next; ret")

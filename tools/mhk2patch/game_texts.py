@@ -9,6 +9,7 @@ GAME_TEXTS: the words of a text id; GAME_LOOKS: the tags around them, the same i
 """
 import re
 
+from . import lang as languages
 from .consts import *
 from .texts import TEXTS, text_overrides
 
@@ -113,6 +114,15 @@ CREDIT_NAMES = (
     tuple(range(310, 317)),                         # the drivers: their texts
 )
 CREDIT_END = {"de": "Danke fürs Spielen!", "en": "Thank you for playing!"}
+# The other languages (lang/)
+for _code, _module in languages.MODULES.items():
+    GAME_TEXTS[_code] = languages.filled(_module.GAME, GAME_TEXTS["en"])
+    CREDIT_ROLES[_code], CREDIT_END[_code] = languages.filled(_module.ROLES, CREDIT_ROLES["en"]), _module.END
+
+
+def person(name, lang):
+    """A name of the credits; without ü and ö where the language's file cannot have them."""
+    return name.replace("ü", "ue").replace("ö", "oe") if lang in languages.ENCODINGS else name
 
 
 def credit_lines(lang):
@@ -120,7 +130,7 @@ def credit_lines(lang):
     out = [TITLE % "Moorhuhn Kart 2", "", ""]
     for role, people in zip(CREDIT_ROLES[lang], CREDIT_NAMES, strict=True):
         out += [TITLE % ("<scale 0.8>%s</scale>" % role)]
-        out += ["<scale 0.8>%s</scale>" % (GAME_TEXTS[lang][p] if isinstance(p, int) else p) for p in people] + [""]
+        out += ["<scale 0.8>%s</scale>" % (GAME_TEXTS[lang][p] if isinstance(p, int) else person(p, lang)) for p in people] + [""]
     return out + ["", TITLE % CREDIT_END[lang]] + [""] * 6
 
 
@@ -138,8 +148,16 @@ def game_texts(lang):
 def game_lines(lang):
     """(id, text) of the game's own texts in one language, the credits last."""
     looks = {n: look for look, ids in GAME_LOOKS.items() for n in ids}
-    return [(n, looks.get(n, "%s").replace("%s", text)) for n, text in sorted(game_texts(lang).items())] + [
+    return [(n, languages.spaced(lang, looks.get(n, "%s").replace("%s", text))) for n, text in sorted(game_texts(lang).items())] + [
         (TXT_CREDITS, line) for line in credit_lines(lang)]
+
+
+# Lines at the top of a language file. The kana that the exe draws are those of a free font, so its copyright and licence go along.
+FILE_HEADS = {"ja": (
+    "# encoding: shift_jis",
+    "# Kana only, no kanji. The kana in MHK2-XXL.exe are drawn after the font Dela Gothic One, changed for this game:",
+    "# Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)",
+    "# SIL Open Font License, Version 1.1: https://openfontlicense.org, and tools/mhk2patch/OFL.txt in the patch.")}
 
 
 def text_name(lang):
@@ -151,7 +169,12 @@ def text_file(lang, version=None):
     """The contents of a language file; version = the patch version on the main menu."""
     return "".join("%s\r\n" % line for line in (
         "# Moorhuhn Kart 2 - 200 cc / 250 cc / tuning mod: every text of the game in one language (docs/translating.md).",
-        "# id;text", *("%d;%s" % (n, csv_field(text)) for n, text in game_lines(lang) + text_overrides(lang, version))))
+        *(FILE_HEADS.get(lang, ())), "# id;text", *("%d;%s" % (n, csv_field(text)) for n, text in game_lines(lang) + text_overrides(lang, version))))
+
+
+def text_bytes(lang, version=None):
+    """The language file as it is on the disk."""
+    return text_file(lang, version).encode(languages.ENCODINGS.get(lang, "cp1252"))
 
 
 def csv_field(text):

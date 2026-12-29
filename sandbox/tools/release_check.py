@@ -86,10 +86,10 @@ def main():
     for lang, name in zip(P.TEXTS, texts):
         raw = z.read(name)
         check("%s: no fault (complete, placeholders, fonts, lengths)" % lang, P.file_faults(raw, english), [])
-        check("%s: the texts are the patcher's" % lang, raw == P.text_file(lang, version).encode("cp1252"))
+        check("%s: the texts are the patcher's" % lang, raw == P.text_bytes(lang, version))
         lines = P.read_texts(raw)[0]
         check("%s: main menu shows patch %s" % (lang, version), ("Patch %s<" % version) in lines[P.TXT_VERSION][0])
-        check("%s: top speed line in the language" % lang, lines[P.TXT_TOP][0].endswith("ca. %d km/h</scale>" if lang == "de" else "about %d km/h</scale>"))
+        check("%s: top speed line in the language" % lang, P.TEXTS[lang]["top_about"] in lines[P.TXT_TOP][0])
     check("CHANGELOG.md has a section for %s" % version, section in changelog)
     check("... with its line \"In short\" (it comes at the release)", short)
     print("%d checks ok, %d failed" % tuple(OK))

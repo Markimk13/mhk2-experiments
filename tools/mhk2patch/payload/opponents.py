@@ -370,18 +370,7 @@ def emit_chars_equal(a):
     a.raw("60", "pushad")
     a.call("tune_base")
     a.raw("83 EC 50", "sub         esp,50h")
-    t_mov(a, "ebx", GP_POINTER)
-    a.raw("8B 43 10", "mov         eax,dword ptr [ebx+10h]")                 # class
-    a.raw("8D B3 " + _le(TUNE_VALUES), "lea         esi,[ebx+%08Xh]" % TUNE_VALUES)
-    a.raw("83 F8 05", "cmp         eax,5")
-    a.jcc_short("je", "chars_equal_copy")                                    # the tuning class: its values
-    a.jcc_short("jb", "chars_equal_class")
-    a.raw("B8 04 00 00 00", "mov         eax,4")                             # (no class of the game: 250 cc)
-    a.label("chars_equal_class")
-    a.raw("6B C0 20", "imul        eax,eax,20h")
-    disp = tdisp(a, "eq_class_vals")
-    a.raw("8D B4 05 " + _le(disp), "lea         esi,[ebp+eax+%08Xh]" % disp)
-    a.label("chars_equal_copy")
+    a.call("class_vals")
     a.raw("8B FC", "mov         edi,esp")
     a.raw("B9 08 00 00 00", "mov         ecx,8")
     a.raw("FC", "cld")
@@ -445,6 +434,22 @@ def emit_chars_equal(a):
     a.jcc_near("jb", "chars_equal_char")
     a.raw("83 C4 50", "add         esp,50h")
     a.raw("61", "popad")
+    a.raw("C3", "ret")
+
+    # The eight values of this race's class (model.class_values): ebp = tune_T -> esi. Clobbers eax, ebx.
+    a.label("class_vals")
+    t_mov(a, "ebx", GP_POINTER)
+    a.raw("8B 43 10", "mov         eax,dword ptr [ebx+10h]")                 # class
+    a.raw("8D B3 " + _le(TUNE_VALUES), "lea         esi,[ebx+%08Xh]" % TUNE_VALUES)
+    a.raw("83 F8 05", "cmp         eax,5")
+    a.jcc_short("je", "class_vals_done")                                     # the tuning class: its values
+    a.jcc_short("jb", "class_vals_class")
+    a.raw("B8 04 00 00 00", "mov         eax,4")                             # (no class of the game: 250 cc)
+    a.label("class_vals_class")
+    a.raw("6B C0 20", "imul        eax,eax,20h")
+    disp = tdisp(a, "eq_class_vals")
+    a.raw("8D B4 05 " + _le(disp), "lea         esi,[ebp+eax+%08Xh]" % disp)
+    a.label("class_vals_done")
     a.raw("C3", "ret")
 
     # The values at tempo eax (model.equal_values): esi = the values, ebx = where to put them; the

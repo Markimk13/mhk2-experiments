@@ -53,7 +53,7 @@ def vtext(v):
     return "%d.%d" % v[:2] + ("-pre%d" % v[2] if v[2] else "")
 
 
-GREY = "<color 128 128 128 255>"
+GREY = "<color 160 160 160 255>"
 
 
 def rows(g):

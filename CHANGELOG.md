@@ -16,8 +16,8 @@ versions stay.
   → [Opponents](docs/opponents.md#computer-karts)
 - **Championship:** with more karts, the championship counts every kart. You start last in the
   first race, and from the second race on the grid follows the standings. The result pages show
-  you and 6 computer karts at a time; the arrow keys left and right turn the pages (the page
-  number under the rows shows the arrows). Your row is green. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
+  you and 6 computer karts at a time; ← and →, or a click on the orange arrows beside the page number, turn the pages
+  while the selection stays on *Weiter*. Your row is green. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Championship:** with more karts, more places get points: up to 11 karts the first 6 places
   (10 to 1, as in the game), from 12 karts the first 11 (15 to 1), from 24 karts the first 16
   (20 to 1), and with 50 karts the first 21 (25 to 1).
@@ -41,8 +41,8 @@ versions stay.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Computer karts:** *Pro Fahrer* has a list of presets (button *Alle Vorlagen*), built like the tuning page:
   *Standard* (as in the game), *Gleich schnell*, *Rivale*, *Umgekehrt*, *Profis* (*Tempo*),
-  *Riesen*, *Zwerge*, *David gegen Goliath* (sizes), *Schneemänner* and *Chaos*. Every preset
-  except *Standard* drives with *Verbessert* on for all drivers. Enter chooses one, and
+  *Riesen*, *Zwerge*, *David gegen Goliath*, *Goliath*, *Rempler* (sizes), *Schneemänner*, *Chaos*, *Halb und halb*,
+  *Hühner-Duell* and *Maus und Elefant*. Every preset except *Standard* and *Halb und halb* drives with *Verbessert* on for all drivers. Enter chooses one, and
   *Bearbeiten* shows its values. You can save 8 presets of your own there, with names, as in the
   tuning class. The row and the line under *Erweitert* show the preset, such as
   *Gegner: Karts 20, Profis*.
@@ -81,7 +81,8 @@ versions stay.
   already have.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Championship:** the result pages name the tuning preset next to the class, such as *Tuning:
-  Rakete*, the name of your own preset, or *Tuning: Geändert* when your values equal no preset.
+  Rakete*, or the name of your own preset. When you changed values, they name the preset you started from: *Tuning: Rakete
+  (geändert)*.
   Before, they showed only *Tuning*. A championship with your own *Gegner* settings shows
   *eigene Einstellungen* there too, such as *250 cc, eigene Einstellungen*.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
@@ -90,13 +91,16 @@ versions stay.
   line its own. The game's win cheers have no sound in the game data, so the shout takes their
   place. The trophy page of a championship stays quiet, because the menu has no voices.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-- **Achievements:** three new ones for the settings of *Gegner*, at the end of the list (39 in
-  all): *Hundert gegen 49* (100 points in a 250 cc championship against 49 computer karts, the
+- **Achievements:** three new ones for the settings of *Gegner*, at the end of the list: *Hundert gegen 49* (100 points in a 250 cc championship against 49 computer karts, the
   other settings as in the game), *Profis* (win a 250 cc race against 49 computer karts with
   the preset *Profis* of *Fahrer*) and *David gegen Goliath* (win a championship race with your kart at
   50 % against at least 6 computer karts that are all at 200 %). Like the other achievements
   that need the page *Gegner*, they show as *?* until you unlock the tuning class.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Achievements:** four new ones for challenges and time trials (43 in all): *Goldsammler* (gold in all 48 levels), *Goldener
+  Monat* (gold in all 24 levels of one month), *Alle am Steuer* (a time trial with each of the 7 drivers on the same track, in the
+  same class) and *Gut gemixt* (challenges with 10 different *Mix* presets). For the first three, your earlier times and medals
+  count. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Stats](docs/stats.md#the-achievements)
 - **Items:** a new page *Items*, a tab of the page *Erweitert*, sets
   the items of your championships: how soon an item box comes back (*Neue Box*, 1 s to 5 s, the
   game has 3 s) and how often an item is a special one, three times as large, long or far
@@ -112,10 +116,11 @@ versions stay.
   With *Pro Item* on,
   each item gets its own share and strengths (*Größe*, *Dauer*, *Schub*,
   *Treffer*, *Reichweite*, *Tempo* of the *Lenkrakete*, and *Liegezeit*: how long a placed *Wurfloch*, *Fakebox*
-  or *X-Feld* stays before it goes away), from 15 presets or 8 of your own, saved with names as in the
+  or *X-Feld* stays before it goes away), from 19 presets or 8 of your own, saved with names as in the
   tuning class: a grid with the share of each item and a button for its strengths, and *Alle Items* for
   all of them at once. *Dauer* is in seconds, such as 8 s for the *Blaulicht* as in the game, and
   in % for *Alle Items*. With more *Reichweite*, the *Lenkrakete* is larger too, and hits from as far as you see it.
+  A slow *Lenkrakete* (*Tempo* below 100 %) is never slower than the karts.
   With *Treffer* above 100 %, a hit kart sits burned on the road for longer,
   or stays away for longer in the *Wurfloch*. Below 100 %, the *Wurfloch*'s sound comes sooner too,
   while the kart still falls. The page says how long 100 % is. When a kart falls into the water during a hit, or an
@@ -131,12 +136,13 @@ versions stay.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43),
   [#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Items](docs/items.md#variants)
 - **Items:** the list of *Pro Item* has a column *Fallen* with presets that give only *Wurfloch*,
-  *Fakebox* and *X-Feld*, such as *Große Fallen* (twice as large) and *Fallen-Chaos* (twice as large, hits half as
+  *Fakebox* and *X-Feld*, such as *Große Fallen* (four times as large) and *Fallen-Chaos* (twice as large, hits half as
   long, 70 % special items). *Lang gestoppt* (a hit stops a kart twice as long) and *Kurz gestoppt* (half as long) give
   all five items that stop a kart. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md#per-item)
-- **Items:** four presets of *Pro Item* use the variants: *Wundertüte* (each item weak, normal or strong), *Jackpot* (one
-  item in ten is four times as strong), *Turbo-Lotto* (only *Blaulicht* and *Turbodose* in four strengths) and
-  *Fallen-Mix* (small and large traps). They are on the list once the variants are open. → [Items](docs/items.md#per-item)
+- **Items:** eight presets of *Pro Item* use the variants: *Wundertüte* (each item weak, normal or strong), *Jackpot* (one
+  item in ten is four times as strong), *Turbo-Lotto* (only *Blaulicht* and *Turbodose* in four strengths),
+  *Fallen-Mix* (small and large traps), *Raketenhagel* (mostly *Lenkraketen*), *Glibberschlacht* (only *Glibberkugeln*),
+  *Nur Löcher* (*Wurflöcher* in five sizes) and *Klein, aber oho* (small items stop a kart for long, large ones only briefly). They are on the list once the variants are open. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md#per-item)
 - **Walkthrough:** the new settings of a championship open step by step: first all of *Gegner*, then
   *Items*. Each championship that you win with a setting of the last step opens the next ones, and
   a page explains them. The page *Meisterschaft wählen* shows the next goal. Saves with the tuning
@@ -165,9 +171,10 @@ versions stay.
   Riesen*. *Gegner*, *Items* and *Strecke* have a line only when you changed something there. Without a change,
   the text is *Keine eigenen Einstellungen*. When your changes do not count for the highscore lists of own settings, such as
   only *Startplatz*, a grey line says *Zählt in den Bestenlisten als Standard*. The pause page of a championship shows
-  the same lines without the grey one, below a gap. The tab says what its preset does. For your own presets, it lists what differs from the
+  the same lines without the grey one. The tab says what its preset does. For your own presets, it lists what differs from the
   game, the largest change first: *Ohne Hank; Pumpkin: Größe 200 %, Tempo 150 %*. For changed values, the
-  row names the preset you started from, such as *Riesen (geändert)*, and the text lists only your changes.
+  row names the preset you started from, such as *Riesen (geändert)*, and the text lists only your changes. The lines under the button and
+  on the pause page use the same name.
   On each tab, *Zufall* draws the settings that you see there, such as the preset and the number of computer karts,
   and *Standardwerte* goes back to the original game. If values that you did not save would be lost, the game asks first.
   → [Advanced](docs/advanced.md)
@@ -187,9 +194,10 @@ versions stay.
   *Zufall* again for another one. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
 - **Main menu and loading screens:** the logo has the word *Experiments* under its 2, at the same
   slant as the lower edge of the 2. The logo of the other menu pages stays as it was.
-- **Settings:** the new row *Sprache* sets the language of all texts, German or English, at once. The game's own texts
-  change too, so the German and the English game have no mix of languages, and there is one zip for both. You can
-  add a language with a text file of your own. → [Languages](docs/translating.md)
+- **Settings:** the new row *Sprache* sets the language of the whole game at once: German, English, Spanish, French,
+  Italian, Swedish or Japanese. Japanese is in kana only, without kanji and with spaces between the words, so it is good for learning.
+  There is one zip for all languages, and you can add one with a text file of your own. No native speaker has read
+  the last five yet, so corrections are welcome. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Languages](docs/translating.md)
 
 ### Changed
 
@@ -210,6 +218,12 @@ versions stay.
 - **Menu:** the column *Eigene* of the lists of presets is on the right now, behind the built-in presets.
 - **Menu:** with buttons in two rows, ← and → stay in the row, and ↑ and ↓ switch to the other one.
   From a button alone in its row, ← goes to the first button of the other row and → to the last one.
+- **Menu:** Enter leads on. On a row with arrows, such as *Fahrer*, *Vorlage*, the choice of the levels or a volume, Enter goes to the next row.
+  From the last one it goes to *Weiter*, or to *Zurück* where there is no *Weiter*. Rows on which Enter does something, such as a switch, stay as they were.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
+- **Menu:** the rows of the driver, the track, the preset and the language go round: behind the last entry comes the first one. On *Erweitert*, *Aus* is
+  part of the round. Rows with an order, such as classes, levels, numbers and percent values, stop at their ends.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
 - **Menu:** values change faster on the pages *Tuning*, *Gegner* and *Items*. Hold ← or → for more
   than a second to speed up. Page Up and Page Down change a value by 5 steps, Home and End go to its
   first and last value. → [Tuning class](docs/tuning-class.md#where-to-find-it)
@@ -218,15 +232,21 @@ versions stay.
   The explanations of the tuning values say *Fahrer* now, not *Figur*, as the challenges do.
 - **Challenges:** the challenge page has tabs at the top: *Level*, *Täglich* (daily), *Zufall*
   (random) and *Gespeicherte* (saved list). ← and →, or *Q* and *E*, switch to the next tab, and a click on a tab works too. *Zufall* draws a new
-  challenge each time you choose it. On the open tab and on the row *Fahrer* (driver), Enter goes down like ↓. The saved challenges are the last tab, not a page of their own. *Zurück* goes back to *Rennmodus* from every
+  challenge each time you choose it. On the open tab, Enter goes down like ↓. The saved challenges are the last tab, not a page of their own. *Zurück* goes back to *Rennmodus* from every
   tab. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
   → [Challenges](docs/challenges.md#how-to-use-it)
 - **Challenges:** the lists of the levels and of the saved challenges show 8 rows at a time: 1-8, 9-16 and so on. ← and → go to the next 8 and stay in
   the same row, as the arrows of *9-16 von 48* above the list show. The arrows are orange while ← and → work on them. The chosen row is orange, with its track and preset, and green while you are elsewhere on the page.
+  ↑ on the first row that you see and ↓ on the last one leave the list, in every group.
   Above the list are your gold, silver and bronze medals, and above them the preset and the driver.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
 - **Challenges:** *Gespeicherte* shows each seed once, and you can choose every preset for it. Each preset keeps its own best time and phantom. A race with
   another preset is kept without saving again. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
+- **Challenges:** each row of *Gespeicherte* shows the preset that you drove best: gold, silver, bronze, then a time without a medal. The row *Vorlage*
+  (preset) starts with the presets that you drove, in the same order. When you go to another challenge, its best preset is chosen again.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
+- **Presets per item and per driver:** the lists of the presets have the titles *Vorlagen pro Item* and *Vorlagen pro Fahrer* now.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
 - **Challenges:** the saved challenges have numbers, *Nr. 1* (no. 1) is the oldest one. The pause page shows the number too, and for a saved
   level both names. A saved daily one shows its date behind the preset: *200 cc (24.12.26)*. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#saved-challenges)
 - **Challenges:** all tabs and the page of two players have the same things in the same places: preset, driver, seed or date, tuning values,
@@ -278,22 +298,36 @@ versions stay.
   buttons of the open tab. ← and →, *Q* and *E* or a click switch the tab. *Zurück* is right below these buttons now.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#where-to-find-it)
 - **Challenges:** with *2 Spieler*, *Herausforderung* (challenge) is for two players on one PC, one after the other. Each has 1:30 minutes in one
-  go for the same stretch, and the best time wins a point, which stays in the save. The round ends as soon as the second player beats the first one.
+  go for the same stretch, and the best time wins a point, which stays in the save. A tie gives nobody a point. The round ends as soon as the second player beats the first one.
   A turn that has begun always counts, also when you leave the race or close the game.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** each round for two players takes the stretch of a random level: one of the 48 levels or of the levels of this month and the month before, also a
-  locked one. The player who starts chooses the preset as on *Zufall*, from all of them or from three offers. The page and the pause page show the name of the level.
+  locked one. The player who starts chooses the preset as on *Zufall*, from all of them or from three offers. Of the offers, none is chosen at the start of a round, so nobody takes the first one by mistake. The page and the pause page show the name of the level.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
-- **Challenges:** in a challenge for two players, the first player can set traps for the second one. Switch on the new row *Fallen* (traps). The first player then finds
+- **Challenges:** the settings of two players are on a page of their own, *Regeln* (rules): *Auswahl* (choice), *Mix-Chance* (Mix chance), *Fallen* (traps) and *Punkte zurücksetzen* (reset points).
+  One grey line below the button sums them up. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-rules)
+- **Challenges:** in a challenge for two players, the first player can set traps for the second one. Switch on *Fallen* (traps) under *Regeln*. The first player then finds
   item boxes that give only the black hole, the fake box and the X-field, and what lies on the road at the end of the best try is there for the second player.
+  *3 Fallen gesetzt* (3 traps set) counts the new ones after each best time.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** in a challenge for two players, the second player sees the time of the first one above *Bestzeit* (best time) at the top right, so the faster time is on top.
   A missing time shows as *--:--:--*. *Auswahl* (choice) and *Mix-Chance* (Mix chance) of two players are settings of their own, apart from those of *Zufall* (random).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
-- **Challenges:** the countdown shows the name of the challenge and its preset, for example *Level 22* and *Glatteis*. After *Neustart* (restart), it does not come again.
+- **Challenges:** in a challenge for two players, the result page between the tries says whose turn it is and how much time is left. The times stand below each other, and the second player sees how much is missing
+  (*Es fehlen 0.97 s*, 0.97 s behind). With the same time, it says *Gleichstand, fahr schneller!* (tied, drive faster!). When the round is over, the second player sees
+  *Gewonnen* (you win) or *Verloren* (you lose) at once.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
+- **Challenges:** the result page of one player has the same layout. The medal stands on top, below it your time, the time of the next medal and your best time
+  in the colour of its medal. The line below says how much is missing (*Es fehlen 0.33 s zu Gold*, 0.33 s short of gold).
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
+- **Challenges:** a new medal has a green line of its own, also behind the finish line: *Neue Medaille* (new medal), with the level that it opens, for example
+  *Neue Medaille, Level 8 freigeschaltet* (new medal, level 8 unlocked). Bronze has one star behind its name, silver two and gold three.
+  The same stars stand behind your best time in every list of challenges, on the challenge page and on the pause page.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
+- **Challenges:** the countdown shows the name of the challenge and its preset, for example *Level 22* and *Glatteis*. Both fade out with the *GO*. After *Neustart* (restart), it does not come again.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** behind the finish line, Enter or a click on *Rennen wiederholen* (repeat race) starts the race again at once. Your time, medal and
-  phantom are already saved. When the next level is open, *Nächstes Level* (next level) is beside it: choose with left and right.
+  phantom are already saved. *Nächstes Level* (next level) is beside it for a level or a saved challenge: choose with left and right.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** each driver has a best time of their own in every challenge except *Täglich*. When another driver has the best time, the race shows the time
   of your driver below it, for example *Kröt*, and a second phantom drives your driver's best run. Medals still count the best time of all drivers.
@@ -303,10 +337,10 @@ versions stay.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Phantom karts](docs/phantom-karts.md#a-phantom-for-each-driver)
 - **Highscores:** in the time trial, the new row *Rangliste* (ranking) switches to *Pro Fahrer* (per driver): the best time of each driver on the track, the fastest
   on top. It replaces the grey button *Lade Phantom Kart* (load phantom kart), which only opened a web page that no longer exists.
-  The rows of the track and the class stop at their first and last entry now, also in the championships. Hold an arrow key to get there.
+  The row of the class stops at its first and last entry now, also in the championships. Hold an arrow key to get there.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Phantom karts](docs/phantom-karts.md#the-times-of-your-drivers)
 - **Challenges:** the result page and the pause page have the button *Nächstes Level* (next level). It starts the next level,
-  level of the month or saved challenge at once. While the next level is locked, it is grey.
+  level of the month or saved challenge at once. While the next level is locked, and after the last one of a list, it is grey.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** after a race, the last button of the result page and of the pause page is *Herausforderungen* (challenges). It leads back
   to the tab and the challenge that you started from. Before, it led to the main menu.
@@ -314,15 +348,22 @@ versions stay.
 - **Challenges:** a small map of the track shows the stretch, its start and its finish. It is in place of the text with the length and
   the start. *Vorlage* (preset) goes through the presets in the order of the tuning page.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#how-to-use-it)
-- **Tuning values:** the challenge pages, the pause page and the tuning page list only the values that differ from *250 cc*. A
+- **Tuning values:** the challenge pages and the tuning page list only the values that differ from *250 cc*. A
   preset without such a value shows *Standardwerte* (default values).
-  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Tuning class](docs/tuning-class.md#the-pause-page)
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
+- **Pause page:** it is shorter and has the same order in every mode: the class or the preset and the top speed, then a small gap, then the best time and the medal
+  times or the changed settings of a championship. The tuning values, the track and the driver are gone, and *60-FPS-Fahrphysik* shows only when it is off. A challenge has the name
+  that you see at the start of the race, or its seed. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Tuning class](docs/tuning-class.md#the-pause-page)
 - **Challenges:** the length of a stretch changes on every track now. Before, *Fabrik* (factory) always had 882 m, and
   now it has 504 to 882 m. *Täglich* has another track every day. ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44))
   → [Challenges](docs/challenges.md#the-race)
 - **Menu:** grey buttons cannot be selected any more, for example *Rennen starten* (start race) on a locked track. A button that turns grey
-  while it is selected, for example *Speichern* (save), stays selected until you leave it. Grey buttons are as large as the others.
+  while it is selected, for example *Speichern* (save), stays selected until you leave it. Grey buttons are as large as the others,
+  and darker than other grey texts.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Good to know](docs/good-to-know.md#limits)
+- **Menu:** a button that you cannot use now is grey and stays in its place. It does not disappear any more, for example *Neue Variante* (new variant) when an
+  item has five variants, and *Rennen wiederholen* (repeat race) when the time of two players is up. *Löschen* (delete) and *Weiter* (next) are grey while *Gespeicherte* is empty.
+  ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Good to know](docs/good-to-know.md#limits)
 - **Menu:** all tabs have the same look, in the style of the game. The open tab is yellow like the headings, the others are grey, and
   short red lines stand between them.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
@@ -392,6 +433,8 @@ versions stay.
 
 ### Fixed
 
+- **Races:** the game no longer crashes now and then when the music changes, for example at the start of a race. The original game
+  took the old music away while it was still loading the next piece of it.
 - **Menu:** with the mouse, the names of the settings are there as soon as a page opens. Before, they
   could stay empty until the pointer touched a row.
 - **Menu:** the name of the track *Winter* has no space behind it any more, for example in *Winter, 250 cc*.
@@ -525,10 +568,11 @@ versions stay.
   (0x23F0), eight slots of 90 bytes for each list, with the marker `LOT8` (0x2A20). A save of 1.14-pre
   without it: the values of the single *Eigene* become the own preset *Eigene 1*, once, in both lists.
   *Tempo* of the *Lenkrakete* of the own presets of *Items* is apart, a word per slot at 0xA568.
-- Texts: `text-de.csv` and `text-en.csv` in `data\MK2` replace `text-20.csv`, and the game reads no numbered text file. The patcher's
+- Texts: one file for each language in `data\MK2` (`text-de.csv`, `text-en.csv` and so on) replaces `text-20.csv`, and the game reads no numbered text file. The patcher's
   option `--lang` is gone. The new option `--check-text FILE` checks the file of a language. The file can name another encoding
   than Windows-1252 (`# encoding: windows-1250`). `settings.dat` holds the
-  language at 0x2BE4, with the marker `LG`. → [How it works](docs/how-it-works.md#texts)
+  language at 0x2BE4, with the marker `LG`. The game makes the letters with accents that its fonts lack out of its own
+  letters when it loads a font. → [How it works](docs/how-it-works.md#texts)
 
 ## 1.13
 

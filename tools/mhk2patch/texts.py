@@ -1,4 +1,5 @@
 """The patch's own texts, German and English (the game's own ones: game_texts.py, which writes the language files)."""
+from . import lang as languages
 from .consts import *
 from .text_check import buffer_faults
 from .version import PATCH_VERSION
@@ -136,7 +137,7 @@ TEXTS = {
                 "<br>musst Du zuerst beide Meisterschaften gewinnen!",
         "unlock": "Du hast die %s Meisterschaft<br>in der %scc-Klasse freigeschaltet!",
         "first": "erste", "second": "zweite",
-        "class_unlocked": "Du hast die Klasse %s cc freigeschaltet!",
+        "winter": "Winter", "class_unlocked": "Du hast die Klasse %s cc freigeschaltet!",
         "tuning_unlocked": "Du hast die Tuning-Klasse freigeschaltet!",
         "ach_hidden": ("?", "Ein versteckter Erfolg. Er erscheint,<br>wenn Du die Einstellung dafür freischaltest."),
         "erw_last": ("Keine eigenen Einstellungen", "Zählt in den Bestenlisten als Standard"),
@@ -145,23 +146,24 @@ TEXTS = {
         "ch_left": "Noch %d m",
         "lv_tab": "Level", "lv_month": "Monat %d/%d", "lv_month_before": "Vormonat %d/%d", "lv_pager": "%d-%d von %d",
         "wk_this": "Diese Woche", "wk_last": "Letzte Woche", "wk_date": "%s %%02d.%%02d.", "wk_days": ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"),
-        "wk_sum": "Summe", "wk_of": "%d von 7", "wk_over": "Vorbei",
+        "wk_of": "%d von 7", "wk_over": "Vorbei",
         "lv_locked": "Gesperrt", "lv_why": "Gesperrt: erst Bronze in Level %d",
         "lv_name": "Level %d", "lv_name_month": "Monat %d/%d, Level %d", "ch_next": "Nächstes Level",
         "mode_players": ("1 Spieler", "2 Spieler"), "tp_player": "Spieler %d", "tp_starts": "Spieler %d fängt an", "tp_next": "Spieler %d ist dran", "tp_wins": "Spieler %d gewinnt die Runde",
-        "tp_tie": "Gleiche Zeit: ein Punkt für beide", "tp_nobody": "Keine Zeit, kein Punkt", "tp_none": "keine Zeit",
+        "tp_tie": "Gleichstand: kein Punkt", "tp_nobody": "Keine Zeit, kein Punkt", "tp_none": "keine Zeit",
         "tp_rules": "Jeder hat %d:%02d Minuten am Stück, die beste Zeit zählt",
-        "tp_new": "Neue Strecke", "tp_giveup": "Aufgeben", "tp_round": "Nächste Runde", "tp_reset": "Punkte zurücksetzen",
+        "tp_new": "Neue Strecke", "tp_giveup": "Aufgeben", "tp_reset": "Punkte zurücksetzen",
         "tp_conf": ("Punkte zurücksetzen?", "Der Punktestand geht auf 0 : 0.<br>Spieler 1 fängt die nächste Runde an."), "tp_end": "Fertig",
-        "tp_hud": ("%d:%02d", "Zeit um"), "trap_hud": "Fallen", "race_again": "Rennen wiederholen", "tp_r": ("Deine Zeit: %s", "Deine beste Zeit: %s", "Restzeit: %d:%02d", "Deine Zeit ist um", "Zu schlagen: %s"),
+        "tp_hud": ("%d:%02d", "Zeit um"), "trap_hud": "Fallen", "race_again": "Rennen wiederholen", "tp_r": ("Restzeit %d:%02d", "Die Zeit ist um", "Es fehlen %d.%02d s"), "tp_r_tie": ("Gleichstand, fahr schneller!", "Gleichstand"), "tp_fin": ("Gewonnen", "Verloren"), "tp_ask": "Wähle eine der drei Vorlagen",
+        "tp_sum": ("Alle Vorlagen, %s", "Drei Angebote, Mix %%d %%%%, %s"), "tp_sum_traps": ("Fallen aus", "Fallen an"), "traps_set": ("%d Falle gesetzt", "%d Fallen gesetzt"),
+        "tr_title": "Regeln", "tr_fixed": "Änderbar vor dem Start der nächsten Runde",
         "trap_row": "Fallen:", "tp_p_head": "Spieler %d, Restzeit %d:%02d",
         "ch_mode": "Herausforderung", "ch_return": "Herausforderungen", "values_none": "Standardwerte", "duel": "Duell", "ch_random": "Zufall", "ch_daily": "Täglich",
         "ch_draw": "Strecke: %s, %d m ab %d %%",
         "ch_best": "Deine Bestzeit heute: %s", "ch_best_none": "Heute noch keine Zeit",
         "ch_p_daily": "Tägliche Herausforderung", "ch_p_random": "Zufällige Herausforderung:",
         "ch_p_date": "%02d.%02d.%d", "ch_l_date": "%02d.%02d.%02d", "ch_p_best": "Bestzeit:", "ch_p_best_none": "noch keine Zeit",
-        "ch_p_seed": "Seed %u %03u", "ch_p_track": "Strecke:", "ch_p_from": "%d m ab %d %%", "ch_p_driver": "Fahrer:",
-        "ch_r_time": "Deine Zeit: %s", "ch_r_best": "Bestzeit: %s", "ch_r_new": "Neue Bestzeit!",
+        "ch_r_new": "Neue Bestzeit", "ch_r_won": ("Neue Medaille", "Neue Medaille, Level %d freigeschaltet"), "ch_r_lack": ("Es fehlen %d.%02d s zu Gold", "Es fehlen %d.%02d s zu Silber", "Es fehlen %d.%02d s zu Bronze"),
         "ch_save": "Speichern", "ch_saved": "Gespeichert", "ch_list": "Gespeicherte",
         "conf": ("Herausforderung löschen?", "Vorlage löschen?"),
         "conf_delete": "Ja, löschen", "conf_overwrite": "Ja, überschreiben", "conf_cancel": "Abbrechen",
@@ -231,10 +233,14 @@ TEXTS = {
                               " Computer-Karts, sonst ohne eigene Einstellungen." % (HUNDRED_POINTS, ACH_OPP)),
                 "pros": ("Profis", "Gewinne ein Rennen in 250 cc gegen %d Computer-Karts<br>mit der Vorlage Profis bei Pro Fahrer." % ACH_OPP),
                 "david": ("David gegen Goliath", "Gewinne ein Rennen einer Meisterschaft mit Größe %d %% gegen mindestens"
-                          " %d Computer-Karts, alle mit Größe %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
+                          " %d Computer-Karts, alle mit Größe %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP)),
+                "lv48": ("Goldsammler", "Gewinne Gold in jedem der %d Level." % ACH_LISTS["lv48"]),
+                "lvmonth": ("Goldener Monat", "Gewinne Gold in jedem der %d Level eines Monats." % ACH_LISTS["lvmonth"]),
+                "drivers7": ("Alle am Steuer", "Fahre im Zeitfahren mit jedem der 7 Fahrer eine Zeit,<br>alle auf derselben Strecke und in derselben Klasse."),
+                "mix10": ("Gut gemixt", "Fahre Herausforderungen mit %d verschiedenen Mix-Vorlagen zu Ende." % ACH_LISTS["mix10"])},
         "medals": ("Gold", "Silber", "Bronze"),
         "volumes": ("Lautstärke Musik", "Lautstärke Effekte"),
-        "ch_r_medals": ("Goldmedaille!", "Silbermedaille!", "Bronzemedaille!"),
+        "ch_r_medals": ("Goldmedaille", "Silbermedaille", "Bronzemedaille"),
         "ch_r_none": "Keine Medaille",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank"),
         "new_row": "Verbesserte Gegner", "karts_row": "Computer-Karts",
@@ -249,7 +255,7 @@ TEXTS = {
         "peritem_info": "Aus: Spezial-Items gilt für jedes Item, die Items wie im Spiel."
                         "<br>Sonst: jedes Item hat eigene Werte, nach der gewählten Vorlage."
                         "<br>Enter zeigt alle Vorlagen.",
-        "itml_title": "Items pro Item",
+        "itml_title": "Vorlagen pro Item",
         "item_names": ("Lenkrakete", "Glibberkugel", "Blaulicht", "Schutzschild", "Wurfloch", "Fakebox", "X-Feld",
                        "Turbodose"),
         "itemd_cols": ("Anteil", "Spezial", "Größe", "Dauer", "Schub", "Treffer", "Reichweite", "Liegezeit", "Tempo"),
@@ -278,7 +284,8 @@ TEXTS = {
                        "Wie weit fliegt oder sucht das Item?<br>100 %: wie im Spiel.",
                        "Wie lange bleibt das Item liegen, bis es verschwindet?"
                        "<br>Nie: bis ein Kart hineinfährt, wie im Spiel.",
-                       "Wie schnell fliegt die Lenkrakete?<br>100 %: wie im Spiel."),
+                       "Wie schnell fliegt die Lenkrakete?"
+                       "<br>100 %: wie im Spiel. Nie langsamer als die Karts."),
         # of the Lenkrakete alone (in the place of the one of "Reichweite" above)
         "rocket_reach_info": "Wie weit fliegt und sucht die Lenkrakete?"
                              "<br>Mit mehr ist sie auch größer, mit weniger kleiner."
@@ -296,7 +303,8 @@ TEXTS = {
                        "ip_chaos": "Chaos", "ip_bigtraps": "Große Fallen", "ip_longstop": "Lang gestoppt",
                        "ip_shortstop": "Kurz gestoppt", "ip_trapchaos": "Fallen-Chaos",
                        "ip_lucky": "Wundertüte", "ip_jackpot": "Jackpot", "ip_turbolotto": "Turbo-Lotto",
-                       "ip_trapmix": "Fallen-Mix"},
+                       "ip_trapmix": "Fallen-Mix",
+                       "ip_rockets": "Raketenhagel", "ip_slime": "Glibberschlacht", "ip_holes": "Nur Löcher", "ip_smallbig": "Klein, aber oho"},
         "itml_info": {
             "changed": "Deine Werte, noch nicht gespeichert.<br>Bearbeiten, dann Kopie speichern: ein eigener Platz.",
             "own": "Deine eigene Vorlage.<br>Bearbeiten ändert sie und speichert von selbst.",
@@ -304,17 +312,21 @@ TEXTS = {
             "ip_equal": "Jedes Item gleich oft,<br>egal auf welchem Platz.",
             "ip_attack": "Nur Lenkrakete, Glibberkugel, Wurfloch,<br>Fakebox und X-Feld.",
             "ip_speed": "Nur Blaulicht und Turbodose.",
-            "ip_strong": "Jede Stärke 200 %,<br>die Items nach Platz.",
-            "ip_weak": "Jede Stärke 50 %,<br>die Items nach Platz.",
+            "ip_strong": "Jede Stärke 400 %, nur Treffer 200 %,<br>die Items nach Platz.",
+            "ip_weak": "Jede Stärke 25 %,<br>die Items nach Platz.",
             "ip_chaos": "Mehr Angriffs-Items, 30 % Spezial-Items,<br>große, schnelle, lange Items mit kurzen Treffern.",
-            "ip_bigtraps": "Nur Wurfloch, Fakebox und X-Feld,<br>doppelt so groß.",
+            "ip_bigtraps": "Nur Wurfloch, Fakebox und X-Feld,<br>viermal so groß.",
             "ip_longstop": "Nur Lenkrakete, Glibberkugel, Wurfloch,<br>Fakebox und X-Feld, Treffer halten doppelt so lange auf.",
             "ip_shortstop": "Nur Lenkrakete, Glibberkugel, Wurfloch,<br>Fakebox und X-Feld, Treffer halten nur halb so lange auf.",
             "ip_trapchaos": "Nur Wurfloch, Fakebox und X-Feld,<br>doppelt so groß, 70 % Spezial-Items, kurze Treffer.",
             "ip_lucky": "Drei Varianten von jedem Item: 50 % normal,<br>25 % halb so stark (blau), 25 % doppelt so stark (gold).",
             "ip_jackpot": "Die Items wie im Spiel,<br>aber jedes zehnte ist viermal so stark (gold).",
             "ip_turbolotto": "Nur Blaulicht und Turbodose in vier Varianten:<br>von halb so stark (blau) bis viermal so stark (gold).",
-            "ip_trapmix": "Nur Wurfloch, Fakebox und X-Feld: normal,<br>klein mit langen Treffern oder groß mit kurzen."},
+            "ip_trapmix": "Nur Wurfloch, Fakebox und X-Feld: normal,<br>klein mit langen Treffern oder groß mit kurzen.",
+            "ip_rockets": "80 % Lenkraketen in fünf Varianten, von klein<br>und flink bis riesig und rasend schnell, 20 % Schutzschilde.",
+            "ip_slime": "Nur Glibberkugeln in fünf Varianten:<br>von klein und schnell bis achtmal so groß (gold).",
+            "ip_holes": "Nur Wurflöcher in fünf Größen, alle gleich oft:<br>50, 100, 200, 300 und 400 %.",
+            "ip_smallbig": "Nur Items, die ein Kart stoppen: kleine (blau)<br>viermal so lange, große (gold) nur ganz kurz."},
         "itml_heads": ("Eigene", "Anteile", "Stärke", "Fallen"),
         # the variants of an item (1.14): the grid's column and hint, the page
         "vars_head": "Varianten", "vars_line_end": "Enter oder Klick: die Varianten ändern",
@@ -343,6 +355,7 @@ TEXTS = {
         "cp_equal": "Gleich schnell", "cp_rival": "Rivale", "cp_reverse": "Umgekehrt", "cp_pros": "Profis",
         "cp_giants": "Riesen", "cp_dwarfs": "Zwerge", "cp_david": "David gegen Goliath",
         "cp_snowmen": "Schneemänner", "cp_chaos": "Chaos", "cp_std": "Standard",
+        "cp_goliath": "Goliath", "cp_bullies": "Rempler", "cp_half": "Halb und halb", "cp_hens": "Hühner-Duell", "cp_mouse": "Maus und Elefant",
         "figl_heads": ("Eigene", "Tempo", "Größe", "Fahrer"),
         "figl_info": {
             "changed": "Deine Werte, noch nicht gespeichert.<br>Bearbeiten, dann Kopie speichern: ein eigener Platz.",
@@ -357,8 +370,13 @@ TEXTS = {
             "cp_david": "Computer-Karts 200 %% groß,<br>dein Kart 50 %%. Für den Erfolg"
                         "<br>David gegen Goliath ab %d Computer-Karts." % DAVID_MIN,
             "cp_snowmen": "Nur Schneemann ist an:<br>alle Computer-Karts sind Schneemänner.",
-            "cp_chaos": "Jeder Fahrer mit eigener Größe<br>und eigenem Tempo."},
-        "chars_button": "Fahrer", "chars_title": "Gegner pro Fahrer", "chars_heads": ("Tempo", "Verbessert"),
+            "cp_chaos": "Jeder Fahrer mit eigener Größe<br>und eigenem Tempo.",
+            "cp_goliath": "Dein Kart 200 % groß,<br>die Computer-Karts nur 50 %.",
+            "cp_bullies": "Computer-Karts 50 % groß, aber 200 % stark.<br>Dein Kart ist normal groß und nur 50 % stark.",
+            "cp_half": "Moorhuhn, Moorfrosch, Schneemann und Hank:<br>verbessert, Tempo und Größe 120 %. Sonst wie im Spiel.",
+            "cp_hens": "Nur Moorhuhn und Lesshuhn sind an:<br>alle Computer-Karts sind Hühner.",
+            "cp_mouse": "Die Schnellen klein, die Langsamen groß:<br>Tempo wie bei Umgekehrt, Größe 50 bis 200 %."},
+        "chars_button": "Fahrer", "chars_title": "Vorlagen pro Fahrer", "chars_heads": ("Tempo", "Verbessert"),
         "yesno": ("Nein", "Ja"),
         "char_tempo_info": "Wie schnell ist dieser Fahrer? Wie Tempo auf Gegner.<br>Gilt, solange Pro Fahrer an ist.",
         "char_smart_info": "Nimmt dieser Fahrer die gelernte Linie?<br>Gilt, solange Pro Fahrer an ist.",
@@ -525,7 +543,7 @@ TEXTS = {
                 "<br>you have to win both championships first!",
         "unlock": "You have unlocked the %s championship<br>in the %scc class!",
         "first": "first", "second": "second",
-        "class_unlocked": "You have unlocked the %s cc class!",
+        "winter": "Winter", "class_unlocked": "You have unlocked the %s cc class!",
         "tuning_unlocked": "You have unlocked the tuning class!",
         "ach_hidden": ("?", "A hidden achievement. It appears<br>when you unlock the setting for it."),
         "erw_last": ("No custom settings", "Counts as default in the highscore lists"),
@@ -534,23 +552,24 @@ TEXTS = {
         "ch_left": "%d m to go",
         "lv_tab": "Levels", "lv_month": "Month %d/%d", "lv_month_before": "Last month %d/%d", "lv_pager": "%d-%d of %d",
         "wk_this": "This week", "wk_last": "Last week", "wk_date": "%s %%02d/%%02d", "wk_days": ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
-        "wk_sum": "Total", "wk_of": "%d of 7", "wk_over": "Over",
+        "wk_of": "%d of 7", "wk_over": "Over",
         "lv_locked": "Locked", "lv_why": "Locked: first win bronze in level %d",
         "lv_name": "Level %d", "lv_name_month": "Month %d/%d, level %d", "ch_next": "Next level",
         "mode_players": ("1 player", "2 players"), "tp_player": "Player %d", "tp_starts": "Player %d starts", "tp_next": "Player %d is next", "tp_wins": "Player %d wins the round",
-        "tp_tie": "Same time: a point for both", "tp_nobody": "No time, no point", "tp_none": "no time",
+        "tp_tie": "Tied: no point", "tp_nobody": "No time, no point", "tp_none": "no time",
         "tp_rules": "%d:%02d minutes in one go for each, the best time counts",
-        "tp_new": "New stretch", "tp_giveup": "Give up", "tp_round": "Next round", "tp_reset": "Reset points",
+        "tp_new": "New stretch", "tp_giveup": "Give up", "tp_reset": "Reset points",
         "tp_conf": ("Reset points?", "The score goes back to 0 : 0.<br>Player 1 starts the next round."), "tp_end": "Done",
-        "tp_hud": ("%d:%02d", "Time up"), "trap_hud": "Traps", "race_again": "Repeat Race", "tp_r": ("Your time: %s", "Your best time: %s", "Time left: %d:%02d", "Your time is up", "To beat: %s"),
+        "tp_hud": ("%d:%02d", "Time up"), "trap_hud": "Traps", "race_again": "Repeat Race", "tp_r": ("Time left %d:%02d", "The time is up", "%d.%02d s behind"), "tp_r_tie": ("Tied, drive faster!", "Tied"), "tp_fin": ("You win", "You lose"), "tp_ask": "Choose one of the three presets",
+        "tp_sum": ("All presets, %s", "Three offers, Mix %%d %%%%, %s"), "tp_sum_traps": ("traps off", "traps on"), "traps_set": ("%d trap set", "%d traps set"),
+        "tr_title": "Rules", "tr_fixed": "You can change them before the next round starts",
         "trap_row": "Traps:", "tp_p_head": "Player %d, time left %d:%02d",
         "ch_mode": "Challenge", "ch_return": "Challenges", "values_none": "Default values", "duel": "Duel", "ch_random": "Random", "ch_daily": "Daily",
         "ch_draw": "Track: %s, %d m from %d %%",
         "ch_best": "Your best time today: %s", "ch_best_none": "No time yet today",
         "ch_p_daily": "Daily challenge", "ch_p_random": "Random challenge:",
         "ch_p_date": "%02d/%02d/%d", "ch_l_date": "%02d/%02d/%02d", "ch_p_best": "Best time:", "ch_p_best_none": "no time yet",
-        "ch_p_seed": "seed %u %03u", "ch_p_track": "Track:", "ch_p_from": "%d m from %d %%", "ch_p_driver": "Driver:",
-        "ch_r_time": "Your time: %s", "ch_r_best": "Best time: %s", "ch_r_new": "New best time!",
+        "ch_r_new": "New best time", "ch_r_won": ("New medal", "New medal, level %d unlocked"), "ch_r_lack": ("%d.%02d s short of gold", "%d.%02d s short of silver", "%d.%02d s short of bronze"),
         "ch_save": "Save", "ch_saved": "Saved", "ch_list": "Saved list",
         "conf": ("Delete challenge?", "Delete preset?"),
         "conf_delete": "Yes, delete", "conf_overwrite": "Yes, overwrite", "conf_cancel": "Cancel",
@@ -619,10 +638,14 @@ TEXTS = {
                               " computer karts,<br>otherwise without custom settings." % (HUNDRED_POINTS, ACH_OPP)),
                 "pros": ("Pros", "Win a 250 cc race against %d computer karts<br>with the preset Pros of Per driver." % ACH_OPP),
                 "david": ("David and Goliath", "Win a championship race at size %d %% against at least %d computer karts,"
-                          " all at size %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP))},
+                          " all at size %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP)),
+                "lv48": ("Gold collector", "Win gold in each of the %d levels." % ACH_LISTS["lv48"]),
+                "lvmonth": ("Golden month", "Win gold in each of the %d levels of one month." % ACH_LISTS["lvmonth"]),
+                "drivers7": ("Everyone drives", "Set a time with each of the 7 drivers in time trials,<br>all on the same track and in the same class."),
+                "mix10": ("Well mixed", "Finish challenges with %d different Mix presets." % ACH_LISTS["mix10"])},
         "medals": ("Gold", "Silver", "Bronze"),
         "volumes": ("Music volume", "Effects volume"),
-        "ch_r_medals": ("Gold medal!", "Silver medal!", "Bronze medal!"),
+        "ch_r_medals": ("Gold medal", "Silver medal", "Bronze medal"),
         "ch_r_none": "No medal",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"),
         "new_row": "Improved opponents", "karts_row": "Computer karts",
@@ -637,7 +660,7 @@ TEXTS = {
         "peritem_info": "Off: special items applies to every item, the items as in the game."
                         "<br>Else: each item has its own values, as the chosen preset says."
                         "<br>Enter shows all presets.",
-        "itml_title": "Items per item",
+        "itml_title": "Presets per item",
         "item_names": ("Homing missile", "Slime ball", "Siren", "Shield", "Black hole", "Fake box", "X-field",
                        "Power can"),
         "itemd_cols": ("Share", "Special", "Size", "Time", "Push", "Hit", "Reach", "Lying", "Speed"),
@@ -666,7 +689,8 @@ TEXTS = {
                        "How far does the item fly or search?<br>100 %: as in the game.",
                        "How long does the item stay on the track before it goes away?"
                        "<br>Never: until a kart drives into it, as in the game.",
-                       "How fast does the homing missile fly?<br>100 %: as in the game."),
+                       "How fast does the homing missile fly?"
+                       "<br>100 %: as in the game. Never slower than the karts."),
         "rocket_reach_info": "How far does the homing missile fly and search?"
                              "<br>With more it is larger too, with less smaller."
                              "<br>100 %: as in the game.",
@@ -682,7 +706,8 @@ TEXTS = {
                        "ip_chaos": "Chaos", "ip_bigtraps": "Big traps", "ip_longstop": "Long stop",
                        "ip_shortstop": "Short stop", "ip_trapchaos": "Trap chaos",
                        "ip_lucky": "Lucky bag", "ip_jackpot": "Jackpot", "ip_turbolotto": "Turbo lottery",
-                       "ip_trapmix": "Trap mix"},
+                       "ip_trapmix": "Trap mix",
+                       "ip_rockets": "Missile storm", "ip_slime": "Slime fight", "ip_holes": "Holes only", "ip_smallbig": "Small but mighty"},
         "itml_info": {
             "changed": "Your values, not saved yet.<br>Edit, then Save a copy: a slot of your own.",
             "own": "Your own preset.<br>Edit changes it and saves by itself.",
@@ -690,17 +715,21 @@ TEXTS = {
             "ip_equal": "Every item equally often,<br>on any rank.",
             "ip_attack": "Only homing missile, slime ball, black hole,<br>fake box and X-field.",
             "ip_speed": "Only siren and power can.",
-            "ip_strong": "Every strength 200 %,<br>the items by rank.",
-            "ip_weak": "Every strength 50 %,<br>the items by rank.",
+            "ip_strong": "Every strength 400 %, only Hit 200 %,<br>the items by rank.",
+            "ip_weak": "Every strength 25 %,<br>the items by rank.",
             "ip_chaos": "More attack items, 30 % special items,<br>big, fast, long items with short hits.",
-            "ip_bigtraps": "Only black hole, fake box and X-field,<br>twice as large.",
+            "ip_bigtraps": "Only black hole, fake box and X-field,<br>four times as large.",
             "ip_longstop": "Only homing missile, slime ball, black hole,<br>fake box and X-field, a hit stops you twice as long.",
             "ip_shortstop": "Only homing missile, slime ball, black hole,<br>fake box and X-field, a hit stops you only half as long.",
             "ip_trapchaos": "Only black hole, fake box and X-field,<br>twice as large, 70 % special items, short hits.",
             "ip_lucky": "Three variants of every item: 50 % normal,<br>25 % half as strong (blue), 25 % twice as strong (gold).",
             "ip_jackpot": "The items as in the game,<br>but one in ten is four times as strong (gold).",
             "ip_turbolotto": "Only siren and power can in four variants:<br>from half as strong (blue) to four times as strong (gold).",
-            "ip_trapmix": "Only black hole, fake box and X-field: normal,<br>small with long hits or large with short ones."},
+            "ip_trapmix": "Only black hole, fake box and X-field: normal,<br>small with long hits or large with short ones.",
+            "ip_rockets": "80 % homing missiles in five variants, from small<br>and nimble to huge and lightning fast, 20 % shields.",
+            "ip_slime": "Only slime balls in five variants:<br>from small and fast to eight times as large (gold).",
+            "ip_holes": "Only black holes in five sizes, all equally often:<br>50, 100, 200, 300 and 400 %.",
+            "ip_smallbig": "Only items that stop a kart: small ones (blue)<br>four times as long, large ones (gold) only briefly."},
         "itml_heads": ("Own", "Shares", "Strength", "Traps"),
         "vars_head": "Variants", "vars_line_end": "Enter or click: change the variants",
         "vars_title": "Variants: %s", "vars_normal": "Normal", "vars_special": "Special", "vars_n": "Variant %d",
@@ -728,6 +757,7 @@ TEXTS = {
         "cp_equal": "Equal pace", "cp_rival": "Rival", "cp_reverse": "Reversed", "cp_pros": "Pros",
         "cp_giants": "Giants", "cp_dwarfs": "Dwarfs", "cp_david": "David and Goliath",
         "cp_snowmen": "Snowmen", "cp_chaos": "Chaos", "cp_std": "Standard",
+        "cp_goliath": "Goliath", "cp_bullies": "Bullies", "cp_half": "Half and half", "cp_hens": "Chicken duel", "cp_mouse": "Mouse + elephant",
         "figl_heads": ("Own", "Pace", "Size", "Drivers"),
         "figl_info": {
             "changed": "Your values, not saved yet.<br>Edit, then Save a copy: a slot of your own.",
@@ -742,8 +772,13 @@ TEXTS = {
             "cp_david": "Computer karts at size 200 %%,<br>your kart at 50 %%. For the achievement"
                         "<br>David and Goliath with %d computer karts or more." % DAVID_MIN,
             "cp_snowmen": "Only Snowman is on:<br>every computer kart is a snowman.",
-            "cp_chaos": "Each driver with a size<br>and pace of its own."},
-        "chars_button": "Drivers", "chars_title": "Opponents per driver", "chars_heads": ("Pace", "Improved"),
+            "cp_chaos": "Each driver with a size<br>and pace of its own.",
+            "cp_goliath": "Your kart at size 200 %,<br>the computer karts only at 50 %.",
+            "cp_bullies": "Computer karts at size 50 %, but strength 200 %.<br>Your kart has its normal size and only strength 50 %.",
+            "cp_half": "Moorhuhn, Moorfrosch, Snowman and Hank:<br>improved, pace and size 120 %. The others as in the game.",
+            "cp_hens": "Only Moorhuhn and Lesshuhn are on:<br>every computer kart is a chicken.",
+            "cp_mouse": "The fast ones small, the slow ones large:<br>pace as in Reversed, size 50 to 200 %."},
+        "chars_button": "Drivers", "chars_title": "Presets per driver", "chars_heads": ("Pace", "Improved"),
         "yesno": ("No", "Yes"),
         "char_tempo_info": "How fast is this driver? As Pace on Opponents.<br>Counts while Per driver is on.",
         "char_smart_info": "Does this driver take the learned line?<br>Counts while Per driver is on.",
@@ -779,16 +814,16 @@ TEXTS = {
                  "<br>100 %: as in the game. Little: long jumps"),
     },
 }
+# The other languages (lang/); a text that one does not have yet is the English one.
+TEXTS |= {code: languages.filled(module.TEXTS, TEXTS["en"]) for code, module in languages.MODULES.items()}
 assert all(TEXTS[lang].keys() == TEXTS["de"].keys() for lang in TEXTS)
 assert all(len(TEXTS[lang]["info"]) == PRESET_VALUES for lang in TEXTS)
 assert all(len(TEXTS[lang]["presets"]) == len(TUNE_PRESETS) and len(TEXTS[lang]["limit"]) == len(TXT_LIMIT)
            and len(TEXTS[lang]["rows"]) == PRESET_VALUES for lang in TEXTS)
 
 
-# A line of less height (the game drops an empty one): the gap on the pause page between the kart and "Gegner"
 # A tab: the open one in the font of the game's headings, the others grey
 TAB_ON, TAB_OFF = "<font %s>%%s</font>" % CH_TAB_FONT, "<color %s>%%s</color>" % CH_TAB_GREY
-PAUSE_GAP = "<scale 0.2><br><color 0 0 0 0>.</color></scale>"
 
 
 # A cell of the page "Fahrer" behind its character's name: at scale 0.7, the menu's arrows inside the scale
@@ -856,23 +891,23 @@ def level_name(lang, level):
 
 def text_overrides(lang="de", version=None):
     """The patch's texts in one language as (id, text) pairs; version = the patch version on the main menu."""
+    from .game_texts import game_texts
     t = TEXTS[lang]
     title = "<font 30px_redoutline>%s</font>"
     row = dict(zip(range(TXT_TUNE_ROW0, TXT_TUNE_ROW0 + 7), t["rows"][:7]))
     r = t["rows"]
     restart = " " + t["restart"]
     lines = [
-        (222, t["off"]), (223, t["on"]),
         (TXT_OPT_GROUPS[0], title % t["groups"][0]), (TXT_OPT_GROUPS[1], title % t["groups"][1]),
         (TXT_OPT_EMPTY, ""),
         (TXT_OPT_VOLUMES[0], "%d %%"), (TXT_OPT_VOLUMES[1], "%d %%"), (215, t["res_button"]),
     ] + [(TXT_OPT_QUALITY + k, q) for k, q in enumerate(t["qualities"])] + [
         (TXT_UNLOCK_OFF, t["off"]), (TXT_UNLOCK_OFF + 1, t["on"]),
-        (TXT_TRACK0 + 1, "Winter"),                        # (the game's own text ends with a space)
+        (TXT_TRACK0 + 1, t["winter"]),                        # (the game's own text ends with a space)
         (TXT_PHYS_OPT_OFF, t["off"]), (TXT_PHYS_OPT_OFF + 1, t["on"]),
         (TXT_V11_OFF, t["off"]), (TXT_V11_OFF + 1, t["on"]),
         (TXT_V11_OFF + 2, t["off"] + restart), (TXT_V11_OFF + 3, t["on"] + restart),
-        (TXT_V11_BUILTIN, "<color 150 150 150 255>%s</color>" % t["v11_builtin"]),
+        (TXT_V11_BUILTIN, "<color %s>%s</color>" % (CH_TAB_GREY, t["v11_builtin"])),
         (TXT_UPD_ON, t["on"]), (TXT_UPD_ON + 1, t["off"]),
         (TXT_LANG_NAME, t["language"][1]),
     ] + [(TXT_OPT_NAMES + k + len(OPTIONS_NAMED) * sel, "<halign right>" + (TXT_GROUP % name if sel else name))
@@ -902,7 +937,7 @@ def text_overrides(lang="de", version=None):
         (TXT_TUNE_OWN, t["unsaved"]),
         (TXT_PICK, "<scale 0.6><marker> %s <marker></scale>"),
         (TXT_PICK_ON, "<scale 0.6><color 120 230 120 255><marker> %s <marker></color></scale>"),
-        (TXT_PICK_NONE, "<scale 0.6><color 150 150 150 255>%s</color></scale>" % t["empty"]),
+        (TXT_PICK_NONE, "<scale 0.6><color %s>%s</color></scale>" % (CH_TAB_GREY, t["empty"])),
         (TXT_PICK_CHANGED, t["pick_changed"]), (TXT_PICK_EDIT, t["edit"]), (TXT_PICK_RANDOM, t["random"]),
     ] + [(TXT_PICK_HEAD0 + k, "<scale 0.7>" + TXT_GROUP % h + "</scale>")
          for k, h in enumerate(t["pick_heads"])] + [
@@ -960,16 +995,12 @@ def text_overrides(lang="de", version=None):
     ] + [(TXT_ERW_V_TEMPO + k, value) for k, value in enumerate(t["erw_values"])] + [
         (TXT_ERW_NONE + k, DESC_GREY % text) for k, text in enumerate(t["erw_last"])] + [
         (TXT_CHAMP_OPP_VALUES, "<scale 0.6>%s</scale>"),
-        # (a gap above them, user 2026-12-20)
-        (TXT_PAUSE_LINES[0], PAUSE_GAP + "<scale 0.5><br>%s</scale>"), (TXT_PAUSE_LINES[1], PAUSE_GAP + "<scale 0.6><br>%s</scale>"),
+        (TXT_PAUSE_LINES, PAUSE_GAP + "<scale 0.6><br>%s</scale>"),
         (271, "<scale 0.6>%s</scale>" % t["empty"]),
-        (TXT_PAUSE_PLAIN, "<scale 0.6>%s %%s, %s %%s</scale>" % (TXT_GROUP % (t["class"] + ":"),
-                                                                    TXT_GROUP % (t["phys"] + ":"))),
-        (TXT_PAUSE_TUNING, "<scale 0.6>%s %%s, %s %%s, %s %%s</scale>" % (
-            TXT_GROUP % (t["class"] + ":"), TXT_GROUP % (t["phys"] + ":"), TXT_GROUP % (t["preset"] + ":"))),
-        (TXT_PAUSE_VALUES, "<scale 0.5>%s</scale>"),
+        (TXT_PAUSE_CLASS, "<scale 0.6>%s %%s</scale>" % (TXT_GROUP % (t["class"] + ":"))), (TXT_PAUSE_PRESET, "<scale 0.6>%s %%s</scale>" % (TXT_GROUP % (t["preset"] + ":"))),
+        (TXT_PAUSE_PHYS, "<scale 0.6>, %s %s</scale>" % (TXT_GROUP % (t["phys"] + ":"), t["off"])),
+        (TXT_PAUSE_TOP, "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_TOP, "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
-        (TXT_TOP_PAUSE[0], "<scale 0.5><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_CH_VALUES, "<scale 0.5>%s</scale>"),
         (TXT_CH_TOP, "<scale 0.5>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (TXT_SPEED, "<scale 0.75>%d km/h</scale>"),
@@ -980,7 +1011,7 @@ def text_overrides(lang="de", version=None):
         (TXT_CH_BEST, "<scale 0.7>%s</scale>" % (t["ch_best"] % "%s%s%s")),     # the time in its medal's colour
         (TXT_CH_BEST_NONE, "<scale 0.7>%s</scale>" % t["ch_best_none"]),
         (TXT_CH_DRAW_SEED, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_seed"])), (TXT_CH_RETURN, t["ch_return"]), (TXT_CH_NEXT, t["ch_next"]),
-        (TXT_CH_NEXT_LOCKED, "<color %s>%s</color>" % (CH_TAB_GREY, t["ch_next"])),
+        (TXT_CH_NEXT_LOCKED, "<color %s>%s</color>" % (BUTTON_GREY, t["ch_next"])), (TXT_GREY, "<color %s>%%s</color>" % BUTTON_GREY),
         (TXT_CH_DRAW_DATE, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_p_date"])),
         *((TXT_CH_ROW0 + k, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
         *((TXT_CH_ROW2 + k, "<scale 0.8><color %s>%s %%s</color></scale>" % (CH_TAB_GREY, t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
@@ -990,12 +1021,16 @@ def text_overrides(lang="de", version=None):
         (TXT_CH_KNOWN, "<scale 0.7>%s: %s%s%s</scale>"), (TXT_CH_KNOWN_NONE, "<scale 0.7>%%s: %s</scale>" % t["ch_known_none"]), (TXT_CH_KNOWN_PRESET, "%s, %s"), (TXT_CH_KNOWN_PRESET + 1, "%s"),
         (TXT_CH_OFFER, "<scale 0.6><marker> %s <marker></scale>"), (TXT_CH_OFFER_ON, "<scale 0.6><color 120 230 120 255><marker> %s <marker></color></scale>"),
         (TXT_CH_MIX, t["ch_mix"]), (TXT_CH_TOP_TWO, "<scale 0.5>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_two"])),
-        (TXT_CH_P_PRESET, "<scale 0.5><br>%s %%s</scale>" % (TXT_GROUP % t["ch_preset"])),
-        (TXT_CH_P_MEDALS, "<scale 0.5>, %s</scale>" % ", ".join(
-            "<color %s>%s:</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
+        (TXT_CH_P_NAME, "<scale 0.6>%s, %s %%s</scale>" % (TXT_GROUP % "%s", TXT_GROUP % t["ch_preset"])),
+        (TXT_CH_P_DAILY, "<scale 0.6>%s %s, %s %%s</scale>" % (TXT_GROUP % "%s:", t["ch_p_date"], TXT_GROUP % t["ch_preset"])),
+        (TXT_CH_P_SEED, "<scale 0.6>%s, %s %%s</scale>" % (TXT_GROUP % t["ch_seed"], TXT_GROUP % t["ch_preset"])),
+        (TXT_CH_P_BEST, PAUSE_GAP + "<scale 0.6><br>%s %%s%%s%%s</scale>" % (TXT_GROUP % t["ch_p_best"])),
+        (TXT_CH_P_BEST_NONE, PAUSE_GAP + "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["ch_p_best"], t["ch_p_best_none"])),
+        (TXT_CH_P_MEDALS, "<scale 0.6><br>%s</scale>" % ", ".join(
+            "<color %s>%s%s:</color> %%s" % (c, m, medal_stars(k)) for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"])))),
         (TXT_CH_BEST_ANY, "<scale 0.7>%s</scale>" % (t["ch_best_any"] % "%s%s%s")),
         (TXT_CH_BEST_ANY_NONE, "<scale 0.7>%s</scale>" % t["ch_best_any_none"]),
-        (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<color %s>%s</color>" % (CH_TAB_GREY, t["ch_saved"])),
+        (TXT_CH_SAVE, t["ch_save"]), (TXT_CH_SAVED, "<color %s>%s</color>" % (BUTTON_GREY, t["ch_saved"])),
         (TXT_CH_LIST, t["ch_list"]), (TXT_CHL_TITLE, title % t["chl_title"]),
     ] + [
         # the tab row of the challenge pages: the active tab as a heading, the others grey; the selection's » « at
@@ -1012,7 +1047,7 @@ def text_overrides(lang="de", version=None):
         # <marker>: the menu puts its » « there for the selected row (fn 0x411300), so they take the row's scale (without the tag it adds
         # them around the text, at full size)
         *((n, "<halign left><scale 0.6>%%s<marker> %s <marker>%%s%s</scale></halign>" % (t[name], CHL_ROW_FILL)) for n, name in ((TXT_LV_ROW, "lv_name"), (TXT_CHL_ROW, "chl_no"))),
-        (TXT_CHL_CELL, "<halign left><scale 0.6>%s%s%s</scale></halign>"), (TXT_CHL_TIME, "%s%s%s"), (TXT_CHL_DAY, "%%s (%s)" % t["ch_l_date"]),
+        (TXT_CHL_CELL, "<halign left><scale 0.6>%s%s%s</scale></halign>"), (TXT_CHL_TIME, "%s%s%s"), (TXT_CHL_DAY, "%%s <scale 0.45>(%s)</scale>" % t["ch_l_date"]),
         # the name of a saved one on the pause page
         (TXT_CHL_NAME, t["chl_name"]), (TXT_CHL_NAME_ALSO, ", " + t["chl_name"]), (TXT_CH_DAILY_NAME, t["ch_p_daily"]), (TXT_CHL_NAME_DAILY, t["chl_name"] + ", " + t["ch_daily"]),
         (TXT_NEXT, t["next"]), (TXT_BACK, t["back"]),
@@ -1024,27 +1059,48 @@ def text_overrides(lang="de", version=None):
         (TXT_ST_RESET, t["st_reset"]), (TXT_ACH_RESET, t["ach_reset"]),
     ] + [(TXT_CONF_RESET_INFO0 + k, "<scale 0.7>%s</scale>" % q) for k, q in enumerate(t["conf_reset_info"])] + [
         # the challenge of two players: the points with larger numbers, the lines, the buttons, in the race
-        (TXT_TP_POINTS, "<valign center><scale 0.8>%s  </scale><scale 1.1><color 255 210 60 255>%%d : %%d</color></scale><scale 0.8>  %s</scale>" % (t["tp_player"] % 1, t["tp_player"] % 2)),
+        (TXT_TP_POINTS, "<valign center><scale 0.8>%s  </scale><scale 1.2><color 255 210 60 255>%%d : %%d</color></scale><scale 0.8>  %s</scale>" % (t["tp_player"] % 1, t["tp_player"] % 2)),
         *((n, "<scale 0.8><color 255 210 60 255>%s</color></scale>" % t[k]) for n, k in ((TXT_TP_STARTS, "tp_starts"), (TXT_TP_NEXT, "tp_next"), (TXT_TP_WINS, "tp_wins"), (TXT_TP_TIE, "tp_tie"), (TXT_TP_NOBODY, "tp_nobody"))),
         (TXT_TP_TIME, "<scale 0.7>%s: %%s</scale>" % t["tp_player"]), (TXT_TP_TIME_NONE, "<scale 0.7>%s: %s</scale>" % (t["tp_player"], t["tp_none"])),
-        (TXT_TP_RULES, "<scale 0.6>%s</scale>" % (t["tp_rules"] % divmod(int(TP_LIMIT), 60))),
+        (TXT_TR_BUTTON, t["tr_title"]), (TXT_TR_TITLE, title % t["tr_title"]), (TXT_TR_RESET_OFF, "<color %s>%s</color>" % (BUTTON_GREY, t["tp_reset"])),
+        *((n, "<scale 0.8><color %s>%s %%s</color></scale>" % (CH_TAB_GREY, t[k])) for n, k in ((TXT_TR_MODE, "ch_choice"), (TXT_TR_CHANCE, "ch_chance"))), (TXT_TR_FIXED, "<scale 0.6>%s</scale>" % (DESC_GREY % t["tr_fixed"])),
+        *((TXT_TP_SUM + 2 * k + on, "<scale 0.6>%s</scale>" % (DESC_GREY % (text % t["tp_sum_traps"][on]))) for k, text in enumerate(t["tp_sum"]) for on in (0, 1)),
+        *((TXT_TRAPS_SET + k, CH_R_NEW_COLOR % ("<scale 0.7>%s</scale>" % text)) for k, text in enumerate(t["traps_set"])),
+        (TXT_TP_RULES, "<scale 0.6>%s</scale>" % DESC_GREY % (t["tp_rules"] % divmod(int(TP_LIMIT), 60))),
         (TXT_TP_END, t["tp_end"]), (TXT_TP_GIVEUP, t["tp_giveup"]),
-        (TXT_TP_NEW, t["tp_new"]), (TXT_TP_ROUND, t["tp_round"]),
+        (TXT_TP_NEW, t["tp_new"]),
         # (in the size of the others "Punkte zurücksetzen" does not fit beside "Zurück")
-        (TXT_TP_RESET, "<valign center> <scale 0.7><marker> %s <marker></scale> " % t["tp_reset"]),
+        (TXT_TP_RESET, t["tp_reset"]),
         (TXT_TP_CONF_TITLE, title % t["tp_conf"][0]), (TXT_TP_CONF_INFO, "<scale 0.7>%s</scale>" % t["tp_conf"][1]),
         *((TXT_TP_HUD_LEFT + k, name) for k, name in enumerate(t["tp_hud"])), *((TXT_TP_HUD_BEAT + k, "<scale 0.5>%s</scale>" % (t["tp_player"] % (k + 1))) for k in range(2)), (TXT_TRAP_HUD, "<scale 0.5>%s</scale>" % t["trap_hud"]),
         *((n, "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % t[k]) for n, k in ((TXT_RACE_AGAIN, "race_again"), (TXT_RACE_DONE, "tp_end"), (TXT_RACE_PAIR[1][0], "ch_next"))),       # (as a selected button, with its » «)
         *((n, "<scale 0.8>%s</scale>" % t[k]) for (_, n), k in zip(TXT_RACE_PAIR, ("race_again", "ch_next"))),                   # (as one that is not)
+        *((n, "<scale 0.8><color %s>%s</color></scale>" % (BUTTON_GREY, t[k])) for n, k in zip(TXT_RACE_OFF, ("race_again", "ch_next"))),
         # the tabs of Rennmodus: the open one, the other one
         *((base + k, "<marker> %s <marker>" % (look % name)) for base, look in ((TXT_MODE_PLAYERS, TAB_ON), (TXT_MODE_PLAYERS_OFF, TAB_OFF)) for k, name in enumerate(t["mode_players"])),
-        *((TXT_TP_R_TIME + k, "<scale 0.8>%s</scale>" % name if k else name) for k, name in enumerate(t["tp_r"])),
-        (TXT_TP_P_HEAD, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % "%s:", t["tp_p_head"])),
+        # the result pages: the names of the times are those of the race's display, which has them smaller
+        *((TXT_CH_R_NAME + k, "<halign left><scale 0.7><color 255 170 0 255>%s</color></scale></halign>" % name)
+          for k, name in enumerate((game_texts(lang)[102], t["tp_player"] % 1, t["tp_player"] % 2, game_texts(lang)[TXT_HUD_BEST]))),
+        *((TXT_CH_R_MEDAL + k, "<halign left><scale 0.7><color %s>%s</color></scale></halign>" % (c, medal)) for k, (c, medal) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))),
+        *((TXT_CH_R_GOLD + k, "<scale 0.8><color %s>%s%s</color></scale>" % (c, medal, medal_stars(k))) for k, (c, medal) in enumerate(zip(CH_MEDAL_COLORS, t["ch_r_medals"]))),
+        (TXT_CH_R_NONE, "<scale 0.8>%s</scale>" % t["ch_r_none"]), (TXT_CH_R_NEW_HEAD, CH_R_NEW_COLOR % ("<scale 0.8>%s</scale>" % t["ch_r_new"])),
+        *((TXT_CH_R_LACK + k, "<scale 0.7>%s</scale>" % lack) for k, lack in enumerate(t["ch_r_lack"])),
+        (TXT_CH_R_TIME, "<halign right><scale 0.7>%s</scale></halign>"),
+        (TXT_CH_R_TIME_NEW, "<halign right><scale 0.7>%s</scale></halign>" % CH_R_NEW_COLOR),
+        *((n, "<scale 0.7>%s</scale>" % name) for n, name in zip((TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_LACK, TXT_TP_R_TIE, TXT_TP_R_TIE + 1), t["tp_r"] + t["tp_r_tie"])),
+        (TXT_CH_R_NEW, CH_R_NEW_COLOR % ("<scale 0.7>%s</scale>" % t["ch_r_new"])),
+        (TXT_TP_R_NEW_TRAPS, (CH_R_NEW_COLOR % "<scale 0.7>%s, </scale>") % t["ch_r_new"] + "%s"),        # (TXT_TRAPS_SET has its colour and its scale)
+        *((TXT_CH_R_WON + k, CH_R_NEW_COLOR % ("<scale 0.7>%s</scale>" % won)) for k, won in enumerate(t["ch_r_won"])),
+        *((TXT_CH_R_TIME_MEDAL + k, "<halign right><scale 0.7><color %s>%%s</color></scale></halign>" % c) for k, c in enumerate(CH_MEDAL_COLORS)),
+        (TXT_TP_R_LOST, "<scale 0.8>%s</scale>" % t["tp_fin"][1]),
+        *((TXT_TP_FIN_WON + k, "<scale 2>%s</scale>" % text) for k, text in enumerate((CH_R_NEW_COLOR % t["tp_fin"][0], t["tp_fin"][1], t["tp_r_tie"][1]))),
+        (TXT_TP_ASK, "<scale 0.7><color 255 210 60 255>%s</color></scale>" % t["tp_ask"]),
+        (TXT_TP_P_HEAD, PAUSE_GAP + "<scale 0.6><br>%s, %s</scale>" % (TXT_GROUP % t["tp_p_head"].split(", ")[0], t["tp_p_head"].split(", ")[1])),
         (TXT_TP_NAME, t["ch_mode"]), (TXT_TP_LEVEL, "<scale 0.6>%s</scale>" % (TXT_GROUP % "%s")),
         *((base + k, look % (t["trap_row"], t[name])) for base, look in ((TXT_TRAP_ROW, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % "%s")), (TXT_TRAP_LABEL, "<scale 0.8><color %s>%%s %%s</color></scale>" % CH_TAB_GREY))
           for k, name in enumerate(("off", "on"))),
         # the start of a challenge's race: its name, its preset
-        (TXT_CH_RANDOM_NAME, t["ch_p_random"].rstrip(":")), (TXT_CH_START[0], "<color 255 210 60 255>%s</color>"), (TXT_CH_START[1], "<scale 0.8>%s</scale>"),
+        (TXT_CH_RANDOM_NAME, t["ch_p_random"].rstrip(":")), (TXT_CH_START[0], "<color 255 210 60 %d>%s</color>"), (TXT_CH_START[1], "<scale 0.8><color 255 255 255 %d>%s</color></scale>"),
         # the tab Level: the list and the pager (arrow items), how far, the rows
         # ("[", "]": the arrows, always there; the ones of the selection as small as nothing. The pager's get their colour in ch_rows_look)
         *((n, "<scale 0.6>[ %s ]<scale 0.01><marker><marker></scale></scale>" % name) for n, name in ((TXT_LV_LIST, t["lv_tab"]), (TXT_LV_LIST_MONTH, t["lv_month"]), (TXT_LV_LIST_BEFORE, t["lv_month_before"]),
@@ -1052,15 +1108,15 @@ def text_overrides(lang="de", version=None):
         # the tab Täglich: a row has its day as a text (no space at its end: the « would touch the track); the sum
         (TXT_WK_ROW, "<halign left><scale 0.6>%%s<marker> %%s<marker>%%s%s</scale></halign>" % CHL_ROW_FILL),
         *((TXT_WK_DAY0 + k, t["wk_date"] % name) for k, name in enumerate(t["wk_days"])),
-        (TXT_WK_SUM, t["wk_sum"]), (TXT_WK_DAYS, t["wk_of"]), (TXT_WK_TIME, "%02d:%02d:%02d"), (TXT_WK_HIDDEN, "???"), (TXT_WK_OVER, "<color %s>%s</color>" % (CH_TAB_GREY, t["wk_over"])),
+        (TXT_WK_DAYS, t["wk_of"]), (TXT_WK_TIME, "%02d:%02d:%02d"), (TXT_WK_HIDDEN, "???"), (TXT_WK_OVER, "<color %s>%s</color>" % (BUTTON_GREY, t["wk_over"])),
         (TXT_LV_PAGER, "<scale 0.6><color 255 255 255 255>[</color> %s <color 255 255 255 255>]</color><scale 0.01><marker><marker></scale></scale>" % t["lv_pager"]),
         (TXT_LV_PAGER_ONE, "<scale 0.6>%s</scale>" % t["lv_pager"]),
         (TXT_LV_STATUS, "<scale 0.5>%s</scale>" % "   ".join("<color %s>%s %%d</color>" % (c, medal) for c, medal in zip(CH_MEDAL_COLORS, t["medals"]))),
         (TXT_LV_LOCKED, "<color %s>%s</color>" % (CH_TAB_GREY, t["lv_locked"])),
-        (TXT_LV_LOCKED_BUTTON, "<color %s>%s</color>" % (CH_TAB_GREY, t["lv_locked"])),
-        (TXT_LV_WHY, "<scale 0.6>%s</scale>" % t["lv_why"]), (TXT_LV_NOSAVE, "<color %s>%s</color>" % (CH_TAB_GREY, t["ch_save"])),
-        # the name of a level (lv_name), on the pause page in front of its seed
-        (TXT_LV_NAME, t["lv_name"]), (TXT_LV_NAME_MONTH, t["lv_name_month"]), (TXT_LV_PAUSE, "<scale 0.6>%s %s</scale>" % (TXT_GROUP % "%s", t["ch_p_seed"])),
+        (TXT_LV_LOCKED_BUTTON, "<color %s>%s</color>" % (BUTTON_GREY, t["lv_locked"])),
+        (TXT_LV_WHY, "<scale 0.6>%s</scale>" % t["lv_why"]), (TXT_LV_NOSAVE, "<color %s>%s</color>" % (BUTTON_GREY, t["ch_save"])),
+        # the name of a level (lv_name)
+        (TXT_LV_NAME, t["lv_name"]), (TXT_LV_NAME_MONTH, t["lv_name_month"]),
         (TXT_CONF_CHL_ALL, "<scale 0.6>%s</scale>" % t["conf_chl_all"]), (TXT_CHL_EMPTY, "<scale 0.6>%s</scale>" % t["chl_empty"]),
         (TXT_CHL_DELETE, t["delete"]), (TXT_CHL_SEED, t["chl_seed"]),
         (TXT_CHL_SEED_TITLE, title % t["chl_seed_title"]), (TXT_CHL_SEED_PROMPT, t["chl_seed_prompt"]),
@@ -1085,28 +1141,15 @@ def text_overrides(lang="de", version=None):
          for k, unit in enumerate(ACH_UNITS)] + [
     ] + [(TXT_ACH_NAME0 + k, t["ach"][key][0]) for k, (key, _) in enumerate(ACHIEVEMENTS)] + [
         (TXT_ACH_DESC0 + k, t["ach"][key][1]) for k, (key, _) in enumerate(ACHIEVEMENTS)] + [
-        (TXT_CH_P_DAILY, "<scale 0.6>%s %s, %s %%s%%s%%s</scale>" % (
-            TXT_GROUP % "%s:", t["ch_p_date"], TXT_GROUP % t["ch_p_best"])),
-        (TXT_CH_P_DAILY_NONE, "<scale 0.6>%s %s, %s</scale>" % (
-            TXT_GROUP % "%s:", t["ch_p_date"], t["ch_p_best_none"])),
-        (TXT_CH_R_TIME, t["ch_r_time"]), (TXT_CH_R_BEST, t["ch_r_best"] % "%s%s%s"),
-        (TXT_CH_R_NEW, CH_R_NEW_COLOR % t["ch_r_new"]),
         (TXT_CH_MEDALS, "<scale 0.6>%s</scale>" % "   ".join(
             "<color %s>%s</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
     ] + [(TXT_DR_HUD + k, "<scale %s>%s</scale>" % ("0.45" if len(name) > 9 else "0.5", name)) for k, name in enumerate(t["chars"])] + [(TXT_CH_HUD_MEDAL + k, "<scale 0.5><color %s>%s</color></scale>" % (c, m))      # beside the game's labels (102..104)
          for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))] + [
-    ] + [(TXT_CH_R_GOLD + k, (m if k == 3 else "<color %s>%s</color>" % (CH_MEDAL_COLORS[k], m))
-          + ("<br><scale 0.7><color %s>%s:</color> %%s</scale>" % (CH_MEDAL_COLORS[k - 1], t["medals"][k - 1]) if k else ""))
-         for k, m in enumerate(t["ch_r_medals"] + (t["ch_r_none"],))] + [
-        (TXT_CH_FIN_GOLD + k, "<scale 2><color %s>%s!!!</color></scale>" % (c, m))
+        (TXT_CH_FIN_GOLD + k, "<scale 2><color %s>%s!!!%s</color></scale>" % (c, m, medal_stars(k)))
         for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))] + [
         (TXT_PAUSE_MUSIC, ""), (TXT_PAUSE_MUSIC + 1, t["volumes"][0] + ": %d %%"),
         (TXT_PAUSE_MUSIC + 2, ""), (TXT_PAUSE_MUSIC + 3, t["volumes"][1] + ": %d %%"),
-        (TXT_CH_P_RANDOM,"<scale 0.6>%s %s</scale>" % (TXT_GROUP % t["ch_p_random"], t["ch_p_seed"])),
-        (TXT_CH_P_DRAW, "<scale 0.5>, %s %%s, %s, %s %%s</scale>" % (
-            TXT_GROUP % t["ch_p_track"], t["ch_p_from"], TXT_GROUP % t["ch_p_driver"])),
     ] + [(TXT_CH_CHAR0 + k, name) for k, name in enumerate(t["chars"])] + [
-        (TXT_TOP_PAUSE[1], "<scale 0.6><br>%s %s</scale>" % (TXT_GROUP % t["top"], t["top_about"])),
         (276, title % t["rename_title"]),
         (277, t["rename_prompt"]),
         (335, "200 cc"), (336, "250 cc"), (337, t["tuning"]),
@@ -1235,14 +1278,14 @@ def text_overrides(lang="de", version=None):
         (TXT_VERSION, "<scale 0.5><color 200 200 200 255>Patch %s</color></scale>" % (version or PATCH_VERSION)),
     ]
     # more karts (issue #16): the result pages' buttons and page number, the trophy page from place 8
-    # an arrow item, as the values of "Gegner". Its arrows (the menu adds "[ " / " ]", the font's
-    # ◀ ▶) show only while it is selected, and "Weiter" is: so the text has them itself, and the
-    # menu's own go to the <marker> tags at a scale too small to see (no second pair)
-    lines += [(TXT_RES_PAGE, "[ %d / %d ]<scale 0.01><marker><marker></scale>"),
+    # an arrow item with its own arrows ("[" and "]" of the font), as the pager of the lists of levels, always orange: left and right work wherever
+    # the selection is
+    lines += [(TXT_RES_PAGE, "<scale 0.6><color {0}255>[</color> %d / %d <color {0}255>]</color><scale 0.01><marker><marker></scale></scale>".format(CH_ROW_ORANGE)),
               (TXT_KART_PLACE, "<font 30px_redoutline><scale 2.0>%s</scale></font>" % t["kart_place"])]
     # the finish message from place 8, like the game's 140..146 ("Du bist Siebter geworden!")
     lines += [(TXT_FINISH_PLACE + place - 7, "<scale 2>%s</scale>" % (t["finish_place"] % (place + 1)))
               for place in range(7, KARTS_MAX)]
+    lines = [(n, languages.spaced(lang, text)) for n, text in lines]
     # the game lists every text with an id from 400 to 499 as a track ("Available tracks" in log.txt): only the name of one it has
     assert [n for n, _ in lines if 400 <= n < 500] == [TXT_TRACK0 + 1]
     assert not [n for n, _ in lines if n in STOCK_TEXT_IDS - STOCK_TEXT_OVERRIDES], "a stock text id"

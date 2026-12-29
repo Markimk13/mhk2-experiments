@@ -68,8 +68,7 @@ def emit_vars_page(a):
     a.call(ADD_BUTTON)
     ins(a, "vars_build_added:; add esp,128", f"vars_build_x:; mov ecx,edi; and ecx,{VARS_COLS - 1}; call vars_x; call st_last_x",
         f"inc edi; cmp edi,{VARS_CELLS}; jb. vars_build_cell",
-        f"mov eax,{TXT_VARS_NEW}; mov edx,{VARS_Y_BUTTONS}; cmp [ebp+{fv}],{VAR_MAX}; jae vars_build_full; call tune_button; jmp vars_build_new",
-        f"vars_build_full:; mov eax,{TXT_TUNING_HIDDEN}; call tune_label",
+        f"mov eax,{TXT_VARS_NEW}; mov edx,{VARS_Y_BUTTONS}; call tune_button; cmp [ebp+{fv}],{VAR_MAX}; jb vars_build_new; call grey_last",
         f"vars_build_new:; mov eax,{f32(-VARS_X_BUTTONS)}; call st_last_x",
         f"mov eax,{TXT_BACK}; mov edx,{VARS_Y_BUTTONS}; call tune_button; mov eax,{f32(VARS_X_BUTTONS)}; call st_last_x",
         f"mov eax,{TXT_TUNING_HIDDEN}; mov edx,{VARS_Y_INFO}; call tune_label")

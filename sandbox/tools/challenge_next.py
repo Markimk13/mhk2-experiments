@@ -1,14 +1,15 @@
 """From a challenge's result page straight to the next one (1.14, issue #45) in a sandbox game: the levels, the stretches of the
 month, the saved challenges. No keyboard, focus or mouse.
 usage: challenge_next.py <build dir> <out dir> [level] [last] [month] [saved] [others] [mouse] [pause] [pause_saved] [saving]
-       [finish] [finish_held] [finish_many] [finish_month] [finish_month2] [finish_saved]     (German or English build)
+       [lines] [finish] [finish_held] [finish_many] [finish_month] [finish_month2] [finish_saved]    
 
 level   level 1 without a medal: the button grey; "Rennen wiederholen", bronze: the button, "Rennen wiederholen" stays selected; level 2 as
         if it was chosen on the page; its time, medal and phantom are its own; on to 3 (with a phantom) and 4; the keys; the ways back.
-last    level 49 -> 50, no button behind 50; "Alles freigeschaltet" without a medal.
-month   level 1 of the month -> 2; 23 -> 24, none behind it; the month ends during the race: 5 follows 4 in the list of
+last    level 47 -> 48, the button grey behind 48; "Alles freigeschaltet" without a medal.
+month   level 1 of the month -> 2; 23 -> 24, grey behind it; the month ends during the race: 5 follows 4 in the list of
         the month before; in that list, two months on, none follows.
-saved   the list from the top: random, a daily one of an earlier day, random ... down to the last one, none behind it.
+saved   the list from the top: random, a daily one of an earlier day, random ... down to the last one, grey behind it.
+lines   what the result pages say, with pictures of both: each medal, none, a new best time or not, no medal times, a time a hair above the medal's.
 others  Täglich, Zufall: three buttons as before.
 mouse   a click on the button and one on the way out.
 pause   the same button on the pause page: grey, open, level 48, the month; the try left does not count. pause_saved: the list, Täglich, Zufall.
@@ -36,6 +37,7 @@ import ghostlib as G
 import ghosttest as T
 import pause_look as PL
 import race_state_test as R
+from mhk2patch.texts import TEXTS
 from challenge_back import by_pause
 from challenge_two import pause_press
 
@@ -54,9 +56,11 @@ def snap(g):
 
 
 def on_list(g, out, name):
-    """From the overlay to the result list; its buttons."""
+    """From the overlay to the result list; its buttons. Both pages have the same lines."""
+    won = F.result_lines(g, name + ", the first page")
     g.select(0)
     time.sleep(0.8)
+    check("%s: the same medal on the second one" % name, F.result_lines(g, name) == won)
     g.shot(os.path.join(out, name + ".png"))
     menu = g.overlay()
     begin, end = struct.unpack("<II", g.read(menu + 0x134, 8))
@@ -74,12 +78,14 @@ def grey_label(g, menu, item):
 
 
 def expect(g, out, name, kind):
-    """kind: None no next one, LOCKED the next level grey, else 0 a level, 1 a stretch, 2 a saved one (the same text for all)"""
+    """kind: None never a next one, LOCKED the button grey (a locked level, the last one of a list), else 0 a level, 1 a stretch, 2 a saved one (the same text for all)"""
     got, sel = on_list(g, out, name)
     if kind == LOCKED:
+        its = PL.items(g, g.overlay())
+        use = [k for k in BUTTONS if its[k][0] == 1]                        # ("Gespeichert" is grey too)
         way = [key(g, k) for k in ("down", "down", "down", "up")]
-        check("%s: the next level grey, the keys pass over it, the first one selected" % name, grey_label(g, g.overlay(), P.RESULT_ITEM_NEXT) and sel == 0 and way[2:] == [0, 4]
-              and way[1] == P.RESULT_ITEM_OUT and got[-1] == (P.RESULT_Y_NEXT[-1], F.TEXT[P.TXT_CH_RETURN]), repr((got, sel, way)))
+        check("%s: the next level grey, the keys pass over it, the first one selected" % name, grey_label(g, g.overlay(), P.RESULT_ITEM_NEXT) and sel == 0 and way == [use[k % len(use)] for k in (1, 2, 3, 2)]
+              and use[-1] == P.RESULT_ITEM_OUT and got[-1] == (P.RESULT_Y_NEXT[-1], F.TEXT[P.TXT_CH_RETURN]), repr((got, sel, way)))
         return
     texts = [F.TEXT[P.TXT_CH_RETURN]] if kind is None else [F.TEXT[P.TXT_CH_NEXT], F.TEXT[P.TXT_CH_RETURN]]
     ys = (440, 490, 550) if kind is None else P.RESULT_Y_NEXT
@@ -213,7 +219,7 @@ def last(g, out):
     jump(g, "level 47 -> 48")
     check("level 48", snap(g)["CH_LEVEL"] == 48)
     L.drive(g, "level 48", 0.0)
-    expect(g, out, "level48", None)
+    expect(g, out, "level48", LOCKED)
     way_back(g)
     check("back: level 48, in the rows shown", L.state(g)[1:] == (48,) + L.KEYS[47] + (48,) and L.km(g, "km_lvtop") == 40, repr(L.state(g)))
     L.put_file(L.FILE, [])
@@ -254,7 +260,7 @@ def month(g, out):
     jump(g, "number 23 -> 24")
     check("number 24", snap(g)["CH_LEVEL"] == no << 8 | 24)
     L.drive(g, "number 24", 0.0)
-    expect(g, out, "month24", None)
+    expect(g, out, "month24", LOCKED)
     way_back(g)
     # the month ends while the race runs: its list is the month before's now, and the next one of it starts
     L.goto(g, 4)
@@ -301,7 +307,7 @@ def saved(g, out):
         changed = {f for f in new if new[f] != ph.get(f)}
         check("... its time is its own, with its phantom", [n for n in range(len(rows)) if now[n] != rows[n]] == [k] and 0 < now[k][4] < 10 and changed == {name}, repr((now[k], changed, name)))
         rows = now
-        expect(g, out, "saved%d" % (k + 1), 2 if k < len(rows) - 1 else None)
+        expect(g, out, "saved%d" % (k + 1), 2 if k < len(rows) - 1 else LOCKED)
         if k < len(rows) - 1:
             jump(g, "entry %d -> %d" % (k + 1, k + 2))
     way_back(g)
@@ -389,10 +395,10 @@ def pause(g, out):
     L.goto(g, 47)
     L.start(g)
     jump(g, "pause, level 47 -> 48", None, on_pause(g, out, "level47", 0))
-    p = on_pause(g, out, "level48", None)
+    p = on_pause(g, out, "level48", LOCKED)
     check("level 48", snap(g)["CH_LEVEL"] == 48)
     n0 = g.init_count()
-    pause_press(g, p[0], P.PAUSE_ITEM_WAY[p[1]])
+    pause_press(g, p[0], F.pause_way(g, p[1]))
     g.wait_menu(n0)
     time.sleep(1.5)
     L.to_list(g, True)
@@ -402,9 +408,9 @@ def pause(g, out):
     jump(g, "pause, number 23 -> 24", None, on_pause(g, out, "month23", 1))
     s = snap(g)
     check("number 24 with its preset", (s["CH_LEVEL"], s["CH_SEED0"], s["CH_PRESET"]) == (no << 8 | 24,) + L.month_key(no, 23), repr(s))
-    p = on_pause(g, out, "month24", None)
+    p = on_pause(g, out, "month24", LOCKED)
     n0 = g.init_count()
-    pause_press(g, p[0], P.PAUSE_ITEM_WAY[p[1]])
+    pause_press(g, p[0], F.pause_way(g, p[1]))
     g.wait_menu(n0)
     time.sleep(1.5)
 
@@ -419,9 +425,9 @@ def pause_saved(g, out):
         jump(g, "pause, entry %d -> %d" % (k + 1, k + 2), out if k == 0 else None, on_pause(g, out, "entry%d" % (k + 1), 2))
         s = snap(g)
         check("entry %d; the list as it was" % (k + 2), (s["CH_DAY"], s["CH_SEED0"], s["CH_PRESET"]) == rows[k + 1][:3] and L.read_file(CHL) == rows, repr(s))
-    p = on_pause(g, out, "entry_last", None)
+    p = on_pause(g, out, "entry_last", LOCKED)
     n0 = g.init_count()
-    pause_press(g, p[0], P.PAUSE_ITEM_WAY[p[1]])
+    pause_press(g, p[0], F.pause_way(g, p[1]))
     g.wait_menu(n0)
     time.sleep(1.5)
     for tab, name in ((P.CH_TAB_DAILY, "daily"), (P.CH_TAB_RANDOM, "random")):
@@ -512,7 +518,7 @@ LEFT, RIGHT, ENTER = 0x25, 0x27, 0x0D
 
 
 def pair(g):
-    """Behind the finish line, once the buttons show: (the place that the second one starts, 0: only one button; 1: it is selected)."""
+    """Behind the finish line, once the buttons show: (the place that the second one starts, 0: only one button, -1: grey; 1: it is selected)."""
     t0 = time.time()
     while not (R.phase(g) == 4 and 0.01 < f32(g, R.state(g) + P.RACE_FINISH_WAIT) < P.RACE_FINISH_TIME - P.RACE_PRESS_GUARD - 0.05):
         if time.time() - t0 > 10:
@@ -581,10 +587,10 @@ def finish(g, out):
     L.open_level(g)
     L.start(g)
     over(g, "level 1, no medal", med[2] + 0.5)
-    check("level 2 stays locked: one button", pair(g) == (0, 0))
+    check("level 2 stays locked: the second button grey", pair(g) == (-1, 0))
     g.shot(os.path.join(out, "finish_locked.png"))
     TB.real_press(g, RIGHT)
-    check("... right does nothing", pair(g) == (0, 0))
+    check("... right does nothing", pair(g) == (-1, 0))
     repeat(g)
     over(g, "level 1, gold", 0.0)
     check("this race has opened level 2: two buttons, the first one selected", pair(g) == (1, 0), repr(pair(g)))
@@ -719,7 +725,9 @@ def finish_month(g, out, lists=(1,)):
                 by_pause(g, out, "finish_month%d" % before, True)
                 check("out of it: the same list, level 2", L.km(g, "km_lvmonth") == no and L.state(g)[1:4] == (2,) + L.month_key(no, 1), repr(L.state(g)))
         over(g, "number 24", 0.0)
-        check("the last one: one button", pair(g) == (0, 0))
+        check("the last one: the second button grey", pair(g) == (-1, 0))
+        TB.real_press(g, RIGHT)
+        check("... right does nothing", pair(g) == (-1, 0))
         g.shot(os.path.join(out, "finish_month_last%d.png" % before))
         R.until(g, 5)
         time.sleep(0.8)
@@ -738,7 +746,7 @@ def finish_saved(g, out):
         check("entry %d" % (k + 1), (s["CH_DAY"], s["CH_SEED0"], s["CH_PRESET"]) == tuple(rows[k][:3]), repr(s))
         over(g, "entry %d" % (k + 1), 0.0)
         more = k < len(rows) - 1
-        check("... %s" % ("two buttons" if more else "the last one: one button"), pair(g) == ((k + 1) * more, 0), repr(pair(g)))
+        check("... %s" % ("two buttons" if more else "the last one: the second one grey"), pair(g) == (k + 1 if more else -1, 0), repr(pair(g)))
         if more:
             go_next(g, "entry %d -> %d" % (k + 1, k + 2))
     R.until(g, 5)
@@ -757,7 +765,65 @@ def finish_saved(g, out):
         by_pause(g, out, "finish_" + ("daily", "random")[tab == P.CH_TAB_RANDOM], True)
 
 
-PARTS = {"level": level, "last": last, "month": month, "saved": saved, "others": others, "mouse": mouse, "pause": pause, "pause_saved": pause_saved, "saving": saving,
+def lines(g, out):
+    """The medal times are set for the run that has just been driven, the pages are built after that."""
+    run = lambda: f32(g, g.gp + P.PHANTOM_RUN + 0x58)
+    medals = lambda *t: g.write(P.CH_MEDALS, struct.pack("<3f", *t))
+    won_ = lambda n: g.write(C.km_field("km_chwon"), struct.pack("<i", n))      # 1 a new medal, 8: which opens level 8 too
+    at = lambda n: (int(run() * 100) + n + P.CH_MEDAL_UP) / 100                 # a medal n hundredths above the run
+    def second(name, won, new=None, medal=0):
+        won_(medal)
+        if new is not None:
+            g.write(P.CH_NEWBEST, struct.pack("<i", new))
+        g.select(0)
+        time.sleep(0.8)
+        check("%s: the medal" % name, F.result_lines(g, name) == won)
+        g.shot(os.path.join(out, "lines_%s.png" % name))
+    def first(name, after, won, *t, new=None, medal=0):
+        """Through the finish; the first page is there after 4 s and more."""
+        g.write(P.CH_LEN, struct.pack("<f", 0.006))
+        L.hold(g, after)
+        g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
+        t0 = time.time()
+        while R.phase(g) != 4 and time.time() - t0 < 40:
+            time.sleep(0.02)
+        g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 0.0))
+        time.sleep(0.5)
+        won_(medal)
+        medals(*(t and [at(n) for n in t] or (0.0, 0.0, 0.0)))
+        if new is not None:
+            g.write(P.CH_NEWBEST, struct.pack("<i", new))
+        if new:
+            g.write(P.CH_BEST, struct.pack("<f", run()))
+        while g.overlay_state() != 0x0E and time.time() - t0 < 40:
+            time.sleep(0.05)
+        time.sleep(0.5)
+        check("%s: the medal" % name, F.result_lines(g, name) == won)
+        g.shot(os.path.join(out, "lines_%s.png" % name))
+    F.put_pick(g, 14, 4)
+    L.open_level(g)
+    L.start(g)
+    first("silver", 0.0, 1, -33, 200, 400, medal=1)
+    second("silver_list", 1, medal=8)
+    again(g)
+    first("gold_new", 0.0, 0, 0, 200, 400, new=1)
+    second("gold_new_list", 0, medal=48)
+    again(g)
+    first("bronze_slower", 2.0, 2, -390, -1, 5)
+    medals(at(-200), at(-100), at(-60))
+    second("none_list", 3)
+    again(g)
+    best = f32(g, P.CH_BEST)                          # (from the file again)
+    first("gold_slower", 2.5, 0, 5, 200, 400)
+    medals(*(struct.unpack("<f", struct.pack("<I", struct.unpack("<I", struct.pack("<f", run()))[0] - 1))[0] + k for k in (0, 1, 2)))
+    second("hair_list", 1)
+    check("the slower run is no best time", f32(g, P.CH_BEST) == best)
+    again(g)
+    first("no_medals_new", 0.0, 3, new=1)
+    second("no_medals_list", 3, 0)
+
+
+PARTS = {"lines": lines, "level": level, "last": last, "month": month, "saved": saved, "others": others, "mouse": mouse, "pause": pause, "pause_saved": pause_saved, "saving": saving,
          "finish": finish, "finish_held": finish_held, "finish_many": finish_many, "finish_month": finish_month, "finish_month2": lambda g, out: finish_month(g, out, (2,)), "finish_saved": finish_saved}
 
 
@@ -766,11 +832,11 @@ def main():
     os.makedirs(out, exist_ok=True)
     F.use_words(build)
     L.LAB.update(F.labels(build))
-    check("the button's text", F.TEXT[P.TXT_CH_NEXT] == {"de": "Nächstes Level", "en": "Next level"}[F.LANG[0]] and F.TEXT[P.TXT_CH_NEXT] in F.TEXT[P.TXT_CH_NEXT_LOCKED], F.TEXT[P.TXT_CH_NEXT])
+    check("the button's text", F.TEXT[P.TXT_CH_NEXT] == TEXTS[gametexts.language(T.GAME)]["ch_next"] and F.TEXT[P.TXT_CH_NEXT] in F.TEXT[P.TXT_CH_NEXT_LOCKED], F.TEXT[P.TXT_CH_NEXT])
     subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
     kept_texts = gametexts.install(build, T.GAME)
     try:
-        for part in sys.argv[3:] or ("level", "last", "month", "saved", "others", "mouse", "pause", "pause_saved", "saving", *(p for p in PARTS if p.startswith("finish"))):
+        for part in sys.argv[3:] or ("level", "lines", "last", "month", "saved", "others", "mouse", "pause", "pause_saved", "saving", *(p for p in PARTS if p.startswith("finish"))):
             T.restore(tour=True)
             L.put_file(CHL, [D.entry(*e) for e in D.SAVED] if part in ("saved", "pause_saved", "finish_saved") else [])
             if part == "last":

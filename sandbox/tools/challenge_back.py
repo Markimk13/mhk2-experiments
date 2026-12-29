@@ -4,7 +4,7 @@ usage: challenge_back.py <build dir> <out dir> [back] [order] [modes] [map0] [ma
 
 back    a race from each tab, out of it by the result list and by the pause page: the same tab, entry, seed, preset and driver;
         "Zurück" gives the player's own settings back.
-order   right / left on the row "Vorlage": the order of the tuning page, both ways up to the end; the values under it: the changed ones.
+order   right / left on the row "Vorlage": the order of the tuning page, both ways round; the values under it: the changed ones.
 modes   a time trial and a championship race: the pause page still says "Hauptmenü" and leads to the main menu.
 map0..  a third of the tracks each: the page's map against the edges and the minimap of the race on the same track.
 """
@@ -121,7 +121,7 @@ def back(g, out):
 def order(g, out):
     F.put_pick(g, P.CH_PRESET_ORDER[0], 2)
     TB.to_tab(g, P.CH_TAB_RANDOM)
-    for word, seq in (("right", P.CH_PRESET_ORDER[1:] + P.CH_PRESET_ORDER[-1:]), ("left", P.CH_PRESET_ORDER[-2::-1] + P.CH_PRESET_ORDER[:1])):
+    for word, seq in (("right", P.CH_PRESET_ORDER[1:] + P.CH_PRESET_ORDER[:1]), ("left", P.CH_PRESET_ORDER[::-1])):
         got = []
         for k in seq:
             g.write(g.menu + 0x148, struct.pack("<i", P.CH_ITEM_ROW0))
@@ -134,7 +134,7 @@ def order(g, out):
                 check("the values of preset %d" % k, False, "%r not in %r" % (vals, text))
             if word == "right":
                 g.shot(os.path.join(out, "preset_%02d.png" % k))
-        check("%s: the order of the tuning page, then the end" % word, tuple(got) == tuple(seq), repr(got))
+        check("%s: the order of the tuning page, round" % word, tuple(got) == tuple(seq), repr(got))
 
 
 def modes(g, out):

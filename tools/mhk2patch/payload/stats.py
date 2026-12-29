@@ -105,7 +105,9 @@ def emit_counters(a):
     a.raw("C7 83 %s %s" % (_le(REC), _le(REC_MAGIC)), "mov         dword ptr [ebx+%08Xh],%s" % (REC, _imm(REC_MAGIC)))
     a.raw("61", "popad")
     a.label("st_init_rec_done")
-    a.raw("C3", "ret")
+    # the bits of the Mix presets: a save without them gets zeros, and ach_first looks at its times
+    ins(a, f"cmp [ebx+{ACH_MIX}],{ACH_MIX_MAGIC}; je st_init_mix_done; cmp [ebx+{ACH_MIX}],{ACH_MIX_NEW}; je st_init_mix_done; mov [ebx+{ACH_MIX}],{ACH_MIX_NEW}",
+        *(f"mov [ebx+{ACH_MIX_BITS + 4 * k}],0" for k in range(2)), "st_init_mix_done:; ret")
 
     # Flags "below or equal" in a two-player race (modes 2 duel, 3 championship of two): the
     # popup goes into player 1's half. ebx = GameParameters. Keeps all registers.
@@ -128,6 +130,7 @@ def emit_counters(a):
         a.raw("C7 83 %s 00 00 00 00" % _le(ST[name]), "mov         dword ptr [ebx+%08Xh],0" % ST[name])
     for k in range(REC_DWORDS):                           # Phantomjäger's bits per list; the marker stays
         a.raw("C7 83 %s 00 00 00 00" % _le(REC_BITS + 4 * k), "mov         dword ptr [ebx+%08Xh],0" % (REC_BITS + 4 * k))
+    ins(a, *(f"mov [ebx+{ACH_MIX_BITS + 4 * k}],0" for k in range(2)))       # ... and the Mix presets
     for f in (ST_POP_Q, ST_POP_Q + 4, ST_POP_CUR):      # no popup of an achievement that is gone
         t_store(a, f, 0)
     a.raw("C3", "ret")

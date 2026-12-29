@@ -159,9 +159,9 @@ def site_patches(labels):
     jump(0x0041F28B, "8B 86 AC 01 00 00 40 99 B9 03 00 00 00 F7 F9 6A 1A 8B CE 89 96 AC 01 00 00",
          "hsb_ch_right", "championship lists: right on the class row")
     for va, _, _, _, orig in HSB_CLICKS:
-        jump(va, orig, "hsb_click_%X" % va, "highscore pages: a click on an arrow, the rows stop at their ends")
+        jump(va, orig, "hsb_click_%X" % va, "highscore pages: a click on an arrow, the class stops at its ends")
     for va, _, _, _, orig in HSB_SIDES:
-        jump(va, orig, "hsb_side_%X" % va, "highscore pages: left or right, the rows stop at their ends")
+        jump(va, orig, "hsb_side_%X" % va, "highscore pages: left or right, the class stops at its ends")
     # its row "Rangliste" / "Pro Fahrer" in place of the dead button "Lade Phantom Kart" (item 2; payload/driver_list.py)
     jump(0x0041C146, "53 8D 84 24 EC 07 00 00", "hsb_view_item", "highscore browser: the row of the view in place of 'Lade Phantom Kart'")
     jump(0x0041C291, "68 73 01 00 00", "hsb_view_head", "highscore browser: the head of the names")
@@ -185,6 +185,8 @@ def site_patches(labels):
     # the game's bug: "Rennen wiederholen" after a new highscore kept the highscore music
     retarget(0x00421A3A, MUSIC_HIGHSCORE, "hs_music_on", "result pages: the highscore music, noted")
     jump(0x00421A0D, "C7 44 24 0C 03 00 00 00", "hs_retry", "result pages: a restart brings the track's music back")
+    # the game's bug: a crash when the music changed while its timer was refilling it
+    jump(MUSIC_FREE_SITE, "8B 46 40 83 C4 04", "music_free", "music: the timer stops before its buffer goes")
 
     # hidden side faces of the level (issue #32): a pass before the edge flags are built
     retarget(0x00408DBF, 0x004D1BE0, "hide_faces", "race setup: remove the hidden side faces of level.bsp")
@@ -205,6 +207,12 @@ def site_patches(labels):
     # the language of the texts: the loop over text-01.csv to text-99.csv loads the language files instead
     retarget(0x00491A96, STR_FORMAT, "lang_name", "texts: the name of a pass's language file")
     retarget(0x00491B0F, TEXT_PARSE, "lang_parse", "texts: drop what of a language file does not count")
+    retarget(FONT_SCAN_CALL, FONT_SCAN, "font_scan", "fonts: add the letters with accents that they lack")
+    retarget(FONT_PACK_CALL, FONT_PACK, "font_pack", "fonts: the space stays as wide as with the game's own letters")
+    for site in FONT_FIND_CALLS:
+        retarget(site, FONT_FIND, "font_find", "fonts: in Japanese a byte from 80h on is a kana, with a mark behind it another one")
+    for site in FONT_WIDTH_CALLS:
+        retarget(site, FONT_WIDTH, "font_width", "fonts: the mark behind a kana takes no room of its own")
     data(0x00491C7E, "83 F8 64", "83 F8 %02X" % (LANG_PASSES + 1), "texts: %d passes" % LANG_PASSES)
 
     # "60 FPS physics" switch
@@ -283,6 +291,7 @@ def site_patches(labels):
     call(HOLE_ABOVE, HOLE_ABOVE_ORIG, "hole_above", "Wurfloch: its drawing goes uphill too")
     jump(BALL_ROOM_HOOK, BALL_ROOM_ORIG, "ball_room", "Glibberkugel: only with a free body slot in the physics world")
     jump(ROCKET_UPDATE, ROCKET_UPDATE_ORIG, "rocket_step", "Lenkrakete's update: in short steps when it is faster or smaller (Items, Tempo)")
+    call(ROCKET_LOCK_SITE, ROCKET_LOCK_ORIG, "rocket_lock", "Lenkrakete: with a target not slower than before")
     call(ROCKET_POS_SITE, ROCKET_POS_ORIG, "rocket_y", "Lenkrakete: a larger one drawn higher")
     retarget(ROCKET_AIM_SITE, VEC_LENGTH, "rocket_aim", "Lenkrakete: a larger one ends at its target, a smaller one nearer to its point")
     call(BALL_POS_SITE, BALL_POS_ORIG, "ball_y", "Glibberkugel: the drawn ball of every size on the road")

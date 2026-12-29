@@ -40,7 +40,7 @@ MIX = P.CH_PRESET_MIX
 # Gespeicherte: the last one's level 9 is still locked
 OWN = [(341720, 4, 2, 0), (402917, 6, 0, 1), (402917, 9, 3, 2), (402917, 11, 1, 3), (555123, MIX + 11, 0, 4), (L.KEYS[2][0], 12, 1, 5)]
 
-PLACES = [OWN[k] for k in (0, 3, 4, 5)]             # one place per seed, with its newest preset
+PLACES = [OWN[k] for k in (0, 3, 4, 5)]             # one place per seed, with the preset driven best
 
 
 def best_of(seed, preset, medal):
@@ -82,7 +82,7 @@ def expect(g, what, seed, chosen, name, preset, medal, seconds, shot=None, out=N
     if name is not None:
         full = "%s, %s" % (name, CP.preset_name(sys.argv[1], preset)) if preset != chosen else name
         tag = color_of(medal)
-        want = F.TEXT[P.TXT_CH_KNOWN] % (full, tag, text(seconds), "</color>" if tag else "") if seconds else F.TEXT[P.TXT_CH_KNOWN_NONE] % full
+        want = F.TEXT[P.TXT_CH_KNOWN] % (full, tag, text(seconds), (P.medal_stars(medal - 1) if medal < 4 else "") + "</color>" if tag else "") if seconds else F.TEXT[P.TXT_CH_KNOWN_NONE] % full
     got = known_line(g)
     drawn = P.challenge_draw(seed, 0, chosen, CP.drawn(g)[1])
     check("%s: %s" % (what, re.sub("<[^>]*>", "", want)), bare(got) == bare(want), repr(got))

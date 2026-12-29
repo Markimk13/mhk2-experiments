@@ -7,37 +7,7 @@ from ..asm import _imm, _le
 from ..consts import *
 from .challenge_levels import near
 from .common import *
-from .items_list import f32
 from .ops import at, ins
-
-
-def time_line(a, src_disp, text_id):    # the text at +40h: text_id with the time at [ebx+src_disp]
-    a.raw("FF B3 " + _le(src_disp), "push        dword ptr [ebx+%08Xh]" % src_disp)
-    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(TIME_TEXT)
-    a.raw("8B C8", "mov         ecx,eax")
-    a.call(STR_CSTR)
-    a.raw("50", "push        eax")
-    a.raw("68 " + _le(text_id), "push        %s" % _imm(text_id))
-    a.raw("8D 44 24 48", "lea         eax,[esp+48h]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 0C", "add         esp,0Ch")
-    a.raw("8B CC", "mov         ecx,esp")
-    a.call(STR_DTOR)
-
-
-def result_label(a, y):                 # y None: it is in edx
-    if y is None:
-        a.raw("52", "push        edx")
-    else:
-        a.raw("68 " + _le(y), "push        %s" % _imm(y))
-    a.raw("8D 44 24 44", "lea         eax,[esp+44h]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(ADD_LABEL)
 
 
 def div_by(a, n):                       # eax = eax / n, edx = eax % n (unsigned)
@@ -247,8 +217,8 @@ def emit_hud(a):
 
 def emit_result(a):
     """The result pages: no highscore in a challenge (ch_top5), the phantom's driver
-    (ch_ghostchar), "Deine Zeit", the medal and the best time of the day (ch_result,
-    ch_result_lines, ch_tags), this race's line of the stats (rs_line), the result list
+    (ch_ghostchar), its own lines in place of the laps (ch_result; the lines: challenge_result),
+    the colour of a best time (ch_tags), this race's line of the stats (rs_line), the result list
     (ch_list), the HUD's times top right (ch_hudbest, ch_next_medal, ch_hudlap, ch_hudmed, ch_hudtime, ch_hudrow)."""
     # The result pages' "top five?" (in place of the call): never in a challenge.
     a.label("ch_top5")
@@ -344,14 +314,7 @@ def emit_result(a):
     a.raw("BF " + _le(RS_Y), "mov         edi,%s" % _imm(RS_Y))
     t_active(a)
     a.jcc_short("je", "rs_line_y")
-    ins(a, f"mov edi,{RS_Y_TP}; cmp [ebp+{at(a, 'km_tp')}],0; jne. rs_line_y")
-    ins(a, f"mov edi,{RS_Y_CH_NONE}; cmp [ebp+{at(a, CH_MEDALS)}],0; je rs_line_y")       # no medal times
     a.raw("BF " + _le(RS_Y_CH), "mov         edi,%s" % _imm(RS_Y_CH))
-    a.raw("D9 83 " + _le(PHANTOM_RUN + 0x58), "fld         dword ptr [ebx+%08Xh]" % (PHANTOM_RUN + 0x58))
-    t_mem(a, "D8", 3, CH_MEDALS, "fcomp       dword ptr %s")
-    fpu_flags(a, 0x41)
-    a.jcc_short("je", "rs_line_y")                                        # slower than gold
-    a.raw("BF " + _le(RS_Y_CH_GOLD), "mov         edi,%s" % _imm(RS_Y_CH_GOLD))
     a.label("rs_line_y")
     a.raw("57", "push        edi")
     a.raw("8D 44 24 04", "lea         eax,[esp+4]")
@@ -392,22 +355,20 @@ def emit_result(a):
         item_float(a, k, 0x28, y)
     ins(a, "jmp ch_list_lines", f"ch_list_way:; mov eax,{RESULT_ITEM_MENU}; call ch_return_text", "ch_list_lines:")
     a.call("ch_result_lines")
-    ins(a, f"cmp [ebp+{at(a, 'km_chnextk')}],0; je ch_list_title; push {f32(-RESULT_LINES_UP)}; mov eax,[esi+0x134]; add eax,{(RESULT_ITEM_OUT + 1) * MENU_ITEM_SIZE}",
-        "ch_list_up:; cmp eax,[esi+0x138]; jae ch_list_up_done; fld [eax+0x28]; fadd [esp]; fstp [eax+0x28]; add eax,%d; jmp ch_list_up" % MENU_ITEM_SIZE, "ch_list_up_done:; pop ecx", "ch_list_title:")
     a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))
     a.call("tune_title")
     a.raw("5D", "pop         ebp")
     a.raw("83 CD FF", "or          ebp,0FFFFFFFFh")
     a.jmp(CH_LIST_END)
 
-    # What follows the challenge just driven in its list: eax = its place (0: nothing), edx = the text of its button. A level only
-    # when it is open: the one driven has a medal, or it was open before; else its text is grey (TXT_CH_NEXT_LOCKED).
+    # What follows the challenge just driven in its list: eax = its place (0: there is no button), edx = the text of its button. A level only
+    # when it is open: the one driven has a medal, or it was open before; else its text is grey (TXT_CH_NEXT_LOCKED), as behind the last one of a list.
     # Two players, Täglich, Zufall: nothing. ebp = tune_T. Clobbers ecx.
     near(a, f"ch_after:; mov edx,{TXT_CH_NEXT}; mov eax,[ebp+{at(a, 'km_chpage')}]; cmp eax,{PAGE_LV}; je ch_after_level; cmp eax,{PAGE_CHL}; jne ch_after_none",
-         f"mov eax,[ebp+{at(a, CHL_SEL)}]; inc eax; cmp eax,[ebp+{at(a, CHL_COUNT)}]; jae ch_after_none; ret",
-         f"ch_after_level:; call lv_cur; inc eax; mov ecx,eax; call lv_total; cmp ecx,eax; jae ch_after_none; mov eax,ecx; mov edx,{TXT_CH_NEXT}; cmp [ebp+{at(a, 'km_lvlist')}],0; jne ch_after_out",
+         f"mov eax,[ebp+{at(a, CHL_SEL)}]; inc eax; cmp eax,[ebp+{at(a, CHL_COUNT)}]; jae ch_after_end; ret",
+         f"ch_after_level:; call lv_cur; inc eax; mov ecx,eax; call lv_total; cmp ecx,eax; jae ch_after_end; mov eax,ecx; mov edx,{TXT_CH_NEXT}; cmp [ebp+{at(a, 'km_lvlist')}],0; jne ch_after_out",
          f"test byte [ebp+eax+{at(a, 'km_lvmed')}],{LV_LOCKED}; je ch_after_out",
-         f"push eax; mov eax,[ebp+{at(a, CH_BEST)}]; call lv_medal; mov ecx,eax; pop eax; mov edx,{TXT_CH_NEXT}; test ecx,ecx; jne ch_after_out; mov edx,{TXT_CH_NEXT_LOCKED}; ret",
+         f"push eax; mov eax,[ebp+{at(a, CH_BEST)}]; call lv_medal; mov ecx,eax; pop eax; mov edx,{TXT_CH_NEXT}; test ecx,ecx; jne ch_after_out", f"ch_after_end:; mov edx,{TXT_CH_NEXT_LOCKED}; ret",
          "ch_after_none:; xor eax,eax", "ch_after_out:; ret")
 
     # Item eax of the page becomes the button for the next one: the text edx of ch_after, a label when it is grey (no key and no mouse
@@ -537,123 +498,9 @@ def emit_result(a):
     a.raw("5D", "pop         ebp")
     a.jmp(CH_HUDROW_BACK)
 
-    # eax = a time (float): eax = the opening colour tag of the best medal it reaches, edx = the
-    # closing tag; two empty strings without a medal. ebp = tune_T. Clobbers ecx.
-    a.label("ch_tags")
-    a.raw("D9 00", "fld         dword ptr [eax]")
-    for k in range(3):
-        t_lea(a, "ecx", "ch_tag%d" % k)
-        t_mem(a, "D8", 2, CH_MEDALS + 4 * k, "fcom        dword ptr %s")
-        fpu_flags(a, 0x41)
-        a.jcc_short("jne", "ch_tags_won")                                     # time <= medal
-    a.raw("DD D8", "fstp        st(0)")
-    t_lea(a, "eax", "ch_tag_none")
-    a.raw("8B D0", "mov         edx,eax")
-    a.raw("C3", "ret")
-    a.label("ch_tags_won")
-    a.raw("DD D8", "fstp        st(0)")
-    a.raw("8B C1", "mov         eax,ecx")
-    t_lea(a, "edx", "ch_tag_close")
-    a.raw("C3", "ret")
-
-    # The lines "Deine Zeit" and, in a daily challenge, the best time of the day or "Neue
-    # Bestzeit!" (esi = menu). Keeps all registers.
-    a.label("ch_result_lines")
-    a.raw("60", "pushad")
-    a.call("tune_base")
-    t_mov(a, "ebx", GP_POINTER)
-    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_result_lines")
-    a.raw("81 EC 40 01 00 00", "sub         esp,140h")
-    time_line(a, PHANTOM_RUN + 0x58, TXT_CH_R_TIME)
-    result_label(a, CH_R_Y[0])
-    ins(a, f"mov edi,{TXT_CH_R_NONE}; cmp [ebp+{at(a, CH_MEDALS)}],0; je. ch_result_nomedal")       # no medal times: no such line
-    # the medal won (the texts TXT_CH_R_GOLD.. follow each other), or none; silver, bronze and none
-    # with the time of the next better medal
-    a.raw("BF " + _le(TXT_CH_R_GOLD), "mov         edi,%s" % _imm(TXT_CH_R_GOLD))
-    a.raw("D9 83 " + _le(PHANTOM_RUN + 0x58), "fld         dword ptr [ebx+%08Xh]" % (PHANTOM_RUN + 0x58))
-    for k in range(3):
-        t_mem(a, "D8", 2, CH_MEDALS + 4 * k, "fcom        dword ptr %s")
-        fpu_flags(a, 0x41)
-        a.jcc_short("jne", "ch_result_won")                                     # time <= medal
-        a.raw("47", "inc         edi")
-    a.raw("DD D8", "fstp        st(0)")
-    a.label("ch_result_next")
-    disp = (tdisp(a, CH_MEDALS) - 4 * (TXT_CH_R_GOLD + 1)) & 0xFFFFFFFF      # the medal before edi's
-    a.raw("FF B4 BD " + _le(disp), "push        dword ptr [ebp+edi*4+%08Xh]" % disp)
-    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(TIME_TEXT)
-    a.raw("8B C8", "mov         ecx,eax")
-    a.call(STR_CSTR)
-    a.raw("50", "push        eax")
-    a.raw("57", "push        edi")
-    a.raw("8D 44 24 48", "lea         eax,[esp+48h]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 0C", "add         esp,0Ch")
-    a.raw("8B CC", "mov         ecx,esp")
-    a.call(STR_DTOR)
-    a.jmp_short("ch_result_medal")
-    a.label("ch_result_won")
-    a.raw("DD D8", "fstp        st(0)")
-    a.raw("81 FF " + _le(TXT_CH_R_GOLD), "cmp         edi,%s" % _imm(TXT_CH_R_GOLD))
-    a.jcc_short("jne", "ch_result_next")
-    a.raw("57", "push        edi")
-    a.raw("8D 44 24 44", "lea         eax,[esp+44h]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 08", "add         esp,8")
-    a.label("ch_result_medal")
-    result_label(a, CH_R_Y[1])
-    a.label("ch_result_nomedal")
-    t_mem(a, "8B", 1, CH_NEWBEST, "mov         ecx,dword ptr %s")
-    a.raw("85 C9", "test        ecx,ecx")
-    a.jcc_short("je", "ch_result_best")
-    a.raw("68 " + _le(TXT_CH_R_NEW), "push        %s" % _imm(TXT_CH_R_NEW))
-    a.raw("8D 44 24 44", "lea         eax,[esp+44h]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 08", "add         esp,8")
-    a.jmp_short("ch_result_line")
-    a.label("ch_result_best")
-    t_mem(a, "8B", 0, CH_BEST, "mov         eax,dword ptr %s")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_near("je", "ch_result_done")
-    # the best time in its medal's colour (TXT_CH_R_BEST: tag, time, tag)
-    t_lea(a, "eax", CH_BEST)
-    a.call("ch_tags")
-    a.raw("52", "push        edx")
-    a.raw("50", "push        eax")
-    t_mem(a, "FF", 6, CH_BEST, "push        dword ptr %s")
-    a.raw("8D 44 24 0C", "lea         eax,[esp+0Ch]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(TIME_TEXT)
-    a.raw("8B C8", "mov         ecx,eax")
-    a.call(STR_CSTR)
-    a.raw("59", "pop         ecx")
-    a.raw("50", "push        eax")
-    a.raw("51", "push        ecx")
-    a.raw("68 " + _le(TXT_CH_R_BEST), "push        %s" % _imm(TXT_CH_R_BEST))
-    a.raw("8D 44 24 50", "lea         eax,[esp+50h]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 14", "add         esp,14h")
-    a.raw("8B CC", "mov         ecx,esp")
-    a.call(STR_DTOR)
-    a.label("ch_result_line")
-    ins(a, f"mov edx,{CH_R_Y_NONE}; cmp [ebp+{at(a, CH_MEDALS)}],0; je ch_result_line_y")
-    a.raw("BA " + _le(CH_R_Y[2]), "mov         edx,%s" % _imm(CH_R_Y[2]))
-    a.raw("81 FF " + _le(TXT_CH_R_GOLD), "cmp         edi,%s" % _imm(TXT_CH_R_GOLD))
-    a.jcc_short("je", "ch_result_line_y")
-    a.raw("BA " + _le(CH_R_Y_BEST2), "mov         edx,%s" % _imm(CH_R_Y_BEST2))
-    a.label("ch_result_line_y")
-    result_label(a, None)
-    a.label("ch_result_done")
-    a.raw("81 C4 40 01 00 00", "add         esp,140h")
-    a.raw("61", "popad")
-    a.raw("C3", "ret")
+    # eax -> a time (float): eax = the opening colour tag of the best medal it reaches, edx = its stars and the
+    # closing tag (lv_tag); two empty strings without a medal. ebp = tune_T. Clobbers ecx.
+    ins(a, "ch_tags:; mov eax,[eax]; call lv_medal; test eax,eax; je ch_tags_none; jmp. lv_tag", f"ch_tags_none:; lea eax,[ebp+{at(a, 'ch_tag_none')}]; mov edx,eax; ret")
 
 
 def emit_date(a):
@@ -715,157 +562,40 @@ def emit_date(a):
 
 def emit_pause(a):
     """The pause page in a challenge: its line and the medal times (pause_ch)."""
-    # The pause page in a challenge (from pause_info: esi = menu, ebx = GameParameters, ebp =
-    # tune_T, its frame): the line with the challenge (daily: the date and the best time;
-    # random: the seed), then the values, the top speed, the track and the driver.
-    # Frame: +0, +20h two std::strings, +60h the line, +160h the values as words, +170h..17Fh
-    # numbers, +180h the values text.
+    # The pause page in a challenge (from pause_info: esi = menu, ebx = GameParameters, ebp = tune_T, edi = the text, its frame), one label:
+    # its name as at the start of the race (daily: with the date) or its seed, and the preset; the top speed; below a gap (in the texts) the best time;
+    # the medal times. Two players: below the gap who drives and the time left.
+    # Frame: +0, +20h, +40h std::strings, +60h the preset's name, +160h numbers, +180h the text.
     a.label("pause_ch")
     # its way out, "Hauptmenü": item 5 of page 0Ah, item 6 of page 0Bh (where page 0Ah has its title, a label)
     ins(a, f"mov ecx,[esi+0x134]; mov eax,6; cmp [ecx+{6 * MENU_ITEM_SIZE}],1; je pause_ch_way; dec eax", "pause_ch_way:; push eax; call ch_return_text; call tp_pause_items")
     # a next one in its list: its button in place of the way out, which comes below it
     ins(a, f"call ch_after; mov [ebp+{at(a, 'km_chnextk')}],eax; mov ecx,eax; pop eax; test ecx,ecx; je pause_ch_items; push eax; call ch_after_text; pop eax; mov edx,{PAUSE_Y_WAY}; cmp eax,{PAUSE_ITEM_WAY[0x0A]}; jne pause_ch_next; mov edx,{PAUSE_Y_NEW[-1]}",
         f"pause_ch_next:; mov eax,{TXT_CH_RETURN}; call tune_button", "pause_ch_items:")
-    a.raw("33 FF", "xor         edi,edi")                                     # no string at +0 yet
-    t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
-    a.raw("85 C0", "test        eax,eax")
-    a.jcc_near("je", "pause_ch_random")
-    a.raw("C7 84 24 70 01 00 00 " + _le(TXT_CH_P_DAILY_NONE), "mov         dword ptr [esp+00000170h],%s" % _imm(TXT_CH_P_DAILY_NONE))
-    a.raw("C7 84 24 74 01 00 00 00 00 00 00", "mov         dword ptr [esp+00000174h],0")
-    t_mem(a, "8B", 1, CH_BEST, "mov         ecx,dword ptr %s")
-    a.raw("85 C9", "test        ecx,ecx")
-    a.jcc_short("je", "pause_ch_date")
-    a.raw("51", "push        ecx")
-    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(TIME_TEXT)
-    a.raw("8B C8", "mov         ecx,eax")
-    a.call(STR_CSTR)
-    a.raw("89 84 24 74 01 00 00", "mov         dword ptr [esp+00000174h],eax")
-    t_lea(a, "eax", CH_BEST)
-    a.call("ch_tags")
-    a.raw("89 84 24 78 01 00 00", "mov         dword ptr [esp+00000178h],eax")   # the time's tags
-    a.raw("89 94 24 7C 01 00 00", "mov         dword ptr [esp+0000017Ch],edx")
-    a.raw("47", "inc         edi")
-    a.raw("C7 84 24 70 01 00 00 " + _le(TXT_CH_P_DAILY), "mov         dword ptr [esp+00000170h],%s" % _imm(TXT_CH_P_DAILY))
-    a.label("pause_ch_date")
-    t_mem(a, "8B", 0, CH_DAY, "mov         eax,dword ptr %s")
-    a.call("ch_date")
-    a.raw("FF B4 24 7C 01 00 00", "push        dword ptr [esp+0000017Ch]")    # the closing tag
-    a.raw("FF B4 24 78 01 00 00", "push        dword ptr [esp+00000178h]")    # the best time
-    a.raw("FF B4 24 80 01 00 00", "push        dword ptr [esp+00000180h]")    # the opening tag
-    a.raw("52", "push        edx")
-    a.raw("51", "push        ecx")
-    a.raw("50", "push        eax")
-    # its name, of a saved one with its number
-    ins(a, "call ch_daily_name; push eax; push [esp+0x18C]; lea eax,[esp+0x80]; push eax; call tune_printf; add esp,0x24")
-    a.jmp("pause_ch_head")
-    a.label("pause_ch_random")
-    # two players: the level, who drives, the time left
-    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; je pause_ch_seed; call tp_left_ms; push edx; push eax; call tp_now; inc eax; push eax; call tp_name; push eax",
-        f"push {TXT_TP_P_HEAD}; lea eax,[esp+0x74]; push eax; call tune_printf; add esp,24; xor edi,edi; jmp. pause_ch_head", "pause_ch_seed:")
+    near(a, "lea edi,[esp+0x180]; lea edx,[esp+0x60]; call ch_preset_text",
+         f"cmp [ebp+{at(a, 'km_tp')}],0; je pause_ch_one; cmp [ebp+{at(a, 'km_tplevel')}],0; je pause_ch_seed; call tp_name; jmp pause_ch_name",
+         f"pause_ch_one:; mov eax,[ebp+{at(a, CH_DAY)}]; test eax,eax; je pause_ch_random; call ch_date; mov [esp+0x160],eax; mov [esp+0x164],ecx; mov [esp+0x168],edx; call ch_daily_name; lea ecx,[esp+0x60]; push ecx",
+         f"push [esp+0x16C]; push [esp+0x16C]; push [esp+0x16C]; push eax; push {TXT_CH_P_DAILY}; push edi; call tune_printf; add esp,28; jmp pause_ch_top",
+         "pause_ch_random:; call ch_names; test eax,eax; jne pause_ch_name", "pause_ch_seed:; lea eax,[esp+0x60]; push eax")
     push_seed(a)
-    # a level, a saved one: its name in front of the seed
-    ins(a, f"call ch_names; test eax,eax; je pause_ch_other; push eax; push {TXT_LV_PAUSE}",
-        "lea eax,[esp+0x70]; push eax; call tune_printf; add esp,20; jmp pause_ch_head", "pause_ch_other:")
-    a.raw("68 " + _le(TXT_CH_P_RANDOM), "push        %s" % _imm(TXT_CH_P_RANDOM))
-    a.raw("8D 44 24 6C", "lea         eax,[esp+6Ch]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 10", "add         esp,10h")
-    a.label("pause_ch_head")
-    a.raw("85 FF", "test        edi,edi")
-    a.jcc_short("je", "pause_ch_line")
-    a.raw("8B CC", "mov         ecx,esp")
+    near(a, f"push {TXT_CH_P_SEED}; push edi; call tune_printf; add esp,20; jmp pause_ch_top",
+         f"pause_ch_name:; lea ecx,[esp+0x60]; push ecx; push eax; push {TXT_CH_P_NAME}; push edi; call tune_printf; add esp,16",
+         f"pause_ch_top:; lea edx,[ebx+{TUNE_VALUES}]; mov eax,{TXT_PAUSE_TOP}; call top_text; cmp [ebp+{at(a, 'km_tp')}],0; je pause_ch_best",
+         f"call tp_left_ms; push edx; push eax; call tp_now; inc eax; push eax; push {TXT_TP_P_HEAD}; call pause_end; push eax; call tune_printf; add esp,20; jmp pause_info_add",
+         f"pause_ch_best:; mov eax,[ebp+{at(a, CH_BEST)}]; test eax,eax; jne pause_ch_time; push {TXT_CH_P_BEST_NONE}; call pause_end; push eax; call tune_printf; add esp,8; jmp pause_ch_medals",
+         "pause_ch_time:; push eax; lea eax,[esp+4]; push eax; mov ecx,esi")
+    a.call(TIME_TEXT)
+    ins(a, "mov ecx,eax")
+    a.call(STR_CSTR)
+    ins(a, "mov [esp+0x160],eax")
+    t_lea(a, "eax", CH_BEST)
+    ins(a, f"call ch_tags; push edx; push [esp+0x164]; push eax; push {TXT_CH_P_BEST}; call pause_end; push eax; call tune_printf; add esp,20; mov ecx,esp")
     a.call(STR_DTOR)
-    a.label("pause_ch_line")
-    a.raw("68 " + _le(PAUSE_Y_HEAD), "push        %s" % _imm(PAUSE_Y_HEAD))
-    a.raw("8D 44 24 64", "lea         eax,[esp+64h]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(ADD_LABEL)
-    # the values and the top speed, as in the tuning class
-    for k in range(PRESET_VALUES):
-        a.raw("8B 83 " + _le(TUNE_VALUES + 4 * k), "mov         eax,dword ptr [ebx+%08Xh]" % (TUNE_VALUES + 4 * k))
-        a.raw("66 89 84 24 %s" % _le(0x160 + 2 * k), "mov         word ptr [esp+%08Xh],ax" % (0x160 + 2 * k))
-    a.raw("8D 94 24 60 01 00 00", "lea         edx,[esp+00000160h]")
-    a.raw("8D 84 24 80 01 00 00", "lea         eax,[esp+00000180h]")
-    a.raw("56", "push        esi")
-    a.raw("BE " + _le(VALUES_PAUSE), "mov         esi,%s" % _imm(VALUES_PAUSE))
-    a.call("values_text_id")
-    a.raw("5E", "pop         esi")
-    a.raw("8D BC 24 80 01 00 00", "lea         edi,[esp+00000180h]")
-    a.raw("8D 93 " + _le(TUNE_VALUES), "lea         edx,[ebx+%08Xh]" % TUNE_VALUES)
-    a.raw("B8 " + _le(TXT_TOP_PAUSE[0]), "mov         eax,%s" % _imm(TXT_TOP_PAUSE[0]))
-    a.call("top_text")
-    # track, metres, start, driver behind the top speed
-    a.raw("8B 43 20", "mov         eax,dword ptr [ebx+20h]")
-    a.raw("05 " + _le(TXT_TRACK0), "add         eax,%s" % _imm(TXT_TRACK0))
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("ch_text")
-    a.raw("89 84 24 70 01 00 00", "mov         dword ptr [esp+00000170h],eax")
-    a.raw("8B 43 58", "mov         eax,dword ptr [ebx+58h]")
-    a.raw("05 " + _le(TXT_CH_CHAR0), "add         eax,%s" % _imm(TXT_CH_CHAR0))
-    a.raw("8D 54 24 20", "lea         edx,[esp+20h]")
-    a.call("ch_text")
-    a.raw("89 84 24 74 01 00 00", "mov         dword ptr [esp+00000174h],eax")
-    a.raw("8B 4B 20", "mov         ecx,dword ptr [ebx+20h]")
-    t_mem(a, "D9", 0, CH_LEN, "fld         dword ptr %s")
-    disp = tdisp(a, "ch_paths")
-    a.raw("D8 8C 8D " + _le(disp), "fmul        dword ptr [ebp+ecx*4+%08Xh]" % disp)
-    a.raw("DB 9C 24 78 01 00 00", "fistp       dword ptr [esp+00000178h]")
-    t_mem(a, "D9", 0, CH_START, "fld         dword ptr %s")
-    t_mem(a, "D8", 1, "ch_hundred", "fmul        dword ptr %s")
-    a.raw("DB 9C 24 7C 01 00 00", "fistp       dword ptr [esp+0000017Ch]")
-    a.raw("8B D7", "mov         edx,edi")
-    a.label("pause_ch_end")
-    a.raw("80 3A 00", "cmp         byte ptr [edx],0")
-    a.jcc_short("je", "pause_ch_print")
-    a.raw("42", "inc         edx")
-    a.jmp_short("pause_ch_end")
-    a.label("pause_ch_print")
-    a.raw("FF B4 24 74 01 00 00", "push        dword ptr [esp+00000174h]")    # driver
-    a.raw("FF B4 24 80 01 00 00", "push        dword ptr [esp+00000180h]")    # start in percent
-    a.raw("FF B4 24 80 01 00 00", "push        dword ptr [esp+00000180h]")    # metres
-    a.raw("FF B4 24 7C 01 00 00", "push        dword ptr [esp+0000017Ch]")    # track
-    a.raw("68 " + _le(TXT_CH_P_DRAW), "push        %s" % _imm(TXT_CH_P_DRAW))
-    a.raw("52", "push        edx")
-    a.call("tune_printf")
-    a.raw("83 C4 18", "add         esp,18h")
-    a.raw("8B CC", "mov         ecx,esp")
-    a.call(STR_DTOR)
-    a.raw("8D 4C 24 20", "lea         ecx,[esp+20h]")
-    a.call(STR_DTOR)
-    # a second line: the preset (its name at +0) and the medals, if there are any
-    ins(a, "mov edx,esp; call ch_preset_text; mov edx,edi",
-        "pause_ch_end3:; cmp byte [edx],0; je pause_ch_preset; inc edx; jmp pause_ch_end3",
-        f"pause_ch_preset:; mov eax,esp; push eax; push {TXT_CH_P_PRESET}; push edx; call tune_printf; add esp,12",
-        f"cmp [ebp+{at(a, CH_MEDALS)}],0; je. pause_ch_add")
-    # (strings at +0, +20h, +40h, their texts at +170h..+178h)
-    medal_times(a, 0x170)
-    a.raw("8B D7", "mov         edx,edi")
-    a.label("pause_ch_end2")
-    a.raw("80 3A 00", "cmp         byte ptr [edx],0")
-    a.jcc_short("je", "pause_ch_medals")
-    a.raw("42", "inc         edx")
-    a.jmp_short("pause_ch_end2")
-    a.label("pause_ch_medals")
-    a.raw("FF B4 24 78 01 00 00", "push        dword ptr [esp+00000178h]")    # bronze
-    a.raw("FF B4 24 78 01 00 00", "push        dword ptr [esp+00000178h]")    # silver
-    a.raw("FF B4 24 78 01 00 00", "push        dword ptr [esp+00000178h]")    # gold
-    ins(a, f"push {TXT_CH_P_MEDALS}")
-    a.raw("52", "push        edx")
-    a.call("tune_printf")
-    a.raw("83 C4 14", "add         esp,14h")
+    near(a, f"pause_ch_medals:; cmp [ebp+{at(a, CH_MEDALS)}],0; je pause_info_add")
+    medal_times(a, 0x160)
+    ins(a, f"push [esp+0x168]; push [esp+0x168]; push [esp+0x168]; push {TXT_CH_P_MEDALS}; call pause_end; push eax; call tune_printf; add esp,20")
     medal_strings_free(a)
-    a.label("pause_ch_add")
-    a.raw("68 " + _le(PAUSE_Y_VALUES), "push        %s" % _imm(PAUSE_Y_VALUES))
-    a.raw("8D 84 24 84 01 00 00", "lea         eax,[esp+00000184h]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(ADD_LABEL)
-    a.jmp("pause_info_done")
+    a.jmp("pause_info_add")
 
 
 def emit_pause_next(a):

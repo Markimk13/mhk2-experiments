@@ -195,10 +195,14 @@ def challenge_page(g, out, driver=3, preset=5):
     CT.type_seed(g, P.CH_LEVELS[21][0])
     g.write(CT.fld("km_tpoffers"), bytes((3, P.CH_PRESET_MIX + 36, 11)))
     g.write(CT.fld("km_tppreset"), struct.pack("<I", 3))
+    g.write(CT.fld("km_tpask"), struct.pack("<I", 0))                      # (the first offer is chosen)
     F.open_two(g, wait=1.0)                                               # (opened again it draws the round as it is)
     g.write(g.menu + 0x148, struct.pack("<i", P.CHL_ITEM_NEXT))
     time.sleep(0.5)
     g.shot(os.path.join(out, "37-two-players.png"))
+    CT.rules(g)                                                           # 39-two-rules.png: its page "Regeln"
+    time.sleep(0.5)
+    g.shot(os.path.join(out, "39-two-rules.png"))
 
 
 def day_time(day, medal):

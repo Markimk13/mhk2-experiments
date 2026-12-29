@@ -21,6 +21,7 @@ PLAIN = {"ret": "C3", "pushad": "60", "popad": "61", "fld1": "D9 E8", "fldz": "D
          "cdq": "99", "stc": "F9", "clc": "F8"}
 STRINGS = {"rep stosd": ("F3 AB", "rep stos    dword ptr es:[edi]"),
            "rep movsd": ("F3 A5", "rep movs    dword ptr es:[edi],dword ptr [esi]"),
+           "rep stosb": ("F3 AA", "rep stos    byte ptr es:[edi]"),
            "repe cmpsb": ("F3 A6", "repe cmps   byte ptr [esi],byte ptr es:[edi]"),
            "fstp st(0)": ("DD D8", "fstp        st(0)"), "fld st(0)": ("D9 C0", "fld         st(0)")}
 JUMPS = {"jb": "jb", "jae": "jae", "je": "je", "jne": "jne", "jbe": "jbe", "ja": "ja", "js": "js", "jns": "jns",

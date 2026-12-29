@@ -504,7 +504,7 @@ class TwoPlayers(unittest.TestCase):
         play = model.two_player_round
         self.assertEqual(play(30.5, 31.5), (TP_P1, (1, 0)))
         self.assertEqual(play(31.5, 30.5), (TP_P2, (0, 1)))
-        self.assertEqual(play(30.501, 30.507), (TP_TIE, (1, 1)))          # the same hundredth on the page
+        self.assertEqual(play(30.501, 30.507), (TP_TIE, (0, 0)))          # the same hundredth on the page
         self.assertEqual(play(30.501, 0), (TP_P1, (1, 0)))
         self.assertEqual(play(0, 89.0), (TP_P2, (0, 1)))
         self.assertEqual(play(0, 0), (TP_NOBODY, (0, 0)))
@@ -564,6 +564,9 @@ class TwoPlayers(unittest.TestCase):
             for (on, off), words in zip(c.TXT_RACE_PAIR, (again, texts[c.TXT_CH_NEXT])):
                 self.assertEqual(texts[on], "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % words)
                 self.assertEqual(texts[off], "<scale 0.8>%s</scale>" % words)
+            self.assertEqual([texts[n] for n in c.TXT_RACE_OFF], ["<scale 0.8><color %s>%s</color></scale>" % (c.BUTTON_GREY, w) for w in (again, texts[c.TXT_CH_NEXT])])
+            # what grey_item writes is a grey button for sel_fix (GREY_TAG)
+            self.assertEqual(texts[c.TXT_GREY] % "Neustart", "<color %s>Neustart</color>" % c.BUTTON_GREY)
         self.assertEqual(len({n for pair in c.TXT_RACE_PAIR for n in pair}), 4)
 
     def test_layout(self):
@@ -572,13 +575,15 @@ class TwoPlayers(unittest.TestCase):
         self.assertGreaterEqual(c.TP_SAVE, c.CH_MODE + 4)
         self.assertEqual((c.CH_MIX_SAVE, c.TP_SET), (c.TP_PICKS + 8, c.TP_PICKS + 12))
         self.assertLessEqual(c.TP_SET + 4, c.DAILY_ENTRY + 0xB4)
-        self.assertEqual((c.TP_ITEM_RESET, c.TP_ITEM_OFFER0, c.TP_ITEM_MODE, c.TP_ITEM_CHANCE, c.TP_ITEM_TRAPS), tuple(c.CHL_ITEM_DRIVER + n for n in (1, 2, 5, 6, 7)))
-        self.assertEqual([c.TP_ITEM_MODE - c.CH_ROW_MODE + row for row in (c.CH_ROW_CHANCE, c.CH_ROW_TRAPS)], [c.TP_ITEM_CHANCE, c.TP_ITEM_TRAPS])    # (ch_row_input's numbers)
-        # the rows of Zufall in their places, "Fallen" below them, then what only two players have; the last line is small
-        self.assertEqual(c.TP_Y_TIMES, (c.CH_Y_CHOICE, c.CH_Y_CHANCE))
-        ys = (*c.TP_Y_TIMES, c.TP_Y_TRAPS, c.TP_Y_POINTS, c.TP_Y_STATUS, c.TP_Y_RESET, c.TP_Y_RULE, c.CH_Y_BOTTOM)
-        self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)
-        self.assertGreaterEqual(c.CH_Y_CHOICE - c.CH_Y_HEAD, 22)
+        self.assertEqual((c.TP_ITEM_RULES, c.TP_ITEM_OFFER0), tuple(c.CHL_ITEM_DRIVER + n for n in (1, 2)))
+        # "Regeln": the rows in the order of ch_row_input's numbers
+        self.assertEqual([c.TR_ITEM_MODE - c.CH_ROW_MODE + row for row in (c.CH_ROW_MODE, c.CH_ROW_CHANCE, c.CH_ROW_TRAPS)], [c.TR_ITEM_MODE, c.TR_ITEM_CHANCE, c.TR_ITEM_TRAPS])
+        # both pages have room between their lines
+        for ys in ((c.CH_Y_HEAD, c.TP_Y_POINTS, c.TP_Y_STATUS, *c.TP_Y_TIMES, c.TP_Y_BUTTON, c.TP_Y_RULES, c.CH_Y_BOTTOM), (*c.TR_Y_ROWS, c.TR_Y_RESET, c.TR_Y_INFO, c.TR_Y_FIXED, c.MENU_Y_BACK)):
+            self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)
+        # "Regeln" above its line as "Erweitert" above its lines, clear of the times
+        self.assertEqual(c.TP_Y_RULES - c.TP_Y_BUTTON, c.CHAMP_Y_ERW_LINE - c.CHAMP_Y_ERW)
+        self.assertGreaterEqual(c.TP_Y_BUTTON + 8 - (c.TP_Y_TIMES[1] + 24), 20)
         # the points stand on one line with the names, larger than them
         from mhk2patch.texts import text_overrides
         for lang in ("de", "en"):
@@ -590,7 +595,10 @@ class TwoPlayers(unittest.TestCase):
         for lang in ("de", "en"):
             texts = dict(text_overrides(lang, "1.14"))
             self.assertEqual(texts[c.TXT_CH_TOP_TWO].replace("%d / %d", "%d"), texts[c.TXT_CH_TOP])
-        self.assertTrue(all(b - a >= 28 for a, b in zip(c.TP_R_Y + (c.RS_Y_TP, 440), c.TP_R_Y[1:] + (c.RS_Y_TP, 440))))
+        # the result pages: the lines in their order, also with three times, above the line of values
+        ys = (c.CH_R_Y_HEAD, c.CH_R_Y_LEFT, *(c.CH_R_Y_ROWS + k * c.CH_R_STEP for k in range(3)), c.CH_R_Y_ROWS + 3 * c.CH_R_STEP + c.CH_R_GAP, c.RS_Y_CH, 440)
+        self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])))
+        self.assertEqual(c.CH_R_X_NAME, -c.CH_R_X_TIME)
 
     def test_settings(self):
         from mhk2patch import consts as c
@@ -632,6 +640,12 @@ class TwoPlayers(unittest.TestCase):
             for k, name in enumerate((t["off"], t["on"])):
                 self.assertIn(name, texts[c.TXT_TRAP_ROW + k])
                 self.assertIn("%s %s</color>" % (t["trap_row"], name), texts[c.TXT_TRAP_LABEL + k])
+            # the line about the rules: all presets, three offers with the chance of a Mix, each without and with traps
+            lines = [texts[c.TXT_TP_SUM + k] for k in range(4)]
+            self.assertEqual([line.count("%d") for line in lines], [0, 0, 1, 1])
+            self.assertEqual(len(set(lines)), 4)
+            self.assertIn("25 %", lines[3] % 25)
+            self.assertEqual([texts[c.TXT_TRAPS_SET + k].count("%d") for k in (0, 1)], [1, 1])
 
     def test_race_mode_page(self):
         from mhk2patch import consts as c
@@ -654,7 +668,7 @@ class TwoPlayersInput(unittest.TestCase):
         ways = re.findall(r"([^;\"]+); jmp tp_update_(?:show|to)\b", source)
         self.assertGreaterEqual(len(ways), 5)
         for before in ways:
-            self.assertRegex(before.strip(), r"^(tp_\w+:$|mov eax,|cmp eax,|call tp_below$)")
+            self.assertRegex(before.strip(), r"^(tp_\w+:$|mov eax,|cmp eax,|call tp_below$|call tp_first$)")
 
 
 class Tabs(unittest.TestCase):
@@ -713,7 +727,7 @@ class Tabs(unittest.TestCase):
         self.assertEqual((c.CH_ITEM_SEED, c.CHL_ITEM_SEED), (c.CH_TABS, c.CHL_ROWS))
         self.assertEqual(list(c.CH_X_BOTTOM), sorted(c.CH_X_BOTTOM))
         for lang in TEXTS:                                            # nothing says "Spielen" any more
-            self.assertNotIn({"de": "Spielen", "en": "Play"}[lang], dict(text_overrides(lang, "1.14")).values(), lang)
+            self.assertFalse({"Spielen", "Play"} & set(dict(text_overrides(lang, "1.14")).values()), lang)
 
     def test_runtime_fields_apart(self):
         """The fields of the challenge block, the stats' among them: no two at one address, CH_MEDALS its three floats alone."""
@@ -758,18 +772,30 @@ class Tabs(unittest.TestCase):
         self.assertEqual(body(std, c.VALUES_CH), "Standardwerte, ")
         self.assertEqual(body(std, c.VALUES_OWN, "en"), "Default values")
         preset = dict(c.TUNE_PRESETS)
-        self.assertEqual(body(preset["150 cc"], c.VALUES_PAUSE), "Übersetzung 1.30, Motorkraft 100 %")
+        self.assertEqual(body(preset["150 cc"], c.VALUES_OWN), "Übersetzung 1.30, Motorkraft 100 %")
         self.assertEqual(body(preset["Mondfahrt"], c.VALUES_CH, "en"), "Gravity 25 %, ")
-        self.assertEqual(body(preset["Rallye"], c.VALUES_PAUSE),
+        self.assertEqual(body(preset["Rallye"], c.VALUES_OWN),
                          "Übersetzung 1.80, Motorkraft 325 %, Haftung 50 %, Gewicht 75 %,<br>Lenkung 125 %")
         self.assertEqual(body(preset["Schwergewicht"], c.VALUES_CH),
                          "Motorkraft 250 %, Gewicht 250 %, Bremsen 250 %,<br>Anpressdruck 200 %, ")
         for lang in ("de", "en"):
             for name, vals in c.TUNE_PRESETS + tuple(("set", v) for v in c.CH_SETS_V1):
-                for frame, lines in ((c.VALUES_CH, 3), (c.VALUES_PAUSE, 2), (c.VALUES_OWN, 2)):
+                for frame, lines in ((c.VALUES_CH, 3), (c.VALUES_OWN, 2)):
                     text = body(vals, frame, lang)
                     self.assertLess(text.count("<br>"), lines, (name, text))
                     self.assertEqual(text.count("%") + ("." in text), sum(a != b for a, b in zip(vals, std)), (name, text))
+
+    def test_saved_order(self):
+        """The picker of a saved seed: the driven presets by medal, equal ones in the usual order, then the others, a new Mix at the end."""
+        from mhk2patch import consts as c
+        from mhk2patch.model import challenge_saved_order as order
+        named, mix = c.CH_PRESET_ORDER[:-1], c.CH_PRESET_MIX
+        self.assertEqual(order({}), named)
+        a, b, d, e = named[7], named[2], named[11], named[0]
+        got = order({a: 1, b: 3, d: 3, mix + 5: 2, e: 0}, saved=(mix + 9, named[4]), new=mix + 60)
+        self.assertEqual(got[:5], (b, d, mix + 5, a, e))
+        self.assertEqual(got[5:], (*(p for p in named if p not in (a, b, d, e)), mix + 9, mix + 60))
+        self.assertEqual(c.SV_RANKS, len(order({}, saved=range(mix, mix + c.CH_SET_COUNT))))
 
     def test_preset_order(self):
         """The row "Vorlage" goes through the named presets as the tuning page lists them: its columns, top to bottom; at its end the Mix."""
@@ -792,12 +818,12 @@ class Tabs(unittest.TestCase):
             self.assertTrue(0 < len(text) <= 20, text)
 
     def test_track_name(self):
-        """The game's own text 401 is "Winter " with a space; it is right in both languages (German and English have the same name)."""
+        """The game's own text 401 is "Winter " with a space; each language has its own."""
         from mhk2patch import consts as c
         from mhk2patch.texts import TEXTS, text_overrides
         for lang in TEXTS:
             texts = dict(text_overrides(lang, "1.14"))
-            self.assertEqual({n: t for n, t in texts.items() if c.TXT_TRACK0 <= n < c.TXT_TRACK0 + 8}, {c.TXT_TRACK0 + 1: "Winter"})
+            self.assertEqual({n: t for n, t in texts.items() if c.TXT_TRACK0 <= n < c.TXT_TRACK0 + 8}, {c.TXT_TRACK0 + 1: TEXTS[lang]["winter"]}, lang)
 
     def test_result_next(self):
         """The result list with a button for the next one: four buttons, clear of the lines above and of the game's line at 540."""
@@ -807,11 +833,11 @@ class Tabs(unittest.TestCase):
         ys = c.RESULT_Y_NEXT
         self.assertGreaterEqual(min(b - a for a, b in zip(ys, ys[1:])), 40)
         self.assertGreaterEqual(c.RESULT_Y_LINE - (ys[c.RESULT_ITEM_NEXT] + 30), 20)             # (a line of text is 30 high)
-        self.assertGreaterEqual(ys[0] - (c.CH_R_Y_BEST2 - c.RESULT_LINES_UP + 30), 20)
+        self.assertGreaterEqual(ys[0] - (c.CH_R_Y_ROWS + 3 * c.CH_R_STEP + c.CH_R_GAP + 30), 20)
         for lang, t in TEXTS.items():
             texts = dict(text_overrides(lang, "1.14"))
             # one text for a level, a stretch and a saved challenge (user 2026-12-26)
-            self.assertEqual(texts[c.TXT_CH_NEXT], {"de": "Nächstes Level", "en": "Next level"}[lang])
+            self.assertEqual(texts[c.TXT_CH_NEXT], t["ch_next"], lang)
             self.assertIn(">%s<" % t["ch_next"], texts[c.TXT_CH_NEXT_LOCKED])
         # the pause page: the way out as far below the button as the page's other buttons stand apart
         self.assertEqual(c.PAUSE_Y_WAY - c.PAUSE_Y_NEW[-1], c.PAUSE_Y_NEW[-1] - c.PAUSE_Y_NEW[-2])
@@ -847,7 +873,7 @@ class Tabs(unittest.TestCase):
         for name in ("Level", "Gespeicherte"):
             self.assertIn("call ch_pager", pages[name])
             self.assertRegex(pages[name], "call ch_rows.*(?s:.*)call ch_row_cells")
-        self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_RESET", "TP_Y_TIMES", "TP_Y_TRAPS", "TP_Y_RULE"})
+        self.assertEqual({n for n in vars(c) if re.match("(LV|CHL|TP)_Y_", n)}, {"TP_Y_POINTS", "TP_Y_STATUS", "TP_Y_TIMES", "TP_Y_BUTTON", "TP_Y_RULES"})
         # glyphs: a 0.8 text about 22 units high, a 0.6 row 17, a line of the values 19 (three of them)
         ys = [c.CH_Y_TABS, c.CH_Y_PRESET, c.CH_Y_DRIVER, c.CH_Y_VALUES]
         self.assertTrue(all(b - a >= 28 for a, b in zip(ys, ys[1:])), ys)

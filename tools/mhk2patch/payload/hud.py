@@ -1,7 +1,6 @@
 """The race HUD and the pause page: the speed in the race, the pause page's line with the class
 and the tuning values.
 """
-import struct
 
 from ..asm import _imm, _le
 from ..consts import *
@@ -10,155 +9,42 @@ from .ops import at, ins
 
 
 def emit_pause_info(a):
-    """The pause page: a line with the class, the 60 FPS switch and the tuning values
-    (pause_info, pause_opp)."""
-    # The pause page, after the game built it (esi = menu): a line with the class and the 60 FPS
-    # switch, in the tuning class with the preset the values match, and then the values. In a
-    # championship what is changed of "Gegner", "Items" and the resets follows, in every class.
-    # Stack: +0 class name, +20h "An"/"Aus", +40h preset name, +60h the line (tuning class),
-    # +160h the eight values (words in the tuning class, else dwords), +180h the values text
-    # (tuning class) or the line with the top speed (the others), up to the end of the frame.
+    """The lines of the pause page outside a challenge (pause_info, pause_opp)."""
+    # The pause page, after the game built it (esi = menu): one label with the class, in the tuning class the preset the values match (with
+    # "(geändert)" behind it); the top speed, and the 60 FPS switch when it is off; in a championship, below a gap (in TXT_PAUSE_LINES), what is
+    # changed of "Gegner", "Items" and the track. The same size and order as in a challenge (pause_ch).
+    # Stack: +40h the name of the class or the preset, +160h the eight values of a class, +180h the text, up to the end of the frame.
     a.label("pause_info")
     a.raw("C7 86 44 01 00 00 FF FF FF FF", "mov         dword ptr [esi+00000144h],0FFFFFFFFh")   # displaced
     a.raw("60", "pushad")
     a.call("tune_base")
     t_mov(a, "ebx", GP_POINTER)
-    a.raw("81 EC " + _le(PAUSE_FRAME), "sub         esp,%s" % _imm(PAUSE_FRAME))
-    disp = tdisp(a, CH_ACTIVE)
-    a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
-    a.jcc_near("jne", "pause_ch")                 # a challenge: its own lines
-    a.raw("8B 4B 10", "mov         ecx,dword ptr [ebx+10h]")                     # the class
-    a.raw("81 C1 " + _le(TXT_CLASS0), "add         ecx,%s" % _imm(TXT_CLASS0))
-    a.raw("51", "push        ecx")
-    a.raw("8D 44 24 04", "lea         eax,[esp+4]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 08", "add         esp,8")
-    a.raw("8B 43 %02X" % PHYS_FLAG_OFFSET, "mov         eax,dword ptr [ebx+%s]" % _imm(PHYS_FLAG_OFFSET))
-    a.raw("C1 E8 08", "shr         eax,8")
-    a.raw("3D " + _le(PHYS_OFF_MAGIC), "cmp         eax,%s" % _imm(PHYS_OFF_MAGIC))
-    a.raw("0F 95 C0", "setne       al")
-    a.raw("0F B6 C0", "movzx       eax,al")
-    a.raw("05 " + _le(TXT_PHYS_OFF), "add         eax,%s" % _imm(TXT_PHYS_OFF))
-    a.raw("50", "push        eax")
-    a.raw("8D 44 24 24", "lea         eax,[esp+24h]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 08", "add         esp,8")
-    a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
-    a.jcc_near("jne", "pause_info_plain")
-    a.call("tune_match")
-    a.raw("8D 54 24 40", "lea         edx,[esp+40h]")
-    a.call("tune_preset_name")
-    a.raw("8D 44 24 40", "lea         eax,[esp+40h]")                      # the preset
-    a.raw("50", "push        eax")
-    a.raw("8D 44 24 24", "lea         eax,[esp+24h]")                      # "An" / "Aus"
-    a.raw("50", "push        eax")
-    a.raw("8D 44 24 08", "lea         eax,[esp+8]")                        # the class
-    a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_PAUSE_TUNING), "push        %s" % _imm(TXT_PAUSE_TUNING))
-    a.raw("8D 44 24 70", "lea         eax,[esp+70h]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 14", "add         esp,14h")
-    a.raw("68 " + _le(PAUSE_Y_HEAD), "push        %s" % _imm(PAUSE_Y_HEAD))
-    a.raw("8D 44 24 64", "lea         eax,[esp+64h]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(ADD_LABEL)
-    a.raw("33 C9", "xor         ecx,ecx")
-    a.label("pause_info_words")
-    a.raw("8B 84 8B " + _le(TUNE_VALUES), "mov         eax,dword ptr [ebx+ecx*4+%08Xh]" % TUNE_VALUES)
-    a.raw("66 89 84 4C 60 01 00 00", "mov         word ptr [esp+ecx*2+00000160h],ax")
-    a.raw("41", "inc         ecx")
-    a.raw("83 F9 %02X" % PRESET_VALUES, "cmp         ecx,%d" % PRESET_VALUES)
-    a.jcc_short("jb", "pause_info_words")
-    a.raw("8D 94 24 60 01 00 00", "lea         edx,[esp+00000160h]")
-    a.raw("8D 84 24 80 01 00 00", "lea         eax,[esp+00000180h]")
-    a.raw("56", "push        esi")
-    a.raw("BE " + _le(VALUES_PAUSE), "mov         esi,%s" % _imm(VALUES_PAUSE))
-    a.call("values_text_id")
-    a.raw("5E", "pop         esi")
-    a.raw("8D BC 24 80 01 00 00", "lea         edi,[esp+00000180h]")
-    a.raw("8D 93 " + _le(TUNE_VALUES), "lea         edx,[ebx+%08Xh]" % TUNE_VALUES)
-    a.raw("B8 " + _le(TXT_TOP_PAUSE[0]), "mov         eax,%s" % _imm(TXT_TOP_PAUSE[0]))
-    a.call("top_text_pause")
-    a.raw("B8 " + _le(TXT_PAUSE_LINES[0]), "mov         eax,%s" % _imm(TXT_PAUSE_LINES[0]))
-    a.call("pause_opp")
-    a.raw("68 " + _le(PAUSE_Y_VALUES), "push        %s" % _imm(PAUSE_Y_VALUES))
-    a.raw("8D 84 24 84 01 00 00", "lea         eax,[esp+00000184h]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(ADD_LABEL)
-    a.jmp("pause_info_done")
-    a.label("pause_info_plain")
-    a.raw("8D 44 24 20", "lea         eax,[esp+20h]")                      # "An" / "Aus"
-    a.raw("50", "push        eax")
-    a.raw("8D 44 24 04", "lea         eax,[esp+4]")                        # the class
-    a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_PAUSE_PLAIN), "push        %s" % _imm(TXT_PAUSE_PLAIN))
-    a.raw("8D 84 24 8C 01 00 00", "lea         eax,[esp+0000018Ch]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 10", "add         esp,10h")
-    # the top speed of a stock class: the built-in preset of the same number holds its values
+    ins(a, f"sub esp,{PAUSE_FRAME}; lea edi,[esp+0x180]; cmp [ebp+{at(a, CH_ACTIVE)}],0; jne. pause_ch",       # a challenge: its own lines
+        f"cmp [ebx+0x10],5; jne pause_info_class; lea edx,[esp+0x40]; call tune_row_name; mov ecx,{TXT_PAUSE_PRESET}; jmp pause_info_head",
+        f"pause_info_class:; mov eax,[ebx+0x10]; add eax,{TXT_CLASS0}; push eax; lea eax,[esp+0x44]; push eax; call tune_printf; add esp,8; mov ecx,{TXT_PAUSE_CLASS}",
+        "pause_info_head:; lea eax,[esp+0x40]; push eax; push ecx; push edi; call tune_printf; add esp,12",
+        # the top speed of a stock class: the built-in preset of the same number holds its values
+        f"pause_info_values:; lea edx,[ebx+{TUNE_VALUES}]; cmp [ebx+0x10],5; je pause_info_top; mov ecx,[ebx+0x10]; shl ecx,4; lea edx,[ebp+ecx+{at(a, 'tune_presets')}]; mov ecx,{PRESET_VALUES - 1}",
+        "pause_info_class_values:; movsx eax,word [edx+ecx*2]; mov [esp+ecx*4+0x160],eax; dec ecx; jns pause_info_class_values; lea edx,[esp+0x160]",
+        f"pause_info_top:; mov eax,{TXT_PAUSE_TOP}; call top_text_pause",
+        f"mov eax,[ebx+{PHYS_FLAG_OFFSET}]; shr eax,8; cmp eax,{PHYS_OFF_MAGIC}; jne pause_info_opp; push {TXT_PAUSE_PHYS}; call pause_end; push eax; call tune_printf; add esp,8",
+        "pause_info_opp:; call pause_opp", f"pause_info_add:; push {PAUSE_Y_HEAD}; push edi; mov ecx,esi")
     assert all(TUNE_PRESETS[n][1][0] == round(100 * f) for n, f in enumerate((0.9, 1.1, 1.3)))
     assert PRESET_VALUES == 8
-    a.raw("8B 4B 10", "mov         ecx,dword ptr [ebx+10h]")
-    a.raw("C1 E1 04", "shl         ecx,4")
-    t_lea(a, "edx", "tune_presets")
-    a.raw("03 D1", "add         edx,ecx")
-    a.raw("B9 " + _le(PRESET_VALUES - 1), "mov         ecx,%d" % (PRESET_VALUES - 1))
-    a.label("pause_info_class_values")
-    a.raw("0F BF 04 4A", "movsx       eax,word ptr [edx+ecx*2]")
-    a.raw("89 84 8C 60 01 00 00", "mov         dword ptr [esp+ecx*4+00000160h],eax")
-    a.raw("49", "dec         ecx")
-    a.jcc_short("jns", "pause_info_class_values")
-    a.raw("8D BC 24 80 01 00 00", "lea         edi,[esp+00000180h]")
-    a.raw("8D 94 24 60 01 00 00", "lea         edx,[esp+00000160h]")
-    a.raw("B8 " + _le(TXT_TOP_PAUSE[1]), "mov         eax,%s" % _imm(TXT_TOP_PAUSE[1]))
-    a.call("top_text_pause")
-    a.raw("B8 " + _le(TXT_PAUSE_LINES[1]), "mov         eax,%s" % _imm(TXT_PAUSE_LINES[1]))
-    a.call("pause_opp")
-    a.raw("68 " + _le(PAUSE_Y_HEAD), "push        %s" % _imm(PAUSE_Y_HEAD))
-    a.raw("8D 84 24 84 01 00 00", "lea         eax,[esp+00000184h]")
-    a.raw("50", "push        eax")
-    a.raw("8B CE", "mov         ecx,esi")
     a.call(ADD_LABEL)
-    a.label("pause_info_done")
-    a.raw("81 C4 " + _le(PAUSE_FRAME), "add         esp,%s" % _imm(PAUSE_FRAME))
-    a.raw("61", "popad")
+    ins(a, f"add esp,{PAUSE_FRAME}; popad")
     a.jmp(PAUSE_PAGE_DONE)
+    # eax = the end of the text at edi. Clobbers nothing else.
+    ins(a, "pause_end:; mov eax,edi", "pause_end_next:; cmp byte [eax],0; je pause_end_out; inc eax; jmp pause_end_next", "pause_end_out:; ret")
 
     # Appends the lines "Gegner", "Items" and "Strecke" as they stand under the button "Erweitert" (erw_lines: only what is
-    # changed) to the text at edi, with the format eax (one %s), and moves the page's volumes and buttons PAUSE_Y_LINE
-    # down for each. A save without the fields gets them first (tune_defaults). Not in a time trial or a duel (no
+    # changed) to the text at edi. A save without the fields gets them first (tune_defaults). Not in a time trial or a duel (no
     # computer karts; "Items" counts in championships only, items_on).
     # esi = menu, ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
-    ins(a, "pause_opp:; cmp [ebx+28],0; je. pause_opp_done; cmp [ebx+28],2; je. pause_opp_done",
-        f"push eax; call tune_defaults; sub esp,{CHAMP_LINE_BUF}; mov edx,esp; call erw_lines",
-        f"cmp [ebp+{at(a, 'km_erwn')}],0; je pause_opp_shift; mov ecx,[esp+{CHAMP_LINE_BUF}]; mov eax,esp; mov edx,edi; call top_text_end",
-        f"pause_opp_shift:; add esp,{CHAMP_LINE_BUF + 4}; imul eax,[ebp+{at(a, 'km_erwn')}],{PAUSE_Y_LINE}")
-    # every item from the first volume on (the title and the patch's lines stand above them)
-    y0 = struct.unpack("<I", struct.pack("<f", PAUSE_Y_NEW[0]))[0]
-    assert PAUSE_Y_VALUES < PAUSE_Y_NEW[0] == min(PAUSE_Y_NEW)
-    a.raw("50", "push        eax")
-    a.raw("8B 8E 34 01 00 00", "mov         ecx,dword ptr [esi+00000134h]")
-    a.label("pause_opp_item")
-    a.raw("3B 8E 38 01 00 00", "cmp         ecx,dword ptr [esi+00000138h]")
-    a.jcc_short("jae", "pause_opp_moved")
-    a.raw("81 79 28 " + _le(y0), "cmp         dword ptr [ecx+28h],%s" % _imm(y0))   # (floats >= 0: as integers)
-    a.jcc_short("jl", "pause_opp_next")
-    a.raw("D9 41 28", "fld         dword ptr [ecx+28h]")
-    a.raw("DA 04 24", "fiadd       dword ptr [esp]")
-    a.raw("D9 59 28", "fstp        dword ptr [ecx+28h]")
-    a.label("pause_opp_next")
-    a.raw("83 C1 %02X" % MENU_ITEM_SIZE, "add         ecx,%s" % _imm(MENU_ITEM_SIZE))
-    a.jmp_short("pause_opp_item")
-    a.label("pause_opp_moved")
-    a.raw("58", "pop         eax")
-    a.label("pause_opp_done")
-    a.raw("C3", "ret")
+    ins(a, "pause_opp:; cmp [ebx+28],0; je pause_opp_done; cmp [ebx+28],2; je pause_opp_done",
+        f"call tune_defaults; sub esp,{CHAMP_LINE_BUF}; mov edx,esp; call erw_lines",
+        f"cmp [ebp+{at(a, 'km_erwn')}],0; je pause_opp_none; mov ecx,{TXT_PAUSE_LINES}; mov eax,esp; mov edx,edi; call top_text_end",
+        f"pause_opp_none:; add esp,{CHAMP_LINE_BUF}", "pause_opp_done:; ret")
 
 
 def emit_speed(a):

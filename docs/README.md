@@ -10,11 +10,11 @@
 | [Tuning class](tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
 | [Walkthrough](walkthrough.md) | How the new settings open step by step, what to win for each step, how to skip it |
 | [Advanced](advanced.md) | The page *Advanced*: all settings of a championship on four tabs, the wait before a kart is back on the road, *Random*, *Defaults* |
-| [Opponents](opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, pace, kart size and strength per driver with ten presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
-| [Items](items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 15 presets and 8 of your own, up to five variants of each item, how long placed items stay |
+| [Opponents](opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, pace, kart size and strength per driver with 15 presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
+| [Items](items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 19 presets and 8 of your own, up to five variants of each item, how long placed items stay |
 | [Challenges](challenges.md) | The page *Challenge*: the 48 levels, the levels of the month, random and daily challenges, the week, the race over a stretch, the phantom of the day, saved challenges and seeds, two players on one PC |
 | [Phantom karts](phantom-karts.md) | Your best run as the phantom, the name in phantom files |
-| [Stats and achievements](stats.md) | The page *Stats*: race time, distance, wins, medals; the 39 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
+| [Stats and achievements](stats.md) | The page *Stats*: race time, distance, wins, medals; the 43 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
 | [60 FPS physics switch](60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
 | [Race recorder](recording.md) | The window that records your races as video with sound, and the data of every kart; how to report a problem with a recording |
 | [Languages](translating.md) | How to choose the language of the game, and how to translate it into a new one |

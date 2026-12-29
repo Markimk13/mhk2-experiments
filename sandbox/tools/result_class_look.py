@@ -8,8 +8,8 @@ usage: result_class_look.py <build dir> <out dir> [case ...]
 
 A case is <name>:<class>:<preset>:<custom>[:<page hex>[:<mode>]]
   class 0..5; preset (tuning class): a built-in preset's number, "own" (own slot 1 filled with
-  the values of "Rakete" and the 15-character name OWN_NAME, the values set to it) or "chg"
-  (values that match no preset); custom 1 = 13 karts in "Gegner" (own settings), 0 = stock;
+  the values of "Rakete" and the 15-character name OWN_NAME, the values set to it) or "chg", "chg19"
+  (changed values of preset 5, 19: "Rakete (geändert)"); custom 1 = 13 karts in "Gegner" (own settings), 0 = stock;
   page default 10; mode (GameParameters +1Ch) default 1 (championship, 3 = two players).
 Default: CASES. Each case: a picture <out>/<name>.png and the page's items.
 <build dir>: a patcher output (German or English texts) with its build.log (for the address
@@ -34,7 +34,7 @@ import ghosttest as T
 
 P = C.P
 OWN_NAME = "Wwwwwwwwwwwwwww"         # 15 characters, wide letters: the longest an own slot can have
-CASES = ["c250:4:0:0", "c250_custom:4:0:1", "max_custom:5:19:1", "own_custom:5:own:1", "chg:5:chg:0"]
+CASES = ["c250:4:0:0", "c250_custom:4:0:1", "max_custom:5:19:1", "own_custom:5:own:1", "chg:5:chg:0", "chg_max:5:chg19:0", "chg_max_custom:5:chg19:1"]
 
 
 def wi(g, off, *values):
@@ -68,10 +68,10 @@ def case(g, out, base, spec):
             wi(g, P.OWN_MARK, P.OWN_MAGIC)
             values = list(v)
             last = len(P.TUNE_PRESETS)
-        elif preset == "chg":
-            values = list(P.TUNE_PRESETS[5][1])
-            values[1] += 7
-            last = 5
+        elif preset.startswith("chg"):
+            last = int(preset[3:] or 5)
+            values = list(P.TUNE_PRESETS[last][1])
+            values[1] -= 7
         else:
             values = list(P.TUNE_PRESETS[int(preset)][1])
             last = int(preset)

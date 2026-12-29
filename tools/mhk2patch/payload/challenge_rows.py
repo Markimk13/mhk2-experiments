@@ -14,7 +14,7 @@ from .ops import at, ins
 STR, NUM, PRESET, TRACK, NAME, TEXT, FRAME = 0, 0x20, 0x24, 0x28, 0x60, 0x80, 0x200
 #   a record: the number or the address of its name (0: no such row), the track, the colour tag of the row (0: none), not 0: a label, the texts of the preset and
 #   of the time, room for a name
-R_NUM, R_TRACK, R_TAG, R_LABEL, R_PRESET, R_TIME, R_NAME = 0, 4, 8, 0x0C, 0x10, 0x40, 0xC0
+R_NUM, R_TRACK, R_TAG, R_LABEL, R_PRESET, R_TIME, R_NAME = 0, 4, 8, 0x0C, 0x10, 0x50, 0xC0
 OPEN, CLOSE, Y, REC = 44, 48, 52, 56                     # ... of ch_rows and ch_row_cells: the colour tags, the row's y, its record
 
 

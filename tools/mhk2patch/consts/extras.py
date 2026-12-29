@@ -142,6 +142,12 @@ MUSIC_CUR = 0x005E857C          # the music object playing now
 MUSIC_HIGHSCORE = 0x00420780    # stops it and plays MHK2Highscore.ogg
 MUSIC_STOP = 0x00487260         # SoundManager::(stop and drop)(Sound*), thiscall
 MUSIC_LOAD = 0x00487E30         # SoundManager::(load music)(const char* path), thiscall; returns the Sound*
+# The game's crash at a change of the music (1.14, user 2026-12-28 at a race start): a timer (100 ms, a thread of its own, 0x4890E0) refills the
+# music's buffer; the release of the music (fn 0x488FD0) gave the buffer back first and stopped the timer behind that.
+MUSIC_FREE_SITE = 0x00488FDD    # there, in front of the release of the buffer; esi = the music
+MUSIC_BUFFER, MUSIC_LOCK, MUSIC_TIMER, MUSIC_HAS_TIMER = 0x40, 0x58, 0x5C, 0x60      # its fields; the lock: 1 while the timer refills
+MUSIC_WAIT = 2000               # ms at most for a refill to end
+IMP_TIMEKILLEVENT, IMP_TIMEENDPERIOD, IMP_EXCHANGE, IMP_SLEEP = 0x005955B8, 0x005955C4, 0x005951A4, 0x005952C8
 STR_TRACK_MUSIC = 0x005962A8    # "<LP>\Music\music.ogg", the race setup's track music (0x408D8E)
 # The lines of the debug display: fields (text with one %s for the number, base, offset, type,
 # decimals, factor). Bases: the car of player 1, an address of the runtime memory, GameParameters,
@@ -218,12 +224,11 @@ def dbg_lines():
         assert x <= 720, (line[0][0], x)                # fits the screen from the left edge of "Runde"
         out.append(fields)
     return out
-# The line: below "Gesamt" (y 310), or below a challenge's lines (the best time at up to 370);
-# a time trial (mode 0) without power-ups. The overlay's common end (0x4233B5, the title) is
+# The line: below "Gesamt" (y 310), or below a challenge's lines (at up to 332); a time
+# trial (mode 0) without power-ups. The overlay's common end (0x4233B5, the title) is
 # reached by every race; duel and two players (modes 2, 3) have their own layout and no line.
 RS_HOOK, RS_ORIG, RS_BACK = 0x004233B5, "53 8D 8C 24 64 07 00 00", 0x004233BD
-RS_Y_TP = 392                    # ... for two players
-RS_Y, RS_Y_CH, RS_Y_CH_GOLD, RS_Y_CH_NONE = 375, 430, 380, 330      # a gold medal's result has one line less (no next medal), one without medal times two
+RS_Y, RS_Y_CH = 375, 392
 TXT_RS_TT, TXT_RS_RACE = 117, 118
 # Power-up hits (1.12): who fired what. PU_TAB holds the power-ups the player fired (and the
 # computer karts' rockets): object, type, race clock and place of the shot, flags. The five
@@ -650,16 +655,20 @@ ITEM_HALF = {PU_MISSILE: 1.94, PU_BALL: 0.51, PU_FAKE: 0.35, PU_XFIELD: 1.38, PU
 #   flies 18 to 36 units per frame): no step longer than ROCKET_STEP, for a smaller one ROCKET_STEP_SMALL.
 # - rocket_y: a larger one is drawn higher, its body as far above the road as the game's.
 # - item_arm: it takes a target after the same 140 units of flight at every speed.
+# - rocket_floor: it is never slower than the karts (user 2026-12-28: "langsamere raketen sind langsamer als die karts
+#   selbst, das macht keinen sinn"): at least the top speed of the fastest kart of the race, and its thrower's speed at the
+#   throw. rocket_lock (ROCKET_LOCK_SITE): with a target not slower than before. Its life stays what "Reichweite" says.
 # - rocket_owner: but it takes its own thrower not before the game's 2 s, or a leader's own rocket would be back at once.
-# Nothing of this changes anything at 100 %.
+# Nothing of this changes anything at 100 % (above 150 cc only rocket_floor, for karts or a thrower faster than the missile).
 ROCKET_REACH, ROCKET_KART, ROCKET_RADIUS = 2.0, 0.64, 0.6
 ROCKET_SMALL = (ROCKET_REACH - ROCKET_KART) / ITEM_HALF[PU_MISSILE]
 ROCKET_STEP, ROCKET_STEP_SMALL, ROCKET_STEPS_MAX = 1.5, 0.75, 100
-ROCKET_NO_ARM = 1e9                                 # "Tempo" 0 %: never
+ROCKET_LOCK_SITE, ROCKET_LOCK_ORIG = 0x00457E8D, "8B 50 3C 89 56 78"     # mov edx,[eax+3Ch]; mov [esi+78h],edx
 ROCKET_UPDATE, ROCKET_UPDATE_ORIG, ROCKET_UPDATE_BACK = 0x00457B30, "83 EC 4C 56 8B F1", 0x00457B36
 ROCKET_POS_SITE, ROCKET_POS_ORIG = 0x00457D2D, "8B 4E 48 8B 01 55 FF 50 18"     # mov ecx,[esi+48h]; mov eax,[ecx]; push ebp; call [eax+18h]
 ROCKET_AIM_SITE, ROCKET_HIT_SITE = 0x00457F06, 0x00457F43       # call VEC_LENGTH: to its point, to its target (KITEM_LEN_SITES)
 GS_ROCKET_SPEED, GS_ROCKET_ARM, GS_ROCKET_LOCKED = 0x28, 0x2C, 0x3C
+ROCKET_SPEED, ROCKET_SPEED_LOCKED = 70.0, 90.0      # what GameSettings has there (for the model)
 ROCKET_HOLD = 0.2                                   # rocket_owner: longer than any frame
 ITEM_NEVER = -1000.0
 # The touch (the user 2026-12-20: "fakeitem etwas zu wenig reach"): the Fakebox is a cube that turns (its corner
@@ -772,6 +781,7 @@ CAR_ANIM = 0x29C                    # 16..19: the game's crash animations by dir
 CAR_STATE = 0x2D0
 RACE_GET = 0x004017F0               # the race object; [+48h] = the places, one dword per car (0 = first)
 PAGE_HS, PAGE_STATS, PAGE_ACH = 0x16, 0x24, 0x25
+PAGE_HSB, PAGE_HSB_LAST = 0x17, 0x1A         # the game's two lists of the highscores: the time trial (17h opened, 18h after a step), the championship (19h, 1Ah)
 HS_ITEM_STATS, HS_ITEM_BACK, HS_Y_STATS, HS_Y_BACK = 3, 7, 400, 475
 HS_ITEM_CHAMP, HS_Y_CHAMP = 2, 360   # "Meisterschaft" (stock 365): the three buttons 40 apart, "Statistik" clear of the line
 HS_ITEM_LINE, HS_Y_LINE = 5, 445     # the game's line under the buttons (420 crossed "Statistik")
@@ -811,7 +821,20 @@ ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or 
     # 1.14 (#41 point 6, user 2026-12-13): the settings of "Gegner". "rival200" (Kopf an Kopf) took
     # the bit of "tempo200" (Tempo 200 %, every computer kart at 200 %), which no save keeps
     ("hundred49", None), ("pros", None), ("david", None),
+    # 1.14 (#45, user 2026-12-28), one player only: payload/ach_lists.py. The first three follow from the times that are
+    # saved anyway, the last one has its own bits (ACH_MIX)
+    ("lv48", None), ("lvmonth", None), ("drivers7", None), ("mix10", None),
 )
+# ... what each of them needs: gold in every level, in every level of one month, a time of every driver in one list of the time
+# trial, so many different Mix presets
+ACH_LISTS = {"lv48": LV_LEVELS, "lvmonth": LV_MONTHLY, "drivers7": 7, "mix10": 10}
+assert [key for key, _ in ACHIEVEMENTS[-len(ACH_LISTS):]] == list(ACH_LISTS)
+# In settings.dat behind LANG_MARK: a marker, then a bit per Mix preset (CH_SET 0..63) with which player 1 has finished a challenge.
+# Without a marker all bits are 0. ACH_MIX_NEW: the look at the times that were there before this version (ach_first) is still to come.
+ACH_MIX = TP_SET + 8
+ACH_MIX_BITS = ACH_MIX + 4
+ACH_MIX_NEW, ACH_MIX_MAGIC = 0x3058494D, 0x3158494D     # "MIX0", "MIX1"
+assert ACH_MIX_BITS + CH_PRESET_MIX // 8 <= DAILY_ENTRY + 0xB4
 assert all(thr[0] in ST_RESET_ACH for _, thr in ACHIEVEMENTS if thr)    # a reset of the stats keeps them
 ACH = {key: k for k, (key, _) in enumerate(ACHIEVEMENTS)}
 # The bits of a save of 1.12 (and of the 1.13 work before 2026-12-02). The conversion (st_init,
@@ -844,8 +867,8 @@ assert ACH_V14.index("tempo200") == [k for k, _ in ACHIEVEMENTS].index("rival200
 # The page of achievements lists them in this order
 ACH_ORDER = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand",          # championships
              "kmh250", "kmh500", "km100", "km1000",                              # speed and distance
-             "records10",                                                        # time trial
-             "gold", "dgold10", "week", "ch50",                                  # challenges
+             "records10", "drivers7",                                            # time trial
+             "gold", "lv48", "lvmonth", "dgold10", "week", "ch50", "mix10",      # challenges
              "noitems", "boxes", "perfect", "comeback", "photo", "crashes15",    # races
              "f1", "presets",                                                    # the tuning class
              "used100", "hits500", "allhit", "lapshit", "ram", "shield", "escape", "sniper", "xfield",
@@ -902,7 +925,7 @@ HSV_ALL = False                     # the default of build_payload's hsv_all. Te
                                     # (--hs-version-all) pass True: every entry of every list is old
 HSV_BUF = 0x008854A0                # 60h bytes of runtime memory: the row's name with the version,
                                     # then each grey string of a row
-HSV_GREY = "<color 128 128 128 255>%s</color>"   # as the dead online buttons
+HSV_GREY = "<color 160 160 160 255>%s</color>"   # no button: as CH_TAB_GREY
 
 
 HSV_PRE_MAX = 254                   # one byte, FFh is a release: every later pre version is stored as this one, so
@@ -1022,8 +1045,7 @@ BOX_GROUPS = (
 )
 assert all(0 < len(g) < 32 for g in BOX_GROUPS)
 RACE_LAPS = LAPS_STD                # the race ends at car+264h = 3; a race has RACE_LAPS - km_lap0 laps (Geschenkesammler and Erzfeind need every one, Erzfeind of a race of at least RACE_LAPS)
-TXT_ACH_NAME0, TXT_ACH_DESC0 = 600, 640
-assert TXT_ACH_NAME0 + len(ACHIEVEMENTS) <= TXT_ACH_DESC0 and TXT_ACH_DESC0 + len(ACHIEVEMENTS) <= 680
+TXT_ACH_NAME0, TXT_ACH_DESC0 = 600, 1520            # (64 of each: the names up to 663, the explanations up to 1583)
 TXT_ST_POPUP, TXT_ACH_ROW, TXT_ST_BUTTON, TXT_ST_TITLE, TXT_ACH_TITLE, TXT_ST_ACH, TXT_ST_L1, TXT_ST_L2, TXT_ST_L3, \
     TXT_ST_NONE = range(680, 690)
 TXT_ST_N1, TXT_ST_N2, TXT_ST_N3, TXT_ACH_DONE, TXT_ACH_DESCF = range(690, 695)
@@ -1048,18 +1070,20 @@ TROPHY_END_HOOK, TROPHY_END_BACK = 0x004146CC, 0x004146D6     # Menu::SetPage, t
 PAGE_OWN = 0x1E
 PAGE_NAME = 0x13                # the game's name entry page; renames a slot while OWN_FLAG is set
 OWN_Y_SLOT, OWN_Y_VALUES = 130, 184
-# The pause page (0Ah, 0Bh: without / with "Neustart") shows the class, the 60 FPS switch and, in
-# the tuning class, the preset and the values (patch 1.9). Its stock items move down for them.
+# The pause page (0Ah, 0Bh: without / with "Neustart") shows a few lines above its stock items, which move down for them (patch 1.9; shorter since
+# 1.14, user 2026-12-28): what is driven, the top speed, then the medals, who drives, or what is changed in the championship.
 PAUSE_Y_STOCK = (180, 220, 270, 310, 390, 430, 470)   # music, value, effects, value, continue, 430, 470
 # Since the medals (user, 2026-11-27) the two volumes are one white line each: the headings
 # (texts 131, 133) are empty and stand on their value lines, the values (132, 134) carry the name.
-PAUSE_Y_NEW = (262, 262, 298, 298, 370, 410, 450)
-PAUSE_Y_HEAD, PAUSE_Y_VALUES = 111, 144               # the line with class and switch, the values
+PAUSE_Y_NEW = (294, 294, 330, 330, 394, 434, 474)
+PAUSE_Y_HEAD = 121                      # the first line, clear of the logo (its "2" ends at 120)
 TXT_PAUSE_MUSIC = 131      # 131..134: heading and value of the music volume, then of the effects
-# In a championship up to PAUSE_LINES lines follow, "Gegner", "Items" and "Strecke", each only when something is changed
-# there: the volumes and the buttons go this much further down for each (pause_opp).
-PAUSE_Y_LINE, PAUSE_LINES = 24, 3
-assert PAUSE_Y_NEW[-1] + PAUSE_LINES * PAUSE_Y_LINE <= 550
+# All of them have the same size and distance, in one label. The first two are the same in every mode: the class or the preset (a challenge: its
+# name too), the top speed. Then half a line of room and what the mode adds, up to PAUSE_LINES ("Gegner", "Items", "Strecke" of a championship).
+# The volumes have their place below five lines in every mode, 20 units between the letters.
+PAUSE_Y_LINE, PAUSE_LINES = 30.5, 3                 # (the font's step at scale 0.6)
+PAUSE_GAP, PAUSE_Y_GAP = "<scale 0.3><br><color 0 0 0 0>.</color></scale>", PAUSE_Y_LINE / 2      # (the game drops an empty line: a dot that is not seen)
+assert PAUSE_Y_HEAD + 25 + (1 + PAUSE_LINES) * PAUSE_Y_LINE + PAUSE_Y_GAP + 20 <= PAUSE_Y_NEW[0] + 10
 
 # The word EXPERIMENTS under the 2 of the logo (1.14, user 2026-12-19; since 2026-12-20 parallel to
 # the 2's lower edge), on the main menu and the loading screens only. The texture reader (0x5372C0)

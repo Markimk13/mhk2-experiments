@@ -106,9 +106,9 @@ def emit_two(a):
 
     # Both have driven: km_tpwin, the points (two_player_round), who starts the next round. Keeps every register.
     near(a, "tp_score:; pushad", *(f"or eax,-1; cmp [ebp+{m('km_tptime', 4 * k)}],0; je tp_score_none{k}; mov eax,[ebp+{m('km_tptime', 4 * k)}]; call tp_cents; tp_score_none{k}:; push eax" for k in range(2)),
-         f"pop ecx; pop eax; mov edx,{TP_P1}; cmp eax,ecx; jb tp_score_first; mov edx,{TP_P2}; ja tp_score_second; mov edx,{TP_NOBODY}; cmp eax,-1; je tp_score_set; mov edx,{TP_TIE}",
+         f"pop ecx; pop eax; mov edx,{TP_P1}; cmp eax,ecx; jb tp_score_first; mov edx,{TP_P2}; ja tp_score_second; mov edx,{TP_NOBODY}; cmp eax,-1; je tp_score_set; mov edx,{TP_TIE}; jmp tp_score_set",
          *(f"{label}cmp [ebx+{TP_POINTS + 4 * k}],{TP_MAX}; jae tp_score_full{n}; inc [ebx+{TP_POINTS + 4 * k}]; tp_score_full{n}:; {rest}" for n, (label, k, rest) in enumerate((
-             ("", 0, "jmp tp_score_second"), ("tp_score_first:; ", 0, "jmp tp_score_set"), ("tp_score_second:; ", 1, "tp_score_set:")))),
+             ("tp_score_first:; ", 0, "jmp tp_score_set"), ("tp_score_second:; ", 1, "tp_score_set:")))),
          f"mov [ebp+{m('km_tpwin')}],edx; xor [ebx+{TP_START}],1; mov [ebp+{m('km_tpphase')}],{TP_RESULT}; popad; ret")
 
     # The turn is over (ebx = GameParameters, ebp = tune_T): back from the race by whatever way (ch_return), "Aufgeben", or the game was closed
@@ -159,15 +159,22 @@ def emit_two_race(a):
          f"tp_finish_has:; test eax,eax; je tp_finish_good; call tp_cents; cmp ebx,eax; jb tp_finish_good; xor eax,eax; pop ebx; ret",
          f"tp_finish_good:; xor eax,eax; inc eax; pop ebx; cmp {phase},{TP_SECOND}; jne tp_finish_out; mov [ebp+{m('km_tpwon')}],eax", "tp_finish_out:; ret")
 
+    # How the round stands for the player who drives: eax = 1 won, 2 lost, 3 tied (behind the finish line and on the result pages, with no time
+    # left), 0: it is not decided. Only the second player can win or lose while driving. Clobbers ecx, edx.
+    near(a, f"tp_verdict:; xor eax,eax; cmp {phase},{TP_SECOND}; jne tp_verdict_out; cmp [ebp+{m('km_tpwon')}],0; jne tp_verdict_won; call tp_left; test eax,eax; mov eax,0; jne tp_verdict_out",
+         f"call tp_own; test eax,eax; je tp_verdict_lost; call tp_cents; push eax; call tp_beat; call tp_cents; pop ecx; cmp eax,ecx; jne tp_verdict_lost; mov eax,3; ret", "tp_verdict_won:; mov eax,1; ret", "tp_verdict_lost:; mov eax,2", "tp_verdict_out:; ret")
+
     # The time left on the result pages (edi = the race state): the label's text, once a second; when the time is up, no other try.
     # Clobbers eax, ecx, edx, esi.
     near(a, f"tp_page_left:; cmp [ebp+{m('km_tplab')}],0; je tp_page_out; mov esi,[edi+{RACE_MENU}]; mov eax,[esi+0x140]; cmp eax,{PAGE_OVERLAY}; je tp_page_there; cmp eax,{PAGE_RLIST}; jne tp_page_out",
          f"tp_page_there:; call tp_left_ms; imul ecx,eax,60; add ecx,edx; cmp ecx,[ebp+{m('km_tpsec')}]; je tp_page_out; mov [ebp+{m('km_tpsec')}],ecx",
          f"sub esp,0x100; test ecx,ecx; je tp_page_up; push edx; push eax; push {TXT_TP_R_LEFT}; lea eax,[esp+12]; push eax; call tune_printf; add esp,16; jmp tp_page_set",
-         f"tp_page_up:; push {TXT_TP_R_OVER}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8; cmp [esi+0x140],{PAGE_RLIST}; jne tp_page_set; call tp_no_try",
+         f"tp_page_up:; push {TXT_TP_R_OVER}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8; cmp [esi+0x140],{PAGE_RLIST}; jne tp_page_verdict; call tp_no_try",
+         f"tp_page_verdict:; call tp_verdict; cmp eax,2; jne tp_page_tie; sub esp,0x100; push {TXT_TP_R_LOST}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8; mov eax,[ebp+{m('km_tphead')}]; mov edx,esp; call item_setstr; add esp,0x100",
+         f"tp_page_tie:; cmp [ebp+{m('km_tptie')}],0; je tp_page_set; sub esp,0x100; push {TXT_TP_R_TIE + 1}; lea eax,[esp+4]; push eax; call tune_printf; add esp,8; mov eax,[ebp+{m('km_tptie')}]; mov edx,esp; call item_setstr; add esp,0x100",
          f"tp_page_set:; mov eax,[ebp+{m('km_tplab')}]; mov edx,esp; call item_setstr; add esp,0x100", "tp_page_out:; ret")
-    # "Rennen wiederholen" of the result list goes; the selection on it moves to the way out. esi = menu. Clobbers eax, ecx, edx.
-    near(a, f"tp_no_try:; xor eax,eax; call tp_no_item; cmp [esi+0x148],0; jne tp_no_try_out; mov [esi+0x148],{RESULT_ITEM_MENU}", "tp_no_try_out:; ret")
+    # "Rennen wiederholen" of the result list turns grey; while it is selected it stays so, as sel_fix holds it. esi = menu. Clobbers eax, ecx, edx.
+    near(a, f"tp_no_try:; xor eax,eax; call grey_item; cmp [esi+0x148],0; jne tp_no_try_out; mov eax,[esi+0x134]; mov [eax],1; mov [ebp+{m('km_gheld')}],1; call sel_keep", "tp_no_try_out:; ret")
 
     # In place of chl_find: the challenge is no entry of a list, and its best time is the phantom's: the second player sees the one who
     # started, everybody else their own best run of this turn. ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
@@ -187,7 +194,7 @@ def emit_two_race(a):
          f"tp_top_one:; push {TXT_CH_TOP}; jmp top_text_have")
 
     # In place of ch_promote (ebp = tune_T, inside phantom_promote's pushad): the best time of the turn, with its phantom.
-    near(a, f"tp_promote:; mov [ebp+{m(CH_NEWBEST)}],0")
+    a.label("tp_promote")
     t_mov(a, "ebx", GP_POINTER)
     near(a, f"call tp_now; mov edi,eax; mov esi,[ebx+{PHANTOM_RUN + 0x58}]; mov eax,[ebp+edi*4+{m('km_tptime')}]; test eax,eax; je tp_promote_take; cmp esi,eax; jae phantom_promote_done",       # positive floats: as integers
          f"tp_promote_take:; mov [ebp+edi*4+{m('km_tptime')}],esi; mov eax,[ebx+0x58]; mov [ebp+edi*4+{m('km_tpchar')}],eax; mov [ebp+{m(CH_NEWBEST)}],1; call trap_store",
@@ -201,29 +208,10 @@ def emit_two_race(a):
 
     # Item eax becomes an empty label, which neither the keys nor the mouse select. esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
     ins(a, f"tp_no_item:; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; mov [ecx],0; mov edx,{TXT_OPT_EMPTY}; jmp. ch_item_text")
-    # The pause page (from pause_ch): no new try once the time is up (item 5 of page 0Bh). Clobbers eax, ecx, edx.
-    near(a, f"tp_pause_items:; cmp [ebp+{m('km_tp')}],0; je tp_pause_out; mov ecx,[esi+0x134]; cmp [ecx+{6 * MENU_ITEM_SIZE}],1; jne tp_pause_out; call tp_left; test eax,eax; jne tp_pause_out; mov eax,5; call tp_no_item", "tp_pause_out:; ret")
+    # The pause page (from pause_ch): "Neustart" (item 5 of page 0Bh) is grey once the time is up. Clobbers eax, ecx, edx.
+    near(a, f"tp_pause_items:; cmp [ebp+{m('km_tp')}],0; je tp_pause_out; mov ecx,[esi+0x134]; cmp [ecx+{6 * MENU_ITEM_SIZE}],1; jne tp_pause_out; call tp_left; test eax,eax; jne tp_pause_out; mov eax,5; call grey_item", "tp_pause_out:; ret")
 
     # The result list (page 0Fh, from ch_list, ebp pushed): nothing to save; "Rennen wiederholen" only while there is time.
-    near(a, f"tp_list:; mov eax,1; call tp_no_item; mov eax,{RESULT_ITEM_MENU}; call ch_return_text; call tp_left; test eax,eax; jne tp_list_lines; call tp_no_try",
+    near(a, f"tp_list:; mov eax,1; call tp_no_item; mov eax,{RESULT_ITEM_MENU}; call ch_return_text; call tp_left; test eax,eax; jne tp_list_lines; call grey_item",
          f"tp_list_lines:; call ch_result_lines; mov eax,{TXT_CH_TITLE}; call tune_title; pop ebp; or ebp,-1")
     a.jmp(CH_LIST_END)
-
-    # The lines of both result pages (from ch_result_lines, inside its pushad; ebx = GameParameters, esi = menu): the time of this try,
-    # for the second player the time to beat, the best one of the turn, the time left. edi = the y of the next one.   frame: +0 a std::string, +40h the text
-    ins(a, f"tp_result_lines:; sub esp,0x140; mov edi,{TP_R_Y[0]}")
-    lines = ((TXT_TP_R_TIME, f"mov eax,[ebx+{PHANTOM_RUN + 0x58}]"), (TXT_TP_R_BEAT, "call tp_beat"), (TXT_TP_R_BEST, "call tp_own"), (TXT_TP_R_LEFT, ""))
-    for k, (text_id, get) in enumerate(lines):
-        if text_id == TXT_TP_R_LEFT:                 # its item and its second for tp_page_left
-            near(a, f"call tp_left_ms; imul ecx,eax,60; add ecx,edx; mov [ebp+{m('km_tpsec')}],ecx; je tp_result_none{k}; push edx; push eax; push {text_id}; lea eax,[esp+0x4C]; push eax; call tune_printf; add esp,16; jmp tp_result_add{k}",
-                 f"tp_result_none{k}:; push {TXT_TP_R_OVER}; lea eax,[esp+0x44]; push eax; call tune_printf; add esp,8", f"tp_result_add{k}:; push edi; lea eax,[esp+0x44]; push eax; mov ecx,esi")
-            a.call(ADD_LABEL)
-            ins(a, f"sub eax,[esi+0x134]; cdq; mov ecx,{MENU_ITEM_SIZE}; idiv ecx; mov [ebp+{m('km_tplab')}],eax")
-            continue
-        near(a, get, f"test eax,eax; je tp_result_none{k}; mov edx,esp; call tp_time_text; push eax; push {text_id}; lea eax,[esp+0x48]; push eax; call tune_printf; add esp,12; mov ecx,esp")
-        a.call(STR_DTOR)
-        ins(a, "push edi; lea eax,[esp+0x44]; push eax; mov ecx,esi")
-        a.call(ADD_LABEL)
-        ins(a, f"add edi,{TP_R_Y[1] - TP_R_Y[0]}")
-        a.label(f"tp_result_none{k}")
-    ins(a, "add esp,0x140; popad; ret")

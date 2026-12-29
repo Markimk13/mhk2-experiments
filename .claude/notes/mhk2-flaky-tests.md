@@ -9,7 +9,12 @@ An entry says: tool and check, what it saw, how often, the suspected cause.
 
 ## Flaky (fails now and then)
 
-None known since 2026-12-28.
+- `challenge_next.py level pause_saved saving`, "level 1, no medal: finished" (2026-12-28, once, with six test games at a time; the same part alone
+  was fine right after): the race never started, the game stood in the main menu, and every check after it failed. `challenge_levels.start` tells by its
+  return value whether the race runs, but nobody looks at it. Suspected: the press on *Weiter* was lost. To do: stop there with a clear message, find the lost press.
+
+- `challenge_levels.py race`, "slower than bronze: finished" (2026-12-29, once in the whole row, green in the four runs after it): the kart stood at 0 km/h with 7 m to go
+  for the 40 s that the test holds the throttle, and the checks after it failed too. The picture `race_nomedal.png` shows it. Cause not known.
 
 **Watch:** a test game that ends without a test stopping it ("game did not reach the menu" after about 3 s, "the process was gone").
 Seen a few times until 2026-12-28 and never again since the exit log exists (242 starts). Two faults of the tools that could do
@@ -24,6 +29,11 @@ others, in 3 of 3 challenges tried). Not traced further. The tool cuts the stret
 None known since 2026-12-28 (`jobs.py classtest`: 19 scenarios, 0 failed).
 
 ## Causes found (2026-12-28), so that new tests do not repeat them
+
+- **A value that a test writes into the challenge drawn** (`CH_LEN`, `CH_MEDALS`) must outlive the finish: `ach_golds` drew the challenge again after a gold medal, so the next
+  try had its full stretch and five test groups ended with "not finished". It puts every value back since dd5bc67 (2026-12-29).
+- **A test that is no check or needs a build of its own**: `hs_version_test.py all` needs one of `build_check.sh <name> --hs-version-all`; `text_test.py` prints texts of a game that runs already.
+  Games that "quit by themselves" with exit code 0 are those of `challenge_two.py` (WM_CLOSE, as the player closes the game).
 
 - **The first simulated click of a game was lost** (`challenge_tabs`, `challenge_two mouse`, `challenge_next finish`): the game never
   initialises the buttons of its mouse object ([0x87A154]+4), it holds what lay in that memory. With bit 0 set, the button counted as held. A real
@@ -44,3 +54,5 @@ None known since 2026-12-28 (`jobs.py classtest`: 19 scenarios, 0 failed).
 - **R on the preset row** (`hotkeys_test`): the test was wrong, no value is ever lost (89 of 89 came back). *Geändert* stands right of *Standard*, and R can draw
   *Standard* itself (9 of 89); then left never meets it. The test looks on the right side now and checks both ways.
 - **`mouse_pages.py ways`** opened a challenge page without its tab. It opens it by the tab now (`open_page`).
+
+- In Japanese (`MHK2_LANG=ja`), checks that compare a text of the page with `text-ja.csv` fail: the game's memory has the packed bytes (`kana_pack`). The pictures are right.

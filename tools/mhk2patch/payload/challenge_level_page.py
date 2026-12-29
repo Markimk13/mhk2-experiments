@@ -55,9 +55,9 @@ def emit_level_page(a):
     near(a, f"call ch_lines; call ch_row_cells; mov eax,{TXT_CH_TITLE}; call tune_title; mov eax,{PAGE_LV}; call tab_place; call hot_hint",
          f"call lv_next; mov {SEL},eax; add esp,{FRAME}; popad; ret 4")
 
-    # eax = a medal (lv_medal; other bits: none): eax -> its opening colour tag, edx -> the closing one. Every colour closes, a grey
+    # eax = a medal (lv_medal; other bits: none): eax -> its opening colour tag, edx -> its stars and the closing one. Every colour closes, a grey
     # one too. Clobbers nothing else.
-    near(a, f"lv_tag:; lea edx,[ebp+{m('ch_tag_close')}]", *(f"cmp eax,{3 - k}; jne lv_tag_no{k}; lea eax,[ebp+{m('ch_tag%d' % k)}]; ret; lv_tag_no{k}:" for k in range(3)),
+    near(a, f"lv_tag:; lea edx,[ebp+{m('ch_tag_close')}]", *(f"cmp eax,{3 - k}; jne lv_tag_no{k}; lea eax,[ebp+{m('ch_tag%d' % k)}]; lea edx,[ebp+{m('ch_tag_end%d' % k)}]; ret; lv_tag_no{k}:" for k in range(3)),
          f"lea eax,[ebp+{m('lv_tag_grey')}]; ret")
     # eax = "Weiter", or "Zurück" while the level is locked. Clobbers nothing else.
     near(a, f"lv_next:; mov eax,{CHL_ITEM_NEXT}; cmp [ebp+{m('km_lvlock')}],0; je lv_next_out; mov eax,{CHL_ITEM_BACK}", "lv_next_out:; ret")

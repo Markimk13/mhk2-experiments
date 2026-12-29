@@ -53,9 +53,8 @@ CHL_ENTRY = 0x20
 CHL_FIELDS = ("day", "seed", "best", "track", "metres", "start", "pick", "char")   # dwords; day 0 = random, best a float
 # "char": bits 0..7 who drove the best time, 8..15 the draw version, 16..23 the preset + 1 (0: a tuning set).
 CHL_VER_SHIFT, CHL_PRESET_SHIFT = 8, 16
-# "pick": in the oldest entry of a seed the preset chosen last on Gespeicherte or driven last, with SV_PICK_MAGIC in the high word (builds before 1.14-pre293 wrote
-# a speed there, in km/h). "metres" and "start" are 0 since then, nothing reads them.
-SV_PICK_MAGIC = 0x4B50
+# Nothing reads CHL_UNUSED, a new entry has 0 there (builds before 1.14-pre293 wrote the stretch and a speed, those up to pre315 the preset chosen last into "pick").
+CHL_UNUSED = ("metres", "start", "pick")
 SV_ROOM = 256                       # entries that the memory of the list has room for at first
 SV_TRIES = 400                      # so often a Mix is drawn that the seed does not have yet
 # A new file whenever its entries would be other challenges now: challenges.dat has seeds of the old draw, challenges2.dat
@@ -102,7 +101,7 @@ TRACK_PATH_LEFT, TRACK_PATH_RIGHT = 0x6C, 0x7C    # of a TrackPath: the vectors 
 RW_ENGINE = 0x0087CB40                            # -> RwEngineInstance: +18h the near z, +30h RwIm2DRenderPrimitive
 RSTATE_INIT, RSTATE_SET, RSTATE_RESTORE = 0x0047CD30, 0x0047CDB0, 0x0047C9E0      # thiscall, a 10h-byte object: (), (state, value), ()
 # The columns of a row, their left edges (<halign left>): the name, the track, the preset, the time
-CHL_X_NAME, CHL_X_TRACK, CHL_X_PRESET, CHL_X_TIME = 132.0, 258.0, 396.0, 680.0
+CHL_X_NAME, CHL_X_TRACK, CHL_X_PRESET, CHL_X_TIME = 132.0, 268.0, 395.0, 634.0      # the time with room for three stars (medal_stars) behind it
 # behind the name letters without a colour: they make the button as wide as the row, so the mouse has the whole row
 CHL_ROW_FILL = "<color 0 0 0 0>%s</color>" % ("M" * 30)
 CH_ROW_ORANGE = "255 170 000 "                 # the other columns of the row under the cursor: as the menu draws the button selected
@@ -201,7 +200,7 @@ CH_ITEM_MODE = CH_ITEM_ROW0 + CH_ROW_MODE
 # ... and with the offers a fourth one below it, "Mix-Chance" (CH_MIX_SAVE); ch_row_add's number of the row: 3.
 CH_ROW_CHANCE = 3
 CH_ITEM_CHANCE = CH_ITEM_ROW0 + CH_ROW_CHANCE
-CH_ROW_TRAPS = 4                # "Fallen", only for ch_row_input and only on the page of two players (TP_ITEM_TRAPS)
+CH_ROW_TRAPS = 4                # "Fallen", only for ch_row_input and only on the page "Regeln" of two players (TR_ITEM_TRAPS)
 CH_ITEM_OFFER0 = CH_ITEM_CHANCE + 1
 CH_N_OFFERS = 3
 CH_ITEM_OFFER_END = CH_ITEM_OFFER0 + CH_N_OFFERS
@@ -216,33 +215,39 @@ TXT_LV_NOSAVE = 1373                                    # "Speichern" of a locke
 TXT_CONF_CHL_ALL, CONF_Y_ALL = 1372, 330                # the question before a seed with several presets goes
 TXT_CH_KNOWN, TXT_CH_KNOWN_NONE, TXT_CH_KNOWN_PRESET = 1368, 1369, 1370       # 1371: the name alone
 TXT_CH_TOP_TWO = 1276           # TXT_CH_TOP with a top speed for each of two players (they may have different drivers)
-TXT_CH_P_PRESET, TXT_CH_P_MEDALS = 1278, 1279        # the pause page: the preset's line, the medals behind it
+# The pause page in a challenge: its name and the preset, of a daily one with the date, of one without a name with the seed; behind the top speed
+# the best time or that there is none; the line of the medals
+TXT_CH_P_NAME, TXT_CH_P_DAILY, TXT_CH_P_SEED, TXT_CH_P_BEST, TXT_CH_P_BEST_NONE, TXT_CH_P_MEDALS = 1278, 157, 159, 158, 207, 1279
 TXT_CH_RETURN = 1285            # the way out of a challenge's race, in place of "Hauptmenü" (pause page, result list)
 TXT_VALUES_NONE = 1286          # a list of tuning values where all are the default
 (TXT_CH_MODE, TXT_CH_TITLE, TXT_CH_RANDOM, TXT_CH_DAILY, TXT_CH_DRAW, TXT_CH_BEST,
  TXT_CH_BEST_NONE) = range(150, 157)
 TXT_CH_CHAR0 = 160              # 160..166: the names of the seven characters (karts.txt order)
-# The pause page in a challenge: the line with the challenge (daily with / without a best time,
-# random with the seed) in place of class and switch, and the track and driver behind the values.
-TXT_CH_P_DAILY, TXT_CH_P_DAILY_NONE, TXT_CH_P_RANDOM = 157, 158, 159
-TXT_CH_P_DRAW = 167
-# The result overlay in a challenge: "Deine Zeit: %s", then (daily) "Bestzeit: %s" or the green
-# "Neue Bestzeit!".
-TXT_CH_R_TIME, TXT_CH_R_BEST, TXT_CH_R_NEW = 168, 169, 170
-CH_R_Y = (220, 270, 320)
-CH_R_Y_NONE = 270                # ... without medal times (not measured): in the medal's place
-CH_R_Y_BEST2 = 370              # the best time's line below a two-line medal line (silver, bronze, none: the next medal's time)
+# The result pages in a challenge (challenge_result.py), one layout for one player and for two: a headline (the medal won or that there is none,
+# without medal times a new best one; whose turn it is), below it the time left of two players, then the times in two columns (their names from the
+# left edge CH_R_X_NAME on, the times up to the right edge 800 + CH_R_X_TIME), CH_R_STEP apart, and one line CH_R_GAP below them.
+CH_R_Y_HEAD, CH_R_Y_LEFT, CH_R_Y_ROWS, CH_R_STEP, CH_R_GAP = 138, 172, 220, 34, 10
+CH_R_X_NAME, CH_R_X_TIME = 242.0, -242.0
 CH_R_NEW_COLOR = "<color 80 255 80 255>%s</color>"
-# Medals: the challenge page (171) and the pause page (TXT_CH_P_MEDALS) show the three times; the result shows
-# the medal won (173..175, in this order) or "no medal" with the bronze time (176).
+TXT_CH_R_LACK = 168                                     # 168..170: how much is missing to gold, silver, bronze
+TXT_CH_R_GOLD, TXT_CH_R_NONE = 173, 176                 # the headlines: 173..175 the medal, 176 none
+TXT_CH_R_TIME, TXT_CH_R_TIME_NEW, TXT_CH_R_NEW = 1340, 1430, 1431      # a time, a new best one; the line of a new best time
+TXT_CH_R_NAME = 1433                                    # the names of the times: this try, player 1, player 2, the best one
+TXT_CH_R_MEDAL, TXT_CH_R_NEW_HEAD = 1439, 1442          # ... 1439..1441: gold, silver, bronze; "Neue Bestzeit" as the headline
+TXT_CH_R_WON = 1443                                     # a new medal; 1444: which also opens a level
+TXT_CH_R_TIME_MEDAL = 1445                              # 1445..1447: a time in the colour of gold, silver, bronze
+TXT_TP_R_LOST = 1448                                    # the headline of the second player when the time is up
+TXT_TP_FIN_WON = 1449                                   # 1449..1451: won, lost, tied, big behind the finish line
+TXT_TP_ASK = 1452                                       # three offers: the first player has to choose
+# The three medal times: the challenge page (171), the pause page (TXT_CH_P_MEDALS)
 TXT_CH_MEDALS = 171
-TXT_CH_R_GOLD, TXT_CH_R_NONE = 173, 176
 # At the finish line the HUD shows the medal won ("Gold!!!", 127..129 for gold..bronze; nothing
 # without one) big and centred, the way the two-player races show "Gewinner!!!" (stock 147, fn
 # 0x418ED0 at 0x419AF6): font fields +34h / +38h = 2 while it draws. y is the text's middle, in
 # units of 600 (user, 2026-12-02: "it first shows nothing, only after a few secs the result").
 TXT_CH_FIN_GOLD = 127
 CH_FIN_Y = 170.0
+CH_WON_Y = 240.0                                        # below it a new medal and what it opens (race_hud)
 # gold, silver, bronze: saturated, so they stand out from the white text and the orange of a selected
 # item (1.12; the first silver 200 205 215 looked white)
 CH_MEDAL_COLORS = ("215 175 40 255", "150 175 215 255", "205 110 40 255")
@@ -507,18 +512,17 @@ CH_RESULT_ORIG = "53 53 E8 A6 F1 FD FF"
 # The result list (page 0Fh): its three buttons, then the highscore table from 0x42351F on, the
 # title "Highscore" and the end at 0x424658. A challenge skips the table.
 RESULT_ITEM_MENU = 2             # its button "Hauptmenü"
-# With a next level, level of the month or saved challenge (ch_next) the page has a fourth button: item 2 starts that one, item 3
+# In a list (Level, a month, Gespeicherte) the page has a fourth button, "Nächstes Level": item 2 starts the next one (grey: none is open), item 3
 # is the way out, below the game's line at 540. Three buttons stand between the lines of the result and that line, where the game has
-# two (440, 490): the lines move up by RESULT_LINES_UP.
+# two (440, 490).
 RESULT_ITEM_NEXT, RESULT_ITEM_OUT = 2, 4             # (3 is the line)
 RESULT_Y_NEXT = (410, 450, 490, 550)                 # the four buttons
 RESULT_Y_LINE = 540
-RESULT_LINES_UP = 30
 TXT_CH_NEXT = 1314               # "Nächstes Level", for a level of the month and a saved challenge too (1315, 1316: TXT_RACE_PAIR)
 TXT_CH_NEXT_LOCKED = 1318        # "Nächstes Level", grey
 # The same button on the pause page (0Bh; 0Ah without "Neustart"): in place of the way out, which moves down (added behind the title).
 PAUSE_ITEM_WAY = {0x0A: 5, 0x0B: 6}
-PAUSE_Y_WAY = 490                # its y below a button for the next one
+PAUSE_Y_WAY = 514                # its y below a button for the next one
 # The pause page has read "menu select": mov eax,[esi+148h], the selection it acts on.
 PAUSE_SEL_HOOK, PAUSE_SEL_ORIG = 0x00414BD8, "8B 86 48 01 00 00"
 # The menu's loading picture (fn 0x415E70): the call between its path ([esp]) and the read. The race's one: loading_%02d.bmp, the number
@@ -556,7 +560,6 @@ CH_GHOSTCHAR_HOOK, CH_GHOSTCHAR_ORIG = 0x004099B1, "8B AC 07 EC A9 00 00"
 CH_GHOSTCAR_HOOK, CH_GHOSTCAR_ORIG = 0x00437048, "8B 86 30 03 00 00"
 CH_CAR_NAMES = ("moorhuhn", "lesshuhn", "moorfrosch", "pumpkin", "snowman", "turtle", "hank")
 CH_DAYS_1601_TO_0 = 584694      # days from 1601-01-01 to the civil_from_days epoch (0000-03-01)
-TXT_TOP_PAUSE = (207, 208)      # on the pause page: behind the values (tuning class), below the class line (others)
 # The tab "Level" (1.14, #45; payload/challenge_levels.py, challenge_level_page.py): the 48 levels of CH_LEVELS, the 24 levels of the
 # month and those of the month before, page 30h. Both kinds come in packs of 8, each with the 8 tracks in the order of the game. A level of the month
 # has the stretch of a day that no calendar reaches, month * 32 + 0..23, on the track of its number (challenge_month_seed), and one preset (user,
@@ -625,11 +628,11 @@ WK_MAGIC = 0x314B4557                                   # "WEK1"
 WK_HEAD, WK_BYTES = 12, 12 + 8 * WK_SLOTS + 4
 (TXT_LV_LIST_BEFORE, TXT_WK_THIS, TXT_WK_LAST, TXT_WK_ROW) = range(1383, 1387)      # the month before in its picker; the picker of the weeks; a row
 TXT_WK_DAY0 = 1387                                      # 1387..1393: Monday to Sunday with the date
-TXT_WK_SUM, TXT_WK_DAYS, TXT_WK_TIME, TXT_WK_HIDDEN, TXT_WK_OVER = range(1394, 1399)      # the last row: its name, "5 von 7", the time; "???"; "Weiter" of the last week
+TXT_WK_DAYS, TXT_WK_TIME, TXT_WK_HIDDEN, TXT_WK_OVER = range(1395, 1399)      # the last row: "5 von 7", the time; "???"; "Weiter" of the last week
 LV_FILE_MAX = LV_LEVELS + 2 * LV_MONTHLY * LV_MONTH_FILES   # the entries that STR_LV_FILE can have
 TXT_CHL_NAME, TXT_CHL_NAME_ALSO, TXT_CH_DAILY_NAME, TXT_CHL_NAME_DAILY = range(1355, 1359)      # a saved one: its name, the same behind a level's name; the day's, the same saved
 (TXT_LV_LIST, TXT_LV_LIST_MONTH, TXT_LV_PAGER, TXT_LV_STATUS, _, TXT_LV_ROW, TXT_LV_PAGER_ONE, TXT_CHL_CELL,
- TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, _, TXT_LV_PAUSE, TXT_LV_WHY, TXT_LV_NAME, TXT_LV_NAME_MONTH) = range(1295, 1310)
+ TXT_LV_LOCKED, TXT_LV_LOCKED_BUTTON, _, _, TXT_LV_WHY, TXT_LV_NAME, TXT_LV_NAME_MONTH) = range(1295, 1310)
 # The challenge of two players (1.14, #45; payload/challenge_two.py, challenge_two_page.py) on one PC, one after the other, page 31h. A
 # round: the stretch of a random level (one of the LV_ALL, whatever is locked) or of a typed seed, the same preset for both, TP_LIMIT seconds of driving for each. Its phases (km_tpphase): the starter picks the
 # preset and drives, the other one drives, the result.
@@ -662,18 +665,21 @@ TPR_MAGIC = 0x31525054                                  # "TPR1"
 TPR_WAITS, TPR_TURN, TPR_NONE = range(3)                # the second player has not begun; a turn runs, or is over but not booked; no round
 OPEN_EXISTING, OPEN_ALWAYS = 3, 4
 FTOL = 0x0056055C                                       # st0 -> eax, cut (what TIME_TEXT cuts the hundredths with)
-# Its items: 0..3 the points, what comes next, two lines (the times of both, or the rule); CHL_ITEM_* as on the other pages; the button of the reset; then the rows
-# above it: the three offers, or the preset and two empty labels; "Auswahl", "Mix-Chance", "Fallen".
-TP_ITEM_RESET = CHL_ITEM_DRIVER + 1
-TP_ITEM_OFFER0 = TP_ITEM_RESET + 1
-TP_ITEM_MODE = TP_ITEM_OFFER0 + CH_N_OFFERS
-TP_ITEM_CHANCE, TP_ITEM_TRAPS = TP_ITEM_MODE + 1, TP_ITEM_MODE + 2
-# The middle button beside "Seed eingeben" ("Neue Strecke") and without it ("Aufgeben"), "Nächste Runde": a little beside CH_X_BOTTOM,
-# so that these longer texts stay clear of their neighbours and of the edge
-TP_X_NEW, TP_X_GIVEUP, TP_X_ROUND = 28.0, CH_X_BOTTOM[1], 225.0
-# The rows as on Zufall (CH_Y_CHOICE, CH_Y_CHANCE), in the other phases the times in their place; below them the points
-TP_Y_TIMES, TP_Y_TRAPS = (CH_Y_CHOICE, CH_Y_CHANCE), 346
-TP_Y_POINTS, TP_Y_STATUS, TP_Y_RESET, TP_Y_RULE = 378, 412, 442, 476
+# Its items: 0..3 the points, what comes next, two lines (the times of both); CHL_ITEM_* as on the other pages; the button "Regeln"; then the three
+# offers, or the preset and two empty labels.
+TP_ITEM_RULES = CHL_ITEM_DRIVER + 1
+TP_ITEM_OFFER0 = TP_ITEM_RULES + 1
+# The page "Regeln" (payload/challenge_rules_page.py), 33h: "Auswahl", "Mix-Chance", "Fallen" (in the order of CH_ROW_MODE..), the reset, two lines, "Zurück".
+PAGE_TR = 0x33
+TR_ITEM_MODE, TR_ITEM_CHANCE, TR_ITEM_TRAPS, TR_ITEM_RESET, _, _, TR_ITEM_BACK = range(7)
+TR_Y_ROWS, TR_Y_RESET = (190, 226, 262), 322
+TR_Y_INFO, TR_Y_FIXED = 396, 424
+# The middle button: "Neue Strecke" a little beside CH_X_BOTTOM, so that it stays clear of "Seed eingeben", and "Aufgeben"
+TP_X_NEW, TP_X_GIVEUP = 28.0, CH_X_BOTTOM[1]
+# The same places in every phase: the points, who is next or has won, the times; the button "Regeln" and the line about the rules below it, as
+# "Erweitert" and its lines on the championship page
+TP_Y_POINTS, TP_Y_STATUS, TP_Y_TIMES, TP_Y_RULES = 298, 340, (372, 400), 474
+TP_Y_BUTTON = TP_Y_RULES - (CHAMP_Y_ERW_LINE - CHAMP_Y_ERW)
 # The clock: from the first green light of a turn on every frame counts (race_tick, in the race update behind its pause branch: no pause, no
 # loading), over the finish, the result pages and a restart. A countdown (or the camera before it) that still runs when the time is up
 # ends the turn as "Fertig" does (the race state's way out). A try of the second
@@ -681,12 +687,12 @@ TP_Y_POINTS, TP_Y_STATUS, TP_Y_RESET, TP_Y_RULE = 378, 412, 442, 476
 RACE_TICK_HOOK, RACE_TICK_ORIG, RACE_TICK_BACK = 0x00406ADA, "39 AF 18 01 00 00", 0x00406AE0
 RACE_LEAVE = 0x00406A5D                                 # phase 3, the fade, the main menu; esi = 1.0
 PAGE_OVERLAY, PAGE_RLIST = 0x0E, 0x0F                   # the result overlay, the result list
-RACE_PHASE, RACE_FINISH_WAIT, RACE_MENU = 0x118, 0x138, 0x144
+RACE_PHASE, RACE_FINISH_WAIT, RACE_COUNTDOWN, RACE_MENU = 0x118, 0x138, 0x13C, 0x144
 # The button behind the finish line in every challenge (race_state.py), in the middle at the bottom, during the wait of 4 s there (+138h) without
-# its first half second: "Rennen wiederholen", as on the pause page (RACE_REPEAT), or "Fertig" when two players have no other try.
+# its first half second: "Rennen wiederholen", as on the pause page (RACE_REPEAT); when two players have no other try it is grey, with "Fertig" beside it.
 RACE_REPEAT = 0x00406A39
 RACE_FINISH_TIME, RACE_PRESS_GUARD, RACE_BTN_Y = 4.0, 0.5, 536.0
-# One player with an open next one (ch_after): "Nächstes Level" beside it. The middles of the two, from the middle of the picture, and
+# One player in a list (ch_after): "Nächstes Level" beside it, grey when it is not open. The middles of the two, from the middle of the picture, and
 # their y: below the map of the track (units of 800 x 600, times the HUD's y scale)
 RACE_PAIR_X, RACE_PAIR_Y = (-150.0, 175.0), 560.0
 # The hand-over of a kart to the computer at the finish line, and the keys of the views (fn REAR_POLL, the game asks them in phase 2 only)
@@ -698,18 +704,25 @@ REAR_POLL = 0x004032B0
 REAR_CAM_HOOK, REAR_CAM_ORIG, REAR_CAM_BACK, REAR_CAM_SKIP = 0x0040338B, "8B 06 8B 4F 28", 0x00403390, 0x004033CF
 REAR_PLAYER_HOOK, REAR_PLAYER_ORIG, REAR_PLAYER_BACK, REAR_PLAYER_SKIP = 0x0040330F, "55 8D 44 24 24", 0x00403314, 0x00403539
 TP_HUD_Y = 16.0                                         # the time left in the middle at the top (times the HUD's y scale)
-TP_R_Y = (210, 255, 300, 345)                           # the result, line by line: the time, the one to beat (second player), the best one, the time left
 (TXT_TP_POINTS, TXT_TP_STARTS, TXT_TP_NEXT, TXT_TP_WINS, TXT_TP_TIE, TXT_TP_NOBODY, TXT_TP_TIME, TXT_TP_TIME_NONE,
- TXT_TP_RULES, TXT_RACE_DONE, TXT_TP_NEW, TXT_TP_GIVEUP, TXT_TP_ROUND, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
- TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, TXT_TP_R_TIME, TXT_TP_R_BEST, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_BEAT, TXT_TP_P_HEAD,
- _) = range(1320, 1346)                                  # (1345: TXT_RACE_PAIR)
+ TXT_TP_RULES, TXT_RACE_DONE, TXT_TP_NEW, TXT_TP_GIVEUP, _, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
+ TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, _, _, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_LACK, TXT_TP_P_HEAD,
+ _) = range(1320, 1346)                                  # (1340: TXT_CH_R_TIME, 1345: TXT_RACE_PAIR)
 TXT_TP_NAME, TXT_TP_LEVEL = 1374, 1375                  # what a round is called that is no level; the level's name on the page
 TXT_TRAP_ROW, TXT_TRAP_LABEL = 1376, 1378               # "Fallen": the row off, on; the label off, on
-# At the start of a challenge its name and its preset (race_hud), once: not after a restart (km_chintro). In the countdown until RACE_COUNT has
-# CH_START_UNTIL s left, so 3 s, between the line at the top and its numbers (y 150..290). The game shows no such texts before the countdown.
+# The page "Regeln": its button and title, the reset that is off, why nothing can be changed, "Auswahl" and "Mix-Chance" as labels; the line on the page of
+# two players: all presets with "Fallen" off, on, three offers with them off, on; how many traps a new best time leaves: one, more.
+TXT_TR_BUTTON, TXT_TR_TITLE, TXT_TR_RESET_OFF, TXT_TR_FIXED, TXT_TR_MODE, TXT_TR_CHANCE, TXT_TP_SUM = range(1418, 1425)
+TXT_TRAPS_SET = 1428
+TXT_TP_R_NEW_TRAPS = 1432                               # a new best time with the traps it leaves
+TXT_TP_R_TIE = 1437                                     # the same time as the first player, while there is another try; 1438: when the time is up
+TRAPS_SET_Y = CH_START_Y0 = 84.0                        # behind the finish line, below the time left (units of 800 x 600, times the HUD's y scale)
+# At the start of a challenge its name and its preset (race_hud), once: not after a restart (km_chintro). Through the whole countdown
+# (4 s; RACE_PHASE 1), between the line at the top and its numbers (y 150..290), gone with the GO. The game shows no such texts before the countdown.
 TXT_CH_RANDOM_NAME, TXT_CH_START = 1380, (1381, 1382)
-CH_START_Y, CH_START_UNTIL, CH_START_SIZE = (84.0, 118.0), 1.0, 0x80
-RACE_COUNT = 0x13C                                      # of the race state (float): 10.0 before the countdown, which goes from 4.0 to 0
+CH_START_Y, CH_START_SIZE = (CH_START_Y0, 118.0), 0x40
+CH_START_FADE = 2.0                                                     # seconds from the GO until it and both texts are gone, as the game fades the GO
 TXT_TP_HUD_BEAT = 1312                                  # 1312, 1313: the time to beat of player 1, 2
 TXT_RACE_AGAIN = 1317                                   # "Rennen wiederholen" behind the finish line (TXT_RACE_DONE: "Fertig")
+TXT_RACE_OFF = (1305, 1306)                              # "Rennen wiederholen" and "Nächstes Level" there, grey: the time is up, or none is open
 TXT_RACE_PAIR = ((TXT_RACE_AGAIN, 1345), (1316, 1315))  # ... and "Nächstes Level": each one selected (orange, » «) and not (white)

@@ -46,6 +46,27 @@ Selectors are groups (`classtest`, `ghosttest`, `races` = `corners` + `singles`,
 `--no-setup` skips the test builds when `output\` has not changed. A long run goes into the
 background.
 
+**What to run for a change** (user, 2026-12-28: no more tests than the change touches). Always the unit tests, the skill patch-check
+and, with new texts, `--check-text`. In the game, once with the final build, only the parts of the scripts for what was changed:
+
+| Changed | Scripts |
+| --- | --- |
+| challenge pages (`challenge_*` in `payload/`) | the `challenge_*.py` of that page; the layout: `challenge_layout.py`; keys: `challenge_tabs.py` |
+| two players, traps | `challenge_two.py`, `challenge_traps.py` |
+| pause page, HUD | `pause_look.py`, `items_pause_look.py`, `classtest.py pause hud`, `challenge_layout.py pause` |
+| result pages, finish line | `challenge_next.py`, `result_look.py`, `result_class_look.py`, `result_pages_look.py`, `finish_test.py` |
+| *Erweitert*, *Gegner*, *Fahrer* | `erw_page.py`, `figl_test.py`, `tabs_look.py`, `classtest.py gegner` |
+| items, variants | `items_*.py` and `variants_*.py` of that part, `rocket_*.py` for the Lenkrakete, one `combos_*.py` |
+| tuning, classes | `pick_test.py`, `classtest.py tuning tunepick tunekart` |
+| highscores, phantoms | `hs_presets_test.py`, `hs_version_test.py`, `ghosttest.py` |
+| buttons, focus, keys of a page | `grey_focus.py`, `nav_test.py`, `enter_test.py` |
+| texts, fonts, languages | `language_test.py` (`text_test.py` only prints, from a game that runs already); `MHK2_LANG=ja` only for pictures (most scripts compare raw text) |
+
+**The whole row** (`jobs.py` and all scripts above): at the end of a round, before a release, and when a part that all pages share
+changed (`common.py`, `menu_input.py`, `tabs.py`, `race_state.py`, the save files).
+**How long:** 1 h 40 min with six test games and the user's game closed (2026-12-29, 1.14-pre355): 81 min for the 68 script groups through
+`repeat_test.py`, 15 min for `jobs.py`, 3 min for `classtest.py v11`. The longest groups: `hotkeys_test.py` 26 min, `challenge_traps.py start ... full` 22, `erw_page.py` 17.
+
 The scripts also run on their own, one game at a time:
 
 ```powershell

@@ -48,7 +48,7 @@ At the top are the tabs. The yellow one is open. The page starts on *Opponents*.
 
 - On a tab, press ← or → to open the next one. *Q* and *E* do the same from everywhere on the page.
 - *Random*, *Defaults* and *Next* stay selected when you press *Q* or *E*. From a row, the selection moves to the new tab.
-- Press ↓ or Enter to go to the settings of the tab.
+- Press ↓ or Enter to go to the settings of the tab. Enter on a value goes on to the next one, and from the last one to *Next*.
 - Esc or *Next* (*Weiter*) takes you to the championship page.
 
 Two buttons are below every tab. They change only the tab that is open:
@@ -94,15 +94,16 @@ only the keys that do something there.
 The first three tabs each have one row for a preset: *Preset* (*Vorlage*) on *Tuning*, *Per driver* (*Pro Fahrer*) on
 *Opponents* and *Per item* (*Pro Item*) on *Items*.
 
-- Press ← or → to choose another preset. The order is that of the list of all presets, with your own presets last.
-- *Per driver* and *Per item* start at *Off* (*Aus*). → switches them on, ← before the first preset switches
-  them off.
+- Press ← or → to choose another preset. The order is that of the list of all presets, with your own presets last. Behind the last one comes the first one again.
+- *Per driver* and *Per item* start at *Off* (*Aus*). → switches them on. *Off* stands between the last preset and
+  the first one.
 - Press Enter to open the values of the preset. The line *Enter: Edit* (*Enter: Bearbeiten*) above the text reminds you. Esc takes
   you back to the tab.
 - *All presets* (*Alle Vorlagen*) opens the list of all presets, with a text about each one.
 
-When you changed the values of a preset and did not save them, the row shows *Changed* (*Geändert*) or the name
-with *(changed)*. ← and → move on from there too. The tab keeps your values, right after the preset that they came
+When you changed the values of a preset and did not save them, the row shows the name of the preset
+with *(changed)*, such as *Giants (changed)*. The lines under the button *Advanced*, the pause page and the result pages of a
+championship show the same name. When you started from the game's values, it is only *Changed* (*Geändert*). ← and → move on from there too. The tab keeps your values, right after the preset that they came
 from: press ← or → until you see them again.
 
 - The tab keeps one set of values. When you change another preset and move on, the new values replace the old ones.

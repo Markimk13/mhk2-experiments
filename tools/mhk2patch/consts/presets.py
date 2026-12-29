@@ -438,7 +438,7 @@ assert CHARS_ROOM >= 0 and SIZE_DU_VALUE + 4 == CHARS_END
 # (point 2's builds) "Pro Item" off, "Standard" chosen and the game's values in the cells
 # (tune_defaults); a save with point 3's marker (ITEMS3_OLD) keeps them and gets "Nie" in "Liegezeit";
 # one with ITEMS4_OLD had "Dauer" in %, it becomes seconds; one with ITEMS5_OLD had "Treffer" in seconds,
-# it becomes %; one with ITEMS6_OLD or ITEMS7_OLD gets 100 % in "Tempo". Up to 1.14-pre90 the values of the single "Eigene" waited in entry 56 (ITEM_OWN_VALUES, one
+# it becomes %; one with ITEMS6_OLD or ITEMS7_OLD gets 100 % in "Tempo"; one of these or with ITEMS8_OLD chooses its built-in preset again. Up to 1.14-pre90 the values of the single "Eigene" waited in entry 56 (ITEM_OWN_VALUES, one
 # dword per cell) while a built-in preset was chosen; only lists_defaults reads them, once.
 ITEMS_BASE = 0x234 + 57 * 0xB4  # 2A48h
 ITEMS_MARK = ITEMS_BASE
@@ -449,7 +449,8 @@ ITEM_PERITEM_VALUE = ITEMS_BASE + 0x0C
 ITEM_CELL_VALUES = ITEMS_BASE + 0x10
 ITEM_PRESET_VALUE = ITEMS_BASE + 0xA8
 ITEMS3_MARK = ITEMS_BASE + 0xAC
-ITEMS3_MAGIC = 0x384D5449       # "ITM8" (since 1.14-pre220: the cell of "Tempo" is valid, the built-in presets have the values of now)
+ITEMS3_MAGIC = 0x394D5449       # "ITM8" "ITM9": three built-in presets have other values than in the builds with ITEMS8_OLD
+ITEMS8_OLD = 0x384D5449         # "ITM8" (since 1.14-pre220: the cell of "Tempo" is valid)
 ITEMS7_OLD = 0x374D5449         # "ITM7" (1.14-pre219): no "Tempo"
 ITEMS6_OLD = 0x364D5449         # "ITM6" ("Dauer" in hundredths of a second): four presets had other values. A chosen
                                 # built-in preset is chosen again once, "Geändert" and the own slots keep their values
@@ -645,6 +646,8 @@ assert all(p == len(TUNE_PRESETS) + k for k, (p, c, _) in enumerate(PICK_ENTRIES
 TUNE_ORDER = tuple(p for col in visual_columns([col for _, col in PICK_COLUMNS], PICK_X) for p in col if p != PICK_CHANGED)
 # the row "Vorlage" of a random challenge goes the same way (user, 2026-12-24), at its end the Mix
 CH_PRESET_ORDER = tuple(p for p in TUNE_ORDER if p < CH_N_NAMED) + (CH_PRESET_MIX,)
+SV_RANKS = CH_N_NAMED + CH_SET_COUNT      # every preset of a random challenge: the named ones in this order, the Mixes (sv_rank)
+assert SV_RANKS % 4 == 0
 assert sorted(CH_PRESET_ORDER) == [*range(CH_N_NAMED), CH_PRESET_MIX] and CH_N_NAMED + OWN_SLOTS <= CH_PRESET_MIX
 
 
@@ -697,9 +700,9 @@ def tour_nav():
 def item_preset_block(k):
     """The variants of built-in preset k (1..) as a block of a save (VAR_BLOCK bytes, zeros without some)."""
     key, _, shares, _, _ = ITEM_PRESETS[k - 1]
-    variants, out = ITEM_PRESET_VARS.get(key, ()), b""
+    of_preset, out = ITEM_PRESET_VARS.get(key, ()), b""
     for item in range(ITEMS_N):
-        data = b""
+        variants, data = of_preset.get(item, ()) if isinstance(of_preset, dict) else of_preset, b""
         if variants and (shares[item] or not any(shares)):
             data = bytes((len(variants) + 1, VAR_LOOK_STD))
             for chance, look, strength in variants:

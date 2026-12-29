@@ -358,7 +358,7 @@ def two_player_round(first, second):
     """A round of two players (mirrors tp_score): (who won, the points of both) from the best times of player 1 and 2, 0 for none."""
     a, b = (two_player_cents(t) if t else None for t in (first, second))
     if a == b:
-        return (TP_NOBODY, (0, 0)) if a is None else (TP_TIE, (1, 1))
+        return TP_NOBODY if a is None else TP_TIE, (0, 0)
     return (TP_P1, (1, 0)) if b is None or a is not None and a < b else (TP_P2, (0, 1))
 
 
@@ -667,7 +667,7 @@ def erw_parts(on, preset, std, rows, more):
     """What stands for the whole page "Gegner" or "Items" in the line under the button "Erweitert" (erw_opp,
     erw_items). on: "Pro Fahrer" / "Pro Item" is on and open; preset: the chosen entry. rows, more: the texts of
     the changed values that "on" hides, and of the page's other ones (None: not changed). Returns the list
-    of the texts (user, 2026-12-20: the values, not "Geändert"), an entry's number for its name, last; empty when nothing is
+    of the texts (user, 2026-12-20: the values, not "Geändert"), an entry's number for its name, last (0 "Geändert"; the game names the preset the values come from too, figl_row_name); empty when nothing is
     changed (user, 2026-12-23: no "Standard")."""
     parts = [t for t in (() if on else tuple(rows)) + tuple(more) if t is not None]
     return parts + [preset] if on and preset != std else parts
@@ -744,15 +744,24 @@ def erw_item_lines(texts, changes):
     return texts[TXT_ERW_ROW_PLAIN] % (out + (("<br>" if out else "") + texts[TXT_CHG_MORE] % more if more else ""))
 
 
+def challenge_saved_order(medals, saved=(), new=None):
+    """The presets of an entry of Gespeicherte in the order of its picker (sv_mixes): the driven ones, gold, silver, bronze and
+    those without a medal, then the others; each group in the usual order, a Mix behind the presets with a name. medals: preset ->
+    its medal (3 gold .. 0 none) for the driven ones; saved: the presets saved without a time (of these only a Mix has a place of its
+    own); new: the Mix at the end. The first one is what the row shows when it has a time (sv_best)."""
+    everyone = CH_PRESET_ORDER[:-1] + tuple(range(CH_PRESET_MIX, CH_PRESET_MIX + CH_SET_COUNT))
+    driven = sorted((p for p in everyone if p in medals), key=lambda p: -medals[p])      # (stable: the usual order stays)
+    rest = [p for p in everyone if p not in medals and (p < CH_PRESET_MIX or p in saved)]
+    return (*driven, *rest, *(() if new is None else (new,)))
+
+
 def preset_steps(entries, at, kept, way):
     """One press of left (-1) or right (+1) on the row of a preset (tab_step's loop). entries: the numbers there are, in
     order (0 first for a list: off); at: (entry, "Geändert" now); kept: the entry behind which kept values stand, or None.
-    Returns the new (at, kept)."""
+    The row goes round. Returns the new (at, kept)."""
     entry, changed = at
     places = [p for e in entries for p in ((e, False), (e, True)) if p == at or not p[1] or (e == kept and not changed)]
-    k = places.index(at) + way
-    if not 0 <= k < len(places):
-        return at, kept
+    k = (places.index(at) + way) % len(places)
     return places[k], (entry if changed else None if places[k][1] else kept)
 
 
@@ -1122,7 +1131,9 @@ def item_secs(value):
 def items_convert(cells, mark=ITEMS4_OLD):
     """The cells of a save with an old marker as they are now (tune_defaults): ITEMS4_OLD had "Dauer" in
     %, ITEMS5_OLD "Treffer" in hundredths of a second (to the nearest step of 25 %); ITEMS6_OLD and ITEMS7_OLD had no
-    "Tempo" (the last cell): the game's."""
+    "Tempo" (the last cell): the game's. ITEMS8_OLD had the cells of now. (A chosen built-in preset is chosen again after it.)"""
+    if mark == ITEMS8_OLD:
+        return list(cells)
     if mark in (ITEMS6_OLD, ITEMS7_OLD):
         return list(cells[:ITEM_CELLS_36]) + [100]
     if mark == ITEMS5_OLD:
@@ -1295,8 +1306,22 @@ def rocket_reach(f, size=SIZE_STD):
     return ROCKET_REACH + grow * (ROCKET_SMALL if grow < 0 else 1) + KITEM_KART * (size / SIZE_STD - 1)
 
 
+def rocket_speed(values, cls, tempo, karts=((0, 100),), thrower=0.0, locked=False):
+    """The speed of a Lenkrakete of "Tempo" `tempo` (1.0: the game's) in units/s (rocket_floor, rocket_lock). `values`: the
+    class's (class_values), `karts`: (character, "Tempo" in %) of every kart (a player's is 100), `thrower`: its speed at the
+    throw. Never slower than the fastest of the karts and the thrower; up to 150 cc one of the game's speed or more is the game's."""
+    k = 1.0
+    if cls > 2:
+        k = min(max(top_kmh(values, karts[0][0]) / top_kmh(TUNE_PRESETS[2][1], karts[0][0]), 1.0), ITEM_K_MAX)
+    free = ROCKET_SPEED * tempo * k
+    if cls > 2 or tempo < 1:
+        free = max(free, thrower, *(top_speed(equal_values(values, max(100, t)), c) for c, t in karts))
+    return max(free, ROCKET_SPEED_LOCKED * tempo * k) if locked else free
+
+
 def rocket_steps(speed, dt, tempo, f):
-    """In how many steps the update of a Lenkrakete flies `speed` units/s for dt s (rocket_step)."""
+    """In how many steps the update of a Lenkrakete flies `speed` units/s for dt s (rocket_step); tempo: its speed / the
+    game's (above 100 % "Tempo", or lifted by rocket_floor)."""
     if tempo <= 1 and f >= 1:
         return 1
     n = round(speed * dt / (ROCKET_STEP_SMALL if f < 1 else ROCKET_STEP)) + 1

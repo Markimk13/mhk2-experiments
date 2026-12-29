@@ -929,7 +929,7 @@ def scenario_v11_builtin():
         g.page(1)
         time.sleep(0.5)
         it = items(g)[P.OPTIONS_ITEM_V11]
-        check("the options line: a label 'An (Spieldaten)', grey", (it[0], "An (Spieldaten)" in it[2], "<color 150 150 150 255>" in it[2]),
+        check("the options line: a label 'An (Spieldaten)', grey", (it[0], "An (Spieldaten)" in it[2], "<color 160 160 160 255>" in it[2]),
               (0, True, True))
         for key in ("select", "left", "right"):
             options_key(g, P.OPTIONS_ITEM_V11, key)
@@ -1093,7 +1093,7 @@ def set_tune(g, values):
 
 
 # the line at the defaults (as plain() leaves it), with the top speed of the fixture's character (Moorhuhn)
-LIMIT_DEFAULT = "<color 190 190 190 255>Anspruch 0 (Am Limit ab 24), Risiko 0<br>Top speed: ca. 220 km/h"
+LIMIT_DEFAULT = "Anspruch 0 (Am Limit ab 24), Risiko 0<br>Top speed: ca. 220 km/h"
 
 
 def p9(k):
@@ -1874,32 +1874,27 @@ def scenario_tttune():
 
 
 def scenario_pause():
-    note("== pause: the pause page shows the class, the 60 FPS switch, the tuning values and, with opponents, 'Gegner'")
+    note("== pause: the pause page shows the class or the preset, the switch only when it is off, the top speed and, with opponents, 'Gegner'")
     import pause_look as PL
     orange = "<color 255 170 0 255>%s</color>"
     # the volumes are one line each since the medals (their headings are empty)
     stock = ["", "Lautst\xe4rke Musik: 0 %", "", "Lautst\xe4rke Effekte: 0 %",
              "Rennen fortsetzen", "Neustart", "Rennen beenden", "<font 30px_redoutline>Pause</font>"]
 
-    def head(*pairs):
-        return "<scale 0.6>%s</scale>" % ", ".join("%s %s" % (orange % (k + ":"), v) for k, v in pairs)
+    def head(cls, name=None):                  # the class, or in the tuning class the preset
+        return "<scale 0.6>%s %s</scale>" % (orange % ("Vorlage:" if name else "Klasse:"), name or cls)
 
-    def top(values, char, scale, sep, phys=True):   # the top speed behind the values or below the class line
+    def top(values, char, phys=True):          # the switch only when it is off
         kmh = _patcher().top_kmh_pause(values, char, phys)  # with the switch off: at 200 FPS (1.11)
-        return "<scale %s>%s%s ca. %d km/h</scale>" % (scale, sep, orange % "Top speed:", kmh)
+        return "<scale 0.6><br>%s ca. %d km/h</scale>" % (orange % "Top speed:", kmh) + ("" if phys else "<scale 0.6>, %s Aus</scale>" % (orange % "60-FPS-Fahrphysik:"))
 
-    def values(v):
-        return P.values_list(v[:8], P.VALUES_PAUSE)
-
-    def gegner(scale, tempo, new):             # behind the top speed, when something is changed (more: items_pause_look.py)
-        from mhk2patch.texts import PAUSE_GAP
+    def gegner(tempo, new):                    # below the top speed and the gap, when something is changed (more: items_pause_look.py)
         line = opp_line(tempo, new)
-        return line and PAUSE_GAP + "<scale %s><br>%s %s</scale>" % (scale, orange % "Gegner:", line)
+        return line and P.PAUSE_GAP + "<scale 0.6><br>%s %s</scale>" % (orange % "Gegner:", line)
 
-    cases = (("250 cc, switch off", 4, None, False, [head(("Klasse", "250 cc"), ("60-FPS-Fahrphysik", "Aus"))
-                                                       + top(p9(4), 0, "0.6", "<br>", False)]),
-             ("150 cc, snowman", 2, None, False, [head(("Klasse", "150 cc"), ("60-FPS-Fahrphysik", "Aus"))
-                                                    + top(p9(2), 4, "0.6", "<br>", False)]),
+    cases = (("250 cc, switch off", 4, None, False, [head("250 cc") + top(p9(4), 0, False)]),
+             ("250 cc, switch on", 4, None, True, [head("250 cc") + top(p9(4), 0)]),
+             ("150 cc, snowman", 2, None, False, [head("150 cc") + top(p9(2), 4, False)]),
              ("tuning, 'Mondrakete', switch on", 5, p9([n for n, _ in TUNE_PRESETS].index("Mondrakete")), True, None),
              ("tuning, values of own slot 3 'Meins'", 5, (210, 325, 150, 75, 250, 125, 300, 175, -30), True, None),
              ("tuning, values that match nothing", 5, (290, 1000, 25, 400, 25, 50, 0, 25, -100), False, None))
@@ -1923,9 +1918,8 @@ def scenario_pause():
             its = PL.items(g, menu)
             if want is None:
                 name = next((n for n, v in TUNE_PRESETS if v == tuple(tune[:8])),
-                            "Meins" if "own slot" in what else "Ungespeichert")
-                want = [head(("Klasse", "Tuning"), ("60-FPS-Fahrphysik", "An" if phys else "Aus"), ("Vorlage", name)),
-                        values(tune) + top(tune, char, "0.5", "<br>", phys)]
+                            "Meins" if "own slot" in what else "50 cc (ge\xe4ndert)")      # (the save has no preset copied: 0, the first one)
+                want = [head(None, name) + top(tune, char, phys)]
             check("page 0Bh: the stock items, then the new lines", (page, [t for _, t in its]), (0x0B, stock + want))
             check("the new lines are labels; 'Rennen fortsetzen' is still selected",
                   ([k for k, _ in its[len(stock):]], struct.unpack("<i", g.read(menu + 0x148, 4))[0]), ([0] * len(want), 4))
@@ -1951,11 +1945,8 @@ def scenario_pause():
             menu, page = PL.pause(g)
             texts = [t for _, t in PL.items(g, menu)]
             vals = p9(cls) if cls < 5 else TUNE_DEFAULT
-            if cls < 5:
-                want = (head(("Klasse", "150 cc"), ("60-FPS-Fahrphysik", "Aus")) + top(vals, 0, "0.6", "<br>", False)
-                        + gegner("0.6", OPP_STD if tempo is None else tempo, new))
-            else:
-                want = values(vals) + top(vals, 0, "0.5", "<br>", False) + gegner("0.5", tempo, new)
+            preset = next(n for n, v in TUNE_PRESETS if v == tuple(vals[:8]))
+            want = head("150 cc", None if cls < 5 else preset) + top(vals, 0, False) + gegner(OPP_STD if tempo is None else tempo, new)
             check("%s: the last line is 'Gegner' when it is changed" % what, texts[-1], want)
             if cls == 5:
                 g.shot(os.path.join(SHOTS, "pause_gegner.png"))
@@ -2135,7 +2126,10 @@ def scenario_gegner():
         check("left: off, no 'Fahrer'", (gp_i32(g, P.PERCHAR_VALUE), items(g)[P.OPP_ITEM_CHARS][:3:2], chars_values(g)), (0, (0, ""), own))
         press(g, "left", 2)
         time.sleep(0.4)
-        check("left on off: stays off (1.14, a row of presets: erw_page.py steps)", gp_i32(g, P.PERCHAR_VALUE), 0)
+        check("left on off: round to the last preset (47ce6e7, a row of presets: erw_page.py steps)", (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHARS_PRESET_VALUE)), (1, [k for k in P.FIGL_ORDER if k < P.FIGL_N][-1]))          # (no own slot is saved here)
+        press(g, "right", 2)
+        time.sleep(0.4)
+        check("right: round to off", gp_i32(g, P.PERCHAR_VALUE), 0)
         press(g, "right", 2)
         time.sleep(0.4)
         check("right: on again", gp_i32(g, P.PERCHAR_VALUE), 1)

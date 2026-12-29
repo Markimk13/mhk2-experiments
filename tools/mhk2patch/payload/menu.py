@@ -98,6 +98,7 @@ def emit_main_page(a):
     a.raw("3B 70 04", "cmp         esi,dword ptr [eax+4]")
     a.jcc_near("jne", "main_build_done")
     a.call("ch_disarm")                           # a challenge drawn before ends here
+    a.call("ach_first")
     a.raw("83 EC 1C", "sub         esp,1Ch")
     get_text(a, "68 " + _le(TXT_VERSION), "push        %s" % _imm(TXT_VERSION))
     a.raw("68 " + _le(MAIN_Y_VERSION), "push        %s" % _imm(MAIN_Y_VERSION))

@@ -13,7 +13,7 @@ TXT_TUNE_ROW8 = 0xE9       # 233: "Schwerkraft" (row 8)
 TXT_OPP_ROW, TXT_OPP_INFO = 345, 346   # the page "Gegner" (row 9)
 TXT_CHAMP_OPP_VALUES = 319  # the small line under the championship page's button
 TXT_OPP_ROW_STD = 355       # row 9 at its lowest step: "Tempo: Standard"
-TXT_PAUSE_LINES = (317, 318)  # the same lines on the pause page, below the top speed, in the tuning class / in the others
+TXT_PAUSE_LINES = 317         # the same lines on the pause page, below the top speed
 TXT_NEW_ROW, TXT_NEW_INFO = 356, 357   # the second row of "Gegner" (row 10); 350..354 and 358.. are the game's
 TXT_KARTS_ROW, TXT_KARTS_INFO = 789, 790   # the third row of "Gegner" (row 11, issue #16)
 TXT_STARTPOS_ROW = 834                   # the fourth row of "Gegner" (row 12): 834 + its value (0, 1)
@@ -131,8 +131,8 @@ TXT_ITEMD_STR_STD, TXT_ITEMD_STR_CHANGED, TXT_ITEMD_MIXED, TXT_ITEMD_LINE_NONE =
 assert TXT_ITEMD_LINE_NONE < TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEMD_INFO0 = TXT_ITEMD_HEAD0 + ITEMD_COLS_ALL
 TXT_ITEM_NAME0 = TXT_ITEMD_INFO0 + ITEMD_COLS_ALL
-ITML_ROOM = 20
-TXT_ITML_NAME0 = TXT_CHG_LAST + 5
+ITML_ROOM = 28
+TXT_ITML_NAME0 = 1460           # ... 1519 (there is no room for more presets behind TXT_CHG_LAST)
 TXT_ITML_INFO0 = TXT_ITML_NAME0 + ITML_ROOM
 TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
 # The variants of the items (1.14): the grid's button ("70 / 30 %"), its heading and the line under the grid; the
@@ -140,7 +140,7 @@ TXT_ITML_HEAD0 = TXT_ITML_INFO0 + ITML_ROOM
 # the columns (the share, the icon, the strengths), the explanation of the share (those of the strengths are the grid's),
 # per look the explanation that names it; the entry of the list of changed values ("Fakebox: 3 Varianten")
 VARS_HEADS_TXT = VARS_COL_STR + len(ITEM_STR_COLS)
-TXT_VARS = TXT_ITML_HEAD0 + 8
+TXT_VARS = TXT_CHG_LAST + 5
 (TXT_VARS_BTN_FMT, TXT_VARS_HEAD, TXT_VARS_LINE, TXT_VARS_TITLE, TXT_VARS_NORMAL, TXT_VARS_SPECIAL,
  TXT_VARS_N, TXT_VARS_DEL, TXT_VARS_NEW, TXT_VARS_PCT, TXT_VARS_STR, TXT_VARS_SECS, TXT_VARS_NEVER, TXT_CHG_VARS,
  TXT_VARS_INFO_DEL, TXT_VARS_INFO_NEW, TXT_VARS_SHARE, TXT_VARS_LOOK, TXT_VARS_INFO_SHARE) = range(TXT_VARS, TXT_VARS + 19)
@@ -220,7 +220,7 @@ TXT_OWN_DEFAULT = 279      # default name of a slot, "Eigene %d"
 TXT_OWN_SLOT = 268         # "Platz %d: %s"
 TXT_OWN_VALUES = 269       # the values of an own slot, one %s (values_text_id; OWN_VALUES_BUF)
 OWN_VALUES_BUF = 0x180     # buffer for that text
-PAUSE_FRAME = 0x480        # the pause page's stack frame; its values text at +180h (challenge: with track, driver, medals)
+PAUSE_FRAME = 0x480        # the pause page's stack frame; its lines are one text at +180h
 TXT_OWN_EMPTY = 271
 assert TXT_TUNE_PRESET0 + 16 <= TXT_OWN_SLOT and TXT_LIMIT[-1] < TXT_TUNE_PRESET16
 assert TXT_TUNE_PRESET16 + len(TUNE_PRESETS) - 16 <= TXT_HS_PRESET0
@@ -230,14 +230,13 @@ def preset_text_id(n):
     """Text id of the name of built-in preset n."""
     return TXT_TUNE_PRESET0 + n if n < 16 else TXT_TUNE_PRESET16 + n - 16
 assert len(TUNE_ROWS) == 9          # rows 10.. need text ids of their own (TXT_NEW_ROW, TXT_KARTS_ROW)
-TXT_PAUSE_PLAIN, TXT_PAUSE_TUNING = 238, 239     # the pause page's line: class, (preset,) switch
-TXT_PAUSE_VALUES = 229     # ... and the tuning values below it
+# The pause page's lines: the class, or in the tuning class the preset; the switch, only when it is off; the top speed
+TXT_PAUSE_CLASS, TXT_PAUSE_PRESET, TXT_PAUSE_PHYS, TXT_PAUSE_TOP = 238, 239, 229, 208
 # The lists of tuning values (values_text_id): the text around them, how many of them stand in a line, and whether a comma
 # (behind a full line a new line too) follows for the top speed. Only values other than the default (250 cc) are in them,
 # TXT_VALUES_NONE when there is none (user, 2026-12-24).
 VALUES_PER_LINE, VALUES_MORE = 0x10000, 0x80000000
 VALUES_OWN = TXT_OWN_VALUES | 4 * VALUES_PER_LINE
-VALUES_PAUSE = TXT_PAUSE_VALUES | 4 * VALUES_PER_LINE
 VALUES_CH = TXT_CH_VALUES | 3 * VALUES_PER_LINE | VALUES_MORE
 TXT_CLASS0 = 332           # class names: 332 + class (335..337 are the patch's)
 TXT_OWN_RENAME_TITLE = 276
@@ -262,11 +261,10 @@ TXT_PH_TRANSFER = 377      # the result list's "Phantom Kart übertragen" (onlin
 # which opened a page of the game's server; the head of the names in the view of the drivers; that view's seven rows between the game's two lines
 TXT_HS_VIEW, TXT_HS_DRIVER = 1359, 1361        # 1359, 1360: the two views
 HS_Y_VIEW, HS_VIEW_Y0, HS_VIEW_STEP = 500, 220, 21
-# Both highscore pages: the rows of the track and the class stop at their ends (menu rule 16, user 2026-12-27; the game went round). Where the game begins a
+# Both highscore pages: the row of the class stops at its ends (menu rule 16, user 2026-12-27; the game went round), that of the track goes round. Where the game begins a
 # step, with its sound: the address, the row, the step, and where the page goes on when nothing happens. The championship's own
 # row has two entries and turns over.
-HSB_ENDS = ((0x0041EC96, "track", 1, 0x0041EE5B), (0x0041ECD4, "track", -1, 0x0041EE5B), (0x0041ED22, "tt", 1, 0x0041EE5B), (0x0041ED6A, "tt", -1, 0x0041EE5B),
-            (0x0041EEC8, "track", -1, 0x0041EF14), (0x0041EE91, "tt", -1, 0x0041EF14), (0x0041EF92, "track", 1, 0x0041F678), (0x0041EF4A, "tt", 1, 0x0041F678),
+HSB_ENDS = ((0x0041ED22, "tt", 1, 0x0041EE5B), (0x0041ED6A, "tt", -1, 0x0041EE5B), (0x0041EE91, "tt", -1, 0x0041EF14), (0x0041EF4A, "tt", 1, 0x0041F678),
             (0x0041F07E, "champ", 1, 0x0041F17E), (0x0041F0B6, "champ", -1, 0x0041F17E), (0x0041F1B4, "champ", -1, 0x0041F237), (0x0041F26D, "champ", 1, 0x0041F678))
 # The branches that lead there (their bytes have no relocation): a click (the address, the step up, down, else), left / right (... of item 0, item 1, else)
 HSB_CLICKS = ((0x0041EC8C, 0x0041EC96, 0x0041ECD4, 0x0041EE5B, "48 74 45 48 0F 85 C5 01 00 00"),
@@ -286,7 +284,6 @@ MENU_Y_CLASSES = (218, 254, 290, 326, 362, 398)
 MENU_Y_LINE = 442          # separator below the class list
 MENU_Y_HINT = 464          # "win both championships first" hint
 MENU_Y_BACK = 526
-TXT_PHYS_OFF = 0xDE        # 222: "Aus" ("An" is the next id), the switch on the pause page
 TXT_BACK_OPTIONS = 0xD9    # 217: the options menu's own "Zurück"
 # The options menu (patch 1.11, the user asked on 2026-11-28): one white line per setting, under
 # two orange group headings. The stock items stay: 0 heading music (text 211, now the heading
@@ -390,6 +387,8 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_page", 4),               # the result pages: the page shown (0 = the first)
             ("km_sel", 4),                # ... the item to select after a page turn (0 = none)
             ("km_btn", 4),                # ... the item of the page number (an arrow item)
+            ("km_resbtn", 4),             # ... the button that has the selection
+            ("km_reshover", 4),           # ... 1: the mouse is on the page number
             ("km_place", 4),              # the trophy page: the human players' best place (0 = first)
             ("km_rand", 4),               # "Zufall": the karts drawn at the last race start (kart_count)
             ("km_kstr", 16),              # kart_text: the karts of "Gegner" as a string
@@ -506,7 +505,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_chbtn", 4),              # the button + 1 (CH_BTN_*) that Q or E keeps on the challenge tabs (ch_keep; 0: none)
             ("km_chseed", 4),             # the page that "Seed eingeben" was chosen on: PAGE_CH, PAGE_CHL
             ("km_chpage", 4),             # the challenge page (its number) that started the race: the way out leads back there (main_build)
-            ("km_chnextk", 4),            # the result list and the pause page of a challenge: the place in its list that the button for the next one starts (0: no button)
+            ("km_chnextk", 4),            # the result list and the pause page of a challenge: the place in its list that the button for the next one starts (0: no button; a grey one has a place too)
             ("km_chnext", 4),             # ... that button was pressed: the page of km_chpage starts this place at once (0: no)
             ("km_chpic", 4),              # ... 1: the menu loads with the picture of that race's track (km_chpicf)
             ("km_chpicf", 64),            # ... its path
@@ -525,7 +524,9 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_mix", 4), ("km_roll", 4),           # the Mix behind "Mix ?" (mix_roll); what the last draw of them began with (roll_new)
             ("km_kn", 4 * 2),             # the preset with which a list knows the seed, its time (seed_known)
             ("km_lvopen", 8),             # which levels are open, a bit each, from the last look at them (lv_scan)
-            ("km_svbuf", 4), ("km_svcap", 4), ("km_svn", 4), ("km_svp", 4), ("km_svrec", 4), ("km_svmix", 8),       # the saved challenges (challenge_saved.py)
+            ("km_svbuf", 4), ("km_svcap", 4), ("km_svn", 4), ("km_svp", 4), ("km_svrec", 4),       # the saved challenges (challenge_saved.py)
+            ("km_svlv", 4), ("km_svsel", 4),          # ... the entries of the level file behind them (sv_levels), the preset of the entry selected (-1: none; sv_shown)
+            ("km_svrank", SV_RANKS), ("km_svlist", SV_RANKS + 4),       # ... what the presets of an entry have (sv_fill), its picker (sv_mixes)
             ("km_svcnt", 4 * 4),          # the medals of their rows: bronze, silver, gold in 1..3 (chl_counts)
             ("km_rowcell", 4),            # the item of the first column behind the names of a list (ch_row_cells)
             # the tab "Level" (challenge_levels.py): the list shown (0 the levels, 1 this month, 2 the month before), per list its first row and the selected one
@@ -543,6 +544,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_lvbest", 4 * LV_KEYS + (LV_KEYS + 3) // 4 * 4),       # ... its best time, then who drove it (bytes)
             ("km_lvsav", 4 * LV_KEYS + (LV_KEYS + 3) // 4 * 4),        # ... the same under Gespeicherte (behind km_lvbest)
             ("km_lvmed", (LV_KEYS + 3) // 4 * 4),                      # ... its medal, LV_LOCKED
+            ("km_achg", 4 * 2),           # how many levels have gold: of the 48, of this month or the one before, whichever has more (ach_golds)
             # the challenge of two players (challenge_two.py): 1 while its page or race is on; what ch_pick_get adds to CH_PICK (0: the player's own)
             ("km_tp", 4), ("km_tpoff", 4),
             # the round: its phase, its seed (0: none yet) and preset, per player the best time (float, 0: none) and its driver, who won
@@ -552,7 +554,12 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # the clock (float): the seconds of the turn so far; the item of the result page with the time
             # left (0: none), the second it shows
             ("km_tptaken", 4), ("km_tplab", 4), ("km_tpsec", 4), ("km_tpwon", 4), ("km_tprace", 4),        # the last try has beaten the first player's time; the race state
-            ("km_racenext", 4), ("km_racesel", 4),                     # behind the finish line: the place that "Nächstes Level" starts (0: no such button); 1: it is selected
+            ("km_tptie", 4),                                           # the item of the result page that says "Gleichstand" (0: none)
+            ("km_tphead", 4),                                          # ... and the one of the headline, "Spieler 2 ist dran" or "Verloren"
+            ("km_tpask", 4),                                           # 1: three offers and the first player has not chosen one yet (tp_ask)
+            ("km_trapnew", 4),                                         # how many traps the last new best time has added (trap_store)
+            ("km_chwon", 4),                                           # the last try of one player: 0 no new medal, 1 a new one, else also the number of the level that it opens (ch_won)
+            ("km_racenext", 4), ("km_racesel", 4),                     # behind the finish line: the place that "Nächstes Level" starts (0: no such button, -1: a grey one); 1: it is selected
             # the best time of each driver (challenge_drivers.py): of the challenge drawn, behind them one byte each (1: the store has it); seed, key and times
             # of the random challenge that chal-current is of; an entry of the store; the time of the line that is drawn; seed and key of an
             # entry that was deleted, of one that was written over
@@ -732,6 +739,7 @@ TEXT_RECT, FONT_SET, STR_FONT_WHITE = 0x004908F0, 0x0048E760, 0x00596398      # 
 TAB_LINE_H, TAB_LINE_PAD = 8, 4.0
 TAB_GAP, TAB_GAP_MODE = 65.0, 84.0             # room for the » « of a selected tab beside the upright line (Rennmodus: at full size)
 TAB_X_KEYS = 60.0                              # the middle of "Q / E" in front of the first tab's left end
+TAB_X_KEYS_MIN = -372.0                        # and not further left than this (from the middle of the screen): long names of the tabs would push it off the screen
 TAB_LOOK = ((PAGE_MODE, MODE_ITEM_PLAYERS, 2, MODE_ITEM_TAB2 - MODE_ITEM_PLAYERS, MODE_Y_LINE_TABS, 168.0, 197.0, TAB_GAP_MODE, MODE_Y_LINE_BACK),
             *((page, item0, TABS_N, 1, 0.0, TAB_Y + 6.0, TAB_Y + 29.0, TAB_GAP, 0.0) for page, item0 in TAB_ITEM0.items()),
             *((page, item0, CH_TABS, 1, 0.0, CH_Y_TABS + 6.0, CH_Y_TABS + 29.0, TAB_GAP, 0.0)

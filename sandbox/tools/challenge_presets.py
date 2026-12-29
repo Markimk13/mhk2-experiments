@@ -109,13 +109,13 @@ def seed_page(g, seed):
 
 
 def after(at, was, k):
-    """The preset (at 0) or the driver (at 1) k steps to the right of `was`, at most the last or first one: the presets go in the order of *Erweitert* > *Tuning*."""
+    """The preset (at 0) or the driver (at 1) k steps to the right of `was`, round the row: the presets go in the order of *Erweitert* > *Tuning*."""
     order = P.CH_PRESET_ORDER if at == 0 else tuple(range(7))
-    return order[min(max(order.index(was) + k, 0), len(order) - 1)]
+    return order[(order.index(was) + k) % len(order)]
 
 
 def choose(g, preset, char):
-    """On Zufall: the preset (MIX: whichever Mix comes) and the driver with the left or right key (the rows stop at both ends)."""
+    """On Zufall: the preset (MIX: whichever Mix comes) and the driver with the left or right key (never past an end)."""
     g.write(g.menu + 0x150, struct.pack("<f", 1e-6))            # a mouse moved before lets go (it is shown for 3 s)
     time.sleep(0.05)
     for item, want, n, at in ((PRESET, place(preset), len(P.CH_PRESET_ORDER), 0), (DRIVER, char, 7, 1)):
@@ -205,19 +205,19 @@ def keys(g, out, build):
     press(g, P.CH_ITEM_RANDOM)
     check("Enter on the active tab: the preset", C.sel(g) == PRESET, repr(TB.where(g)))
     seed = g.u32(P.CH_SEED0)
-    # left and right, to both ends and no further (menu rule 16)
+    # left and right, round the row (menu rule 16)
     for item, n, at, start in ((PRESET, len(P.CH_PRESET_ORDER), 0, DEFAULT), (DRIVER, 7, 1, own)):
         TB.put(g, item)
         got = []
         for _ in range(n):
             side(g, "right", 0.15)
             got.append(place(drawn(g)[at]))
-        check("item %d: right goes on to the last of %d and stops" % (item, n), got == [after(at, start, 1 + k) for k in range(n)], repr(got))
-        got, last = [], after(at, start, n)
+        check("item %d: right goes round, %d of them" % (item, n), got == [after(at, start, 1 + k) for k in range(n)], repr(got))
+        got, last = [], start
         for _ in range(n + 1):
             side(g, "left", 0.15)
-            got.append(drawn(g)[at])
-        check("item %d: left goes back to the first one and stops" % item, got == [after(at, last, -1 - k) for k in range(n + 1)], repr(got))
+            got.append(place(drawn(g)[at]))
+        check("item %d: left goes round" % item, got == [after(at, last, -1 - k) for k in range(n + 1)], repr(got))
         check("... the item stays selected, the same stretch", (C.sel(g), g.u32(P.CH_SEED0)) == (item, seed), repr(TB.where(g)))
         got = []
         for _ in range(30):
@@ -436,16 +436,18 @@ def race(g, out, build):
           and abs(entry(lst, 0)[2] - t1) < 1e-4 and abs(entry(lst, 1)[2] - t2) < 1e-4 and G.phantom_info(phantom(b))["char"] == 4 and G.phantom_info(phantom(a))["char"] == 0,
           repr([entry(lst, k) for k in (0, 1)]))
     leave(g)
-    # the first preset again, from the list, with another driver
+    # both presets from the list: the tab opened shows the one driven best (two golds: the first of the usual order), not the one driven last.
+    # Whether the preset driven stays on the way back to the list: challenge_places.py, part stay
     TB.to_tab(g, P.CH_TAB_LIST)
-    is_drawn(g, "one place, the preset driven last", b, 4, SEED)
-    check("... one place", g.u32(P.CHL_COUNT) == 1)
+    medal = lambda preset, t: next((3 - k for k, m in enumerate(P.challenge_medals(SEED, 0, preset)) if t <= m + 0.005), 0)
+    first = P.challenge_saved_order({a: medal(a, t1), b: medal(b, t2)}, [], None)[0]
+    is_drawn(g, "one place, the preset driven best", first, 4, SEED)
+    check("... one place; it is not the one driven last", g.u32(P.CHL_COUNT) == 1 and first == a, repr((g.u32(P.CHL_COUNT), first)))
     TB.put(g, P.CHL_ITEM_PRESET)
-    for _ in range(30):
-        if drawn(g)[0] == a:
-            break
-        side(g, "right" if P.CH_PRESET_ORDER.index(drawn(g)[0]) < P.CH_PRESET_ORDER.index(a) else "left")
-    is_drawn(g, "the other one", a, 4, SEED)
+    side(g, "right")
+    is_drawn(g, "right: the other one driven", b, 4, SEED)
+    side(g, "left")
+    is_drawn(g, "left: the first one again", a, 4, SEED)
     g.shot(os.path.join(out, "race_two_entries.png"))
     TB.put(g, P.CHL_ITEM_DRIVER)
     side(g, "right")
@@ -721,8 +723,8 @@ def days_files():
 def days(g, out, build, all_):
     TB.to_tab(g, P.CH_TAB_LIST)
     bad = []
-    for k, d in enumerate(all_):                               # (from the newest one, the last of the list, up)
-        TB.key(g, "up" if k else "down")
+    for k, d in enumerate(all_):                               # (from the newest one, the last of the list, to the first; the list shows groups of eight)
+        TB.to_entry(g, len(all_) - 1 - k)
         seed = P.challenge_daily_seed(d)
         want, col = P.challenge_draw(seed, d), P._draw_set(seed, d)
         got = (g.u32(P.CH_DAY), g.u32(g.gp + 0x20), g.u32(g.gp + 0x58), drawn(g)[2], i32(g, P.CH_SET), drawn(g)[0])
@@ -750,7 +752,9 @@ def mix(g, out, build):
     TB.put(g, PRESET)
     show(g, out, "mix_first")
     side(g, "right")
-    is_drawn(g, "right again: the row stops there", first, 2, seed)
+    is_drawn(g, "right again: round, the first preset", P.CH_PRESET_ORDER[0], 2, seed)
+    side(g, "left")
+    is_drawn(g, "left: round, the same Mix", first, 2, seed)
     seen = [first]
     for k in range(12):
         hot(g, R)

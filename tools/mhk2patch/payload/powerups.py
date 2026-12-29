@@ -32,7 +32,9 @@ def emit_rocket(a):
         "call rocket_owner",
         f"mov eax,[esi+{ITEM_FACTOR[PU_MISSILE]}]; cmp eax,{VAR_MAX}; jb rocket_step_var; xor eax,eax",
         f"rocket_step_var:; mov edx,{f32(ROCKET_STEP)}; mov ecx,eax; shl ecx,5; cmp [ebp+ecx+{lenx}],0; jge rocket_step_speed; mov edx,{f32(ROCKET_STEP_SMALL)}; jmp rocket_step_count",
-        f"rocket_step_speed:; imul eax,eax,{GS_ITEMS_END}; mov eax,[ebp+eax+{at(a, 'km_gsv', GS_ROCKET_SPEED)}]; cmp eax,[ebp+{at(a, 'km_gs0', GS_ROCKET_SPEED)}]; jle rocket_step_one",
+        # faster than the game's (without or with a target)?
+        f"rocket_step_speed:; mov eax,[ebp+{at(a, 'km_gs0', GS_ROCKET_SPEED)}]; cmp [esi+{ROCKET_TARGET}],0; je rocket_step_free; mov eax,[ebp+{at(a, 'km_gs0', GS_ROCKET_LOCKED)}]",
+        "rocket_step_free:; cmp [esi+0x78],eax; jle rocket_step_one",
         # ebx = how many: the way of this frame (x ITEM_K above 150 cc) / the longest step, up to the next whole number
         "rocket_step_count:; push edx; fld [esi+0x78]; fmul [esp+24]")
     item_k_check(a, "rocket_step_div")
@@ -52,8 +54,7 @@ def emit_rocket(a):
     # A rocket faster than the game's does not take its own thrower as its target before the game's arm delay (GS+2Ch
     # / ITEM_K) is over: while the thrower is in first place, its own delay (item_arm) does not end until then.
     # esi = the rocket, ebp = tune_T. Clobbers eax, ecx, edx.
-    ins(a, f"rocket_owner:; mov eax,[esi+{ITEM_FACTOR[PU_MISSILE]}]; cmp eax,{VAR_MAX}; jb rocket_owner_var; xor eax,eax",
-        f"rocket_owner_var:; imul eax,eax,{GS_ITEMS_END}; mov eax,[ebp+eax+{at(a, 'km_gsv', GS_ROCKET_SPEED)}]; cmp eax,[ebp+{at(a, 'km_gs0', GS_ROCKET_SPEED)}]; jle rocket_owner_out",
+    ins(a, f"rocket_owner:; mov eax,[esi+0x78]; cmp eax,[ebp+{at(a, 'km_gs0', GS_ROCKET_SPEED)}]; jle rocket_owner_out",
         f"cmp [esi+{ROCKET_TARGET}],0; jne rocket_owner_out")
     t_mov(a, "eax", RACE_POINTER)
     ins(a, "test eax,eax; je rocket_owner_out; mov ecx,[eax+0x38]; mov ecx,[ecx]; mov eax,[eax+0x10]; mov eax,[eax+ecx*4]",
@@ -97,6 +98,43 @@ def emit_rocket(a):
     a.raw("D9 E8", "fld1")
     a.raw("DE E9", "fsubp       st(1),st")
     ins(a, f"fmul [ebp+{at(a, 'rocket_radius')}]; fadd [ecx+{MODEL_POS + 4}]; fstp [ecx+{MODEL_POS + 4}]", "rocket_y_out:; pop ebp; ret")
+
+
+def emit_rocket_floor(a):
+    """A Lenkrakete is never slower than the karts (model.rocket_speed)."""
+    # At its start (item_arm; esi = the rocket, its speed +78h set, ebp = tune_T): +78h x ITEM_K is at least the top speed
+    # of the fastest kart of this race (tune_top_v for its character, a computer kart's "Tempo" above 100 %) and the
+    # speed of its thrower now. Up to 150 cc not for one of the game's speed or more: exactly as in the game.
+    # Keeps every register. Locals: +0 the values at a kart's tempo, +20h the speed, +24h the end of the cars, +28h the rocket.
+    gs0 = at(a, "km_gs0", GS_ROCKET_SPEED)
+    ins(a, "rocket_floor:; pushad; sub esp,0x2C; mov [esp+0x28],esi")
+    t_mov(a, "ebx", GP_POINTER)
+    ins(a, f"cmp [ebx+0x10],2; ja rocket_floor_go; mov eax,[esi+0x78]; cmp eax,[ebp+{gs0}]; jge. rocket_floor_out",
+        "rocket_floor_go:; call class_vals; mov [esp+0x20],0")
+    t_mov(a, "edi", RACE_POINTER)
+    ins(a, "test edi,edi; je rocket_floor_thrower; mov eax,[edi+0x14]; mov [esp+0x24],eax; mov edi,[edi+0x10]",
+        "rocket_floor_next:; cmp edi,[esp+0x24]; jae rocket_floor_thrower; mov ecx,[edi]; add edi,4; test ecx,ecx; je rocket_floor_next",
+        f"push ecx; mov eax,100; cmp byte [ecx+{CAR_HUMAN}],0; jne rocket_floor_tempo; call opp_tempo_car; cmp eax,100; jge rocket_floor_tempo; mov eax,100",
+        "rocket_floor_tempo:; lea ebx,[esp+4]; call chars_eq_vals; pop eax; call opp_car_char; mov ecx,eax; mov edx,esp; call tune_top_v; call rocket_floor_max; jmp rocket_floor_next",
+        f"rocket_floor_thrower:; mov esi,[esp+0x28]; mov ecx,[esi+{ITEM_FACTOR[PU_MISSILE] + ITEM_OWNER}]; test ecx,ecx; je rocket_floor_set")
+    for n, off in enumerate((0, 4, 8)):
+        ins(a, f"fld [ecx+{CAR_VELOCITY + off}]")
+        a.raw("D8 C8", "fmul        st,st(0)")
+        if n:
+            a.raw("DE C1", "faddp       st(1),st")
+    a.raw("D9 FA", "fsqrt")
+    ins(a, "call rocket_floor_max", "rocket_floor_set:; fld [esp+0x20]")
+    item_k_check(a, "rocket_floor_slow")
+    t_mem(a, "D8", 6, ITEM_K, "fdiv        dword ptr %s")
+    ins(a, "rocket_floor_slow:; fstp [esp+0x20]; mov eax,[esp+0x20]; cmp eax,[esi+0x78]; jle rocket_floor_out; mov [esi+0x78],eax",
+        "rocket_floor_out:; add esp,0x2C; popad; ret",
+        "rocket_floor_max:; fcom [esp+0x24]")                # (behind the return address: +20h) pops st0. Clobbers eax
+    fpu_flags(a, 0x01)
+    ins(a, "jne rocket_floor_less; fst [esp+0x24]", "rocket_floor_less:; fstp st(0); ret")
+
+    # ROCKET_LOCK_SITE (eax = GameSettings, esi = the rocket): it has a target now. Not slower than it was.
+    ins(a, f"rocket_lock:; mov edx,[eax+{GS_ROCKET_LOCKED}]; cmp edx,[esi+0x78]; jge rocket_lock_set; mov edx,[esi+0x78]",
+        "rocket_lock_set:; mov [esi+0x78],edx; ret")
 
 
 def emit_faster_items(a):
@@ -170,6 +208,7 @@ def emit_faster_items(a):
     a.raw("8B 48 2C", "mov         ecx,dword ptr [eax+2Ch]")      # displaced
     a.raw("55", "push        ebp")
     a.call("tune_base")
+    a.call("rocket_floor")                                        # its speed: not slower than the karts
     item_k_check(a, "item_arm_done")
     a.raw("51", "push        ecx")
     a.raw("D9 04 24", "fld         dword ptr [esp]")
@@ -177,12 +216,10 @@ def emit_faster_items(a):
     a.raw("D9 1C 24", "fstp        dword ptr [esp]")
     a.raw("59", "pop         ecx")
     a.label("item_arm_done")
-    # and by its "Tempo" (the game's speed / that of its variant): not at the game's speed
-    gs0, gsv = at(a, "km_gs0", GS_ROCKET_SPEED), at(a, "km_gsv", GS_ROCKET_SPEED)
-    ins(a, f"push edx; push ecx; mov edx,[esi+{ITEM_FACTOR[PU_MISSILE]}]; cmp edx,{VAR_MAX}; jb item_arm_var; xor edx,edx",
-        f"item_arm_var:; imul edx,edx,{GS_ITEMS_END}; mov ecx,[ebp+edx+{gsv}]; cmp ecx,[ebp+{gs0}]; je item_arm_same",
-        f"test ecx,ecx; jne item_arm_speed; mov [esp],{f32(ROCKET_NO_ARM)}; jmp item_arm_same",
-        f"item_arm_speed:; fld [ebp+{gs0}]; fdiv [ebp+edx+{gsv}]; fmul [esp]; fstp [esp]", "item_arm_same:; pop ecx; pop edx")
+    # and by its own speed (x the game's speed / its +78h): not at the game's speed
+    gs0 = at(a, "km_gs0", GS_ROCKET_SPEED)
+    ins(a, f"push ecx; mov ecx,[esi+0x78]; cmp ecx,[ebp+{gs0}]; je item_arm_same",
+        f"fld [ebp+{gs0}]; fdiv [esi+0x78]; fmul [esp]; fstp [esp]", "item_arm_same:; pop ecx")
     a.raw("5D", "pop         ebp")
     a.raw("89 8E 80 00 00 00", "mov         dword ptr [esi+00000080h],ecx")   # displaced
     a.jmp(ITEM_ARM_BACK)

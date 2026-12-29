@@ -13,7 +13,7 @@ A fan patch for **Moorhuhn Kart 2 XXL**, the German version V1.0 from March 2004
   The daily challenge is the same for all players on the same day.
 - **Own phantoms**: the game races you against your own best time trial. You need no helper
   program.
-- **Stats and achievements**: race time, distance, wins and medals, 39 achievements, and a popup
+- **Stats and achievements**: race time, distance, wins and medals, 43 achievements, and a popup
   in the race when you earn one.
 
 It also has a few switches for convenience:
@@ -35,7 +35,7 @@ It also has a few switches for convenience:
 > *Einstellungen → Alles freigeschaltet*. Der Patch ist für die deutsche V1.0 von der
 > *10 Jahre Moorhuhn*-CD. Andere exe-Versionen: siehe
 > [Other versions of the exe](docs/building.md#other-versions-of-the-exe).
-> Die Sprache des ganzen Spiels (Deutsch oder Englisch) wählt *Einstellungen → Sprache*.
+> Die Sprache des ganzen Spiels (Deutsch, Englisch, Spanisch, Französisch, Italienisch, Schwedisch, Japanisch) wählt *Einstellungen → Sprache*.
 > Die Beschreibung unten ist auf Englisch.
 
 ## Install
@@ -52,7 +52,7 @@ You need an installed **Moorhuhn Kart 2 XXL**. The patch does not contain the ga
 | File | What it is |
 | --- | --- |
 | `MHK2-XXL.exe` | The patched game |
-| `data\MK2\text-de.csv`, `data\MK2\text-en.csv` | All texts of the game and of the patch, in German and in English. Without `text-en.csv`, menu items can show `**TEXT*NOT*FOUND***`. |
+| `data\MK2\text-de.csv`, `text-en.csv`, `text-es.csv`, `text-fr.csv`, `text-it.csv`, `text-sv.csv`, `text-ja.csv` | All texts of the game and of the patch, one file for each language. Without `text-en.csv`, menu items can show `**TEXT*NOT*FOUND***`. |
 | `data\mhk2-01.dat` | The track data of the official V1.1 update. The game uses it only with the switch *V1.1 data* on. |
 | `tools\patch_200cc.py`, `tools\mhk2patch\` | The patcher, for the [commands](#commands-build-the-exe-unlock-the-classes) below. It needs Python 3. The script needs the folder `mhk2patch` next to it. |
 | `recordings\race_recorder.pyw` | The [race recorder](docs/recording.md), with `race_recorder.py` and `procaudio.py`. It needs Python 3. Your recordings go into the same folder. |
@@ -60,15 +60,15 @@ You need an installed **Moorhuhn Kart 2 XXL**. The patch does not contain the ga
 The patched game needs only four files:
 
 - `MHK2-XXL.exe` from the zip,
-- `data\MK2\text-de.csv` and `data\MK2\text-en.csv` from the zip,
+- `data\MK2\text-en.csv` and the text file of your language from the zip,
 - `data\mhk2-00.dat` from your game (144 MB). It holds the tracks, the karts and the sounds.
 
 `data\mhk2-01.dat` is optional. It comes from the official V1.1 update of the game, and the zip
 has a copy. The game reads it only with the switch *V1.1 data* on.
 
-**Language.** One zip is for the German and the English game. At the first start, the game takes
-the language of Windows: German, or else English. *Settings → Language* (*Einstellungen → Sprache*)
-changes it at any time. More: [Languages](docs/translating.md).
+**Language.** The game is in German, English, Spanish, French, Italian, Swedish or Japanese (kana only). One zip is for the German and
+the English game. At the first start, the game takes the language of Windows, or else English.
+*Settings → Language* (*Einstellungen → Sprache*) changes it at any time. More: [Languages](docs/translating.md).
 
 The screenshots and the menu names in these documents are English. Each page gives the
 German menu name the first time that it uses a name.
@@ -192,7 +192,7 @@ again later. On the tab *2 players* (*2 Spieler*) of *Race Mode*, two players dr
 new run becomes the phantom. → [Phantom karts](docs/phantom-karts.md)
 
 **Stats and achievements.** *Highscore → Stats* (*Bestzeiten → Statistik*) shows your race
-time, distance, top speed, wins and medals. *Achievements* (*Erfolge*) lists 39 achievements, from simple goals to special moments in a race. When you
+time, distance, top speed, wins and medals. *Achievements* (*Erfolge*) lists 43 achievements, from simple goals to special moments in a race. When you
 earn one in a race, a line at the bottom left tells you, and your driver shouts. → [Stats and achievements](docs/stats.md)
 
 ![stats page](screenshots/21-stats.png)
@@ -234,11 +234,11 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
 | [Walkthrough](docs/walkthrough.md) | How the new settings open step by step, what to win for each step, how to skip it |
 | [Advanced](docs/advanced.md) | The page *Advanced*: all settings of a championship on four tabs, the wait before a kart is back on the road, *Random*, *Defaults* |
-| [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, pace, kart size and strength per driver with ten presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
-| [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 15 presets and 8 of your own, up to five variants of each item, how long placed items stay |
+| [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, pace, kart size and strength per driver with 15 presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
+| [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 19 presets and 8 of your own, up to five variants of each item, how long placed items stay |
 | [Challenges](docs/challenges.md) | The page *Challenge*: the 48 levels, the levels of the month, random and daily challenges, the week, the race over a stretch, the phantom of the day, saved challenges and seeds, two players on one PC |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |
-| [Stats and achievements](docs/stats.md) | The page *Stats*: race time, distance, wins, medals; the 39 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
+| [Stats and achievements](docs/stats.md) | The page *Stats*: race time, distance, wins, medals; the 43 achievements in eight groups, from championships to the settings of Opponents, and the popup in the race |
 | [60 FPS physics switch](docs/60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
 | [Race recorder](docs/recording.md) | The window that records your races as video with sound, and the data of every kart; how to report a problem with a recording |
 | [Languages](docs/translating.md) | How to choose the language of the game, and how to translate it into a new one |
@@ -286,4 +286,5 @@ Moorhuhn Kart 2 and everything in it belong to their rights holders. This is an 
 project, not connected to them. The release zips contain a modified copy of the game's exe and
 the data file of the official V1.1 update. They are of no use without an installed game. If a rights holder objects, the files will be taken
 down. The patcher script and the texts written for this project are under the MIT license
-([LICENSE](LICENSE)).
+([LICENSE](LICENSE)). The Japanese characters come from the font *Dela Gothic One* (Copyright 2020 The Dela Gothic Project Authors),
+which is under the SIL Open Font License ([OFL.txt](tools/mhk2patch/OFL.txt)).

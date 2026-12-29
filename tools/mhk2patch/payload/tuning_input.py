@@ -286,7 +286,19 @@ def emit_rows_refresh(a):
     a.raw("89 83 " + _le(INFO_SHOWN), "mov         dword ptr [ebx+%08Xh],eax" % INFO_SHOWN)
     a.call("opt_names")
     a.label("opt_update_done")
+    # Enter on a volume or on "Qualität", which have no action of their own for it: the next row
+    ins(a, "mov eax,[esi+0x148]; cmp eax,1; je opt_update_row; cmp eax,3; je opt_update_row; cmp eax,6; jne opt_update_game")
+    ins(a, "opt_update_row:; call enter_key; jne opt_update_game; popad; ret 4", "opt_update_game:")
     a.raw("61", "popad")
+    a.jmp(PAGE_UPDATE_MAIN)
+
+    # "menu select" with a key on a row with arrows: goes on to the next item, "equal". esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
+    ins(a, "enter_key:; call ch_click; jne enter_key_out")
+    t_lea(a, "eax", STR_MENU_SELECT)
+    ins(a, "call tune_pressed; jne enter_key_out; call enter_next", "enter_key_out:; ret")
+    # The two lists of the highscores (17h to 1Ah): Enter on their rows goes on, all else is the game's.
+    ins(a, "hsb_update:; pushad; mov esi,ecx; call tune_base; mov eax,[esi+0x148]; test eax,eax; jl hsb_update_game")
+    ins(a, f"imul eax,eax,{MENU_ITEM_SIZE}; add eax,[esi+0x134]; cmp [eax],3; jne hsb_update_game; call enter_key; jne hsb_update_game; popad; ret 4", "hsb_update_game:; popad")
     a.jmp(PAGE_UPDATE_MAIN)
 
     # The names of the settings page (labels OPTIONS_ITEM_NAMES on). esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
@@ -879,7 +891,7 @@ def emit_pages_input(a):
     a.jcc_near("je", "ch_update")
     a.raw("83 F8 %02X" % PAGE_CHL, "cmp         eax,%s" % _imm(PAGE_CHL))
     a.jcc_near("je", "chl_update")
-    ins(a, f"cmp eax,{PAGE_LV}; je. lv_update; cmp eax,{PAGE_WK}; je. wk_update; cmp eax,{PAGE_TP}; je. tp_update")
+    ins(a, f"lea edx,[eax-{PAGE_HSB}]; cmp edx,{PAGE_HSB_LAST - PAGE_HSB}; jbe. hsb_update; cmp eax,{PAGE_LV}; je. lv_update; cmp eax,{PAGE_WK}; je. wk_update; cmp eax,{PAGE_TP}; je. tp_update; cmp eax,{PAGE_TR}; je. tr_update")
     a.raw("83 F8 %02X" % PAGE_CONF, "cmp         eax,%s" % _imm(PAGE_CONF))
     a.jcc_near("je", "conf_update")
     for page, label in ((PAGE_HS, "hs_update"), (PAGE_STATS, "stp_update"), (PAGE_ACH, "ach_update")):
@@ -980,9 +992,9 @@ def emit_pages_input(a):
     a.jcc_short("je", "tune_select_arrow")
     # "select" on the row of a preset (tabs.py): its table or its list
     ins(a, "push eax; push edx; call tab_enter; pop edx; pop eax; je. tune_out")
-    # "select" on the value itself: nothing on a page with one column, as for "Qualität"; in a table it opens or
+    # "select" on the value itself: on a page with one column Enter goes on (as "down"); in a table it opens or
     # closes the cell, or turns a value of two around
-    ins(a, f"cmp [ebp+{at(a, 'km_gstate')}],{GRID_NONE}; je. tune_out; push edi; push eax; mov edi,eax; call tune_two; pop eax; pop edi",
+    ins(a, f"cmp [ebp+{at(a, 'km_gstate')}],{GRID_NONE}; je. tab_row_enter; push edi; push eax; mov edi,eax; call tune_two; pop eax; pop edi",
         "je. tune_right; call grid_enter; jmp. tune_out", "tune_select_arrow:")
     a.raw("C6 86 9D 01 00 00 01", "mov         byte ptr [esi+0000019Dh],1")
     a.jmp("tune_right")

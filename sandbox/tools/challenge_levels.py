@@ -180,7 +180,7 @@ def look(g, out, part):
         why = C.plain(F.TEXT[P.TXT_LV_WHY]) % (g.u32(P.CH_LEVEL) - 1)
         check("... and why, in the line of the medal times, with the level before", [C.plain(t) for _, y, t in its if round(y) == P.CH_Y_MEDALS] == [why], repr([(y, t) for _, y, t in its][-8:]))
         check("... 'Speichern' and 'Gesperrt' grey in their places", [C.untag(its[n][2]) for n in (P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT)] == [C.untag(F.TEXT[n]) for n in (P.TXT_CH_SAVE, P.TXT_LV_LOCKED_BUTTON)]
-              and all(P.CH_TAB_GREY in its[n][2] and round(its[n][1]) == P.CH_Y_BOTTOM for n in (P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT)), repr([its[n] for n in (P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT)]))
+              and all(P.BUTTON_GREY in its[n][2] and round(its[n][1]) == P.CH_Y_BOTTOM for n in (P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT)), repr([its[n] for n in (P.CHL_ITEM_DELETE, P.CHL_ITEM_NEXT)]))
         goto(g, 48)
         shot(g, out, "new_locked_48")
     if part == "middle":
@@ -240,6 +240,14 @@ def keys(g, out):
     check("up twice: the button above it, the row", C.sel(g) == 7 and state(g)[1] == 48, repr(state(g)))
     TB.key(g, "right")
     check("right in the last group: nothing", state(g)[:2] == (7, 48), repr(state(g)))
+    goto(g, 8)
+    TB.key(g, "down")
+    check("down on level 8, the last row shown: out of the list, the level stays", C.sel(g) == k.CHL_ITEM_BACK and state(g)[1] == 8, repr(state(g)))
+    goto(g, 9)
+    TB.key(g, "up")
+    check("up on level 9, the first row shown: the choice of the list, the level stays", C.sel(g) == k.LV_ITEM_LIST and state(g)[1] == 9, repr(state(g)))
+    TB.key(g, "down")
+    check("down again: level 9", state(g)[:2] == (0, 9), repr(state(g)))
     goto(g, 1)
     seen = []
     for _ in range(3):
@@ -358,9 +366,8 @@ def start(g, item=None):
     return g.init_count() != n0 and T.wait_racing(g)
 
 
-def drive(g, name, after):
-    """Finishes the shortened stretch after `after` seconds of its time. The kart is held until then (on a slope it rolls away)."""
-    g.write(P.CH_LEN, struct.pack("<f", 0.006))
+def hold(g, after):
+    """The kart stands still until `after` seconds of the race (on a slope it rolls away)."""
     cm = g.u32(0x5E8520)
     t0 = time.time()
     while f32(g, cm + 0x20) <= after and time.time() - t0 < after + 60:
@@ -368,6 +375,12 @@ def drive(g, name, after):
         g.write(v, struct.pack("<f", 0.0))
         g.write(v + 8, struct.pack("<f", 0.0))
         time.sleep(0.005)
+
+
+def drive(g, name, after):
+    """Finishes the shortened stretch after `after` seconds of its time."""
+    g.write(P.CH_LEN, struct.pack("<f", 0.006))
+    hold(g, after)
     g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 1.0))
     ok, _ = F.finish_state(g)
     g.write(G.INJECT, struct.pack("<3f", 0.0, 0.0, 0.0))
@@ -406,7 +419,7 @@ def race(g, out, again):
         first = S.ghost(g)[0]
         menu, page = PL.pause(g)
         pt = [C.plain(t) for _, t in PL.items(g, menu)]
-        check("... the pause page has its name", any(P.level_name(LANG[0], old[-1]) in t and P.challenge_seed_text(old[2]) in t for t in pt), repr(pt))
+        check("... the pause page has its name", any(P.level_name(LANG[0], old[-1]) in t for t in pt), repr(pt))
         shot(g, out, "race_month_pause")
         press_continue(g, menu, 4 if page == 0x0B else 3)
         T.wait_racing(g)
@@ -434,7 +447,7 @@ def race(g, out, again):
         first = S.ghost(g)[0]
         menu, page = PL.pause(g)
         pt = [C.plain(t) for _, t in PL.items(g, menu)]
-        check("... the pause page has its name", any(P.level_name(LANG[0], month - 1 << 8 | 3) in t and P.challenge_seed_text(old[2]) in t for t in pt), repr(pt))
+        check("... the pause page has its name", any(P.level_name(LANG[0], month - 1 << 8 | 3) in t for t in pt), repr(pt))
         shot(g, out, "race_before_pause")
         press_continue(g, menu, 4 if page == 0x0B else 3)
         T.wait_racing(g)
@@ -466,7 +479,7 @@ def race(g, out, again):
     check("level 1 starts", start(g, P.CHL_ITEM_NEXT))
     menu, page = PL.pause(g)
     pt = [C.plain(t) for _, t in PL.items(g, menu)]
-    check("the pause page names the level", any(("Level 1" in t) and P.challenge_seed_text(seed) in t for t in pt), repr(pt))
+    check("the pause page names the level", any(("Level 1" in t) for t in pt), repr(pt))
     shot(g, out, "race_pause")
     press_continue(g, menu, 4 if page == 0x0B else 3)
     check("the race goes on", T.wait_racing(g))

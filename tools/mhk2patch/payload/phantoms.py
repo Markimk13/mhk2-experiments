@@ -215,10 +215,8 @@ def emit_stamp_promote(a):
     # challenge's best time (or its first) becomes its phantom (ch_phantom_fmt) and CH_BEST; the
     # daily challenge also keeps it in the file of the weeks (wk_put), a saved one in the list file. A run that counts nowhere (wk_run) leaves nothing.
     a.label("ch_promote")
-    ins(a, f"cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_promote; call wk_run; je. phantom_promote_done; call dr_run")
+    ins(a, f"mov [ebp+{at(a, CH_NEWBEST)}],0; mov [ebp+{at(a, 'km_chwon')}],0; cmp [ebp+{at(a, 'km_tp')}],0; jne. tp_promote; call wk_run; je. phantom_promote_done; call dr_run")
     a.call("st_challenge")
-    disp = tdisp(a, CH_NEWBEST)
-    a.raw("C7 85 %s 00 00 00 00" % _le(disp), "mov         dword ptr [ebp+%08Xh],0" % disp)
     t_mov(a, "ebx", GP_POINTER)
     a.raw("8D B3 " + _le(PHANTOM_RUN), "lea         esi,[ebx+%08Xh]" % PHANTOM_RUN)
     t_mem(a, "8B", 0, CH_BEST, "mov         eax,dword ptr %s")
@@ -228,7 +226,7 @@ def emit_stamp_promote(a):
     t_mem(a, "D8", 3, CH_BEST, "fcomp       dword ptr %s")
     a.raw("DF E0", "fnstsw      ax")
     a.raw("F6 C4 01", "test        ah,1")
-    a.jcc_near("je", "phantom_promote_done")        # not faster than the best time
+    a.jcc_near("je", "ch_promote_done")             # not faster than the best time
     a.label("ch_promote_save")
     a.raw("83 EC 40", "sub         esp,40h")
     a.call("ch_phantom_fmt")
@@ -247,7 +245,8 @@ def emit_stamp_promote(a):
     t_call_import(a, IMP_COPYFILE)
     a.raw("83 C4 40", "add         esp,40h")
     a.raw("85 C0", "test        eax,eax")
-    a.jcc_near("je", "phantom_promote_done")
+    a.jcc_near("je", "ch_promote_done")
+    a.call("ch_won")
     a.raw("8B 46 58", "mov         eax,dword ptr [esi+58h]")
     t_mem(a, "89", 0, CH_BEST, "mov         dword ptr %s,eax")
     a.raw("8B 43 58", "mov         eax,dword ptr [ebx+58h]")             # who drove it
@@ -263,8 +262,10 @@ def emit_stamp_promote(a):
     ins(a, "call lv_put", "ch_promote_nolevel:")
     disp = tdisp(a, CH_SAVED)
     a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
-    a.jcc_near("jl", "phantom_promote_done")
+    a.jcc_near("jl", "ch_promote_done")
     a.call("chl_set_best")
+    a.label("ch_promote_done")
+    a.call("ach_gold_run")                        # gold in every level (after the time is in its lists)
     a.jmp("phantom_promote_done")
 
 

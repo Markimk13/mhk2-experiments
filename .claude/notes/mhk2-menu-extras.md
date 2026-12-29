@@ -108,10 +108,24 @@ The rest is free. Check this table before taking memory for saved challenges or 
   one's position "n von 35" at y 400 (ACH_Y_COUNT, the saved list's TXT_CHL_COUNT; user 2026-12-01: "the achievements
   should also get it"), the explanation moved 410 -> 440 (three lines still clear Zurück at 540; checked
   de / en with `doc_shots.py --only-ach` on escape and presets), earlier: explanation at y 410 and its state at 444 ("Erreicht!" or "Stand: n von m" from the
-  table `ach_prog`). Texts 600..632 names, 640..672 explanations, 680..698.
+  table `ach_prog`). Texts from 600 names, from 1520 explanations (`TXT_ACH_DESC0`, before 640), 680..698.
 - **Trap: `fpu_flags` (fnstsw ax) clobbers eax.** `st_check` reloads the achievement id after
   the compare; the first build unlocked nothing for float thresholds.
 - 2-player mode counts player 1 only, for the stats and the achievements alike (see below).
+
+## Achievements from saved times and Mix presets (1.14, 2026-12-29, package D, #45)
+
+- **The four** (one player only, the user's choice): `lv48` *Goldsammler* (gold in all 48 levels), `lvmonth` *Goldener Monat* (gold in the 24 levels of one month),
+  `drivers7` *Alle am Steuer* (a time with all 7 drivers in one highscore list), `mix10` *Gut gemixt* (10 different Mix presets finished). Code `payload/ach_lists.py`,
+  goals `ACH_LISTS` (`consts/extras.py`). None needs a step of the walkthrough. 43 in all.
+- **Nothing saved for the first three.** `ach_golds` counts with `lv_scan` and puts the drawn challenge and the race's settings back; it runs at the end of `ch_promote`, only after a run
+  with gold. `ach_drivers` counts by the rule of *Pro Fahrer*, at the end of `tt_run`. `ach_first`: one look at old times per save, in the main menu. Months: only this one and the one
+  before can be looked at, because older ones are not in the level file's lists.
+- **Saved for *Gut gemixt*** (the user allowed 64 bits, "ja merken"): `ACH_MIX` = gp+0x2BEC (file 0x2BE8) behind `LANG_MARK`: `MIX0` = the look at old times is still to come, `MIX1` = done; then 64 bits,
+  bit n = Mix preset n (`CH_SET`), to gp+0x2BF8. An older build ignores the block, but counts all earned bits in its "n von 39".
+- **"Finished"** = `st_challenge`: any challenge of one player over the finish line, a day with a Mix too. Two players never.
+- **Reset:** *Erfolge zurücksetzen* clears the 64 bits, the marker stays `MIX1`. The first three come back with the next gold medal / time trial, not from opening the page.
+- **Test** `ach_lists_test.py <build> <out> [levels month first short drivers mix daily two older:<build before> look]`; unit tests `tests/test_ach_lists.py`. Text ids 1520..1583 are the explanations' now (names 600..663).
 
 ## Two-player races and the resets (built 2026-12-02, 1.13; user: "check for inconsistencies ...
 especially the two player game modes? also, the two player game mode should only count to the
@@ -351,8 +365,7 @@ medal - 1, the new one + 1 (`st_medal`: st0 = time -> ecx 0..3). A slower run: n
 CH_BEST of a random challenge lives until the next draw (`chl_find` finds it again only for a
 saved one), so a random seed drawn again by *Seed eingeben* without saving counts again. Counts
 of pre9 and older (every run) stay. Test: `challenge_flow.py` (the repeated run adds nothing).
-The next medal's line on the result is `<scale 0.7>` (user: "should have a smaller font size"),
-the best line then at CH_R_Y_BEST2 = 370.
+The result pages of a challenge: `CH_R_*` ([challenges](mhk2-challenges.md), "Result lines").
 
 ## The <marker> tag (found 2026-11-30; user: "the arrows >><< for the saved challenges are too large")
 
@@ -724,6 +737,9 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   loads no music. `hs_music_on` (retargets 0x421A3A) notes the object in HS_MUSIC; `hs_retry`
   (jump at 0x421A0D) stops it while it is still [0x5E857C] and loads the track music. The test
   sees a new object after the restart (volume 0: not heard).
+- **Crash at a race start (the game's own bug, fixed in 1.14, `music_free`, MUSIC_FREE_SITE 0x488FDD):** the timer thread of the music (0x4890E0,
+  every 100 ms) could fill the buffer that fn 0x488FD0 had just freed (crash at 0x489218). Now the timer is stopped first, then the refill lock is waited for.
+  Test: `music_change_test.py`: the build before crashed at the first start, 2 of 2; with it 24 starts passed.
 - Test: `hs_presets_test.py <build> <out> [look]` (46 checks + 3 in `look`; `HS_LANG=en`).
 
 ## No input from the loading (built 2026-12-06; user: "when opening the game, it already automatically clicks enter once, so the Rennmodus is already opened", 2 of 3 starts, also when started with Enter in Explorer)
@@ -993,8 +1009,8 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   list of settings), the buttons *Fahrer: Riesen* / *Items: Chaos* (no other setting), the challenges (no preset).
 - Positions: a window picture of 688 x 528 shows the 800 x 600 units at 0.86 / 0.88. A button's letters go from
   y + 8 to y + 35, a small line's from y + 5 to y + 21; a line of scale 0.6 is 27 high, of 0.5 25.
-- The gap on the pause page between *Top speed* and *Gegner*: a line of scale 0.2 with an invisible dot
-  (`PAUSE_GAP`). The volumes and the buttons go `PAUSE_Y_LINE` (24) further down for each line, 0 to 3 of them (test: `items_pause_look.py`).
+- The pause page has half a line between *Top speed* and *Gegner* (`PAUSE_GAP`), and its volumes and buttons do not move (2026-12-28, menu rule 25;
+  test: `items_pause_look.py`).
 - *Zufall* (until 1.14-pre172 *Alles Zufall*, for all tabs at once): the lists' own draws (`tune_random`, `random_preset`); since 2026-12-21 (user: "should also
   draw the Gegner/Item settings that are not in presets (except the ProFigure/Item switch itself)") the rows
   *Computer-Karts*, *Startplatz*, *Tempo*, *Verbesserte Gegner*, *Neue Box* and *Spezial-Items* too, each a value of
@@ -1061,7 +1077,8 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - **Who takes part** first: "Nur Hank" (at most half), "Ohne Hank", "Nur Fallen", "Alle Fahrer" only when the base had
   fewer. Values of a character that is off or an item with share 0 are not listed.
 - **The base:** the game's values; for *Geändert* the built-in preset it started from, named "Riesen (geändert)"
-  (`figl_row_name` ...). The lines on the championship page still say *Geändert* (no room).
+  (`figl_row_name`, `itml_row_name`, `tune_row_name`), since 2026-12-28 also in the lines on the championship page, on the pause page
+  and the result pages. With *Standard* as the base it is only *Geändert*. `text_check.py` checks the buffers with the longest names.
 - Items' shares are shown as the part of the draw in %, "gleich oft", "nach Platz" (all 0).
 - Tests: `tests/test_erw.py`, `erw_page.py fuzz` (SEED: 60 random settings with variants, game against model; three
   seeds ok).
@@ -1075,7 +1092,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   `tabs_build` (`tab_of`) and coloured and placed the wrong items. `tab_built` reads `km_tabpage`.
 - **The page *Erweitert* with its three buttons and lines is gone.** The text of a tab (`erw_row_*`, up to five lines) is the
   explanation while the cursor is on a tab, a button or the row of a preset that is on (`tab_info`).
-- **The row of a preset** (`tab_step`): off, the built-in ones, the own slots; it stops at both ends. Switching on keeps the entry
+- **The row of a preset** (`tab_step`): off, the built-in ones, the own slots, round (47ce6e7; from the last one right to off, which chooses the first one for the next step). Several steps at once (`km_steps`: Bild auf / ab, Pos1, Ende; not on the tab *Tuning*, which does not read them) stop at the ends. Switching on keeps the entry
   chosen (the walkthrough chooses *Gleich schnell* / *Alle gleich* before), only *Standard* of *Fahrer*, the last built-in
   one, becomes the first. *Geändert* (since 2026-12-22,
   user: "pro figur sollte weiterblättern"): a step away keeps the values in memory (`km_keep_tune` / `_figl` / `_itml`: the base + 1, the values, for
@@ -1210,6 +1227,10 @@ User: "ausgegraute buttons sollten generell keinen focus bekommen", "ausnahme si
   select the item itself after `ch_page` (*Speichern* on Level, Täglich, Zufall). In a test, select a frame before Enter: both in one frame is no button that was selected before.
   The saves call `sel_keep` (a mouse that reaches the button and clicks in one frame).
   A normal text again: a button that works at once. No key turns *Rennen starten* or *Starte Meisterschaft* grey while selected; written into the memory, they stay selected too.
+- **Grey in its place** (user, 2026-12-28: "sollte der "Neue Variante" button nicht verschwinden, sondern grau sein"; menu rule 27, 71fefda): `grey_item` (eax = the item) and `grey_last` (the last one added)
+  make a button a label with its own text in grey (`TXT_GREY` around it), also for the game's texts such as *Neustart*. Used by *Neue Variante* with five, *Löschen* / *Weiter* of an empty *Gespeicherte*,
+  *Seed eingeben* in the second player's turn, *Rennen wiederholen* / *Neustart* with the time up. Looked through all pages for others: *Speichern* on *Zufall* is empty only without a challenge drawn, which the page
+  never shows; *Umbenennen* / *Löschen* of built-in presets, *Tuning* before the walkthrough opens it and the row that *Fahrer* / *Items* replace follow the rule. Test for all pages: `grey_focus.py`, also for a button alone in its row and off the middle (`lone`).
 - **Size**: grey buttons have the full size (*Gespeichert*, *Nächstes Level* locked, *Gesperrt* in place of *Weiter*). Smaller ones left: rows, cells, tabs, hints.
 - **Two traps found**: a field name used twice in `KART_MEM` gives both features one address (a unit test checks it now, `test_no_field_twice`). With nothing selected (-1, the mouse
   beside the items), a click on *Level* or the two players' page took "offer -1" and drew another preset (`ch_offer_input` checks it now). `real_press` looks up an address in

@@ -169,18 +169,17 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
   computer karts in rank order; P = (N + 6 - 2h) / (7 - h) pages. Humans in green (`RES_HL`).
   A copy is named "<character> <group>", group = (k - h) // (7 - h) + 1 ("Hank 2").
   `kres_build` (0x413E20) adds the page number "p / P" (y 425, text 787) as an arrow item (kind 3,
-  like the values of *Gegner*; `km_btn` = its item index). `kres_update` (0x4149CC): "menu left" /
-  "menu right" anywhere on the page, or "select" with the mouse on one of its arrows
-  ([menu+14Ch] 1 / 2), turn km_page by one, not past the first or the last page (user
-  2026-12-12: no wrap from 3 / 3 to 1 / 3), play the toggle sound and rebuild the same page; the
-  selection stays where it was (`km_sel`). The result pages are in NAV_NOT_PAGES, or nav_pre
+  like the values of *Gegner*; `km_btn` = its item index), since 28ad4dc for the mouse only (menu rule 30). `kres_update` (0x4149CC): "menu left" /
+  "menu right" anywhere on the page, or a click with the mouse on one of its arrows ([menu+14Ch] 1 / 2), turn km_page by one, not past the first
+  or the last page (user 2026-12-12: no wrap from 3 / 3 to 1 / 3), play the toggle sound and rebuild the same page. After the game's own input the
+  selection goes back to its button (`km_resbtn`; `km_sel` carries it over the rebuild). `km_reshover` = 1: the mouse is on the number. Then the game gets the number as the selection
+  before its next `Menu::Navigate`, or it would play the hover sound in every frame and lose the arrow clicked (+19Dh). Up from the first button came to the number: on to the last button. The result pages are in NAV_NOT_PAGES, or nav_pre
   (left / right on a button, 1.12) took the key on *Weiter* first and moved the selection. Up to 1.14-pre17 there were two buttons "Seite zurück"
   / "Seite vor" (texts 785 / 786, now unused) that turned the pages around. The text is
-  "[ %d / %d ]<scale 0.01><marker><marker></scale>": the font draws "[" / "]" as the arrow
+  the one of the pager of the levels (scale 0.6, both arrows in `CH_ROW_ORANGE`): the font draws "[" / "]" as the arrow
   items' ◀ ▶ (the menu's fn 0x411300 adds "[ " / " ]" to the selected arrow item, "&gt; " / " &lt;",
-  » «, to a button), so the arrows show while "Weiter" is selected, and the menu's own pair goes
-  into the tiny <marker> tags (no second pair when the number is selected). The font has no « ».
-  Quick look without a race: `result_pages_look.py` (13 s). Text 788: the trophy
+  » «, to a button), and the menu's own pair goes into the tiny <marker> tags. The font has no « ».
+  Without a race: `result_pages_look.py <build> <out>` (keys, mouse, Enter, under a minute). The game's own read of "menu select" on these pages is a one-shot in the test builds: put the call at 0x421BDB back for a real Enter. Text 788: the trophy
   place (789 / 790: the row *Karts* and its explanation).
   With 7 karts the pages look as in the game (one page, no page number) except the green row.
   The place column has room for one digit, and `<scale>` has no effect in a cell (tried
@@ -447,7 +446,7 @@ slots, *Geändert*, *Standard* and the button *Zufall*; what that changed of the
   Enter on an entry: `chars_choose`, the click sound, the page anew with the cursor on *Bearbeiten*;
   on *Zufall*: a preset at random (`random_preset`), the cursor on it ([[mhk2-items]] "Built: *Zufall*").
   *Bearbeiten* -> PAGE_CHARS; *Zurück* / menu back -> *Gegner* on the button *Fahrer*. The title
-  stays "Gegner pro Fahrer" (TXT_CHARS_TITLE).
+  is "Vorlagen pro Fahrer" (TXT_CHARS_TITLE; "Gegner pro Fahrer" until 2026-12-28), that of the items "Vorlagen pro Item".
 - **The details page** is the old *Fahrer* page (An, Tempo, Verbessert, Größe, row *Du*); its
   title is "Fahrer: <the chosen entry>" (TXT_CHARS_TITLE_PRESET 913, item CHARS_ITEM_TITLE, set
   again in `tune_refresh` after each step). Back -> the list with the cursor on *Bearbeiten*.
@@ -472,7 +471,10 @@ slots, *Geändert*, *Standard* and the button *Zufall*; what that changed of the
   *Fahrer*). Every built-in preset has *Verbessert* on for all seven (user 2026-12-13: "all
   presets should be with Verbesserte Gegner"; 1.14-pre49), *Rivale* and the old presets
   included, so an old save with *Rivale* in *Pro Fahrer* now loads it all improved. Names
-  TXT_FIGL_NAME0 880..889 (0 = *Eigene*).
+  TXT_FIGL_NAME0 880..895 (0 = *Eigene*). Since 128e82b (2026-12-29) the table has *Stärke* as its last field (`_STR8`: all *wie Größe*), `CHARS_STD` = 10 is a
+  constant, and there are 11 *Goliath* (computer karts 50, *Du* 200), 12 *Rempler* (50 with *Stärke* 200, *Du* 100 with 50), 13 *Hühner-Duell* (only Moorhuhn, Lesshuhn),
+  14 *Halb und halb* (Moorhuhn, Moorfrosch, Schneemann, Hank improved, *Tempo* and *Größe* 120, *Stärke* 100; the only one besides *Standard* with karts that are not improved),
+  15 *Maus und Elefant* (*Tempo* of *Umgekehrt*, *Größe* 200/170/60/80/100/50/90). Test: `driver_presets.py`.
 - **Old saves** (`tune_defaults`, model.chars_convert): PERCHAR_VALUE 2..5 (CHARS_OLD_PRESET0..)
   becomes *An* with preset value - 1 chosen; the rows' *An* and *Größe* go into CHARS_OWN2 (the
   old presets left them to the player), CHARS_OWN_VALUES already held the old *Eigene* tempo and
@@ -622,7 +624,7 @@ user 2026-12-22: "können die reset zeiten ein eigenes tab sein?"), in every cla
   like a set-back without a drop, 1 to 5 s after the kart was set down.
 - Championship page: on the line of *Gegner*, behind it "Reset: Wasser 2 s" (`TXT_ERW_PART_RESET`; a fourth line has no room under
   the tracks). Pause page: a line *Reset* below *Gegner*, only when one is changed
-  (`resets_text`; the buttons go `PAUSE_Y_LINE` further down for each line there).
+  (`resets_text`).
 - Measured 2026-12-22: key 0.5 / 1.5 / 3 s: 0.52 / 1.50 / 3.00 s (two players too); border 0.5 / 2 s: 0.50 / 1.98 s; water 0.5 / 2 / 5 s: 0.50 / 1.98 / as set;
   time trial with 5 s set: 1.27 s (the game's 1.28).
 - `combos_phantom.py` says FAIL on Insel since a time trial's falls are 1.27 s, not 5 s: too few samples in the falls for its 99 % limit

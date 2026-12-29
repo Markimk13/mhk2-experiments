@@ -1322,6 +1322,14 @@ Older sections above say "special", "factor", km_gs3, km_lensx, km_ballk, km_hol
   and *Zufall* draws from `itml_n` entries. A further preset with variants goes to the end; one without some would have to
   stand before `ITEMS_VAR0`, which the saves forbid, so it needs that rule changed.
   An item that lost the variants its preset has is listed as "2 Varianten". Tests: `items_var_presets.py`.
+- **More of them, three with other values** (128e82b, 2026-12-29). *Starke Items*: all 400 %, *Treffer* 200 %. *Schwache Items*: 25 %. *Große Fallen*: *Größe* 400 %.
+  New at the end: 16 *Glibberschlacht*, 17 *Raketenhagel* (80 / 20 Lenkrakete / normal Schutzschild), 18 *Nur Löcher* (50 to 400 %, 20 % each), 19 *Klein, aber oho*
+  (blue small: *Größe* 50, *Treffer* 400; gold large: 300 / 25; the Lenkrakete's size is its *Reichweite*). `ITEM_PRESET_VARS` can name variants per item, a strength dict a single cell `(col, item)`.
+  Marker `ITM9`: `ITM8` saves only choose their built-in preset again, *Tempo* stays (`items_again.py 5 6 7 8 changed own own9` with the build cba0c5f). The names stand at 1460..1519 now (`TXT_ITML_NAME0`, `ITML_ROOM` 28).
+  Highscores of championships with own settings do not name the preset, so old times with the old values stay in the list, unmarked.
+- **Order in a column** is the order of the numbers: a wide name beside a wide one touches with its » «. That is why 16 / 17 (and *Hühner-Duell* 13 / *Halb und halb* 14 of *Fahrer*) stand this way.
+- **Measured:** 50 karts, *Neue Box* 1 s, each new one 20 to 60 s twice: no crash, at most 60 of 127 bodies (*Glibberschlacht*).
+- **A description wraps** to a third line above about 850 units of `text_widths.width`. A "&" is drawn as a blank although `FONT_CHARS` has it: do not use it.
 
 ## Built: the Lenkrakete's *Tempo* and size (1.14-pre220, df52510, 2026-12-24)
 
@@ -1333,7 +1341,7 @@ The user: "rakete bekommt tempo, ich hab auch schon die ganze zeit wegen ihrer g
 - **Own slots are full with 36 words** (`LIST_VALUES`; LIST_MARK may not move): the 37th is a word per slot at `ITML_MORE`, XOR 100, in room that
   `VARI` has zeroed, so an old slot reads 100 %. `itml_ptr` joins the 37 words in `km_itmlown`. The same trick in a variant's third strength
   (`VAR_XOR`). A tool that reads or writes a slot of *Items* must do both parts: one that packs 37 words into it overwrites the name.
-- **Speed:** *Tempo* scales GS+28h and +3Ch in each variant's `km_gsv`. The arm delay (+2Ch) is divided by it (`item_arm`), so a fast missile looks for
+- **Speed:** *Tempo* scales GS+28h and +3Ch in each variant's `km_gsv`. Since 2026-12-28 a minimum on top: "Never slower than the karts" below. The arm delay (+2Ch) is divided by the real speed / 70 (`item_arm`), so a fast missile looks for
   its target after the same way. For its own thrower the game's delay stays (`rocket_owner`): the leader's own one came back after 0.2 s otherwise.
 - **Short steps** (`rocket_step` on the update 0x457B30): at 1200 % it flies up to 22 units per frame, and it ends only within 1 of its point.
   At most 1.5 units per step, 0.75 for a small one; the game's one step at the game's values.
@@ -1342,7 +1350,23 @@ The user: "rakete bekommt tempo, ich hab auch schon die ganze zeit wegen ihrer g
   `model.rocket_reach`, `model.rocket_steps`.
 - **Presets:** *Starke* 200, *Schwache* 50, *Chaos* 150 (decided here), *Wundertüte* and *Jackpot* as their other strengths.
 - **Measured** (`rocket_race.py`, `track=6`): 100 %: 70 / 90 units/s in 150 cc, 86 / 110 in 250 cc, as pre219. 50, 200, 400, 1200 % in proportion;
-  7 or 8 of 8 hit at 1200 % at 60 and 200 FPS, none flew through a kart. *Tempo* 0 stands until its life ends. Shield: 10 of 10 stopped.
+  7 or 8 of 8 hit at 1200 % at 60 and 200 FPS, none flew through a kart. *Tempo* 0 stood until its life ended (until the minimum of 2026-12-28). Shield: 10 of 10 stopped.
 - **Consequences:** GS+34h (search) grows with *Reichweite* since before: a missile past the leader turns later (measured: at 300 % about 600 units until it has a target, at 1200 % about 2400).
   From about 770 % its reach is above 15 m, so *Entkommen* is not possible with it.
 - Tests: `rocket_values.py`, `rocket_race.py`, `rocket_escape.py`, `rocket_look.py`, `rocket_page_look.py`, saves of pre219: `items_again.py`.
+
+## Built: the Lenkrakete is never slower than the karts (1.14, 2026-12-28)
+
+The user: "langsamere raketen sind langsamer als die karts selbst, das macht keinen sinn. sie sollten mind. gleich schnell sein".
+
+- **The minimum** (`rocket_floor`, called by `item_arm` at the missile's start): its speed +78h x ITEM_K is at least the top speed of the fastest kart
+  of the race (`tune_top_v`: class or tuning, character, a computer kart's *Tempo* above 100 %) and the thrower's speed at the throw. Not the *Größe* or
+  *Stärke* of the karts, no Blaulicht or Turbodose of others, no hill. `rocket_lock` (0x457E8D): with a target not slower than before.
+- **Up to 150 cc** a missile of 70 or more skips it: exactly the game's. Above, a normal one is lifted only where karts are faster (*Formel 1* with
+  opponents of *Tempo* 200 %: 124 -> 131).
+- **Decided here:** *Tempo* 0 % has the minimum too (it stood still before and could hit nothing). The life stays what *Reichweite* says, so a slow
+  missile gets as far as a normal one at most. Its own thrower can still be hit when it leads, as in the game.
+- `rocket_step` and `rocket_owner` compare +78h with the game's 70 / 90 instead of the variant's value. `class_vals`: the class's values, shared with `chars_equal`.
+  `model.rocket_speed` is the same in Python.
+- **Measured** (`rocket_race.py`, units/s without / with a target, *Tempo* 50, 100, 200 %; in brackets the karts' 95 %): 150 cc 50/50, 70/90, 140/180 (49);
+  250 cc 61/61, 86/110, 171/220 (60); 300 cc 67/67, 88/113, 176/226 (69); 160/200 (the user's race) 63/63, 88/113, 176/226 (61); Rakete 91/91, 126/163, 253/325 (87).
