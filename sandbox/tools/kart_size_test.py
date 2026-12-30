@@ -9,6 +9,7 @@ usage: kart_size_test.py <build dir> <out dir> [size,size,...] [track,track,...]
                                                       preset for class 5, such as "Maximale Energie")
                          [--mix a,..,h]   (size 0: the seven characters and "Du")   [--smart] ("Verbessert")
                          [--routes] ("Abkürzungen")   [--two] (a championship of two players)   [--races] (no time trial and challenge)
+                         [--all] (the row "Größe" of "Gegner" with "Pro Fahrer" off; those of "Fahrer" then at 150 %)
 
 For each track and size (default 100, 50, 200 on Insel and Ägypten): "Pro Fahrer" on, every
 character and "Du" at that size, a single championship race at 250 cc with six computer karts,
@@ -156,11 +157,14 @@ def set_sizes(g, size):
 KARTS = 7                                       # --karts N: the karts of the race (row "Computer-Karts" + 1)
 CLS = 4                                         # --cls N
 PRESET = None                                   # --preset NAME (class 5)
-SMART = ROUTES = TWO = False
+SMART = ROUTES = TWO = ALL = False
 
 
 def race(g, out, base, track, size, secs, shots):
-    set_sizes(g, size)
+    set_sizes(g, 150 if ALL else size)
+    if ALL:
+        g.write(g.gp + P.PERCHAR_VALUE, struct.pack("<i", 0))
+        g.write(g.gp + P.SIZE_ALL_VALUE, struct.pack("<2I", P.size_code(size), P.SIZE_ALL_MAGIC))
     g.write(g.gp + P.KARTS_VALUE, struct.pack("<i", KARTS))
     g.write(g.gp + P.KARTS_MARK, struct.pack("<I", P.KARTS_MAGIC))
     g.write(g.gp + 0x2E6C, struct.pack("<2i", -125, 0))
@@ -302,8 +306,8 @@ def main():
     sizes = [int(x) for x in args[2].split(",")] if len(args) > 2 else [100, 50, 200]
     tracks = [int(x) for x in args[3].split(",")] if len(args) > 3 else [2, 3]
     secs = float(sys.argv[sys.argv.index("--secs") + 1]) if "--secs" in sys.argv else 90.0
-    global KARTS, CLS, PRESET, SMART, ROUTES, TWO, MIX
-    SMART, ROUTES, TWO = ("--" + x in sys.argv for x in ("smart", "routes", "two"))
+    global KARTS, CLS, PRESET, SMART, ROUTES, TWO, ALL, MIX
+    SMART, ROUTES, TWO, ALL = ("--" + x in sys.argv for x in ("smart", "routes", "two", "all"))
     if "--mix" in sys.argv:
         x = sys.argv[sys.argv.index("--mix") + 1]
         args.remove(x)

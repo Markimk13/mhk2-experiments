@@ -554,6 +554,8 @@ def rounds(g):
         its = said(g)
         check("... on the page: the line, both times, the points", its[1] == want and its[0] == says(P.TXT_TP_POINTS, *points(g)) and
               its[2:4] == [says(P.TXT_TP_TIME, k + 1, F.time_text(times[k])) if times[k] else says(P.TXT_TP_TIME_NONE, k + 1) for k in range(2)], repr(its[:4]))
+        green = P.CH_R_NEW_COLOR.split("%s")[0]
+        check("... the winner's time green, no other one", [green in C.items(g, raw=True)[2 + k][2] for k in range(2)] == [win == k for k in range(2)], repr(C.items(g, raw=True)[2:4]))
         shot(g, "round_" + name.replace(" ", "_"))
     fresh(g, (P.TP_MAX, P.TP_MAX))
     turn_of(g, 0.0)

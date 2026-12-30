@@ -110,7 +110,9 @@ class Build(unittest.TestCase):
         base = 0x400000
         self.assertEqual(struct.unpack_from("<f", stock, C.HUD_ROW_LAP - base)[0], 40.0)
         self.assertEqual(struct.unpack_from("<f", stock, C.HUD_ROW_BEST - base)[0], 60.0)
-        for va, orig in ((C.CH_HUDLAP_HOOK, C.CH_HUDLAP_ORIG), (C.CH_HUDROW_HOOK, C.CH_HUDROW_ORIG),
+        self.assertEqual(struct.unpack_from("<f", stock, C.HUD_LABEL_X - base)[0], 200.0)
+        self.assertEqual(struct.unpack_from("<I", stock, C.CH_HUDLABEL_HOOK + 6 - base)[0], C.HUD_LABEL_X)
+        for va, orig in ((C.CH_HUDLAP_HOOK, C.CH_HUDLAP_ORIG), (C.CH_HUDROW_HOOK, C.CH_HUDROW_ORIG), (C.CH_HUDLABEL_HOOK, C.CH_HUDLABEL_ORIG),
                          (C.CH_HUDMED_HOOK, C.CH_HUDMED_ORIG)):
             self.assertEqual(stock[va - base:va - base + len(bytes.fromhex(orig))], bytes.fromhex(orig))
             self.assertEqual(self.data[va - base], 0xE9)

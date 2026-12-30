@@ -10,7 +10,7 @@ month   level 1 of the month -> 2; 23 -> 24, grey behind it; the month ends duri
         the month before; in that list, two months on, none follows.
 saved   the list from the top: random, a daily one of an earlier day, random ... down to the last one, grey behind it.
 lines   what the result pages say, with pictures of both: each medal, none, a new best time or not, no medal times, a time a hair above the medal's.
-others  Täglich, Zufall: three buttons as before.
+others  Täglich: "Nächster Tag" grey, Zufall: three buttons.
 mouse   a click on the button and one on the way out.
 pause   the same button on the pause page: grey, open, level 48, the month; the try left does not count. pause_saved: the list, Täglich, Zufall.
 finish       the button behind the finish line, beside "Rennen wiederholen": a level that stays locked, one that opens the next; left / right, Enter, a click; the next
@@ -51,7 +51,7 @@ def snap(g):
     out = F.settings_of(g)
     out.update({n: i32(g, getattr(P, n)) for n in ("CH_ACTIVE", "CH_SEED0", "CH_DAY", "CH_VER", "CH_PRESET", "CH_SET", "CH_START", "CH_LEN", "CH_BEST", "CH_BESTCHAR", "CH_SAVED", "CH_LEVEL")})
     out["medals"] = struct.unpack("<3f", g.read(P.CH_MEDALS, 12))
-    out["had"], out["ghost"] = L.km(g, "km_lvhad"), S.ghost(g)
+    out["ghost"] = S.ghost(g)
     return out
 
 
@@ -71,10 +71,15 @@ def on_list(g, out, name):
 LOCKED = "locked"
 
 
+def next_text(g, n=P.TXT_CH_NEXT):
+    """What the button says: on Täglich "Nächster Tag"."""
+    return F.TEXT[n + (P.TXT_CH_NEXT_DAY if L.km(g, "km_chpage") == P.PAGE_WK else 0)]
+
+
 def grey_label(g, menu, item):
     """The button for the next level is there, grey, a label."""
     typ, text = PL.items(g, menu)[item]
-    return typ == 0 and text == F.TEXT[P.TXT_CH_NEXT_LOCKED]
+    return typ == 0 and text == next_text(g, P.TXT_CH_NEXT_LOCKED)
 
 
 def expect(g, out, name, kind):
@@ -87,7 +92,7 @@ def expect(g, out, name, kind):
         check("%s: the next level grey, the keys pass over it, the first one selected" % name, grey_label(g, g.overlay(), P.RESULT_ITEM_NEXT) and sel == 0 and way == [use[k % len(use)] for k in (1, 2, 3, 2)]
               and use[-1] == P.RESULT_ITEM_OUT and got[-1] == (P.RESULT_Y_NEXT[-1], F.TEXT[P.TXT_CH_RETURN]), repr((got, sel, way)))
         return
-    texts = [F.TEXT[P.TXT_CH_RETURN]] if kind is None else [F.TEXT[P.TXT_CH_NEXT], F.TEXT[P.TXT_CH_RETURN]]
+    texts = [F.TEXT[P.TXT_CH_RETURN]] if kind is None else [next_text(g), F.TEXT[P.TXT_CH_RETURN]]
     ys = (440, 490, 550) if kind is None else P.RESULT_Y_NEXT
     if PL.items(g, g.overlay())[1][1] == F.TEXT[P.TXT_CH_SAVED]:                       # saved already: a grey label
         ys = ys[:1] + ys[2:]
@@ -185,7 +190,7 @@ def level(g, out):
     L.drive(g, "level 4, no medal", med[3][2] + 0.5)
     expect(g, out, "level4_none", LOCKED)
     way_back(g)
-    check("back: level 4, the one driven last", L.state(g) == (P.CHL_ITEM_NEXT, 4) + L.KEYS[3] + (4,), repr(L.state(g)))
+    check("back: level 4, the one driven last, its row selected", L.state(g) == (3, 4) + L.KEYS[3] + (4,), repr(L.state(g)))
     g.shot(os.path.join(out, "level4_back.png"))
     L.goto(g, 4)
     L.start(g)
@@ -205,9 +210,25 @@ def level(g, out):
     L.drive(g, "level 4, a first medal", med[3][0] - 0.5)                   # (the way itself takes 1.6 s)
     expect(g, out, "level4_medal", 0)
     way_back(g)
-    check("Herausforderungen after a first medal: as before, level 5 selected, no race", L.state(g) == (P.CHL_ITEM_NEXT, 5) + L.KEYS[4] + (5,), repr(L.state(g)))
+    check("Herausforderungen after a first medal: level 4, its row selected, no race", L.state(g) == (3, 4) + L.KEYS[3] + (4,), repr(L.state(g)))
     time.sleep(1.5)
     check("... no race starts", g.menu_state() == P.PAGE_LV)
+    TB.key(g, "down")
+    check("... down: level 5", L.state(g) == (4, 5) + L.KEYS[4] + (5,), repr(L.state(g)))
+    check("... Enter on its row starts it", L.start(g, 4) and snap(g)["CH_LEVEL"] == 5, repr(snap(g)))
+    by_pause(g, out, "level5", True)
+    TB.key(g, "down")
+    check("level 6 is locked: Enter starts nothing", L.state(g)[1] == 6 and not enter_starts(g), repr(L.state(g)))
+    TB.to_tab(g, P.CH_TAB_DAILY)
+    L.open_level(g)
+    L.goto(g, 2)
+    check("the tab opened anew: Enter on a row leads to 'Weiter'", not enter_starts(g) and L.state(g)[:2] == (P.CHL_ITEM_NEXT, 2), repr(L.state(g)))
+
+
+def enter_starts(g):
+    n0 = g.init_count()
+    press(g, C.sel(g), wait=1.5)
+    return g.init_count() != n0
 
 
 def last(g, out):
@@ -312,7 +333,7 @@ def saved(g, out):
             jump(g, "entry %d -> %d" % (k + 1, k + 2))
     way_back(g)
     sel, top = g.u32(P.CHL_SEL), g.u32(P.CHL_TOP)
-    check("back: the last entry in the rows shown, Weiter selected", g.menu_state() == P.PAGE_CHL and sel == len(rows) - 1 and top == sel // P.CHL_ROWS * P.CHL_ROWS and C.sel(g) == P.CHL_ITEM_NEXT
+    check("back: the last entry in the rows shown, its row selected", g.menu_state() == P.PAGE_CHL and sel == len(rows) - 1 and top == sel // P.CHL_ROWS * P.CHL_ROWS and C.sel(g) == sel - top
           and g.u32(P.CH_SEED0) == rows[-1][1], repr((sel, top, C.sel(g))))
     g.shot(os.path.join(out, "saved_back.png"))
 
@@ -323,7 +344,7 @@ def others(g, out):
         TB.to_tab(g, tab)
         L.start(g, F.on_page(g, P.CH_ITEM_NEXT))
         L.drive(g, name, 0.0)
-        expect(g, out, name, None)
+        expect(g, out, name, LOCKED if tab == P.CH_TAB_DAILY else None)                       # (tomorrow is not open yet)
         way_back(g)
         check("%s: back on its tab" % name, TB.where(g)[2] == tab, repr(TB.where(g)))
 
@@ -338,7 +359,7 @@ def on_pause(g, out, name, kind):
         ok = its[at] == (1, F.TEXT[P.TXT_CH_RETURN]) and sum(t == F.TEXT[P.TXT_CH_RETURN] for _, t in its) == 1
         got, want = way("up", "up"), None
     else:
-        ok = its[at + 2] == (1, F.TEXT[P.TXT_CH_RETURN]) and (grey_label(g, menu, at) if kind == LOCKED else its[at] == (1, F.TEXT[P.TXT_CH_NEXT]))
+        ok = its[at + 2] == (1, F.TEXT[P.TXT_CH_RETURN]) and (grey_label(g, menu, at) if kind == LOCKED else its[at] == (1, next_text(g)))
         got = way(*["down"] * (at - 4 + (kind != LOCKED)), "up")
         want = list(range(5, at)) + ([at + 2, at - 1] if kind == LOCKED else [at, at + 2, at])
     check("pause page %02X of %s: %s, Rennen fortsetzen selected, the keys" % (page, name, {None: "no next one", LOCKED: "the next one grey"}.get(kind, "the next one")),
@@ -433,7 +454,7 @@ def pause_saved(g, out):
         TB.to_tab(g, tab)
         L.start(g, F.on_page(g, P.CH_ITEM_NEXT))
         by_pause(g, out, name, True)
-        check("%s: no next one on the pause page" % name, i32(g, C.km_field("km_chnextk")) == 0)
+        check("%s: %s" % (name, "tomorrow grey on the pause page" if tab == P.CH_TAB_DAILY else "no next one on the pause page"), (i32(g, C.km_field("km_chnextk")) != 0) == (tab == P.CH_TAB_DAILY))
 
 
 def saving(g, out):
@@ -510,7 +531,7 @@ def mouse(g, out):
             check("a click on it: level 2 runs", T.wait_racing(g) and g.u32(P.CH_LEVEL) == 2)
         else:
             time.sleep(3.0)
-            check("a click on it: the challenges, no race", g.init_count() == want and g.menu_state() == P.PAGE_LV and L.state(g)[1] == 3, repr(L.state(g)))
+            check("a click on it: the challenges, no race", g.init_count() == want and g.menu_state() == P.PAGE_LV and L.state(g)[1] == 2, repr(L.state(g)))
 
 
 LEFT, RIGHT, ENTER = 0x25, 0x27, 0x0D
@@ -632,7 +653,7 @@ def finish(g, out):
     time.sleep(0.8)
     expect(g, out, "finish_level3", 0)
     way_back(g)
-    check("back by the result page after it: level 4, since level 3 has its first medal", L.state(g)[1:4] == (4,) + L.KEYS[3], repr(L.state(g)))
+    check("back by the result page after it: level 3, the one driven", L.state(g)[1:4] == (3,) + L.KEYS[2], repr(L.state(g)))
 
 
 def finish_held(g, out):
@@ -753,9 +774,11 @@ def finish_saved(g, out):
         TB.to_tab(g, tab)
         L.start(g, F.on_page(g, P.CH_ITEM_NEXT))
         over(g, name, 0.0)
-        check("%s: one button" % name, pair(g) == (0, 0))
+        want = (-1 if tab == P.CH_TAB_DAILY else 0, 0)
+        check("%s: %s" % (name, "tomorrow grey" if want[0] else "one button"), pair(g) == want)
+        g.shot(os.path.join(out, "finish_%s.png" % ("daily" if want[0] else "random")))
         TB.real_press(g, RIGHT)
-        check("... right does nothing", pair(g) == (0, 0))
+        check("... right does nothing", pair(g) == want)
         repeat(g)
         by_pause(g, out, "finish_" + ("daily", "random")[tab == P.CH_TAB_RANDOM], True)
 

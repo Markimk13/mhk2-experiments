@@ -350,7 +350,12 @@ assert STARTPOS_MARK + 4 <= TUNE_VALUES - 0x80
 ROUTES_VALUE = TP_SET + 0x14
 ROUTES_MARK = ROUTES_VALUE + 4
 ROUTES_MAGIC = 0x54554F52       # "ROUT"
-assert ROUTES_MARK + 4 <= DAILY_ENTRY + 0xB4
+# "Größe" of "Gegner" (#41), right behind it: a code (size_code); a save without this marker gets 100 % once. The race
+# (size_all) checks the marker too.
+SIZE_ALL_VALUE = ROUTES_MARK + 4
+SIZE_ALL_MARK = SIZE_ALL_VALUE + 4
+SIZE_ALL_MAGIC = 0x415A4953     # "SIZA"
+assert SIZE_ALL_MARK + 4 <= DAILY_ENTRY + 0xB4
 # The walkthrough (1.14, user 2026-12-19: "more like a walkthrough to introduce all new features"): the
 # step reached, the bits of what was presented or noticed (bit n = page n below), the pages still to show.
 # A save without the marker: model.tour_start. Pages 1..6 are the steps, then the tuning class, its whole
@@ -581,6 +586,8 @@ def row_offset(row):
         return LAPS_VALUE
     if row == ROW_ROUTES:
         return ROUTES_VALUE
+    if row == ROW_SIZE_ALL:
+        return SIZE_ALL_VALUE
     if row in RESET_ROWS:
         return RESET_VALUES + 4 * (row - ROW_FALL)
     if row >= ROW_CHAR_STR:                     # "Stärke": in the "Größe" of the same character (char_size_pack)

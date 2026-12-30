@@ -208,6 +208,8 @@ and (only *Täglich*) the best time of the day; *Weiter* races against the best-
 - **What was won (a0ee981, 2026-12-29; menu rule 28):** a green line below the headline: "Neue Medaille", with the level it opens "Neue Medaille, Level 1.8 freigeschaltet" (`TXT_CH_R_WON`), else "Neue Bestzeit". `ch_won` runs in
   `ch_promote` before CH_BEST is overwritten: `km_chwon` 0 none, 1 a better medal than that of the old best time, n >= 2 it also opens level n. A medal opens only the next of the 48 levels; the months are never locked, two players have no medals.
   Behind the finish line the same line at `CH_WON_Y` (240, below "Gold!!!"; at 212 it overlapped).
+- **The result page of one player** (f83e1de, user 2026-12-30: "in der resultat seite bei den challenges würde ich bei allen 3 zeilen die zeiten in medaillenfarbe hinzufügen und die sterne dahinter als eigene spalte; nur bei 1 spieler, 2 spieler braucht es nicht"): *Zeit*, the limit and *Bestzeit* each have the colour of their
+  medal (`ch_result_color`) and its stars in a column of their own (`TXT_CH_R_STARS`, `CH_R_X_STARS` 572); without a medal white, no stars. The names and times stay where the page of two players has them.
 - **Stars (a0ee981):** 1 / 2 / 3 behind the medal's name on the result pages (never on the pause page, whose line has all three medals: user, 2026-12-30, "weil dort alle 3 direkt nacheinander vorkommen, geben die keine neue info") and behind "Bronze!!!" .. "Gold!!!", in the medal's colour (`FONT_STAR`, see [languages](mhk2-languages.md)). Behind, not in front: the name stays the start of the line (compared in pictures).
   `ch_result` builds them and jumps to 0x4233B5, where all stock line blocks
   end. `ch_promote` sets CH_NEWBEST (CH_DATA+34h) when it copied a faster daily run (0 else), so
@@ -902,7 +904,7 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
   `lv_name`, a row of the list (its name is in the record now, `R_NAME`, as in the week, and has no space before the «: the French one touched the track), `TXT_LV_WHY`, `TXT_CH_R_WON` + 1. The pager of the levels has its own text, "2.1-2.8 (2 von 6)" (`TXT_LV_PAGER_LEVELS` 1299,
   `lv_build_pager`); `ch_pager` is only for *Gespeicherte* now ("Nr. 9", "9-16 von 50"). With a ninth track, a group has more than `CHL_ROWS` levels: then `lv_nums`, the pager and the seeds' first digit need a change.
 - **CH_LEVEL** = 0x8851FC (0 none, 1..48, month << 8 | 1..24; `lv_id`, `lv_of`, `lv_name`): the pause page's head line and the recorder's json (`level`, or `month` and `month_stretch`).
-- **After a race** (`lv_return`): with the level's first medal the next level is selected and *Weiter* has the selection; else the same level. When the month ended meanwhile, its list is now the month before, with the same place, and *Nächstes Level* still
+- **After a race** (`lv_return`): the level driven stays selected, also after its first medal (until f83e1de the next one was), and its row has the selection, see *Back in the list* below. When the month ended meanwhile, its list is now the month before, with the same place, and *Nächstes Level* still
   starts the next one; only a month that is gone leads to this month's first level.
 - **Layout**: since 1.14-pre258 the same as on all other tabs, see *One layout and one behaviour* below.
   The game's own text 401 is "Winter " with a space at its end, in both languages. Since 1.14-pre262 `text-20.csv` has it without the space, so it is
@@ -1062,9 +1064,9 @@ Test: `challenge_two.py <build> <out> [look] [keys] [round] [clock] [ends] [save
 User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeichert (wobei so wie jetzt ist auch schon ziemlich gut)". Commit cc8bf3b.
 
 - **The button** (`TXT_CH_NEXT` 1314: *Nächstes Level* for all three lists since 1.14-pre262, user: "sollte immer nächstes Level heissen"; before, three texts) on the result list (page 0Fh). `ch_after` says which place comes next:
-  the one below in the list of the page, 0 on Täglich, Zufall and with two players. A level only when it is open: `km_lvmed` of the next one, or a medal
+  the one below in the list of the page, 0 on Zufall and with two players; on Täglich the next day (*Nächster Tag*, see *The week*). A level only when it is open: `km_lvmed` of the next one, or a medal
   time in CH_BEST (this race has just opened it). `ch_after`: eax = the place, edx = the text; the grey text (`TXT_CH_NEXT_LOCKED`) for a locked level and, since 2026-12-28, behind the last one of a list (eax is not 0 then, so the page has its four buttons);
-  eax = 0 only where there is never a next one: Täglich, Zufall, two players.
+  eax = 0 only where there is never a next one: Zufall, two players. `ch_after_grey` ("equal") knows the grey texts.
 - **Items of the page**: 0 *Rennen wiederholen*, 1 *Speichern*, 2 the next one (else the way out), **3 the game's red line (at y 540, no button)**, 4 the way out, added with
   `tune_button`. `RESULT_ITEM_NEXT`, `RESULT_ITEM_OUT`, `RESULT_Y_NEXT`. The lines of the result end at y 356, above the first of four buttons (410), so they stay in their places. Selected stays *Rennen wiederholen*.
 - **The way**: `chres_update` copies `km_chnextk` to `km_chnext` and returns 1 (leave to the main menu); `main_build` -> `ch_return` -> `ch_after_take` selects and draws the place;
@@ -1072,7 +1074,7 @@ User: "von level 1 auf 2 etc. direkt springen können, auch bei monat/gespeicher
   from the button to the loading of the race, in the test window. In the pictures (every 0.35 s) there is a fade and two loading screens, never the page.
 - **Month**: the next level of the month starts with its preset. When the month ends during the race, the next one of the same month still starts (since 1.14-pre267, from the list of the month before); only a month
   that is no longer in the lists clears `km_chnext`.
-- **Unchanged**: *Herausforderungen* after a level's first medal still selects the next level (not the one driven), as since 5162616.
+- *Herausforderungen* leads to the level driven, also after its first medal (f83e1de; before, to the next one).
 - **Tests**: `challenge_next.py`. In the tools, `F.way_out(g)` is the way out's item (2 or 4) and `F.result_press` presses it: item 4 is a button of the patch and reads
   "menu select" itself (MENU_INJ), `Game.select` does not reach it.
 
@@ -1136,7 +1138,10 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
 - **Labels**: what cannot be changed is `ch_row_label` (no arrows, no focus): preset and driver on Täglich, the preset of a level and of a saved entry.
 - **Lists**: `payload/challenge_list_keys.py`, `list_input(a, p, page, tab)` writes the input of 23h (`chl_`) and 30h (`lv_`) from ten small routines per page. Left / right go to the same row of the group before or behind (`ch_group`, package 5). Down from the tab and up from the driver lead to the entry chosen; the list no longer jumps to its top. Pager (item 18): `ch_pager`, "◀ 9-16 von 50 ▶", on 23h, "◀ 2.1-2.8 (2 von 6) ▶" on 30h.
   `lv_count` is `lv_total` now, `lv_arrow` is `ch_arrow`.
-- **After a race** *Weiter* is selected on every tab (Gespeicherte had the row); on a locked level *Zurück*.
+- **Back in the list** (f83e1de, user 2026-12-30: "wenn man in die herausforderungen liste zurückkommt, sollte das vorher gespielte listen element fokus haben, damit man mit einem nach unten und Enter auch direkt das nächste level spielen kann"):
+  after a race (result page, pause page, also after *Nächstes Level*) the row of the challenge driven last has the selection on Level, Täglich and Gespeicherte (`ch_return_row`). Enter on a row then starts its race at once
+  (`km_chback`, `ch_back_go`), only by a key, until a tab opens or the page is left; from the menu it still leads to *Weiter* (rule 29). A locked level keeps its way. Down on the last row of a group still leaves the list (rule 23), so behind 1.8 it is right, not down. Zufall and the page of
+  two players have no list: *Weiter*.
 - **Kept different, with a reason**: down from the tab *Level* goes to the choice of the list first (Gespeicherte has none); Enter on a row goes to *Weiter* (on one of the month to its offers until package 6c);
   after *Löschen* the entry in its place is selected; two players have no tabs, so the page opens on the first thing to choose.
 - **Two players**: full-size buttons; the longer texts are a little beside `CH_X_BOTTOM` (`TP_X_NEW`; *Aufgeben* is in the middle place, `TP_X_GIVEUP`). After a round *Seed eingeben* and *Neue Strecke* are grey beside *Weiter* (3ef8371); *Nächste Runde* is gone, it was too wide beside them in every language. *Punkte zurücksetzen* is on *Regeln* since 2026-12-28, at full size.
@@ -1176,7 +1181,7 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
 - **The button in phase 4** jumps to 0x406A39, the pause page's restart (vtable call), so nothing else is needed: the frame of the finish has booked all (best time, file, phantom, medal, stats, achievements), phase 5 only copies
   times for the result page. No press in the first 0.5 s (`RACE_PRESS_GUARD`): Space is "menu select" and fires items for one player. The wait is 4 s, then a fade of 2 s in phase 4 with no button.
 - ***Nächstes Level* beside it** (1.14-pre270, user: "bei 1 spieler sollte bei der end animation auch "Nächstes Level" möglich sein als 2. Option"). One player, a list with an open next one (`ch_after`: Level, both
-  months, Gespeicherte); locked or the last one: the second button is grey (`TXT_RACE_OFF`, `km_racenext` = -1; since 2026-12-28); Täglich, Zufall: one button. `race_pick` asks `ch_after` in every frame of the guard (all is booked then, so a level that this race opens counts) and
+  months, Gespeicherte); locked or the last one: the second button is grey (`TXT_RACE_OFF`, `km_racenext` = -1; since 2026-12-28); Täglich: *Nächster Tag*; Zufall: one button. `race_pick` asks `ch_after` in every frame of the guard (all is booked then, so a level that this race opens counts) and
   selects *Rennen wiederholen* (`km_racenext`, `km_racesel`). After the guard "menu left" / "menu right" select, without a wrap. No own look for a held key is needed: the game gives both only in the frame of the
   press (keyboard map +1Ch; the stick: +254h / +255h, over 500 now and not in the frame before). The press: `km_chnextk`, `ch_after_press`, then `RACE_LEAVE` as with two players; the rest is the result page's way.
 - **The two are drawn** by `race_hud_btn` (texts `TXT_RACE_PAIR`, each one selected and not) at `RACE_PAIR_X`, `RACE_PAIR_Y` (560, below the map; one button stays at 536). The x of the text renderer with +34h = 2 is the
@@ -1360,6 +1365,9 @@ User: "alle 96 sind dann über den multiplayer möglich", "also levels bleiben a
 - **The name at the start:** every challenge. `ch_start` (eax = page) is the one way into the race from a page (level, daily and Zufall, Gespeicherte, two) and sets `km_chintro` = 2; `ch_intro` in `ch_grid` counts down at each start and restart, at 1 it writes both names
   (`km_chintxt`), `race_hud` draws them through phase 1, the whole countdown (+13Ch, 4.0 down to 0), and they fade with the *GO* in the first 2 s of phase 2 (e937511): +13Ch goes on below 0, the game draws the numbers at 0x419954 from x = +13Ch + 1, f = x - trunc(x): scale 2 + f, opacity (1 + f) / 2, so the *GO* goes from 1 to 0 between 0 and -2 s. Both texts take that opacity in their colour tags. A pause stops +13Ch. Test: `challenge_two.py fade`, `series`. y 84 and 118, between the time left at the top and the numbers. **In phase 0** (the camera, the real game waits there for Enter) the game draws no display, so nothing can stand there without a new hook.
   The test builds skip phase 0 (`prep_fps.py`, 0x407081); its bytes written back live show it.
+- **Room for the names top right** (f83e1de, user 2026-12-30: "die anzeige rechts oben überlappt bei Spieler 2 leicht mit der zeit"): the game's labels start 200 units left of the right edge and leave 73 for a name; "Spieler 1" is 79 wide, "Giocatore 1" 104. For two players all labels start at 240
+  (`TP_HUD_LABEL_X`, `ch_hudlabel` at 0x419221), the same for both players and all languages.
+- **The winner's time** on the page after a round is green (`TXT_TP_TIME_WIN`, `km_tpwin`); a tie: none (f83e1de, user 2026-12-30).
 - **Top right for the second player** (menu rule 18): the first player's time, then the own best one (`tp_row_first`, `tp_row_second`), then *Fallen*. A missing time is -1.0 = "--:--:--", never a missing row (user, 2026-12-27). Behind the finish line a faster own time stands first; a tie keeps the order.
   The result pages of a turn (89fc016, `tp_result_lines` in `payload/challenge_result.py`, both pages): "Spieler 1 ist dran" in gold, the time left; two columns (`ch_result_row`) with *Zeit*, then the first player's time and *Bestzeit*
   from fast to slow (`tp_row_won`), a new best time green, for the second player only when it wins (a0ee981); one line: "Neue Bestzeit" (with traps ", 3 Fallen gesetzt") or, for the second player, "Es fehlen 0.97 s"; with the same time "Gleichstand, fahr schneller!", when the time is up only
@@ -1410,7 +1418,9 @@ User (2026-12-27): "später online sollen die multiplayers settings am anfang ei
   *Eine Woche*: only when both are the same day (`st_challenge`). A made-up day counts as a challenge with its medal. A restart after the week's end counts nowhere, unless the day is saved. A saved day keeps counting under *Gespeicherte*.
 - **Eine Woche:** `st_week` writes `a_week` (the field of `a_beststreak`): the days from Monday to the last one when the streak reaches back to that Monday, else 0. Whoever has the achievement keeps it.
 - **Last week first:** once per week, only when it has a time. After a race over the week's end the way back shows the last week with the day selected, and counts as shown.
-- **Not there:** *Nächstes Level* on *Täglich* (decision of the session).
+- ***Nächster Tag*** (f83e1de, user 2026-12-30: "bei täglich sollte man auch auf Nächster Tag springen können, falls schon freigeschaltet"): on the result page, the pause page and behind the finish line, in the place of *Nächstes Level* (its texts + `TXT_CH_NEXT_DAY` = 260).
+  The day behind the one driven (`wk_after`), grey while it is not open; months and years do not matter (a day is a number). From Sunday it goes to the Monday of the new week once that is there (`wk_return` does not show the last week then). If the day is gone when the page opens (the clock was set), nothing starts.
+  Test: `challenge_week.py next`.
 - **The 8th row** has no name since 2026-12-28 (user: "im täglich tab braucht es das wort "Summe" glaub nicht"), only "1 von 7" and the time.
 - **Level:** the picker says "Vormonat 11/2026" for the month before; the pause page and *Zufall* still say "Monat 11/2026, Level 1.7".
 - **Tests:** `challenge_week.py`; Python: `challenge_week_*` in `model.py`, class `Week` in `tests/test_challenges.py`. A test sets the day by writing `ch_today` (`L.set_day`), never the PC's clock.

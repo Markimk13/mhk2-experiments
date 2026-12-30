@@ -835,6 +835,10 @@ def meta(p, cars):
     # the learned way; both count only with the marker "STDG"
     m["gegner"] = list(struct.unpack("<2i", p.read(gp + 0x2E6C, 8) or b"\0" * 8))
     m["gegner_valid"] = (p.read(gp + 0x2D98, 4) or b"") == b"STDG"
+    # "Größe" (1.14): the size of all karts, a code (up to 200 the percent, above it 25 % per step), only with "SIZA"
+    if p.read(gp + 0x2C04, 4) == b"SIZA":
+        code = p.i32(gp + 0x2C00)
+        m["gegner_size"] = code if code <= 200 else 200 + (code - 200) * 25
     # a challenge (patch 1.11, CH_DATA 0x885100): active, start, length (path shares), day, the seed
     # it started from, the medal times. Since 1.14 also the preset (its number, -1: a daily challenge with a set
     # of values) and the driver; "set" is the set, or 64 + the preset. Medal times of 0: there are none.

@@ -216,6 +216,8 @@ def emit_challenge_data(a):
     for name, text, what in (("trap_fmt", STR_TRAP_FMT, "the number of traps top right"), ("trap_time", STR_TRAP_TIME, "... ends where a time ends")):
         a.label(name)
         a.data(text.encode() + b"\0", what)
+    a.label("tp_hud_label_x")
+    a.data(struct.pack("<f", TP_HUD_LABEL_X), "float %g: the labels top right start so far from the right edge" % TP_HUD_LABEL_X)
     a.label("tp_limit")
     a.data(struct.pack("<f", TP_LIMIT), "float %g: the seconds that each of two players may drive" % TP_LIMIT)
     a.label("tp_ceil")
@@ -315,7 +317,7 @@ def emit_menu_data(a, version, hsv_all):
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
             + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1) + (RESPAWN_ROW, SPECIAL_ROW)
             + (PERITEM_ROW,) + tuple(item_cell_table(cell) for cell in ITEM_CELLS)
-            + tuple(LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c in ITEM_STR_COLS) + (LAPS_ROW,) + RESET_TABLE + (ROUTES_ROW,)
+            + tuple(LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c in ITEM_STR_COLS) + (LAPS_ROW,) + RESET_TABLE + (ROUTES_ROW, SIZE_ROW)
             + (STR_ROW,) * (CHARS + 1))
     assert len(rows) == ROW_ROWS
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),

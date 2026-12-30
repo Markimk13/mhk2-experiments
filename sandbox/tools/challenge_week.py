@@ -1,5 +1,5 @@
 """The tab "Täglich" of the challenges (1.14, issue #45) in a sandbox game: the week as a list, the last week, what counts. No keyboard, focus or mouse.
-usage: challenge_week.py <build dir> <out dir> [look] [rows] [keys] [mouse] [first] [files] [race] [night] [ach] [cases] [saved] [old:<build dir>]     (German or English build)
+usage: challenge_week.py <build dir> <out dir> [look] [rows] [keys] [mouse] [first] [files] [race] [next] [night] [ach] [cases] [saved] [old:<build dir>]     (German or English build)
 
 look    pictures: a Monday, a day in the middle, a Sunday, the last week; the picker of "Level" with the month before beside two-digit medal counts.
 rows    every day of a week and the last week against Python: dates, tracks, presets, "???", times, medals, the sum; nothing shows a day to come.
@@ -8,6 +8,8 @@ mouse   clicks on rows, the picker's arrows, the tabs; a day to come and the sum
 first   the last week first, once per week, also after a restart; not when nothing was driven; the clock set back and forward.
 files   damaged files and files of another draw: an empty week, a race writes a good one.
 race    today's race and one of an earlier day: time, phantom, medal, way back, statistics; "Rennen wiederholen"; a restart of the game.
+next    "Nächster Tag" on the result page, the pause page and behind the finish line: open, grey for tomorrow, over the year's end, from Sunday to Monday; back in the
+        list: down and Enter.
 night   a race over midnight, over the week's end; a restart after midnight and after the week's end; the page open over both.
 ach     "Eine Woche": seven days driven in a row; its page.
 cases   a made-up day, a streak that began on Tuesday, a long one, who has it already.
@@ -24,6 +26,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import challenge_flow as F
 import challenge_levels as L
+import challenge_next as N
 import challenge_pics as X
 import challenge_presets as S
 import challenge_tabs as TB
@@ -393,7 +396,7 @@ def races(g, out, kept):
     c0 = counters(g)
     race(g, "today", 0.0)
     c1 = counters(g)
-    check("back on today, 'Weiter' selected, its time", state(g) == at(MON + 2, P.CHL_ITEM_NEXT) and list(read_file()) == [MON + 2], repr((state(g), read_file())))
+    check("back on today, its row selected, its time", state(g) == at(MON + 2, 2) and list(read_file()) == [MON + 2], repr((state(g), read_file())))
     check("today counts: a challenge with gold, a day with gold, the streak", [c1[n] - c0[n] for n in ("ch", "a_ch", "gold", "dgold")] == [1, 1, 1, 1] and (c1["streak"], c1["lastday"], c1["a_week"]) == (1, MON + 2, 0), repr((c0, c1)))
     L.shot(g, out, "race_today")
     goto(g, MON)
@@ -402,7 +405,7 @@ def races(g, out, kept):
     race(g, "Monday, made up, silver", med[1] - 3.5 if med[1] - 3.5 > med[0] else (med[0] + med[1]) / 2)
     c2, t1 = counters(g), f32(g, P.CH_BEST)
     print("   %.2f, medals %s" % (t1, med))
-    check("back on Monday with its time", state(g) == at(MON, P.CHL_ITEM_NEXT) and set(read_file()) == {MON, MON + 2} and abs(read_file()[MON] - t1) < 1e-4, repr((state(g), read_file())))
+    check("back on Monday with its time", state(g) == at(MON, 0) and set(read_file()) == {MON, MON + 2} and abs(read_file()[MON] - t1) < 1e-4, repr((state(g), read_file())))
     check("a made-up day: one challenge more with its medal, no streak, no day with gold", c2["ch"] - c1["ch"] == 1 and c2["a_ch"] - c1["a_ch"] == 1 and all(c2[n] == c1[n] for n in ("dgold", "streak", "lastday", "a_streak", "a_lastday", "a_week"))
           and sum(c2[n] - c1[n] for n in ("gold", "silver", "bronze", "nomedal")) == 1, repr((c1, c2)))
     check("its phantom", L.phantom_file("daily-%d.mhk2" % MON) and L.phantom_file("daily-%d.mhk2" % (MON + 2)))
@@ -410,7 +413,7 @@ def races(g, out, kept):
     check("the next race: the phantom of the day, its driver", S.ghost(g)[:2] == (True, P.challenge_draw(P.challenge_daily_seed(MON), MON)[3]), repr(S.ghost(g)))
     menu, page = L.PL.pause(g)
     pt = [C.plain(t) for _, t in L.PL.items(g, menu)]
-    check("the pause page: its date, no 'Nächstes Level'", any(F.date_text(MON) in t for t in pt) and not any(TEXT[P.TXT_CH_NEXT] in t for t in pt), repr(pt))
+    check("the pause page: its date, 'Nächster Tag'", any(F.date_text(MON) in t for t in pt) and text(P.TXT_CH_NEXT + P.TXT_CH_NEXT_DAY) in pt and not any(TEXT[P.TXT_CH_NEXT] in t for t in pt), repr(pt))
     L.shot(g, out, "race_pause")
     L.press_continue(g, menu, 4 if page == 0x0B else 3)
     T.wait_racing(g)
@@ -428,6 +431,80 @@ def races(g, out, kept):
     return times
 
 
+def next_day(g, out):
+    runs = lambda day: (g.u32(P.CH_DAY), g.u32(P.CH_SEED0)) == (day, P.challenge_daily_seed(day))
+    L.set_day(g, MON + 2)
+    open_week(g)
+    goto(g, MON)
+    L.start(g)
+    N.jump(g, "pause, Monday -> Tuesday", None, N.on_pause(g, out, "monday", 0))
+    check("Tuesday runs, Monday has no time", runs(MON + 1) and not read_file(), repr((g.u32(P.CH_DAY), read_file())))
+    L.drive(g, "Tuesday", 0.0)
+    N.expect(g, out, "tuesday", 0)
+    N.jump(g, "Tuesday -> Wednesday")
+    check("Wednesday, today", runs(MON + 2) and list(read_file()) == [MON + 1], repr((g.u32(P.CH_DAY), read_file())))
+    menu, _ = N.on_pause(g, out, "today", N.LOCKED)
+    N.go_on(g, (menu, 0))
+    L.drive(g, "Wednesday", 0.0)
+    N.expect(g, out, "today", N.LOCKED)
+    N.way_back(g)
+    check("back: Wednesday, its row selected", state(g) == at(MON + 2, 2), repr(state(g)))
+    # the way of the keys from the list: back from Monday, down, Enter
+    goto(g, MON)
+    L.start(g)
+    N.over(g, "Monday", 0.0)
+    check("behind the finish line: two buttons", N.pair(g) == (MON + 1, 0), repr(N.pair(g)))
+    g.shot(os.path.join(out, "finish_monday.png"))
+    N.go_next(g, "Monday -> Tuesday")
+    check("... Tuesday", runs(MON + 1))
+    L.drive(g, "Tuesday again", 0.0)
+    g.select(0)
+    time.sleep(0.8)
+    N.way_back(g)
+    L.shot(g, out, "back_tuesday")
+    check("back: Tuesday", state(g) == at(MON + 1, 1), repr(state(g)))
+    TB.key(g, "down")
+    check("down, Enter: Wednesday runs", state(g) == at(MON + 2, 2) and L.start(g, 2) and runs(MON + 2), repr(g.u32(P.CH_DAY)))
+    N.by_pause(g, out, "wednesday", True)
+    check("back: Wednesday", state(g) == at(MON + 2, 2), repr(state(g)))
+    # 2026-12-31 -> 2027-01-01
+    L.set_day(g, MON + 11)
+    open_week(g)
+    to_week(g, 0)                                              # (the first time in a new week it opens with the last one)
+    check("Thursday, New Year's Eve", goto(g, MON + 10) and state(g)[2:5] == (0, MON + 10, MON + 10), repr(state(g)))
+    L.start(g)
+    L.drive(g, "New Year's Eve", 0.0)
+    N.expect(g, out, "year", 0)
+    N.jump(g, "2026-12-31 -> 2027-01-01")
+    check("the first day of the year", runs(MON + 11) and P.challenge_date(MON + 11) == (1, 1, 2027))
+    N.by_pause(g, out, "newyear", True)
+    # Sunday -> Monday of the new week, once it is there
+    L.set_day(g, MON + 13)
+    open_week(g)
+    L.start(g)
+    menu, _ = N.on_pause(g, out, "sunday", N.LOCKED)
+    N.go_on(g, (menu, 0))
+    L.set_day(g, MON + 14)
+    L.drive(g, "Sunday over the week's end", 0.0)
+    N.expect(g, out, "sunday", 0)
+    N.jump(g, "Sunday -> Monday")
+    check("Monday of the new week", runs(MON + 14))
+    N.by_pause(g, out, "newweek", True)
+    check("back: this week, Monday", state(g) == at(MON + 14, 0), repr(state(g)))
+    # the next day is there at the result page and gone when the page opens: nothing to start
+    L.start(g)
+    L.set_day(g, MON + 15)
+    L.drive(g, "Monday, Tuesday has come", 0.0)
+    N.expect(g, out, "monday_late", 0)
+    L.set_day(g, MON + 14)                                     # (the clock goes back before the page opens)
+    n0 = g.init_count()
+    g.write(g.overlay() + 0x148, struct.pack("<i", P.RESULT_ITEM_NEXT))
+    g.write(F.MENU_INJ + 4, struct.pack("<f", 1.0))
+    g.wait_menu(n0)
+    time.sleep(2.0)
+    check("a day that is not there any more: the page, no race", g.menu_state() == P.PAGE_WK and g.init_count() == n0 + 1 and state(g)[4] == MON + 14, repr(state(g)))
+
+
 def night(g, out):
     # over midnight within the week
     L.set_day(g, MON + 1)
@@ -437,7 +514,7 @@ def night(g, out):
     L.set_day(g, MON + 2)
     finish(g, "Tuesday's race over midnight")
     c1 = counters(g)
-    check("it is Tuesday's: selected, its time, the streak of Tuesday", state(g) == at(MON + 1, P.CHL_ITEM_NEXT) and list(read_file()) == [MON + 1] and (c1["streak"], c1["lastday"], c1["dgold"] - c0["dgold"]) == (1, MON + 1, 1), repr((state(g), read_file(), c1)))
+    check("it is Tuesday's: selected, its time, the streak of Tuesday", state(g) == at(MON + 1, 1) and list(read_file()) == [MON + 1] and (c1["streak"], c1["lastday"], c1["dgold"] - c0["dgold"]) == (1, MON + 1, 1), repr((state(g), read_file(), c1)))
     check("... the page shows Wednesday as a day that can be driven", cells(g)[2][0] == 1 and cells(g)[3][0] == 0, repr(cells(g)))
     # the page open over midnight
     open_week(g)
@@ -663,7 +740,7 @@ def main():
         subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(C.__file__)), "prep_class5.py"), os.path.join(folder, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
         kept_texts.update({**gametexts.install(folder, T.GAME), **kept_texts})      # (what was there first stays)
     use(build)
-    parts = {"look": look, "rows": rows, "keys": keys, "mouse": mouse, "first": first, "files": files, "race": races, "night": night, "ach": ach, "cases": ach_cases, "saved": saved}
+    parts = {"look": look, "rows": rows, "keys": keys, "mouse": mouse, "first": first, "files": files, "race": races, "next": next_day, "night": night, "ach": ach, "cases": ach_cases, "saved": saved}
     runs = []
     for part in sys.argv[3:] or parts:
         runs += [(part, False), (part, True)] if part in ("first", "race") else [("old", part[4:]), ("old", None)] if part.startswith("old:") else [(part, None)]

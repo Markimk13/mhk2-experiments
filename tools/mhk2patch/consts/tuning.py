@@ -239,6 +239,10 @@ RESET_DEFAULTS = tuple(row[3] for row in RESET_TABLE)
 # value is saved apart from the others (ROUTES_VALUE), as there is no room behind "Startplatz".
 ROW_ROUTES = ROW_KEY + 1
 ROUTES_ROW = (0, 1, 1, 0)
+# "Größe" of "Gegner" (1.14, #41; user 2026-12-30: "wenn pro Gegner aus ist, dass man dann die grösse (aller karts) nicht
+# auswählen kann, sollte dort noch als weitere option existieren"): one size for all karts, the players' too, only while
+# "Pro Fahrer" is off (size_all). A code as "Größe" of "Fahrer" (SIZE_ROW); the strength follows it. Saved at SIZE_ALL_VALUE.
+ROW_SIZE_ALL = ROW_ROUTES + 1
 # "Stärke" of each character and of "Du" (1.14, #41; user 2026-12-21: "add figur setting stärke, next to size",
 # "Weight in crashes"): the mass of the kart in percent, so a strong kart pushes the others away; every force
 # and torque that goes with the mass is scaled with it, so alone on the track it drives the same (kart_scale).
@@ -247,7 +251,7 @@ ROUTES_ROW = (0, 1, 1, 0)
 # (char_size_pack), as its place in STR_CODES: 0 for STR_FOLLOW, 1..16 for 50..200 % as before the wider range, then
 # what is above and below. So a save, an own slot and a preset from before hold "wie Größe", and whatever compares or
 # copies the 29 values handles both. Below 80h: the own slots and the presets keep signed words.
-ROW_CHAR_STR = ROW_ROUTES + 1
+ROW_CHAR_STR = ROW_SIZE_ALL + 1
 ROW_STR_DU = ROW_CHAR_STR + CHARS
 STR_FOLLOW = 0
 STR_CODES = (STR_FOLLOW,) + tuple(c for c in SIZE_CODES if c >= 50) + tuple(c for c in SIZE_CODES if c < 50)    # as codes of "Größe"
@@ -272,7 +276,7 @@ ROW_ITEMX0 = ROW_ROWS + 1
 assert ROW_ITEMX0 + ITEMX_SLOTS <= 0x80 and ITEMX_SLOTS < ITEMX_STRIDE
 # The page "Gegner": its items are the sub rows ROW_OPPX0 + n, which opp_item_map turns into OPP_ITEM_ROWS[n].
 ROW_OPPX0 = ROW_ITEMX0 + ITEMX_SLOTS
-OPP_ROWS = 6
+OPP_ROWS = 7
 # The page "Fahrer": its items are the sub rows ROW_CHARSX0 + n, which opp_item_map turns into CHARS_ITEM_ROWS[n].
 # They go past 7Fh, so these are compared as imm32.
 ROW_CHARSX0 = ROW_OPPX0 + OPP_ROWS
@@ -652,12 +656,13 @@ assert sorted(CHARS_ITEM_ROWS) == list(range(ROW_CHAR_TEMPO, ROW_LAST + 1)) + li
 # then Pro Figur, Tempo, Verbesserte Gegner; and Tempo, Verbesserte Gegner should disappear from
 # here when Pro Figur is on"): OPP_HIDDEN_ROWS become empty labels while "Pro Fahrer" is on, and
 # the page is built anew when that row changes. A gap of OPP_Y_GAP above "Pro Fahrer".
-OPP_ITEM_ROWS = (ROW_KARTS, ROW_STARTPOS, ROW_ROUTES, ROW_PERCHAR, ROW_OPP, ROW_NEW)
+OPP_ITEM_ROWS = (ROW_KARTS, ROW_STARTPOS, ROW_ROUTES, ROW_PERCHAR, ROW_OPP, ROW_NEW, ROW_SIZE_ALL)
 assert len(OPP_ITEM_ROWS) == OPP_ROWS
 OPP_ITEM_PERCHAR = OPP_ITEM_ROWS.index(ROW_PERCHAR)
-OPP_HIDDEN_ROWS = (ROW_OPP, ROW_NEW)
+OPP_HIDDEN_ROWS = (ROW_OPP, ROW_NEW, ROW_SIZE_ALL)
 OPP_Y_GAP = 16                  # between the groups of a tab: above "Pro Fahrer", "Pro Item" and the three resets
 OPP_Y_INFO_ON = 346             # the explanation while "Pro Fahrer" is on: right below "Alle Vorlagen" (else TUNE_Y_INFO, below the last row)
+OPP_Y_INFO_TOUR = 379           # ... while the walkthrough has "Pro Fahrer" and "Größe" closed: a row less
 OPP_STANDARD = TUNE_ROWS[ROW_OPP - 1][0]
 assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDARD   # geo_driver.asm (TEMPOSTD), imm8
 # The steps of "Tempo" (the row of "Gegner" and the seven of "Fahrer"; patch 1.14, user
@@ -897,7 +902,7 @@ TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: rig
 # 290 units), touched the names at the columns of "Kart"
 OPP_X_NAMES, OPP_X_VALUES = -455.0, 162.0
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 379, "chars": 428, "items": 280, "erw": 231, "reset": 313, "itemd": 432, "itemx": 405}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 410, "chars": 428, "items": 280, "erw": 231, "reset": 313, "itemd": 432, "itemx": 405}     # the explanation of the selected row
 OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Fahrer" behind the rows (with "Pro Fahrer" on,
                                         # in the row below it; else an empty label), then "Zurück"
 # The page "Fahrer": the characters' names (right-aligned up to 800 + x), then the columns of

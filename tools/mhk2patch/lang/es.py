@@ -128,6 +128,7 @@ TEXTS = {
     "slot": "Sitio", "empty": "(vacío)",
     "delete": "Borrar", "rename_title": "Renombrar plantilla",
     "rename_prompt": "Nuevo nombre para el sitio %d:<br>(déjalo vacío para el nombre normal)",
+    "name_taken": "Este nombre ya existe:",
     "hint": "Antes de poder elegir una clase superior"
             "<br>tienes que ganar los dos campeonatos.",
     "unlock": "¡Has desbloqueado el %s campeonato<br>de la clase %scc!",
@@ -145,7 +146,7 @@ TEXTS = {
     "wk_this": "Esta semana", "wk_last": "Semana pasada", "wk_date": "%s %%02d/%%02d", "wk_days": ("Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"),
     "wk_of": "%d de 7", "wk_over": "Terminada",
     "lv_locked": "Bloqueado", "lv_why": "Bloqueado: gana antes el bronce en el nivel %d.%d",
-    "lv_name": "Nivel %d.%d", "lv_name_month": "Mes %d/%d, nivel %d.%d", "ch_next": "Nivel siguiente",
+    "lv_name": "Nivel %d.%d", "lv_name_month": "Mes %d/%d, nivel %d.%d", "ch_next": "Nivel siguiente", "ch_next_day": "Día siguiente",
     "mode_players": ("1 jugador", "2 jugadores"), "tp_player": "Jugador %d", "tp_starts": "Empieza el jugador %d", "tp_next": "Le toca al jugador %d",
     "tp_wins": "El jugador %d gana la ronda",
     "tp_tie": "Empate: ningún punto", "tp_nobody": "Sin tiempo no hay punto", "tp_none": "sin tiempo",
@@ -347,8 +348,10 @@ TEXTS = {
                   "<br>Al azar: de 1 a 49, distinto en cada campeonato.",
     "new_info": "¿Cuántos de los seis pilotos siguen la trazada aprendida?"
                 "<br>Frenan antes de las curvas y se salen menos.<br>0: como en el juego. Las copias también: Hank 2 conduce como Hank.",
+    "size_all_value": "tamaño %d %%",
+    "size_all_info": "Vale para todos los karts, también el tuyo, en carreras contra la CPU.<br>Los grandes pesan más, los pequeños menos.",
     "perchar_row": "Por piloto",
-    "perchar_info": "No: Ritmo y Rivales mejorados, abajo, valen para todos."
+    "perchar_info": "No: Ritmo, Rivales mejorados y Tamaño, abajo, valen para todos."
                     "<br>Con plantilla: cada piloto tiene los valores de la plantilla elegida."
                     "<br>Intro muestra todas las plantillas.",
     "cp_equal": "Mismo ritmo", "cp_rival": "Rival", "cp_reverse": "Al revés", "cp_pros": "Expertos",

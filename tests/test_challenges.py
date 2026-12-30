@@ -581,6 +581,11 @@ class TwoPlayers(unittest.TestCase):
                 self.assertEqual(texts[on], "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % words)
                 self.assertEqual(texts[off], "<scale 0.8>%s</scale>" % words)
             self.assertEqual([texts[n] for n in c.TXT_RACE_OFF], ["<scale 0.8><color %s>%s</color></scale>" % (c.BUTTON_GREY, w) for w in (again, texts[c.TXT_CH_NEXT])])
+            # on Täglich the same buttons say "Nächster Tag"
+            day = texts[c.TXT_CH_NEXT + c.TXT_CH_NEXT_DAY]
+            self.assertEqual(day, {"de": "Nächster Tag", "en": "Next day"}[lang])
+            for n in (c.TXT_CH_NEXT_LOCKED, *c.TXT_RACE_PAIR[1], c.TXT_RACE_OFF[1]):
+                self.assertEqual(texts[n + c.TXT_CH_NEXT_DAY], texts[n].replace(texts[c.TXT_CH_NEXT], day))
             # what grey_item writes is a grey button for sel_fix (GREY_TAG)
             self.assertEqual(texts[c.TXT_GREY] % "Neustart", "<color %s>Neustart</color>" % c.BUTTON_GREY)
         self.assertEqual(len({n for pair in c.TXT_RACE_PAIR for n in pair}), 4)
@@ -855,6 +860,13 @@ class Tabs(unittest.TestCase):
             # one text for a level, a stretch and a saved challenge (user 2026-12-26)
             self.assertEqual(texts[c.TXT_CH_NEXT], t["ch_next"], lang)
             self.assertIn(">%s<" % t["ch_next"], texts[c.TXT_CH_NEXT_LOCKED])
+            # one player: the stars of a medal's time, in its colour, in the column behind the times
+            for k, color in enumerate(c.CH_MEDAL_COLORS):
+                self.assertIn("<halign left>", texts[c.TXT_CH_R_STARS + k], lang)
+                self.assertIn("<color %s>" % color, texts[c.TXT_CH_R_STARS + k], lang)
+                self.assertIn(c.medal_stars(k).strip(), texts[c.TXT_CH_R_STARS + k], lang)
+            # two players: the winner's time is the other one's, green
+            self.assertEqual(re.sub("</?color[^>]*>", "", texts[c.TXT_TP_TIME_WIN]), texts[c.TXT_TP_TIME], lang)
         # the pause page: the way out as far below the button as the page's other buttons stand apart
         self.assertEqual(c.PAUSE_Y_WAY - c.PAUSE_Y_NEW[-1], c.PAUSE_Y_NEW[-1] - c.PAUSE_Y_NEW[-2])
 

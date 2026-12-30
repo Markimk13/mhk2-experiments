@@ -71,7 +71,7 @@ By module of `tools/mhk2patch/payload/` (2026-12-30), when the change is inside 
 | `ach_lists.py`, `gegner_ach.py` | `ach_lists_test.py`, `gegner_ach_test.py` |
 | `items.py`, `items_list.py` | `items_special.py`, `items_peritem.py`, `items_life.py`, `items_presets.py`, `items_*_look.py` |
 | `variants.py`, `variants_page.py` | `variants_race.py`, `variants_page.py`, `variants_names.py`, `items_number.py`, `items_fall.py` |
-| `list_slots.py`, `chars_list.py`, `presets.py` | `own_slots.py figl itml`, `driver_presets.py`, `items_presets.py`, `figl_test.py`, `classtest.py oldsave` |
+| `list_slots.py`, `chars_list.py`, `presets.py` | `own_slots.py figl itml`, `preset_names.py` (names; also `own_names.py`), `driver_presets.py`, `items_presets.py`, `figl_test.py`, `classtest.py oldsave` |
 | `opponents.py`, `karts.py` | `classtest.py gegner`, `karts_champ.py`, `figl_test.py` |
 | `kart_size.py` | `kart_size_test.py`, `strength_test.py`, `size_start.py`, `size_steer.py` |
 | `laps.py`, `finish_times.py`, `water.py` | `finish_test.py`, `resets_look.py`, `water_test.py` |

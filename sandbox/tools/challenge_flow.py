@@ -277,29 +277,29 @@ def overlay_texts(g):
 
 
 def result_lines(g, name):
-    """The lines of a result page for one player, as they stand there: the medal of this try, what is new, the times from fast to slow (the best one in the colour of its
-    medal), what is missing. The page must show the try, the best time and the medal times that are in the memory. Returns the medal: 0 gold .. 2 bronze, 3 none."""
+    """The lines of a result page for one player, as they stand there: the medal of this try, what is new, the times from fast to slow, each in the colour of
+    its medal with the stars behind it, what is missing. The page must show the try, the best time and the medal times that are in the memory. Returns the medal: 0 gold .. 2 bronze, 3 none."""
     run, best, medals, new = f32(g, g.gp + P.PHANTOM_RUN + 0x58), f32(g, P.CH_BEST), struct.unpack("<3f", g.read(P.CH_MEDALS, 12)), i32(g, P.CH_NEWBEST) == 1
     cents = model.two_player_cents
     clock = lambda t: "%02d:%02d:%02d" % (t // 60, t % 60, cents(t) % 100)
     won = next((k for k in range(3) if run <= medals[k]), 3)
-    of_best = next((k for k in range(3) if best <= medals[k]), 3)
-    rows = [(best, TEXT[P.TXT_CH_R_NAME + 3], TEXT[P.TXT_CH_R_TIME_MEDAL + of_best if of_best < 3 else P.TXT_CH_R_TIME])]
+    rows = [(best, TEXT[P.TXT_CH_R_NAME + 3], next((k for k in range(3) if best <= medals[k]), 3))]
     got_medal = i32(g, C.km_field("km_chwon"))                      # 1: a new medal, else also the level that it opens
     if medals[0]:
         head, line = [TEXT[P.TXT_CH_R_GOLD + won]], []
         if got_medal or new:
             head.append(TEXT[P.TXT_CH_R_WON + 1] % P.challenge_level_number(got_medal) if got_medal > 1 else TEXT[P.TXT_CH_R_WON if got_medal else P.TXT_CH_R_NEW])
         if won:
-            rows.append((medals[won - 1], TEXT[P.TXT_CH_R_MEDAL + won - 1], TEXT[P.TXT_CH_R_TIME]))
+            rows.append((medals[won - 1], TEXT[P.TXT_CH_R_MEDAL + won - 1], won - 1))
             gap = max(cents(run) - cents(medals[won - 1]), 1)
             line = [TEXT[P.TXT_CH_R_LACK + won - 1] % divmod(gap, 100)]
     else:
         head, line = [TEXT[P.TXT_CH_R_NEW_HEAD]] * new, []
-    rows = [(run, TEXT[P.TXT_CH_R_NAME], TEXT[P.TXT_CH_R_TIME])] + sorted(rows, key=lambda r: r[0])
-    want = head + [s for t, what, time_ in rows for s in (what, time_ % clock(t))] + line
+    rows = [(run, TEXT[P.TXT_CH_R_NAME], won)] + sorted(rows, key=lambda r: r[0])
+    cells = lambda t, what, k: (what, TEXT[P.TXT_CH_R_TIME_MEDAL + k] % clock(t), TEXT[P.TXT_CH_R_STARS + k]) if k < 3 else (what, TEXT[P.TXT_CH_R_TIME] % clock(t))
+    want = head + [s for r in rows for s in cells(*r)] + line
     texts = overlay_texts(g)
-    ours = {TEXT[n] for n in (P.TXT_CH_R_NEW, P.TXT_CH_R_NEW_HEAD, P.TXT_CH_R_WON, *range(P.TXT_CH_R_GOLD, P.TXT_CH_R_NONE + 1), *range(P.TXT_CH_R_NAME, P.TXT_CH_R_NAME + 4), *range(P.TXT_CH_R_MEDAL, P.TXT_CH_R_MEDAL + 3))}
+    ours = {TEXT[n] for n in (P.TXT_CH_R_NEW, P.TXT_CH_R_NEW_HEAD, P.TXT_CH_R_WON, *range(P.TXT_CH_R_GOLD, P.TXT_CH_R_NONE + 1), *range(P.TXT_CH_R_NAME, P.TXT_CH_R_NAME + 4), *range(P.TXT_CH_R_MEDAL, P.TXT_CH_R_MEDAL + 3), *range(P.TXT_CH_R_STARS, P.TXT_CH_R_STARS + 3))}
     pattern = re.compile("|".join(re.escape(TEXT[n]).replace("%d", "[0-9]+").replace("%02d", "[0-9]+").replace("%s", "[0-9:-]+") for n in (P.TXT_CH_R_WON + 1, P.TXT_CH_R_TIME, P.TXT_CH_R_TIME_NEW, *range(P.TXT_CH_R_TIME_MEDAL, P.TXT_CH_R_TIME_MEDAL + 3), *range(P.TXT_CH_R_LACK, P.TXT_CH_R_LACK + 3))))
     got = [t for t in texts if t in ours or pattern.fullmatch(t)]
     check("%s: %s" % (name, " | ".join(map(C.untag, want))), got == want, repr((texts, run, best, medals, new)) if got != want else "")
@@ -394,7 +394,7 @@ def many_draws(g, n):
 def pause_check(g, out, daily, drawn, start, length):
     menu, page = PL.pause(g)
     texts = [t for _, t in PL.items(g, menu)]
-    way = texts[6 if page == 0x0B else 5]
+    way = texts[pause_way(g, page)]
     check("pause page %02X: its way out is 'Herausforderungen'" % page, way == TEXT[P.TXT_CH_RETURN], repr(texts[:8]))
     print("-- pause page %02X" % page)
     for t in texts:
@@ -594,7 +594,7 @@ def run(g, out, daily):
     g.shot(os.path.join(out, "4d_list.png"))
     result_lines(g, "result list")
     check("result list: the buttons, the result lines and the title 'Herausforderung', no highscore table",
-          texts[:3] == ["Rennen wiederholen", w("Speichern"), TEXT[P.TXT_CH_RETURN]]
+          texts[:way_out(g) + 1] == ["Rennen wiederholen", w("Speichern"), *([TEXT[P.TXT_CH_NEXT_LOCKED + P.TXT_CH_NEXT_DAY], ""] if daily else []), TEXT[P.TXT_CH_RETURN]]
           and any(w("Herausforderung") in t for t in texts)
           and not any("Rang" in t or "Highscore" in t or "Spieler" in t for t in texts), repr(texts))
     phantom = os.path.join(T.PH, "daily-%d.mhk2" % day)

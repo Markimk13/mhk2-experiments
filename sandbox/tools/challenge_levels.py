@@ -5,7 +5,7 @@ usage: challenge_levels.py <build dir> <out dir> [look] [keys] [open] [race] [sa
 look    pictures: a new player, a player in the middle, all done, a locked level, every level and the month (page by page).
 keys    the way of the keys over the page; Q / E from every button; R / Entf; the pager and the list.
 open    which levels are open, from the best times in the file, against challenge_levels_open(); "Alles freigeschaltet".
-race    level 1 without a medal, then with bronze: level 2 opens and is selected; the best time, its phantom and driver after
+race    level 1 without a medal, then with bronze: level 2 opens, the one driven stays selected; the best time, its phantom and driver after
         a restart of the game; "Rennen wiederholen"; a level of the month and one of the month before.
 saved   a level and an entry under Gespeicherte with the same seed and preset; a typed seed opens nothing; delete.
 month   the levels of several months against Python, the change of the month with full files of two months, "Speichern".
@@ -506,7 +506,7 @@ def race(g, out, again):
     g.select(0)
     time.sleep(0.8)
     F.leave(g)
-    check("bronze: level 2 is open and selected, 'Weiter' selected", medals_of(g, 3) == [1, 0, 4] and state(g) == (P.CHL_ITEM_NEXT, 2) + KEYS[1] + (2,), repr((state(g), medals_of(g, 3))))
+    check("bronze: level 2 is open, the row of level 1 selected", medals_of(g, 3) == [1, 0, 4] and state(g) == (0, 1) + KEYS[0] + (1,), repr((state(g), medals_of(g, 3))))
     shot(g, out, "race_bronze_back")
     return read_file(FILE)[0]
 

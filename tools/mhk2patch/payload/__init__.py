@@ -26,6 +26,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     options              the settings page and its switches
     advanced             the page "Erweitert": "Tuning", "Gegner", "Items" with their values, all at random, all standard
     changes              ... the text of each of its rows: the other settings, the preset, what it does or changes
+    own_names            the name page of an own preset: no name twice in one kind
     question_page        the question before a delete, an overwrite or a reset
     challenges           a challenge in the race: the stretch, HUD, result, pause page, phantom
     challenge_pages      the draw, the medal times, the challenge page
@@ -76,7 +77,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
 from . import (
     ach_lists, advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_result, challenge_rows, challenge_saved, challenge_rules_page, challenge_two, challenge_two_page, challenge_week, challenges, chars_list, classes, common, data,
     debug_hud, driver_list, driver_trial, finish_times, font_letters, gegner_ach, highscores, hud, items, items_list, kart_size, language, laps, limit, list_slots, logo, menu,
-    grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, race_state, routes, second_phantom, stats, tab_look,
+    grid, hotkeys, menu_input, opponents, options, own_names, phantoms, physics, pics, powerups, presets, question_page, race_state, routes, second_phantom, stats, tab_look,
     stats_finish, stats_pages, tabs, tour, traps, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
@@ -131,6 +132,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     opponents.emit_champ_page(a)
     menu.emit_main_page(a)
     menu.emit_name_page(a)
+    own_names.emit_own_names(a)
     tuning_pages.emit_edit_page(a)
     tuning_pages.emit_chars_page(a)
     chars_list.emit_figl_page(a)

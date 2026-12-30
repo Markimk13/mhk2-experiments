@@ -128,6 +128,7 @@ TEXTS = {
     "slot": "Place", "empty": "(vide)",
     "delete": "Supprimer", "rename_title": "Renommer le modèle",
     "rename_prompt": "Nouveau nom pour la place %d :<br>(laisse vide pour le nom par défaut)",
+    "name_taken": "Ce nom existe déjà :",
     "hint": "Avant de pouvoir choisir une classe supérieure,"
             "<br>tu dois d'abord gagner les deux championnats !",
     "unlock": "Tu as débloqué le %s championnat<br>de la classe %scc !",
@@ -145,7 +146,7 @@ TEXTS = {
     "wk_this": "Cette semaine", "wk_last": "Semaine dernière", "wk_date": "%s %%02d/%%02d", "wk_days": ("Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"),
     "wk_of": "%d sur 7", "wk_over": "Terminé",
     "lv_locked": "Bloqué", "lv_why": "Bloqué : gagne d'abord le bronze au niveau %d.%d",
-    "lv_name": "Niveau %d.%d", "lv_name_month": "Mois %d/%d, niveau %d.%d", "ch_next": "Niveau suivant",
+    "lv_name": "Niveau %d.%d", "lv_name_month": "Mois %d/%d, niveau %d.%d", "ch_next": "Niveau suivant", "ch_next_day": "Jour suivant",
     "mode_players": ("1 joueur", "2 joueurs"), "tp_player": "Joueur %d", "tp_starts": "Le joueur %d commence", "tp_next": "Au tour du joueur %d",
     "tp_wins": "Le joueur %d gagne la manche",
     "tp_tie": "Égalité : pas de point", "tp_nobody": "Pas de temps, pas de point", "tp_none": "pas de temps",
@@ -347,8 +348,10 @@ TEXTS = {
                   "<br>Aléatoire : 1 à 49, nouveau tirage à chaque championnat.",
     "new_info": "Combien des six pilotes suivent la trajectoire apprise ?"
                 "<br>Ils freinent avant les virages et sortent moins souvent.<br>0 : comme dans le jeu. Les copies aussi : Hank 2 roule comme Hank.",
+    "size_all_value": "taille %d %%",
+    "size_all_info": "Vaut pour tous les karts, le tien aussi, en course contre l'ordinateur.<br>Les grands sont plus lourds, les petits plus légers.",
     "perchar_row": "Par pilote",
-    "perchar_info": "Non : Allure et Adversaires améliorés ci-dessous valent pour tous."
+    "perchar_info": "Non : Allure, Adversaires améliorés et Taille ci-dessous valent pour tous."
                     "<br>Sinon : chaque pilote a ses propres valeurs, selon le modèle choisi."
                     "<br>Entrée montre tous les modèles.",
     "cp_equal": "Même allure", "cp_rival": "Rival", "cp_reverse": "Inversé", "cp_pros": "Pros",

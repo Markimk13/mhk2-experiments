@@ -171,6 +171,7 @@ It also draws the settings that no preset holds. Each value is as likely as the 
 | *Opponents* | *Computer karts* (*Computer-Karts*) | 3, 4, 5, 6, 8, 10, 12, 15, 20 |
 | *Opponents* | *Starting position* (*Startplatz*) | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) |
 | *Opponents* | *Shortcuts* (*Abkürzungen*) | *Only you* (*Nur Du*), *Opponents too* (*Auch Gegner*) |
+| *Opponents* | *Size* (*Größe*) | 50, 80, 100, 120, 150 or 200 % |
 | *Opponents* | *Pace* (*Tempo*) | *default* (*Standard*), 80 % to 120 % in steps of 10 % |
 | *Opponents* | *Improved opponents* (*Verbesserte Gegner*) | 0 to 6 |
 | *Track* | *Laps* (*Runden*) | 1, 2, 3, 4, 5 |
@@ -179,7 +180,7 @@ It also draws the settings that no preset holds. Each value is as likely as the 
 | *Items* | *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s |
 | *Items* | *Special items* (*Spezial-Items*) | 0 % to 50 % in steps of 10 % |
 
-*Pace*, *Improved opponents* and *Special items* are drawn only while *Per driver* or *Per item* is *Off*, because the tab hides
+*Pace*, *Improved opponents*, *Size* and *Special items* are drawn only while *Per driver* or *Per item* is *Off*, because the tab hides
 them otherwise. The class stays as it is.
 
 ## Good to know

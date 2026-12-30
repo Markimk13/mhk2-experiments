@@ -1489,7 +1489,7 @@ def chars_convert(perchar, preset):
 
 def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None, char_on=None,
                sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None, resets=RESET_DEFAULTS,
-               block=None, laps=LAPS_STD):
+               block=None, laps=LAPS_STD, size=SIZE_STD):
     """Do the "Gegner" settings of a championship differ from the stock race (ch_custom, issue #41
     point 3)? Then its result goes into the class's list of own settings (champ_index, custom).
     `karts` the row "Karts" (KARTS_RANDOM: "Zufall"), `tempo` the row "Tempo", `perchar` the row
@@ -1503,10 +1503,10 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
     "Pro Item" on (`peritem`, #43 point 3) not "Spezial-Items" but the grid's cells (`cells`, in the
     order of ITEM_CELLS; None: the game's): any cell other than the game's value, and the variants (`block`,
     vars_custom), which stand in for their item's cell "Spezial". A row that the page hides counts for nothing. `resets`: the three
-    resets, `laps` the number of laps (reset_custom)."""
+    resets, `laps` the number of laps (reset_custom). `size`: the row "Größe", which "Pro Fahrer" hides, in percent."""
     if tuple(resets) != RESET_DEFAULTS or laps != LAPS_STD:
         return True
-    if karts != KARTS_STOCK or respawn != RESPAWN_STD or (perchar == PERCHAR_OFF and tempo != OPP_STANDARD):
+    if karts != KARTS_STOCK or respawn != RESPAWN_STD or (perchar == PERCHAR_OFF and (tempo != OPP_STANDARD or size != SIZE_STD)):
         return True
     if peritem:
         own = [i for i in range(ITEMS_N) if block is not None and block[VAR_ITEM * i] & VAR_COUNT_MASK]
@@ -1565,6 +1565,14 @@ def ach_david(place, humans, sizes):
     kart_size), the human players first."""
     opp = sizes[humans:]
     return place == 0 and sizes[0] == DAVID_DU and len(opp) >= DAVID_MIN and all(s == DAVID_OPP for s in opp)
+
+
+def size_all(value, perchar=PERCHAR_OFF, opened=True, marked=True):
+    """The size in percent that the row "Größe" of "Gegner" gives every kart (size_all in payload/kart_size.py): `value` as
+    stored; SIZE_STD while "Pro Fahrer" is on, the walkthrough has the row closed (`opened`), without its marker
+    (`marked`) and for a value outside SIZE_ROW. The strength follows it."""
+    counts = perchar == PERCHAR_OFF and opened and marked and SIZE_ROW[0] <= value <= SIZE_ROW[1]
+    return size_pct(value) if counts else SIZE_STD
 
 
 def kart_size(kart, humans, chars, sizes, du, counts=True):
@@ -1911,3 +1919,31 @@ def trophy_layout(n, msg_lines=0):
     if msg_lines:
         msg = TROPHY_Y_MSG if not n else TROPHY_Y_MSG_LAST - TROPHY_MSG_LINE * (min(msg_lines, 2) - 1)
     return ys, msg, back
+
+
+def own_name_fold(name):
+    """A preset's name as it is compared (own_same in payload/own_names.py): no blanks at the ends, no case for the letters that a player
+    can type."""
+    return "".join(chr(ord(c) + 0x20) if "A" <= c <= "Z" or c in "ÄÖÜ" else c for c in name.strip(" "))
+
+
+def own_name_taken(name, slot, names, built_in, default):
+    """Has another preset of the kind the name that is typed for own slot `slot` (own_taken, rename_store)? names: per own slot None (empty),
+    "" (saved, never named: it shows default % its number) or its name; built_in: the names of the built-in ones and "Geändert". The
+    slot's present name is always free; an empty field is default % (slot + 1)."""
+    shown = [default % (k + 1) if not n else n for k, n in enumerate(names)]
+    fold = own_name_fold(name) or own_name_fold(default % (slot + 1))
+    if names[slot] is not None and fold == own_name_fold(shown[slot]):
+        return False
+    return fold in map(own_name_fold, [*built_in, *(n for k, n in enumerate(shown) if k != slot),
+                                       *(default % (k + 1) for k in range(len(names)) if k != slot)])
+
+
+def own_name_free(slot, names, built_in, default):
+    """The name that a preset gets when it is saved into empty slot `slot` (own_save_name): "" (it shows default % its number), or the first
+    free number behind the slots' when another preset was given that one."""
+    others = [None if k == slot else n for k, n in enumerate(names)]
+    for number in (slot, *range(len(names), 2 * len(names))):
+        if not own_name_taken(default % (number + 1), slot, others, built_in, default):
+            return "" if number == slot else default % (number + 1)
+    return ""

@@ -8,6 +8,7 @@ fast they drive. *Computer karts* (*Computer-Karts*) sets how many race with you
 *Starting position* (*Startplatz*) lets you start every race from the last place.
 *Shortcuts* (*Abkürzungen*) lets the computer karts take shortcuts too. *Per
 driver* (*Pro Fahrer*) gives each driver its own pace, kart size and strength in crashes.
+*Size* (*Größe*) makes all karts bigger or smaller, yours too.
 The values hold in every class.
 
 ## Where to find it
@@ -31,7 +32,8 @@ all of them at once.
 | *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better line |
 | *Starting position* | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) | *by rank* | Where you start in the races of a championship |
 | *Shortcuts* | *Only you* (*Nur Du*), *Opponents too* (*Auch Gegner*) | *Only you* | Whether the computer karts take shortcuts |
-| *Per driver* | *Off* (*Aus*), 15 presets, your own presets | *Off* | *Off*: *Pace* and *Improved opponents* count for all karts. With a preset, each driver has its own values. |
+| *Per driver* | *Off* (*Aus*), 15 presets, your own presets | *Off* | *Off*: *Pace*, *Improved opponents* and *Size* count for all karts. With a preset, each driver has its own values. |
+| *Size* | 25 % to 400 % | 100 % | How big all karts are, yours too |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
 every class. In a time trial, they have no effect.
@@ -156,6 +158,17 @@ A computer kart does not take a shortcut each time:
 A shortcut can go wrong for a computer kart, as for you. The kart then goes back to the road and
 loses a few seconds. The setting holds for all drivers, also with *Per driver* on.
 
+### Size
+
+*Size* sets one size for every kart in the race: the computer karts and yours. With two players, it counts
+for both of you. It goes in steps of 10 from 30 to 200 %, and in steps of 25 above it.
+
+The weight of a kart follows its size. A kart of any size drives as fast as a normal one. What the size
+changes in the race is described under [Per driver](#per-driver), at *Size*.
+
+The row is there only while *Per driver* is *Off*. With *Per driver* on, each driver has its own size, and
+the size of this row has no effect. In time trials and challenges, every kart has its normal size.
+
 ### Per driver
 
 *Per driver* gives each driver its own values:
@@ -251,6 +264,8 @@ the race too, but they are gone when you choose another preset.
 2. Select *Save a copy* (*Kopie speichern*). The values go into the first free slot, and the name page opens.
 3. Type a name of up to 15 characters and press *Next*, or press Esc to keep *Custom N* (*Eigene N*).
 
+Two presets of this list cannot have the same name ([which names are taken](tuning-class.md#own-presets)).
+
 An own preset saves itself when you leave its page. Until then, *Reset* (*Zurücksetzen*) takes your
 changes back. The button *Back* is called *Save* (*Speichern*) as long as
 there are changes. *Save a copy* saves the values as another own preset, *Rename*
@@ -268,7 +283,8 @@ tuning. The camera behind a bigger kart moves back and up with its size, so your
 much of the picture as at 100 %. Behind a smaller kart, the camera comes down and closer less
 than the kart shrinks, so you still see the road ahead: at 50 %, it is at 71 % of its height
 and distance. A wall or a crash can bring the camera close to the driver. It then goes back to
-its place in about a second, at every size.
+its place in about a second, at every size. Above 200 %, it comes only as close as the wall needs, for
+example in the tunnel of *Mine* (*Bergwerk*).
 Items hit a kart, and a kart takes item boxes, at a distance that grows with its size: the
 item's own part of that distance stays, the kart's part changes with the size. A kart of any
 size can take every item box and is hit by every item, and a big kart is not hit by the items
@@ -280,7 +296,7 @@ start, and on *Ägypten* under one piece of road. The patch makes it count as a 
 both tracks, in every mode and class. So karts
 that press hard on the road are not put back while they drive on it: big karts, and karts with a
 lot of downforce, weight or gravity. A kart that leaves the road still goes into the water. The
-sizes count only in championships, while
+sizes of this page count only in championships, while
 *Per driver* is on. In time trials and challenges, every kart has its normal size.
 
 **Strength.** *Strength* sets how heavy a kart is when it hits another one, without a change of its
@@ -301,7 +317,7 @@ list for each class and championship, for example *250 cc: custom settings* (*25
 Einstellungen*) in the highscore browser, after the six classes. Your own settings are:
 
 - a number of *Computer karts* other than 6,
-- with *Per driver* off: a *Pace* other than *default*,
+- with *Per driver* off: a *Pace* other than *default*, or a *Size* other than 100 %,
 - with *Per driver* on: a driver with its own *Pace*, a driver that is off, a
   *Size* other than 100, or a *Strength* other than *as Size*,
 - another number of laps or another time on the tab [*Track*](advanced.md#the-tab-track) than the game's,
@@ -404,8 +420,9 @@ of the player's speed. In the tuning class, this limit changes with *Gearing* (*
 
 **A slow kart in front.** When a kart in front drives at less than half the speed, an improved
 kart brakes. It arrives at most 15 units/s faster than the slow kart. Its path also moves 0.4
-road widths to the side, from 20 units before the slow kart. The game's karts move only 0.15
-road widths to the side, from 1.5 units before, and do not brake. Without this rule, an item
+road widths to the side. It starts this 20 units before a slow kart of normal size, 5 units
+before one of 25 % and 80 units before one of 400 %. The game's karts move only 0.15 road widths
+to the side, from 1.5 units before, and do not brake. Without this rule, an item
 that stopped one kart also stopped the karts behind it. Test: 33 races with the rule and 33
 without it (250 cc, six improved karts, all 8 tracks, 120 seconds each). Pile-ups of 3 or more
 karts went from 30 to 12. Stops for each kart went from 2.7 to 2.3. The distance did not change

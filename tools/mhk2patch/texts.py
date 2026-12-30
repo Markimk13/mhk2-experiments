@@ -134,6 +134,7 @@ TEXTS = {
         "slot": "Platz", "empty": "(leer)",
         "delete": "Löschen", "rename_title": "Vorlage umbenennen",
         "rename_prompt": "Neuer Name für Platz %d:<br>(leer lassen für den Standardnamen)",
+        "name_taken": "Diesen Namen gibt es schon:",
         "hint": "Bevor Du eine höhere Leistungsklasse wählen kannst,"
                 "<br>musst Du zuerst beide Meisterschaften gewinnen!",
         "unlock": "Du hast die %s Meisterschaft<br>in der %scc-Klasse freigeschaltet!",
@@ -149,7 +150,7 @@ TEXTS = {
         "wk_this": "Diese Woche", "wk_last": "Letzte Woche", "wk_date": "%s %%02d.%%02d.", "wk_days": ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"),
         "wk_of": "%d von 7", "wk_over": "Vorbei",
         "lv_locked": "Gesperrt", "lv_why": "Gesperrt: erst Bronze in Level %d.%d",
-        "lv_name": "Level %d.%d", "lv_name_month": "Monat %d/%d, Level %d.%d", "ch_next": "Nächstes Level",
+        "lv_name": "Level %d.%d", "lv_name_month": "Monat %d/%d, Level %d.%d", "ch_next": "Nächstes Level", "ch_next_day": "Nächster Tag",
         "mode_players": ("1 Spieler", "2 Spieler"), "tp_player": "Spieler %d", "tp_starts": "Spieler %d fängt an", "tp_next": "Spieler %d ist dran", "tp_wins": "Spieler %d gewinnt die Runde",
         "tp_tie": "Gleichstand: kein Punkt", "tp_nobody": "Keine Zeit, kein Punkt", "tp_none": "keine Zeit",
         "tp_rules": "Jeder hat %d:%02d Minuten am Stück, die beste Zeit zählt",
@@ -356,8 +357,10 @@ TEXTS = {
                       "<br>Zufall: 1 bis 49, neu für jede Meisterschaft.",
         "new_info": "Wie viele der sechs Fahrer nehmen die gelernte Linie?"
                     "<br>Sie bremsen vor Kurven und kommen seltener von der Strecke ab.<br>0: wie im Spiel. Kopien ebenso: Hank 2 fährt wie Hank.",
+        "size_all_value": "Größe %d %%",
+        "size_all_info": "Gilt für alle Karts, auch Deins, in Rennen gegen Computer-Karts.<br>Große Karts sind schwerer, kleine leichter.",
         "perchar_row": "Pro Fahrer",
-        "perchar_info": "Aus: Tempo und Verbesserte Gegner darunter gelten für alle."
+        "perchar_info": "Aus: Tempo, Verbesserte Gegner und Größe darunter gelten für alle."
                         "<br>Sonst: jeder Fahrer hat eigene Werte, nach der gewählten Vorlage."
                         "<br>Enter zeigt alle Vorlagen.",
         "cp_equal": "Gleich schnell", "cp_rival": "Rivale", "cp_reverse": "Umgekehrt", "cp_pros": "Profis",
@@ -548,6 +551,7 @@ TEXTS = {
         "slot": "Slot", "empty": "(empty)",
         "delete": "Delete", "rename_title": "Rename preset",
         "rename_prompt": "New name for slot %d:<br>(leave empty for the default name)",
+        "name_taken": "This name is taken already:",
         "hint": "Before you can choose a higher power class,"
                 "<br>you have to win both championships first!",
         "unlock": "You have unlocked the %s championship<br>in the %scc class!",
@@ -563,7 +567,7 @@ TEXTS = {
         "wk_this": "This week", "wk_last": "Last week", "wk_date": "%s %%02d/%%02d", "wk_days": ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
         "wk_of": "%d of 7", "wk_over": "Over",
         "lv_locked": "Locked", "lv_why": "Locked: first win bronze in level %d.%d",
-        "lv_name": "Level %d.%d", "lv_name_month": "Month %d/%d, level %d.%d", "ch_next": "Next level",
+        "lv_name": "Level %d.%d", "lv_name_month": "Month %d/%d, level %d.%d", "ch_next": "Next level", "ch_next_day": "Next day",
         "mode_players": ("1 player", "2 players"), "tp_player": "Player %d", "tp_starts": "Player %d starts", "tp_next": "Player %d is next", "tp_wins": "Player %d wins the round",
         "tp_tie": "Tied: no point", "tp_nobody": "No time, no point", "tp_none": "no time",
         "tp_rules": "%d:%02d minutes in one go for each, the best time counts",
@@ -766,8 +770,10 @@ TEXTS = {
                       "<br>Random: 1 to 49, new for every championship.",
         "new_info": "How many of the six drivers take the learned line?"
                     "<br>They brake before corners and leave the track less often.<br>0: as in the game. Copies too: Hank 2 drives like Hank.",
+        "size_all_value": "size %d %%",
+        "size_all_info": "Counts for all karts, yours too, in races against computer karts.<br>Big karts are heavier, small ones lighter.",
         "perchar_row": "Per driver",
-        "perchar_info": "Off: Pace and Improved opponents below count for all."
+        "perchar_info": "Off: Pace, Improved opponents and Size below count for all."
                         "<br>Else: each driver has its own values, as the chosen preset says."
                         "<br>Enter shows all presets.",
         "cp_equal": "Equal pace", "cp_rival": "Rival", "cp_reverse": "Reversed", "cp_pros": "Pros",
@@ -1026,8 +1032,13 @@ def text_overrides(lang="de", version=None):
         (TXT_CH_DRAW, "<scale 0.7>%s</scale>" % t["ch_draw"]),
         (TXT_CH_BEST, "<scale 0.7>%s</scale>" % (t["ch_best"] % "%s%s%s")),     # the time in its medal's colour
         (TXT_CH_BEST_NONE, "<scale 0.7>%s</scale>" % t["ch_best_none"]),
-        (TXT_CH_DRAW_SEED, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_seed"])), (TXT_CH_RETURN, t["ch_return"]), (TXT_CH_NEXT, t["ch_next"]),
-        (TXT_CH_NEXT_LOCKED, "<color %s>%s</color>" % (BUTTON_GREY, t["ch_next"])), (TXT_GREY, "<color %s>%%s</color>" % BUTTON_GREY),
+        (TXT_CH_DRAW_SEED, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_seed"])), (TXT_CH_RETURN, t["ch_return"]), 
+        # the button for the next one, on the pages and behind the finish line (each one selected, not, grey); on Täglich it is the next day
+        *(text for add, name in ((0, t["ch_next"]), (TXT_CH_NEXT_DAY, t["ch_next_day"])) for text in (
+            (TXT_CH_NEXT + add, name), (TXT_CH_NEXT_LOCKED + add, "<color %s>%s</color>" % (BUTTON_GREY, name)),
+            (TXT_RACE_PAIR[1][0] + add, "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % name), (TXT_RACE_PAIR[1][1] + add, "<scale 0.8>%s</scale>" % name),
+            (TXT_RACE_OFF[1] + add, "<scale 0.8><color %s>%s</color></scale>" % (BUTTON_GREY, name)))),
+        (TXT_GREY, "<color %s>%%s</color>" % BUTTON_GREY),
         (TXT_CH_DRAW_DATE, "<scale 0.5>%s</scale>" % (DESC_GREY % t["ch_p_date"])),
         *((TXT_CH_ROW0 + k, "<scale 0.8><marker> %s %%s <marker></scale>" % (TXT_GROUP % t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
         *((TXT_CH_ROW2 + k, "<scale 0.8><color %s>%s %%s</color></scale>" % (CH_TAB_GREY, t[name])) for k, name in enumerate(("ch_preset", "ch_driver"))),
@@ -1077,7 +1088,7 @@ def text_overrides(lang="de", version=None):
         # the challenge of two players: the points with larger numbers, the lines, the buttons, in the race
         (TXT_TP_POINTS, "<valign center><scale 0.8>%s  </scale><scale 1.2><color 255 210 60 255>%%d : %%d</color></scale><scale 0.8>  %s</scale>" % (t["tp_player"] % 1, t["tp_player"] % 2)),
         *((n, "<scale 0.8><color 255 210 60 255>%s</color></scale>" % t[k]) for n, k in ((TXT_TP_STARTS, "tp_starts"), (TXT_TP_NEXT, "tp_next"), (TXT_TP_WINS, "tp_wins"), (TXT_TP_TIE, "tp_tie"), (TXT_TP_NOBODY, "tp_nobody"))),
-        (TXT_TP_TIME, "<scale 0.7>%s: %%s</scale>" % t["tp_player"]), (TXT_TP_TIME_NONE, "<scale 0.7>%s: %s</scale>" % (t["tp_player"], t["tp_none"])),
+        (TXT_TP_TIME, "<scale 0.7>%s: %%s</scale>" % t["tp_player"]), (TXT_TP_TIME_WIN, "<scale 0.7>%s: %s</scale>" % (t["tp_player"], CH_R_NEW_COLOR)), (TXT_TP_TIME_NONE, "<scale 0.7>%s: %s</scale>" % (t["tp_player"], t["tp_none"])),
         (TXT_TR_BUTTON, t["tr_title"]), (TXT_TR_TITLE, title % t["tr_title"]), (TXT_TR_RESET_OFF, "<color %s>%s</color>" % (BUTTON_GREY, t["tp_reset"])),
         *((n, "<scale 0.8><color %s>%s %%s</color></scale>" % (CH_TAB_GREY, t[k])) for n, k in ((TXT_TR_MODE, "ch_choice"), (TXT_TR_CHANCE, "ch_chance"))), (TXT_TR_FIXED, "<scale 0.6>%s</scale>" % (DESC_GREY % t["tr_fixed"])),
         *((TXT_TP_SUM + 2 * k + on, "<scale 0.6>%s</scale>" % (DESC_GREY % (text % t["tp_sum_traps"][on]))) for k, text in enumerate(t["tp_sum"]) for on in (0, 1)),
@@ -1089,9 +1100,8 @@ def text_overrides(lang="de", version=None):
         (TXT_TP_RESET, t["tp_reset"]),
         (TXT_TP_CONF_TITLE, title % t["tp_conf"][0]), (TXT_TP_CONF_INFO, "<scale 0.7>%s</scale>" % t["tp_conf"][1]),
         *((TXT_TP_HUD_LEFT + k, name) for k, name in enumerate(t["tp_hud"])), *((TXT_TP_HUD_BEAT + k, "<scale 0.5>%s</scale>" % (t["tp_player"] % (k + 1))) for k in range(2)), (TXT_TRAP_HUD, "<scale 0.5>%s</scale>" % t["trap_hud"]),
-        *((n, "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % t[k]) for n, k in ((TXT_RACE_AGAIN, "race_again"), (TXT_RACE_DONE, "tp_end"), (TXT_RACE_PAIR[1][0], "ch_next"))),       # (as a selected button, with its » «)
-        *((n, "<scale 0.8>%s</scale>" % t[k]) for (_, n), k in zip(TXT_RACE_PAIR, ("race_again", "ch_next"))),                   # (as one that is not)
-        *((n, "<scale 0.8><color %s>%s</color></scale>" % (BUTTON_GREY, t[k])) for n, k in zip(TXT_RACE_OFF, ("race_again", "ch_next"))),
+        *((n, "<scale 0.8><color 255 170 0 255>%%s%s%%s</color></scale>" % t[k]) for n, k in ((TXT_RACE_AGAIN, "race_again"), (TXT_RACE_DONE, "tp_end"))),       # (as a selected button, with its » «)
+        (TXT_RACE_PAIR[0][1], "<scale 0.8>%s</scale>" % t["race_again"]), (TXT_RACE_OFF[0], "<scale 0.8><color %s>%s</color></scale>" % (BUTTON_GREY, t["race_again"])),       # (as one that is not, and grey)
         # the tabs of Rennmodus: the open one, the other one
         *((base + k, "<marker> %s <marker>" % (look % name)) for base, look in ((TXT_MODE_PLAYERS, TAB_ON), (TXT_MODE_PLAYERS_OFF, TAB_OFF)) for k, name in enumerate(t["mode_players"])),
         # the result pages: the names of the times are those of the race's display, which has them smaller
@@ -1108,6 +1118,7 @@ def text_overrides(lang="de", version=None):
         (TXT_TP_R_NEW_TRAPS, (CH_R_NEW_COLOR % "<scale 0.7>%s, </scale>") % t["ch_r_new"] + "%s"),        # (TXT_TRAPS_SET has its colour and its scale)
         *((TXT_CH_R_WON + k, CH_R_NEW_COLOR % ("<scale 0.7>%s</scale>" % won)) for k, won in enumerate(t["ch_r_won"])),
         *((TXT_CH_R_TIME_MEDAL + k, "<halign right><scale 0.7><color %s>%%s</color></scale></halign>" % c) for k, c in enumerate(CH_MEDAL_COLORS)),
+        *((TXT_CH_R_STARS + k, "<halign left><scale 0.7><color %s>%s</color></scale></halign>" % (c, medal_stars(k).strip())) for k, c in enumerate(CH_MEDAL_COLORS)),
         (TXT_TP_R_LOST, "<scale 0.8>%s</scale>" % t["tp_fin"][1]),
         *((TXT_TP_FIN_WON + k, "<scale 2>%s</scale>" % text) for k, text in enumerate((CH_R_NEW_COLOR % t["tp_fin"][0], t["tp_fin"][1], t["tp_r_tie"][1]))),
         (TXT_TP_ASK, "<scale 0.7><color 255 210 60 255>%s</color></scale>" % t["tp_ask"]),
@@ -1168,6 +1179,7 @@ def text_overrides(lang="de", version=None):
     ] + [(TXT_CH_CHAR0 + k, name) for k, name in enumerate(t["chars"])] + [
         (276, title % t["rename_title"]),
         (277, t["rename_prompt"]),
+        (TXT_OWN_TAKEN, "<color %s>%s</color><br>" % (LIMIT_OVER_COLOR, t["name_taken"]) + t["rename_prompt"].split("<br>")[1]),
         (335, "200 cc"), (336, "250 cc"), (337, t["tuning"]),
         (338, "<color 128 128 128 255>200 cc</color>"),
         # the game's online button, dead without its server: a grey label (user 2026-12-05: "they
@@ -1252,6 +1264,8 @@ def text_overrides(lang="de", version=None):
         (TXT_STARTPOS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["startpos_info"])),
         *((TXT_ROUTES_ROW + k, "%s: %s" % (t["routes_row"], value)) for k, value in enumerate(t["routes"])),
         (TXT_ROUTES_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["routes_info"])), (TXT_ERW_V_ROUTES, t["routes_value"]),
+        (TXT_SIZE_ALL_ROW, t["chars_head_size"] + ": %d %%"), (TXT_ERW_V_SIZE, t["size_all_value"]),
+        (TXT_SIZE_ALL_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["size_all_info"])),
         (TXT_PERCHAR_ROW, "%s: %s" % (t["perchar_row"], t["off"])),
         (TXT_PERCHAR_ROW + 1, "%s: %%s" % t["perchar_row"]),       # (the preset's name)
     ] + list_infos(t, TXT_FIGL_NAME0, TXT_FIGL_INFO0, CHAR_PRESETS, t, t["figl_info"]) + [

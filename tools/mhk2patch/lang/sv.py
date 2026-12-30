@@ -128,6 +128,7 @@ TEXTS = {
     "slot": "Plats", "empty": "(tom)",
     "delete": "Ta bort", "rename_title": "Byt namn på mall",
     "rename_prompt": "Nytt namn för plats %d:<br>(lämna tomt för standardnamnet)",
+    "name_taken": "Det namnet finns redan:",
     "hint": "Innan du kan välja en högre motorklass"
             "<br>måste du först vinna båda mästerskapen!",
     "unlock": "Du har låst upp det %s mästerskapet<br>i klassen %scc!",
@@ -145,7 +146,7 @@ TEXTS = {
     "wk_this": "Den här veckan", "wk_last": "Förra veckan", "wk_date": "%s %%02d/%%02d", "wk_days": ("Må", "Ti", "On", "To", "Fr", "Lö", "Sö"),
     "wk_of": "%d av 7", "wk_over": "Förbi",
     "lv_locked": "Låst", "lv_why": "Låst: vinn först brons på nivå %d.%d",
-    "lv_name": "Nivå %d.%d", "lv_name_month": "Månad %d/%d, nivå %d.%d", "ch_next": "Nästa nivå",
+    "lv_name": "Nivå %d.%d", "lv_name_month": "Månad %d/%d, nivå %d.%d", "ch_next": "Nästa nivå", "ch_next_day": "Nästa dag",
     "mode_players": ("1 spelare", "2 spelare"), "tp_player": "Spelare %d", "tp_starts": "Spelare %d börjar", "tp_next": "Det är spelare %d:s tur",
     "tp_wins": "Spelare %d vinner omgången",
     "tp_tie": "Oavgjort: ingen poäng", "tp_nobody": "Ingen tid, ingen poäng", "tp_none": "ingen tid",
@@ -346,8 +347,10 @@ TEXTS = {
                   "<br>Slump: 1 till 49, nytt antal i varje mästerskap.",
     "new_info": "Hur många av de sex förarna kör den inlärda linjen?"
                 "<br>De bromsar före kurvor och kör mer sällan av banan.<br>0: som i spelet. Kopior också: Hank 2 kör som Hank.",
+    "size_all_value": "storlek %d %%",
+    "size_all_info": "Gäller för alla kartar, även din, i lopp mot datorkartar.<br>Stora kartar är tyngre, små är lättare.",
     "perchar_row": "Per förare",
-    "perchar_info": "Av: Tempo och Förbättrade motståndare nedan gäller för alla."
+    "perchar_info": "Av: Tempo, Förbättrade motståndare och Storlek nedan gäller för alla."
                     "<br>Annars: varje förare har egna värden enligt den valda mallen."
                     "<br>Enter visar alla mallar.",
     "cp_equal": "Lika snabba", "cp_rival": "Rival", "cp_reverse": "Omvänt", "cp_pros": "Proffs",

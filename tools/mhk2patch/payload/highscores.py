@@ -795,6 +795,7 @@ def emit_champ_tables(a):
     a.jcc_near("jne", "ch_custom_yes")
     a.call("opp_perchar")
     a.jcc_short("je", "ch_custom_perchar")
+    ins(a, f"call size_all; cmp ecx,{SIZE_STD}; jne. ch_custom_yes")      # "Größe" of "Gegner"
     t_tour(a, TOUR_OPP)
     a.jcc_near("jb", "ch_custom_no")
     a.raw("81 B8 %s %s" % (_le(STD_MARK), _le(STD_MAGIC)),

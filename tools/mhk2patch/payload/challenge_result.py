@@ -1,8 +1,8 @@
-"""The lines of a challenge's result pages (0Eh and 0Fh), one layout for one player and for two (CH_R_*): a headline, the times in two columns, this
-try's first, the others below it from fast to slow (menu rule 18), and one line below them.
+"""The lines of a challenge's result pages (0Eh and 0Fh), one layout for one player and for two (CH_R_*): a headline, the times in two columns, with
+one player the stars of each one's medal in a third, this try's first, the others below it from fast to slow (menu rule 18), and one line below them.
 
-One player: the medal of this try, below it what is new (a medal and the level that it opens, or a best time), the next medal's time, the best time in
-the colour of its medal, how much is missing. Two players, seen by the one who drives: whose turn it is, or that the second one has lost; the time
+One player: the medal of this try, below it what is new (a medal and the level that it opens, or a best time), the next medal's time, how much is missing;
+every time in the colour of its medal. Two players, seen by the one who drives: whose turn it is, or that the second one has lost; the time
 left, the best time of the turn and in the second turn the other player's, what the try was good for."""
 from ..consts import *
 from .challenge_levels import near
@@ -88,13 +88,13 @@ def emit_result_lines(a):
     label(item="km_tptie")
     ins(a, "jmp. ch_result_out")
 
-    # The rows: this try; the medal eax; the best time in the colour of its medal; the one of the turn, green when it is new and in the second turn
+    # The rows: this try and the best time in the colours of their medals (ch_result_color; with two players white); the medal eax; the one of the turn, green when it is new and in the second turn
     # only when it wins; the other player's time.
-    near(a, f"ch_result_try:; mov edi,{CH_R_Y_ROWS}; mov eax,{RUN}; mov edx,{TXT_CH_R_NAME}; mov ecx,{TXT_CH_R_TIME}; jmp ch_result_row",
-         f"ch_result_medal:; lea edx,[eax+{TXT_CH_R_MEDAL}]; mov eax,[ebp+eax*4+{m(CH_MEDALS)}]; mov ecx,{TXT_CH_R_TIME}; jmp ch_result_row",
+    near(a, f"ch_result_try:; mov edi,{CH_R_Y_ROWS}; mov eax,{RUN}; mov edx,{TXT_CH_R_NAME}; jmp ch_result_color",
+         f"ch_result_medal:; lea edx,[eax+{TXT_CH_R_MEDAL}]; lea ecx,[eax+{TXT_CH_R_TIME_MEDAL}]; mov eax,[ebp+eax*4+{m(CH_MEDALS)}]; jmp ch_result_row",
          f"tp_result_own:; cmp [ebp+{m('km_tpphase')}],{TP_SECOND}; je tp_result_wins; cmp [ebp+{m(CH_NEWBEST)}],0; je tp_result_white; jmp tp_result_green", "tp_result_wins:; call tp_row_won; jae tp_result_white",
          f"tp_result_green:; mov ecx,{TXT_CH_R_TIME_NEW}; jmp tp_result_best", f"tp_result_white:; mov ecx,{TXT_CH_R_TIME}", f"tp_result_best:; call tp_own; mov edx,{TXT_CH_R_NAME + 3}; jmp ch_result_row",
-         f"ch_result_best:; mov eax,[ebp+{m(CH_BEST)}]; call lv_medal; mov ecx,{TXT_CH_R_TIME}; test eax,eax; je ch_result_white; mov ecx,{TXT_CH_R_TIME_MEDAL + 3}; sub ecx,eax", f"ch_result_white:; mov eax,[ebp+{m(CH_BEST)}]; mov edx,{TXT_CH_R_NAME + 3}; jmp ch_result_row",
+         f"ch_result_best:; mov eax,[ebp+{m(CH_BEST)}]; mov edx,{TXT_CH_R_NAME + 3}", f"ch_result_color:; mov ecx,{TXT_CH_R_TIME}; cmp [ebp+{m('km_tp')}],0; jne ch_result_row; push eax; call lv_medal; test eax,eax; mov ecx,{TXT_CH_R_TIME}; je ch_result_white; mov ecx,{TXT_CH_R_TIME_MEDAL + 3}; sub ecx,eax", "ch_result_white:; pop eax; jmp ch_result_row",
          f"tp_result_beat:; call tp_beat; lea edx,[edx+{TXT_CH_R_NAME + 1}]; mov ecx,{TXT_CH_R_TIME}",
          # eax = a time (0: none), edx = the text of its name, ecx = the one of the time, edi = the y, which moves on. Clobbers eax, ecx, edx.
          f"ch_result_row:; test eax,eax; jne ch_result_has; mov eax,{f32(-1.0)}", "ch_result_has:; push ecx; push eax; sub esp,0x140")
@@ -105,4 +105,8 @@ def emit_result_lines(a):
     ins(a, "mov ecx,esp")
     a.call(STR_DTOR)
     label(CH_R_X_TIME)
-    ins(a, f"add edi,{CH_R_STEP}; add esp,0x148; ret")
+    # (the stars of a time in the colour of a medal)
+    ins(a, f"mov ecx,[esp+0x144]; sub ecx,{TXT_CH_R_TIME_MEDAL}; cmp ecx,3; jae. ch_result_nostars; add ecx,{TXT_CH_R_STARS}")
+    put("ecx")
+    label(CH_R_X_STARS)
+    ins(a, f"ch_result_nostars:; add edi,{CH_R_STEP}; add esp,0x148; ret")

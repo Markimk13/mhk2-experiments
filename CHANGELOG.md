@@ -35,7 +35,7 @@ versions stay.
 - **Computer karts:** each driver can have its own *Tempo* and drive improved or not. Switch
   on the new row *Pro Fahrer* on the page *Gegner* with →, then set the values on the new page
   *Fahrer* (Enter on the row). Copies of a driver drive with its
-  values. With *Pro Fahrer* on, the rows *Tempo* and *Verbesserte Gegner* of *Gegner* are hidden;
+  values. With *Pro Fahrer* on, the rows *Tempo*, *Verbesserte Gegner* and *Größe* of *Gegner* are hidden;
   with it off (the default) they count for all.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Computer karts:** the page *Fahrer* has a new column *An*. With *Pro Fahrer* on, the
@@ -69,11 +69,15 @@ versions stay.
   a big kart from farther away. Big karts stand farther apart at the start. The camera behind a bigger kart moves back and up with its size,
   so your kart fills as much of the picture as at 100 %; behind a smaller kart it comes down
   less, so you still see the road ahead. When a wall or a crash brings the camera close, it goes
-  back as quickly as at 100 %. The size counts in
+  back as quickly as at 100 %. Above 200 %, it comes only as close as the wall needs. The size counts in
   championships with *Pro Fahrer* on, and a size other than 100 % gives the championship its own
   highscore lists.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#19](https://github.com/Markimk13/mhk2-experiments/issues/19))
   → [Opponents](docs/opponents.md#per-driver)
+- **Computer karts:** a new row *Größe* on the page *Gegner* sets one size for all karts, yours too, from
+  25 to 400 %. It is there while *Pro Fahrer* is off, and other sizes than 100 % go into the highscore
+  lists of own settings. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+  → [Opponents](docs/opponents.md#size)
 - **Computer karts:** the page *Fahrer* has a new column *Stärke* (25 to 400 %), also for your own
   kart: a strong kart pushes others away in a crash and drives as fast as before. The default *wie
   Größe* keeps the weight that comes with the size. 100 is the weight of the driver's kart in the original game.
@@ -81,7 +85,7 @@ versions stay.
 - **Highscores:** a championship with your own *Gegner* settings gets its own highscore lists,
   one per class and championship, such as *250 cc: eigene Einstellungen* in the highscore
   browser (after the six classes). Own settings are any number of computer karts other than 6, a
-  *Tempo* other than *Standard* (with *Pro Fahrer* off), with *Pro Fahrer* on a driver with its own *Tempo*, *Größe* or
+  *Tempo* other than *Standard* or a *Größe* other than 100 % (with *Pro Fahrer* off), with *Pro Fahrer* on a driver with its own *Tempo*, *Größe* or
   *Stärke* or switched off, values on the tab *Strecke* other than the game's, and *Items* other than the game's. *Startplatz*,
   *Abkürzungen* and *Verbesserte Gegner* still count as the game's race, so those results go into the usual lists, as do all records you
   already have.
@@ -216,6 +220,9 @@ versions stay.
   edit page. *Zurücksetzen* takes back the changes until then, without a question. *Kopie speichern*
   (before: *Speichern*) saves the values as a new own preset. With changes in an own preset, *Zurück* is called *Speichern*. Only *Löschen* still
   asks. → [Tuning class](docs/tuning-class.md#own-presets)
+- **Menu:** two presets of one list cannot have the same name any more. The name page says *Diesen Namen gibt es schon* and stays
+  open. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
+  → [Tuning class](docs/tuning-class.md#own-presets)
 - **Menu:** after you choose a preset on *Fahrer* or *Items*, the cursor is on *Bearbeiten*, so
   Enter opens its values. On the tuning page this is so when you come from *Erweitert*; before the
   character choice it stays on *Weiter*.
@@ -322,14 +329,15 @@ versions stay.
   *3 Fallen gesetzt* (3 traps set) counts the new ones after each best time.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** in a challenge for two players, the second player sees the time of the first one above *Bestzeit* (best time) at the top right, so the faster time is on top.
+  After the round, the page shows the winner's time in green.
   A missing time shows as *--:--:--*. *Auswahl* (choice) and *Mix-Chance* (Mix chance) of two players are settings of their own, apart from those of *Zufall* (random).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** in a challenge for two players, the result page between the tries says whose turn it is and how much time is left. The times stand below each other, and the second player sees how much is missing
   (*Es fehlen 0.97 s*, 0.97 s behind). With the same time, it says *Gleichstand, fahr schneller!* (tied, drive faster!). When the round is over, the second player sees
   *Gewonnen* (you win) or *Verloren* (you lose) at once.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
-- **Challenges:** the result page of one player has the same layout. The medal stands on top, below it your time, the time of the next medal and your best time
-  in the colour of its medal. The line below says how much is missing (*Es fehlen 0.33 s zu Gold*, 0.33 s short of gold).
+- **Challenges:** the result page of one player has the same layout. The medal stands on top, below it your time, the time of the next medal and your best time.
+  Each time has the colour of its medal, with the stars behind it. The line below says how much is missing (*Es fehlen 0.33 s zu Gold*, 0.33 s short of gold).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** a new medal has a green line of its own, also behind the finish line: *Neue Medaille* (new medal), with the level that it opens, for example
   *Neue Medaille, Level 1.8 freigeschaltet* (new medal, level 1.8 unlocked). Bronze has one star behind its name, silver two and gold three.
@@ -352,9 +360,10 @@ versions stay.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Phantom karts](docs/phantom-karts.md#the-times-of-your-drivers)
 - **Challenges:** the result page and the pause page have the button *Nächstes Level* (next level). It starts the next level,
   level of the month or saved challenge at once. While the next level is locked, and after the last one of a list, it is grey.
+  On *Täglich* (daily), the button is *Nächster Tag* (next day), grey while the next day is not open yet.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** after a race, the last button of the result page and of the pause page is *Herausforderungen* (challenges). It leads back
-  to the tab and the challenge that you started from. Before, it led to the main menu.
+  to the tab, and in a list the challenge that you drove last is selected. Press ↓ and Enter to start the next one. Before, the button led to the main menu.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** a small map of the track shows the stretch, its start and its finish. It is in place of the text with the length and
   the start. *Vorlage* (preset) goes through the presets in the order of the tuning page.

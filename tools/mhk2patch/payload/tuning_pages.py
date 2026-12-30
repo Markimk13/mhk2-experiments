@@ -416,7 +416,7 @@ def emit_edit_page(a):
         ins(a, f"mov edi,{TUNE_Y_INFO[name]}; cmp ebx,{page}; je sub_build_info")
     a.raw("BF " + _le(TUNE_Y_INFO["opp"]), "mov         edi,%s" % _imm(TUNE_Y_INFO["opp"]))
     t_mov(a, "eax", GP_POINTER)
-    ins(a, f"call opp_perchar; jne sub_build_info; mov edi,{OPP_Y_INFO_ON}")
+    ins(a, f"call opp_perchar; jne sub_build_info_off; mov edi,{OPP_Y_INFO_ON}; jmp sub_build_info; sub_build_info_off:; push {TOUR_CHARS}; call tour_open; jae sub_build_info; mov edi,{OPP_Y_INFO_TOUR}")
     a.label("sub_build_info")
     a.raw("6A 00", "push        0")
     a.raw("57", "push        edi")

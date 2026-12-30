@@ -176,7 +176,7 @@ class KartStrength(unittest.TestCase):
                                       ROW_CHARSX0, ROW_FALL, ROW_ROWS, ROW_STR_DU, SIZE_DU_VALUE, STR_FOLLOW, STR_ROW,
                                       SUB_PAGES, TXT_CHAR_STR_INFO, TXT_INFO, TXT_STR_DU_INFO, char_size_pack,
                                       char_size_split)
-        self.assertEqual((ROW_CHAR_STR, ROW_STR_DU, ROW_ROWS), (ROW_FALL + 4, ROW_FALL + 11, ROW_FALL + 11))
+        self.assertEqual((ROW_CHAR_STR, ROW_STR_DU, ROW_ROWS), (ROW_FALL + 5, ROW_FALL + 12, ROW_FALL + 12))
         for c in range(CHARS):                                          # no dword of their own
             self.assertEqual(row_offset(ROW_CHAR_STR + c), CHAR_SIZE_VALUES + 4 * c)
         self.assertEqual(row_offset(ROW_STR_DU), SIZE_DU_VALUE)
@@ -710,6 +710,18 @@ class KartSize(unittest.TestCase):
         self.assertTrue(model.opp_custom(perchar=1, sizes=[100, 50] + [100] * (CHARS - 1)))
         self.assertTrue(model.opp_custom(perchar=1, sizes=[200] * (CHARS + 1)))
         self.assertFalse(model.opp_custom(perchar=0, sizes=[200] * (CHARS + 1)))        # "Pro Fahrer" off: no sizes
+        self.assertTrue(model.opp_custom(perchar=0, size=50))                           # ... but the row "Größe"
+        self.assertFalse(model.opp_custom(perchar=1, size=50))                          # hidden
+
+    def test_size_all(self):
+        from mhk2patch import consts as K
+        for pct in K.SIZE_STEPS:
+            self.assertEqual(model.size_all(K.size_code(pct)), pct)
+            for off in ({"perchar": 1}, {"opened": False}, {"marked": False}):
+                self.assertEqual(model.size_all(K.size_code(pct), **off), 100)
+        self.assertEqual([model.size_all(v) for v in (0, -1, 24, 209, 0x7FFFFFFF)], [100] * 5)     # a broken save
+        self.assertEqual(K.row_offset(K.ROW_SIZE_ALL), K.SIZE_ALL_VALUE)
+        self.assertEqual((K.SIZE_ALL_VALUE, K.SIZE_ALL_MARK), (0x2C00, 0x2C04))         # in the save files of the players
 
 
 if __name__ == "__main__":

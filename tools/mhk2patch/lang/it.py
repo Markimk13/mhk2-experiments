@@ -128,6 +128,7 @@ TEXTS = {
     "slot": "Slot", "empty": "(vuoto)",
     "delete": "Elimina", "rename_title": "Rinomina il modello",
     "rename_prompt": "Nuovo nome per lo slot %d:<br>(lascia vuoto per il nome predefinito)",
+    "name_taken": "Questo nome esiste già:",
     "hint": "Prima di poter scegliere una classe superiore"
             "<br>devi vincere tutti e due i campionati!",
     "unlock": "Hai sbloccato il %s campionato<br>della classe %scc!",
@@ -145,7 +146,7 @@ TEXTS = {
     "wk_this": "Questa settimana", "wk_last": "Settimana scorsa", "wk_date": "%s %%02d/%%02d", "wk_days": ("Lu", "Ma", "Me", "Gi", "Ve", "Sa", "Do"),
     "wk_of": "%d su 7", "wk_over": "Finita",
     "lv_locked": "Bloccato", "lv_why": "Bloccato: prima vinci il bronzo nel livello %d.%d",
-    "lv_name": "Livello %d.%d", "lv_name_month": "Mese %d/%d, livello %d.%d", "ch_next": "Livello successivo",
+    "lv_name": "Livello %d.%d", "lv_name_month": "Mese %d/%d, livello %d.%d", "ch_next": "Livello successivo", "ch_next_day": "Giorno successivo",
     "mode_players": ("1 giocatore", "2 giocatori"), "tp_player": "Giocatore %d", "tp_starts": "Comincia il giocatore %d", "tp_next": "Tocca al giocatore %d",
     "tp_wins": "Il giocatore %d vince il turno",
     "tp_tie": "Parità: nessun punto", "tp_nobody": "Nessun tempo, nessun punto", "tp_none": "nessun tempo",
@@ -346,8 +347,10 @@ TEXTS = {
                   "<br>A caso: da 1 a 49, diverso per ogni campionato.",
     "new_info": "Quanti dei sei piloti seguono la traiettoria imparata?"
                 "<br>Frenano prima delle curve ed escono di pista meno spesso.<br>0: come nel gioco. Anche le copie: Hank 2 guida come Hank.",
+    "size_all_value": "taglia %d %%",
+    "size_all_info": "Vale per tutti i kart, anche il tuo, nelle gare contro il computer.<br>Quelli grandi pesano di più, quelli piccoli di meno.",
     "perchar_row": "Per pilota",
-    "perchar_info": "No: Ritmo e Avversari migliorati qui sotto valgono per tutti."
+    "perchar_info": "No: Ritmo, Avversari migliorati e Taglia qui sotto valgono per tutti."
                     "<br>Altrimenti: ogni pilota ha i suoi valori, secondo il modello scelto."
                     "<br>Invio mostra tutti i modelli.",
     "cp_equal": "Tutti pari", "cp_rival": "Rivale", "cp_reverse": "Al contrario", "cp_pros": "Pro",

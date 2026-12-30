@@ -86,17 +86,16 @@ def emit_levels(a):
     near(a, f"lv_goto:; pushad; mov ecx,[ebp+{m('km_lvlist')}]; mov [ebp+ecx*4+{m('km_lvsel')}],eax; and eax,{-CHL_ROWS}; mov [ebp+ecx*4+{m('km_lvtop')}],eax; call lv_load; popad; ret")
 
     # The tab opens: the month, the medals, and the list on the next one to do. Keeps every register.
-    ins(a, f"lv_enter:; pushad; call lv_off; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; mov [ebp+{m('km_lvhad')}],0; call ch_arm; call lv_month; call lv_scan; mov eax,[ebp+{m('km_lvnext')}]; call lv_goto; popad; ret")
+    ins(a, f"lv_enter:; pushad; call lv_off; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; call ch_arm; call lv_month; call lv_scan; mov eax,[ebp+{m('km_lvnext')}]; call lv_goto; popad; ret")
 
-    # Back from the race of a level: its medals anew. One of the 48 that has its first medal now leads on to the next one. When the
+    # Back from the race of a level: its medals anew, the same level selected. When the
     # month ended meanwhile, the list of its race is the one of the month before now, with the same place. A list that is gone leads to this
     # month's first level, and no race of the next one starts (km_chnext). Keeps every register.
     near(a, f"lv_return:; pushad; mov edx,[ebp+{m('km_lvlist')}]; test edx,edx; je lv_return_level; push edx; call lv_now; pop edx; sub eax,[ebp+{m('km_lvmonth')}]; cmp eax,1; ja lv_return_gone",
          *(f"mov ecx,[ebp+edx*4+{m(k)}]; mov [ebp+eax*4+{m(k, 4)}],ecx" for k in ("km_lvsel", "km_lvtop")),
          f"inc eax; mov [ebp+{m('km_lvlist')}],eax; call lv_month; call lv_scan; jmp lv_return_out",
          f"lv_return_gone:; mov [ebp+{m('km_lvlist')}],1; mov [ebp+{m('km_chnext')}],0; call lv_month; call lv_scan; xor eax,eax; jmp lv_return_go",
-         f"lv_return_level:; call lv_scan; call lv_cur; cmp [ebp+{m('km_lvhad')}],0; jne lv_return_out; test byte [ebp+eax+{m('km_lvmed')}],3; je lv_return_out",
-         f"inc eax; cmp eax,{LV_LEVELS}; jae lv_return_out", "lv_return_go:; call lv_goto", "lv_return_out:; popad; ret")
+         "lv_return_level:; call lv_scan; jmp lv_return_out", "lv_return_go:; call lv_goto", "lv_return_out:; popad; ret")
 
 
 def emit_month_preset(a):
