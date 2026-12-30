@@ -87,8 +87,8 @@
 ; number of points, chance in 1/256, least speed at the entry (units/s); floats: progress of the
 ; first point (car+224h), most seconds on it, distance at which the normal driver takes over; bytes: highest
 ; speed at the entry (0: any), caution in 1/256 (what the first place takes off the chance in the last lap), chance and caution
-; once the movable things are out of the way (0: the same), largest kart as a code of km_size (0: any), 1 = never the first
-; third of the field, smallest kart (0: any), a byte 0;
+; once the movable things are out of the way (0: the same), largest kart as a code of km_size (0: any), smallest (0: any),
+; two bytes 0;
 ; then the points, 5 units apart, 8 bytes each: x, y, z in 1/32 unit (int16), 2 * speed, the check.
 ; The check of a point: 0 none, 1..119 the least speed (units/s) a kart needs there, 128 + v the highest, 120 + k: the jump
 ; in row k of rt_jumps: the kart computes its flight from its speed, mass, downforce and the gravity (rt_fly). Else it goes
@@ -1470,7 +1470,7 @@ rt_next:
     fnstsw  ax
     test    ah, 41h
     jz      rt_skip
-    mov     eax, edi                          ; too large for it, or too far in front?
+    mov     eax, edi                          ; too large or too small for it?
     mov     ecx, [ebp+20]
     call    L_route_fits
     test    eax, eax

@@ -28,15 +28,11 @@ def emit_routes(a):
     ins(a, "xor ecx,ecx; push eax; call kart_points; lea edx,[eax+eax*1]; pop ecx; call kart_points",
         "pop ecx; test ecx,ecx; jns route_place_late; xor ecx,ecx; route_place_late:; imul eax,ecx; pop ecx; pop ebp; ret")
 
-    # route_fits: eax = a car, ecx = four bytes of a route: the largest size as a code of km_size (0: any), 1: never for the
-    # first third of the field, the smallest size (0: any), unused -> eax = 1 when the car may take it, else 0 (model.route_fits). Keeps the other registers.
+    # route_fits: eax = a car, cl = the largest size of a route as a code of km_size (0: any), ch = the smallest (0: any)
+    # -> eax = 1 when the car may take it, else 0 (model.route_fits). Keeps the other registers.
     a.label("route_fits")
-    ins(a, f"push ebp; push ecx; push edx; mov eax,[eax+{CAR_KART}]; call tune_base; movzx edx,byte [ebp+eax*1+{at(a, 'km_size')}]",
-        "test cl,cl; je route_fits_size; cmp dl,cl; ja route_fits_not; route_fits_size:; push ecx; shr ecx,16; cmp dl,cl; pop ecx; jb route_fits_not; test ch,ch; je route_fits_yes")
-    t_mov(a, "ecx", CAR_MANAGER)
-    ins(a, "push eax")
-    a.call(RACE_PLACE_OF)
-    ins(a, f"lea eax,[eax+eax*2]; cmp eax,[ebp+{at(a, 'km_n')}]; jl route_fits_not; route_fits_yes:; mov eax,1; jmp route_fits_out; route_fits_not:; xor eax,eax; route_fits_out:; pop edx; pop ecx; pop ebp; ret")
+    ins(a, f"push ebp; mov eax,[eax+{CAR_KART}]; call tune_base; movzx eax,byte [ebp+eax*1+{at(a, 'km_size')}]; pop ebp",
+        "test cl,cl; je route_fits_small; cmp al,cl; ja route_fits_not; route_fits_small:; cmp al,ch; jb route_fits_not; mov eax,1; ret; route_fits_not:; xor eax,eax; ret")
 
     # route_gravity: eax = where the physics world holds its gravity (y, negative). Keeps the other registers.
     a.label("route_gravity")

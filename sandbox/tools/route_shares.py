@@ -5,7 +5,7 @@ usage: route_shares.py <race.csv> ... [--old] [--track N] [--each]      several 
 Races of ai_race.py --routes or recordings of race_recorder.py (these have no column of the route: a kart counts as "in" when it
 drives along the shortcut's points where they are away from the road, so tries that were given up early look like the road).
 Per pass at a shortcut's entry: the chance by the rule (model.route_chance, the lap and the place then), what kept a kart from it
-whatever the dice: gave up another one less than a tenth of a lap ago or still on it, too large, among the first third, more than
+whatever the dice: gave up another one less than a tenth of a lap ago or still on it, more than
 14 units beside the entry, too slow, too fast. "meant" is the mean chance of all passes, "possible" the share of the passes that
 nothing kept from it, "in" turned in, "through" came to its end (both as a share of all passes), "back" sent back by a check on the
 way. --old: the rule until 1.14-pre413 (the place counts in every lap); reads geo_routes.inc of the working folder.
@@ -19,7 +19,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "..", "tools")]
 import route_build as RB
-from mhk2patch.model import champ_points, route_chance, route_fits
+from mhk2patch.model import champ_points, route_chance
 
 NAMES = ("Moorhuhn X", "Winter", "Insel", "Ägypten", "Fabrik", "Bergwerk", "Burg", "Sumpf")
 BLOCK, OFF, JUMP = 0.1, 14.0, 0.02
@@ -110,7 +110,7 @@ def race(path, routes, track, old, laps=3, humans=1):
                 p["in"] = p["through"] = False
                 off = math.hypot(v[0] - q["points"][0][0], v[2] - q["points"][0][2])
                 p["why"] = ("on another" if v[7] not in (None, 0, n + 1) else "gave up" if v[4] < block.get(k, -9) else
-                            "third" if not route_fits(place, karts, 100, behind=q["behind"]) else "beside" if off > OFF else
+                            "beside" if off > OFF else
                             "slow" if v[3] < q["vmin"] and not q["chance_clear"] else "fast" if q["vmax"] and v[3] > q["vmax"] else
                             "slow" if v[3] < q["vmin"] else "")
                 out.append(p)

@@ -211,11 +211,9 @@ and data in a new section, `.mod200`.
     first place. The weight w is 1 in the kart's last lap, 0.5 in the lap before it and 0 earlier. So a race of one
     lap has the full weight. The one in *Fabrik* has a second pair of values for a free way: at most two movable
     things within 1.5 units of the line.
-  - Two more values of a shortcut can keep a kart from it (`route_fits`). The first is the smallest
-    and the largest kart size. The second is a mark that the first third of the karts stays on the road, in every lap. Only the long shortcut in
-    *Bergwerk* has this mark.
     The least entry speed in *Fabrik* holds only while things stand in the way, because a slow kart cannot push
     the barrels away.
+  - Each shortcut has the smallest and the largest kart size that take it (`route_fits`).
   - A point can hold a check: the kart must have at least, or at most, a certain speed there. If
     not, it goes on along the road. The checks stand 5 to 15 units after the entry, where the way still runs on
     the road. At the big jump in *Bergwerk*, the way starts 25 units earlier, on the road, so that the karts are

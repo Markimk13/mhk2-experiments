@@ -584,9 +584,9 @@ def route_chance(chance, caution, place, karts, laps_left=1):
     return chance - twice * chance * caution // (256 * 2 * champ_points(0, karts))
 
 
-def route_fits(place, karts, size, largest=SIZE_STEPS[-1], behind=False, smallest=0):
-    """May a kart of `size` percent take a shortcut for karts from `smallest` to `largest`; `behind`: not for the first third (route_fits)?"""
-    return smallest <= size <= largest and not (behind and 3 * place < karts)
+def route_fits(size, largest=SIZE_STEPS[-1], smallest=0):
+    """May a kart of `size` percent take a shortcut for karts from `smallest` to `largest` (route_fits)?"""
+    return smallest <= size <= largest
 
 
 # The jumps on the shortcuts (sandbox/tools/geo_jumps.inc): the ramp's slope as (sine, cosine), the speed gained up to the edge from

@@ -22,10 +22,10 @@ def routes():
     raw = bytes(int(v) for line in re.findall(r"^\s+db\s+(.*)$", text, re.M) for v in line.split(","))
     out, at = [], 0
     while at + 1 < len(raw) and raw[at + 1]:
-        track, n, chance, vmin, entry, tmax, end, vmax, caution, clear, caution_clear, largest, behind, smallest = struct.unpack_from("<4B3f7B", raw, at)
+        track, n, chance, vmin, entry, tmax, end, vmax, caution, clear, caution_clear, largest, smallest = struct.unpack_from("<4B3f6B", raw, at)
         points = [struct.unpack_from("<4h", raw, at + HEADER + 8 * k) for k in range(n)]
         out.append((dict(track=track, chance=chance, vmin=vmin, entry=entry, tmax=tmax, end=end, vmax=vmax, caution=caution,
-                         clear=clear, caution_clear=caution_clear, largest=largest, behind=behind, smallest=smallest), points))
+                         clear=clear, caution_clear=caution_clear, largest=largest, smallest=smallest), points))
         at += HEADER + 8 * n
     return out
 
@@ -43,7 +43,6 @@ class Table(unittest.TestCase):
             self.assertTrue(r["clear"] == 0 or r["clear"] >= r["chance"], r)  # a free way never makes it rarer
             self.assertTrue(r["largest"] == 0 or r["largest"] in K.SIZE_CODES and r["largest"] >= K.SIZE_STD, r)
             self.assertLessEqual(r["smallest"], K.SIZE_STD, r)
-        self.assertEqual([(r["track"], round(r["entry"], 2)) for r, _ in all_routes if r["behind"]], [(5, 0.19)])   # the long one of Bergwerk
 
     def test_checks(self):
         """The checks on the way (the last byte of a point): the three jumps, and Fabrik's least speed with a free way."""
@@ -75,10 +74,8 @@ class Chance(unittest.TestCase):
                         self.assertEqual(chances[-1], r["chance"])
 
     def test_fits(self):
-        self.assertEqual([route_fits(p, 7, 100, behind=True) for p in range(7)], [False] * 3 + [True] * 4)
-        self.assertEqual([route_fits(p, 50, 100, behind=True) for p in (0, 16, 17, 49)], [False, False, True, True])
-        self.assertEqual([route_fits(0, 7, size, 200) for size in (25, 200, 210)], [True, True, False])
-        self.assertEqual([route_fits(0, 7, size, 200, smallest=50) for size in (25, 50, 100)], [False, True, True])
+        self.assertEqual([route_fits(size, 200) for size in (25, 200, 210)], [True, True, False])
+        self.assertEqual([route_fits(size, 200, smallest=50) for size in (25, 50, 100)], [False, True, True])
 
 
 class Jump(unittest.TestCase):
