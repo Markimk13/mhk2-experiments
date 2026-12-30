@@ -361,19 +361,21 @@ def emit_result(a):
     a.raw("83 CD FF", "or          ebp,0FFFFFFFFh")
     a.jmp(CH_LIST_END)
 
-    # What follows the challenge just driven in its list: eax = its place (0: there is no button), edx = the text of its button. A level only
+    # What follows the challenge just driven in its list: eax = its place, on Täglich the day (0: there is no button), edx = the text of its button. A level only
     # when it is open: the one driven has a medal, or it was open before; else its text is grey (TXT_CH_NEXT_LOCKED), as behind the last one of a list.
-    # Two players, Täglich, Zufall: nothing. ebp = tune_T. Clobbers ecx.
-    near(a, f"ch_after:; mov edx,{TXT_CH_NEXT}; mov eax,[ebp+{at(a, 'km_chpage')}]; cmp eax,{PAGE_LV}; je ch_after_level; cmp eax,{PAGE_CHL}; jne ch_after_none",
+    # A day (its text: + TXT_CH_NEXT_DAY) once it is there (wk_after). Two players, Zufall: nothing. ebp = tune_T. Clobbers ecx.
+    near(a, f"ch_after:; mov edx,{TXT_CH_NEXT}; mov eax,[ebp+{at(a, 'km_chpage')}]; cmp eax,{PAGE_LV}; je ch_after_level; cmp eax,{PAGE_WK}; je ch_after_day; cmp eax,{PAGE_CHL}; jne ch_after_none",
          f"mov eax,[ebp+{at(a, CHL_SEL)}]; inc eax; cmp eax,[ebp+{at(a, CHL_COUNT)}]; jae ch_after_end; ret",
          f"ch_after_level:; call lv_cur; inc eax; mov ecx,eax; call lv_total; cmp ecx,eax; jae ch_after_end; mov eax,ecx; mov edx,{TXT_CH_NEXT}; cmp [ebp+{at(a, 'km_lvlist')}],0; jne ch_after_out",
          f"test byte [ebp+eax+{at(a, 'km_lvmed')}],{LV_LOCKED}; je ch_after_out",
          f"push eax; mov eax,[ebp+{at(a, CH_BEST)}]; call lv_medal; mov ecx,eax; pop eax; mov edx,{TXT_CH_NEXT}; test ecx,ecx; jne ch_after_out", f"ch_after_end:; mov edx,{TXT_CH_NEXT_LOCKED}; ret",
-         "ch_after_none:; xor eax,eax", "ch_after_out:; ret")
+         f"ch_after_day:; call wk_after; mov edx,{TXT_CH_NEXT + TXT_CH_NEXT_DAY}; jb ch_after_out; mov edx,{TXT_CH_NEXT_LOCKED + TXT_CH_NEXT_DAY}; ret", "ch_after_none:; xor eax,eax", "ch_after_out:; ret",
+         # "equal": the text edx of ch_after is a grey one
+         f"ch_after_grey:; cmp edx,{TXT_CH_NEXT_LOCKED}; je ch_after_grey_out; cmp edx,{TXT_CH_NEXT_LOCKED + TXT_CH_NEXT_DAY}", "ch_after_grey_out:; ret")
 
     # Item eax of the page becomes the button for the next one: the text edx of ch_after, a label when it is grey (no key and no mouse
     # selects it). esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
-    near(a, f"ch_after_text:; cmp edx,{TXT_CH_NEXT_LOCKED}; jne ch_item_text; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; mov [ecx],0; jmp ch_item_text")
+    near(a, f"ch_after_text:; call ch_after_grey; jne ch_item_text; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; mov [ecx],0; jmp ch_item_text")
     # That button was pressed: the page of km_chpage starts the place of km_chnextk (km_chnext), the menu loads with the picture of its track.
     # ebp = tune_T. Keeps all registers.
     near(a, f"ch_after_press:; pushad; mov eax,[ebp+{at(a, 'km_chnextk')}]; mov [ebp+{at(a, 'km_chnext')}],eax; call ch_after_track; test eax,eax; js ch_after_press_out")
@@ -383,8 +385,8 @@ def emit_result(a):
     ins(a, f"push eax; lea eax,[ebp+{at(a, 'km_chpicf')}]; push eax")
     t_call_import(a, IMP_WSPRINTF)
     ins(a, f"add esp,12; mov [ebp+{at(a, 'km_chpic')}],1", "ch_after_press_out:; popad; ret")
-    # The track of place eax of the list of km_chpage: eax = its position in the track list, -1 without the file. Clobbers ecx, edx.
-    near(a, f"ch_after_track:; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_LV}; jne ch_after_track_list; call lv_key; xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx; dec eax; ret",
+    # The track of place eax of the list of km_chpage (Täglich: of the day eax): eax = its position in the track list, -1 without the file. Clobbers ecx, edx.
+    near(a, f"ch_after_track:; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_WK}; je ch_after_track_day; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_LV}; jne ch_after_track_list; call lv_key; jmp ch_after_track_seed", "ch_after_track_day:; call ch_daily_seed", f"ch_after_track_seed:; xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx; dec eax; ret",
          f"ch_after_track_list:; push eax; call sv_read; pop eax; call sv_head; test eax,eax; je ch_after_track_none; mov eax,[eax+{CHL_E_TRACK}]; ret", "ch_after_track_none:; dec eax; ret")
     # In place of the call between the path of the menu's loading picture ([esp+4]) and its read.
     a.label("load_pic")
@@ -497,6 +499,14 @@ def emit_result(a):
     a.label("ch_hudrow_done")
     a.raw("5D", "pop         ebp")
     a.jmp(CH_HUDROW_BACK)
+
+    # The x of the labels top right, for all their lines: two players have wider ones. st0 = the distance from the right edge; eax = the text: kept.
+    a.label("ch_hudlabel")
+    a.raw("D9 44 24 1C", "fld         dword ptr [esp+1Ch]")                      # displaced
+    ins(a, f"push ebp; call tune_base; cmp [ebp+{at(a, 'km_tp')}],0; je ch_hudlabel_game; fmul [ebp+{at(a, 'tp_hud_label_x')}]; jmp ch_hudlabel_done", "ch_hudlabel_game:")
+    t_mem(a, "D8", 1, HUD_LABEL_X, "fmul        dword ptr %s")                   # displaced
+    ins(a, "ch_hudlabel_done:; pop ebp")
+    a.jmp(CH_HUDLABEL_BACK)
 
     # eax -> a time (float): eax = the opening colour tag of the best medal it reaches, edx = its stars and the
     # closing tag (lv_tag); two empty strings without a medal. ebp = tune_T. Clobbers ecx.

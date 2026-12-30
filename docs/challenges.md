@@ -144,6 +144,8 @@ driver and the same tuning values. A new day begins at midnight UTC (1:00 in Ger
   It counts as a challenge in the [stats](stats.md), but not for the daily streak and not for the achievements *Golden days* (*Goldene Tage*) and *One week* (*Eine Woche*).
 - **Last week.** On the choice of the week (*This week*, *Diese Woche*), press ← or → for *Last week* (*Letzte Woche*). It shows your times, but you cannot
   drive its days any more. After a new week begins, the tab opens once with the last week when you drove in it.
+- **The next day.** The result page and the pause page have the button *Next day* (*Nächster Tag*). It starts the challenge of the next day at once.
+  While that day is not open yet, the button is grey.
 - **Keep a day.** Press *Save* to keep a day for longer. You can always drive it on *Saved list*.
 - **A race at midnight.** The race belongs to the day of its challenge. What counts is the moment when you start or restart it.
 
@@ -161,7 +163,7 @@ choice. The levels come in 6 groups of 8, from *Level 1.1* to *Level 6.8*. The f
 - **The list.** It shows one group at a time: 1.1-1.8, 2.1-2.8 and so on. Each row has the track, the preset and your best time in the colour of its medal.
   The page opens on the next level to do. The chosen level is orange, with its track and preset. While you are elsewhere on the page, it is green. Above the list are your medals of each kind.
 - **The next level.** The result page and the pause page have the button *Next level* (*Nächstes Level*). It starts the next level at
-  once, with the same driver. While that level is locked, the button is grey, and also after the last level. After your first medal on a level, *Challenges* leads back to the page with the next level chosen.
+  once, with the same driver. While that level is locked, the button is grey, and also after the last level.
 
 1. Press ↓ or Enter to go from the tab to *Driver*. Press it again for the choice of the list, and once more to go to the levels.
 2. Choose a level with ↑ and ↓. ← and → go to the next 8 levels and stay in the same row. The arrows of *1.1-1.8 (1 of 6)* above the list do the same with the mouse. They are orange while ← and → work on them.
@@ -221,17 +223,20 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
   you a new one. The phantom of the day shows where your best run fired it.
 - **Behind the finish line.** You do not drive any more. Press Enter or click for *Repeat Race* (*Rennen wiederholen*) at the bottom: the
   race starts again at once. Your time, medal and phantom are already saved. Without a press, the result page follows. For a level, a level of the
-  month or a saved challenge, *Next level* (*Nächstes Level*) is beside it. It is grey when the next one is locked, and after the last one of the list. Else press ← or → to choose, then press Enter or click. A steering key that you still hold does nothing.
+  month or a saved challenge, *Next level* (*Nächstes Level*) is beside it. For a daily challenge, it is *Next day* (*Nächster Tag*). It is grey when the next one is locked or not open yet, and after the last one of the list. Else press ← or → to choose, then press Enter or click. A steering key that you still hold does nothing.
 - **The finish.** The race ends after the stretch. The result page shows the medal that you won. Below it are the time of this run (*Time*, *Zeit*), the time of the
-  next medal and your best time (*Best time*, *Bestzeit*) in the colour of its medal. A new medal or a new best time has [a green line](#medals). The last line says how much is missing to [the next medal](#medals). *Next* leads to the same lines with the buttons
+  next medal and your best time (*Best time*, *Bestzeit*). Each time has the colour of its medal, and the stars of the medal stand behind it. A new medal or a new best time has [a green line](#medals). The last line says how much is missing to [the next medal](#medals). *Next* leads to the same lines with the buttons
   *Repeat Race*, *Save* and *Challenges* (*Herausforderungen*). No
   highscore list follows. *Repeat Race* starts the same stretch again. *Save* saves
   the challenge with your best time and its phantom.
 - **The next one.** For a level, a level of the month or a saved challenge, the result page and the pause page have one more button:
-  *Next level* (*Nächstes Level*). It starts the next one of the list. You do not go to the challenge
+  *Next level* (*Nächstes Level*), for a daily challenge *Next day* (*Nächster Tag*). It starts the next one of the list. You do not go to the challenge
   page first. A race that you leave from the pause page does not count. After the last one of the list, the button is grey.
+  *Next day* is grey while the next day is not open yet.
 - **The way back.** *Challenges* leads back to the tab that you started the race from. The same challenge is on the page, with the same
   preset and driver. The pause page has this button too.
+- **The next one from the list.** After a race, the challenge that you drove last is selected in its list. Press ↓ to select the next one, then press Enter to start it.
+  This works until you open a tab or leave the page. Then Enter on a challenge goes to *Next* again.
 
 ![challenge race](../screenshots/19-challenge-race.png)
 
@@ -263,8 +268,8 @@ lost race, and your driver does not cheer.
 
 Your best time has the colour of the best medal it reaches: on the challenge page, the pause
 page and the result page. Without a medal, it stays white.
-In the lists, on the challenge page and on the pause page, the stars of the medal stand behind the time: one for bronze, two for silver, three for gold.
-In the lists they have a column of their own, so they stand exactly below each other.
+In the lists, on the challenge page, the pause page and the result page, the stars of the medal stand behind the time: one for bronze, two for silver, three for gold.
+In the lists and on the result page they have a column of their own, so they stand exactly below each other.
 
 The times come from races of computer karts on the same track with the same tuning values. A
 good run with the power can is about as fast as these computer karts, and that wins silver. For
@@ -381,7 +386,7 @@ Then press Enter on *Challenge* (*Herausforderung*).
 2. Press Enter on *Next* and drive. For another try, press Enter behind the finish line, or use *Restart* (*Neustart*) on the pause page.
 3. Choose *Done* (*Fertig*) on the result page after your last try.
 4. The other player chooses a driver and presses *Next*. The phantom in the race is the best run of the first player.
-5. The round ends when the second player beats the time of the first one, or chooses *Done*. Then the page shows both times and the points.
+5. The round ends when the second player beats the time of the first one, or chooses *Done*. Then the page shows both times and the points. The winner's time is green.
    *Next* draws a new stretch for the next round. *Enter seed* and *New stretch* are grey until then.
    The other player starts that round.
 

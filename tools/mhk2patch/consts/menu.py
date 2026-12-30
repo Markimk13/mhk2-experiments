@@ -544,7 +544,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             # the tab "Täglich" (challenge_week.py): 1 the last week, the day its page opened on, the day selected; its file; the day on which the run began (ch_grid)
             ("km_wklast", 4), ("km_wktoday", 4), ("km_wkday", 4), ("km_wk", WK_BYTES), ("km_runday", 4),
             ("km_lvmonth", 4), ("km_lvnow", 4),      # the month of the list shown (challenge_month); the tag of the month now
-            ("km_lvlock", 4), ("km_lvhad", 4),                         # 1: the one drawn is locked; the medal it had before its race
+            ("km_lvlock", 4), ("km_chback", 4),                        # 1: the one drawn is locked; 1: back from a race in a list, whose row has the selection (ch_back_go)
             ("km_lvwant", 4), ("km_lvsrc", 4), ("km_lvslot", 4),       # lv_want; where the phantom of the best time is (lv_find)
             ("km_lvmine", 4),             # ... the number of the phantom file that the challenge drawn has as a level of a month (lv_want)
             ("km_lvname", 64),            # the name of a level (lv_name), of a saved one, or both (ch_names)

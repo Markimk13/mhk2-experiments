@@ -145,7 +145,7 @@ TEXTS = {
     "wk_this": "Cette semaine", "wk_last": "Semaine dernière", "wk_date": "%s %%02d/%%02d", "wk_days": ("Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"),
     "wk_of": "%d sur 7", "wk_over": "Terminé",
     "lv_locked": "Bloqué", "lv_why": "Bloqué : gagne d'abord le bronze au niveau %d.%d",
-    "lv_name": "Niveau %d.%d", "lv_name_month": "Mois %d/%d, niveau %d.%d", "ch_next": "Niveau suivant",
+    "lv_name": "Niveau %d.%d", "lv_name_month": "Mois %d/%d, niveau %d.%d", "ch_next": "Niveau suivant", "ch_next_day": "Jour suivant",
     "mode_players": ("1 joueur", "2 joueurs"), "tp_player": "Joueur %d", "tp_starts": "Le joueur %d commence", "tp_next": "Au tour du joueur %d",
     "tp_wins": "Le joueur %d gagne la manche",
     "tp_tie": "Égalité : pas de point", "tp_nobody": "Pas de temps, pas de point", "tp_none": "pas de temps",

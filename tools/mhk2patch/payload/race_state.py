@@ -78,7 +78,7 @@ def emit_race_tick(a):
     # One player behind the finish line (edi = the race state): is there a next one, and is it open (ch_after)? Asked until the buttons show, when
     # everything of the race is booked; "Rennen wiederholen" is selected then. After it "menu left" / "menu right" select: the game reads both
     # only in the frame of the press, the stick too, so a direction held since before the finish does nothing. Clobbers eax, ecx, edx.
-    near(a, f"race_pick:; cmp [edi+{RACE_FINISH_WAIT}],{f32(RACE_FINISH_TIME - RACE_PRESS_GUARD)}; jle race_pick_keys; mov [ebp+{m('km_racesel')}],0; call ch_after; cmp edx,{TXT_CH_NEXT_LOCKED}; jne race_pick_open",
+    near(a, f"race_pick:; cmp [edi+{RACE_FINISH_WAIT}],{f32(RACE_FINISH_TIME - RACE_PRESS_GUARD)}; jle race_pick_keys; mov [ebp+{m('km_racesel')}],0; call ch_after; call ch_after_grey; jne race_pick_open",
          f"or eax,-1; race_pick_open:; mov [ebp+{m('km_racenext')}],eax; ret", f"race_pick_keys:; cmp [ebp+{m('km_racenext')}],0; jle race_pick_out; call race_button; je race_pick_out")
     for sel, name in enumerate((STR_MENU_LEFT, STR_MENU_RIGHT)):
         t_lea(a, "eax", name)
@@ -126,7 +126,8 @@ def emit_race_tick(a):
          "race_hud_pair:")
     for sel, ((on, off), x) in enumerate(zip(TXT_RACE_PAIR, RACE_PAIR_X)):
         grey = f"mov ecx,{TXT_RACE_OFF[1]}; cmp [ebp+{m('km_racenext')}],0; jl race_hud_pair{sel}; " if sel else ""
-        near(a, f"{grey}mov ecx,{on}; cmp [ebp+{m('km_racesel')}],{sel}; je race_hud_pair{sel}; mov ecx,{off}", f"race_hud_pair{sel}:; mov esi,{f32(x)}; mov edx,{f32(RACE_PAIR_Y)}; call race_hud_btn")
+        day = f"cmp [ebp+{m('km_chpage')}],{PAGE_WK}; jne race_hud_place{sel}; add ecx,{TXT_CH_NEXT_DAY}; race_hud_place{sel}:; " if sel else ""           # "Nächster Tag"
+        near(a, f"{grey}mov ecx,{on}; cmp [ebp+{m('km_racesel')}],{sel}; je race_hud_pair{sel}; mov ecx,{off}", f"race_hud_pair{sel}:; {day}mov esi,{f32(x)}; mov edx,{f32(RACE_PAIR_Y)}; call race_hud_btn")
     ins(a, "race_hud_done:; add esp,0x80; popad", "race_hud_out:; ret")
     # The button with the text id ecx, its middle at esi, edx (floats of 800 x 600, x from the middle of the picture), ebx = the y scale. Clobbers
     # eax, ecx, edx, esi, edi.

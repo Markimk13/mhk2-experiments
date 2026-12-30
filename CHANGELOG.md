@@ -320,14 +320,15 @@ versions stay.
   *3 Fallen gesetzt* (3 traps set) counts the new ones after each best time.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** in a challenge for two players, the second player sees the time of the first one above *Bestzeit* (best time) at the top right, so the faster time is on top.
+  After the round, the page shows the winner's time in green.
   A missing time shows as *--:--:--*. *Auswahl* (choice) and *Mix-Chance* (Mix chance) of two players are settings of their own, apart from those of *Zufall* (random).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** in a challenge for two players, the result page between the tries says whose turn it is and how much time is left. The times stand below each other, and the second player sees how much is missing
   (*Es fehlen 0.97 s*, 0.97 s behind). With the same time, it says *Gleichstand, fahr schneller!* (tied, drive faster!). When the round is over, the second player sees
   *Gewonnen* (you win) or *Verloren* (you lose) at once.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
-- **Challenges:** the result page of one player has the same layout. The medal stands on top, below it your time, the time of the next medal and your best time
-  in the colour of its medal. The line below says how much is missing (*Es fehlen 0.33 s zu Gold*, 0.33 s short of gold).
+- **Challenges:** the result page of one player has the same layout. The medal stands on top, below it your time, the time of the next medal and your best time.
+  Each time has the colour of its medal, with the stars behind it. The line below says how much is missing (*Es fehlen 0.33 s zu Gold*, 0.33 s short of gold).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** a new medal has a green line of its own, also behind the finish line: *Neue Medaille* (new medal), with the level that it opens, for example
   *Neue Medaille, Level 1.8 freigeschaltet* (new medal, level 1.8 unlocked). Bronze has one star behind its name, silver two and gold three.
@@ -350,9 +351,10 @@ versions stay.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Phantom karts](docs/phantom-karts.md#the-times-of-your-drivers)
 - **Challenges:** the result page and the pause page have the button *Nächstes Level* (next level). It starts the next level,
   level of the month or saved challenge at once. While the next level is locked, and after the last one of a list, it is grey.
+  On *Täglich* (daily), the button is *Nächster Tag* (next day), grey while the next day is not open yet.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** after a race, the last button of the result page and of the pause page is *Herausforderungen* (challenges). It leads back
-  to the tab and the challenge that you started from. Before, it led to the main menu.
+  to the tab, and in a list the challenge that you drove last is selected. Press ↓ and Enter to start the next one. Before, the button led to the main menu.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** a small map of the track shows the stretch, its start and its finish. It is in place of the text with the length and
   the start. *Vorlage* (preset) goes through the presets in the order of the tuning page.

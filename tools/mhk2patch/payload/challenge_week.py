@@ -78,11 +78,17 @@ def emit_week(a):
     t_mov(a, "ebx", GP_POINTER)
     ins(a, "call wk_show; popad; ret")
 
-    # Back from the race of a day: it is selected, in the last week when a new one began meanwhile (which has then shown it). With a clock that
+    # Back from the race of a day: it is selected, in the last week when a new one began meanwhile (which has then shown it, but not when "Nächster Tag" goes on at once). With a clock that
     # was set the tab opens anew. ebx = GameParameters. Keeps every register.
     near(a, f"wk_return:; pushad; call ch_today; mov {today},eax; mov esi,[ebp+{m(CH_DAY)}]; mov {day},esi; mov {last},0; mov ecx,eax; mov eax,esi; call wk_open; jb wk_return_load",
-         f"mov eax,ecx; call wk_monday; mov edi,eax; sub eax,esi; dec eax; cmp eax,{WK_DAYS}; jae wk_return_new; mov {last},1; call wk_read; mov {wk(8)},edi; call wk_write",
+         f"mov eax,ecx; call wk_monday; mov edi,eax; sub eax,esi; dec eax; cmp eax,{WK_DAYS}; jae wk_return_new; mov {last},1; cmp [ebp+{m('km_chnext')}],0; jne wk_return_load; call wk_read; mov {wk(8)},edi; call wk_write",
          "wk_return_load:; call wk_load; popad; ret", "wk_return_new:; call wk_enter; popad; ret")
+
+    # What "Nächster Tag" starts is a day: the one behind the day driven, also the Monday behind a Sunday, once it is there. wk_after: eax = that day; "below": it
+    # can be driven now. Clobbers ecx, edx.
+    ins(a, f"wk_after:; call ch_today; mov ecx,eax; mov eax,[ebp+{m(CH_DAY)}]; inc eax; jmp. wk_open")
+    # wk_after_take (from ch_after_take, behind wk_return; eax = the day): this week with it drawn. No longer there (the clock was set): nothing starts.
+    near(a, f"wk_after_take:; mov ecx,{today}; call wk_open; jae wk_after_take_no; mov {day},eax; mov {last},0; jmp wk_load", f"wk_after_take_no:; mov [ebp+{m('km_chnext')}],0; ret")
 
 
 def emit_week_page(a):
@@ -145,12 +151,12 @@ def emit_week_input(a):
     near(a, f"wk_update_save:; call sel_keep; call ch_save; call play_toggle; mov eax,{CHL_ITEM_DELETE}; jmp wk_update_show",
          # the choice of the week: two, so both arrows take the other one (menu rule 16)
          f"wk_update_list:; call play_toggle; mov eax,[ebp+{m('km_wklast')}]; xor eax,1; call wk_show; mov eax,{LV_ITEM_LIST}; jmp wk_update_show",
-         "wk_update_enter:; call wk_next; jmp wk_update_to",
+         "wk_update_enter:; call wk_next; call ch_back_go; jne wk_update_go; jmp wk_update_to",
          # the race: when the week ended while the page was open (or the clock was set), the tab opens anew
          f"wk_update_go:; cmp [ebp+{m('km_wklast')}],0; jne wk_update_out; call ch_today; mov ecx,eax; mov eax,[ebp+{m('km_wkday')}]; call wk_open; jae wk_tab; mov eax,{PAGE_WK}; call ch_start; jmp wk_update_out")
 
     # The tab "Täglich" chosen (from ch_tab_go, with the registers of a page's input pushed).
-    ins(a, "wk_tab:; call wk_enter")
+    ins(a, "wk_tab:; call ch_back_off; call wk_enter")
     open_page(a, PAGE_WK)
     select_item(a, CHL_ITEM_TAB0 + CH_TAB_DAILY)
     ins(a, "call ch_keep; jmp. tune_out")

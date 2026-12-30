@@ -145,7 +145,7 @@ TEXTS = {
     "wk_this": "Den här veckan", "wk_last": "Förra veckan", "wk_date": "%s %%02d/%%02d", "wk_days": ("Må", "Ti", "On", "To", "Fr", "Lö", "Sö"),
     "wk_of": "%d av 7", "wk_over": "Förbi",
     "lv_locked": "Låst", "lv_why": "Låst: vinn först brons på nivå %d.%d",
-    "lv_name": "Nivå %d.%d", "lv_name_month": "Månad %d/%d, nivå %d.%d", "ch_next": "Nästa nivå",
+    "lv_name": "Nivå %d.%d", "lv_name_month": "Månad %d/%d, nivå %d.%d", "ch_next": "Nästa nivå", "ch_next_day": "Nästa dag",
     "mode_players": ("1 spelare", "2 spelare"), "tp_player": "Spelare %d", "tp_starts": "Spelare %d börjar", "tp_next": "Det är spelare %d:s tur",
     "tp_wins": "Spelare %d vinner omgången",
     "tp_tie": "Oavgjort: ingen poäng", "tp_nobody": "Ingen tid, ingen poäng", "tp_none": "ingen tid",

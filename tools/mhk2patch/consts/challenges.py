@@ -237,6 +237,7 @@ TXT_CH_R_NAME = 1433                                    # the names of the times
 TXT_CH_R_MEDAL, TXT_CH_R_NEW_HEAD = 1439, 1442          # ... 1439..1441: gold, silver, bronze; "Neue Bestzeit" as the headline
 TXT_CH_R_WON = 1443                                     # a new medal; 1444: which also opens a level
 TXT_CH_R_TIME_MEDAL = 1445                              # 1445..1447: a time in the colour of gold, silver, bronze
+TXT_CH_R_STARS, CH_R_X_STARS = 1567, 572.0              # 1567..1569: its stars, in a column of their own behind the times (one player), as in the lists
 TXT_TP_R_LOST = 1448                                    # the headline of the second player when the time is up
 TXT_TP_FIN_WON = 1449                                   # 1449..1451: won, lost, tied, big behind the finish line
 TXT_TP_ASK = 1452                                       # three offers: the first player has to choose
@@ -521,6 +522,7 @@ RESULT_Y_NEXT = (410, 450, 490, 550)                 # the four buttons
 RESULT_Y_LINE = 540
 TXT_CH_NEXT = 1314               # "Nächstes Level", for a level of the month and a saved challenge too (1315, 1316: TXT_RACE_PAIR)
 TXT_CH_NEXT_LOCKED = 1318        # "Nächstes Level", grey
+TXT_CH_NEXT_DAY = 260            # on Täglich "Nächster Tag": each of these texts and those behind the finish line (TXT_RACE_PAIR, TXT_RACE_OFF) + this
 # The same button on the pause page (0Bh; 0Ah without "Neustart"): in place of the way out, which moves down (added behind the title).
 PAUSE_ITEM_WAY = {0x0A: 5, 0x0B: 6}
 PAUSE_Y_WAY = 514                # its y below a button for the next one
@@ -544,6 +546,10 @@ CH_HUDLAP_END = 0x004195D2
 CH_HUDBEAT_HOOK, CH_HUDBEAT_ORIG, CH_HUDBEAT_BACK = CH_HUDLAP_END, "57 8D 4C 24 28 6A 68", 0x004195D9
 CH_HUDBEAT_END, TXT_HUD_BEST = 0x004197A4, 104          # behind the third line (ebp = 0Fh there)
 CH_HUDROW_HOOK, CH_HUDROW_ORIG, CH_HUDROW_BACK = 0x004195E6, "D9 44 24 10 D8", 0x004195F0
+# The labels of these lines start HUD_LABEL_X (the game's float 200.0) units of 800 left of the right edge, the times end 50 left of it and begin about 73
+# behind the labels. "Spieler 1" (79 wide) and "Giocatore 1" (104) need more: two players have TP_HUD_LABEL_X for all their lines.
+CH_HUDLABEL_HOOK, CH_HUDLABEL_ORIG, CH_HUDLABEL_BACK, HUD_LABEL_X = 0x00419221, "D9 44 24 1C D8", 0x0041922B, 0x00597338
+TP_HUD_LABEL_X = 240.0
 HUD_ROW_LAP, HUD_ROW_BEST = 0x0059731C, 0x005965D8     # the game's floats 40.0 and 60.0
 # In a challenge the lap line is the next better medal than CH_BEST (user 2026-12-23): its name in its colour in place
 # of the game's text 103, its time in place of the lap time (read at 0x419484). The game writes a time as "mm:ss:hh" in
@@ -716,6 +722,7 @@ TP_HUD_Y = 16.0                                         # the time left in the m
  TXT_TP_RULES, TXT_RACE_DONE, TXT_TP_NEW, TXT_TP_GIVEUP, _, TXT_TP_RESET, TXT_TP_CONF_TITLE, TXT_TP_CONF_INFO, TXT_TP_END,
  TXT_TP_HUD_LEFT, TXT_TP_HUD_LAST, _, _, TXT_TP_R_LEFT, TXT_TP_R_OVER, TXT_TP_R_LACK, TXT_TP_P_HEAD,
  _) = range(1320, 1346)                                  # (1340: TXT_CH_R_TIME, 1345: TXT_RACE_PAIR)
+TXT_TP_TIME_WIN = 1570                                  # TXT_TP_TIME with the time in green: the one that has won the round
 TXT_TP_NAME, TXT_TP_LEVEL = 1374, 1375                  # what a round is called that is no level; the level's name on the page
 TXT_TRAP_ROW, TXT_TRAP_LABEL = 1376, 1378               # "Fallen": the row off, on; the label off, on
 # The page "Regeln": its button and title, the reset that is off, why nothing can be changed, "Auswahl" and "Mix-Chance" as labels; the line on the page of

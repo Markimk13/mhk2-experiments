@@ -216,6 +216,8 @@ def emit_challenge_data(a):
     for name, text, what in (("trap_fmt", STR_TRAP_FMT, "the number of traps top right"), ("trap_time", STR_TRAP_TIME, "... ends where a time ends")):
         a.label(name)
         a.data(text.encode() + b"\0", what)
+    a.label("tp_hud_label_x")
+    a.data(struct.pack("<f", TP_HUD_LABEL_X), "float %g: the labels top right start so far from the right edge" % TP_HUD_LABEL_X)
     a.label("tp_limit")
     a.data(struct.pack("<f", TP_LIMIT), "float %g: the seconds that each of two players may drive" % TP_LIMIT)
     a.label("tp_ceil")

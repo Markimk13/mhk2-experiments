@@ -16,10 +16,11 @@ ID = 48                                          # one more dword of the frame (
 
 
 def time_row(a, name, y):
-    """The item "Spieler 1: 00:31:42", or that there is no time; edi = the player (0, 1)."""
+    """The item "Spieler 1: 00:31:42", the time green when it has won the round, or that there is no time; edi = the player (0, 1)."""
     m = lambda n, off=0: at(a, n, off)
-    near(a, f"lea eax,[edi+1]; mov [esp+{NUM}],eax; mov eax,[ebp+edi*4+{m('km_tptime')}]; test eax,eax; je {name}_none; lea edx,[esp+{STR}]; call tp_time_text; mov [esp+{TRACK}],eax")
-    add_text(a, TXT_TP_TIME, [(NUM,), (TRACK,)], y)
+    near(a, f"lea eax,[edi+1]; mov [esp+{NUM}],eax; mov eax,[ebp+edi*4+{m('km_tptime')}]; test eax,eax; je {name}_none; lea edx,[esp+{STR}]; call tp_time_text; mov [esp+{TRACK}],eax",
+         f"mov ecx,{TXT_TP_TIME}; cmp [ebp+{m('km_tpphase')}],{TP_RESULT}; jne {name}_has; cmp [ebp+{m('km_tpwin')}],edi; jne {name}_has; mov ecx,{TXT_TP_TIME_WIN}; {name}_has:")
+    add_text(a, "ecx", [(NUM,), (TRACK,)], y)
     ins(a, f"lea ecx,[esp+{STR}]")
     a.call(STR_DTOR)
     near(a, f"jmp {name}_done", f"{name}_none:")

@@ -334,6 +334,7 @@ def site_patches(labels):
     jump(REAR_CAM_HOOK, REAR_CAM_ORIG, "rear_cam", "countdown: the rear view only, no other camera")
     jump(REAR_PLAYER_HOOK, REAR_PLAYER_ORIG, "rear_player", "split screen: no rear view for who has finished")
     jump(CH_HUDROW_HOOK, CH_HUDROW_ORIG, "ch_hudrow", "challenge: with gold the best time top right in the lap time's line")
+    jump(CH_HUDLABEL_HOOK, CH_HUDLABEL_ORIG, "ch_hudlabel", "two players: the labels of the times top right further left, clear of the times")
     jump(CH_MAP_HOOK, "C7 44 01 F4 C0 C0 C0 FF", "ch_mapcol", "challenge: the stretch in colour on the minimap")
     for va in TOP_FIVE_CALLS:
         retarget(va, TOP_FIVE, "ch_top5", "challenge: no highscore entry")

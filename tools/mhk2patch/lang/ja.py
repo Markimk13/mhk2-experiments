@@ -116,7 +116,7 @@ TEXTS = {
     "wk_this": "こんしゅう", "wk_last": "せんしゅう", "wk_date": "%s %%02d/%%02d", "wk_days": ("げつ", "か", "すい", "もく", "きん", "ど", "にち"),
     "wk_of": "%d / 7", "wk_over": "おわり",
     "lv_locked": "ロック", "lv_why": "ロック: さきに レベル %d.%d で どうメダルを とる",
-    "lv_name": "レベル %d.%d", "lv_name_month": "%d がつ %d, レベル %d.%d", "ch_next": "つぎの レベル",
+    "lv_name": "レベル %d.%d", "lv_name_month": "%d がつ %d, レベル %d.%d", "ch_next": "つぎの レベル", "ch_next_day": "つぎの ひ",
     "mode_players": ("ひとりで", "ふたりで"), "tp_player": "プレイヤー %d", "tp_starts": "プレイヤー %d から スタート", "tp_next": "つぎは プレイヤー %d", "tp_wins": "プレイヤー %d の かち",
     "tp_tie": "おなじ タイム: てんなし", "tp_nobody": "タイムなし、てんなし", "tp_none": "タイムなし",
     "tp_rules": "ひとり %d:%02d ずつ、いちばん いい タイムで しょうぶ",

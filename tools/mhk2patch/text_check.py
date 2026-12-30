@@ -151,9 +151,10 @@ def buffer_faults(texts):
     fits(0x40, len(t[TXT_LV_NAME_MONTH] % (12, 2099, 3, 8) + t[TXT_CHL_NAME_ALSO] % 99999))
     fits(0xF0, *(len(t[n].replace("%s", time)) for n in range(TXT_TP_POINTS, TXT_TP_P_HEAD) if n in t))
     fits(0x100, *(len(t[n]) for n in (TXT_CH_R_NEW, TXT_CH_R_NEW_HEAD, TXT_CH_R_WON, TXT_CH_R_WON + 1, TXT_TP_R_LOST, TXT_TP_R_TIE, TXT_TP_R_TIE + 1, *range(TXT_CH_R_GOLD, TXT_CH_R_NONE + 1), *range(TXT_CH_R_NAME, TXT_CH_R_NAME + 4), *range(TXT_CH_R_MEDAL, TXT_CH_R_MEDAL + 3))),
-         *(len(t[TXT_CH_R_LACK + k].replace("%d", "9999")) for k in range(3)), len(t[TXT_CH_R_TIME_NEW] % time), *(len(t[TXT_CH_R_TIME_MEDAL + k] % time) for k in range(3)), *(len(t[TXT_TP_R_NEW_TRAPS] % t[TXT_TRAPS_SET + k]) for k in (0, 1)))
+         *(len(t[TXT_CH_R_LACK + k].replace("%d", "9999")) for k in range(3)), len(t[TXT_CH_R_TIME_NEW] % time), *(len(t[TXT_CH_R_TIME_MEDAL + k] % time) for k in range(3)), *(len(t[TXT_CH_R_STARS + k]) for k in range(3)), *(len(t[TXT_TP_R_NEW_TRAPS] % t[TXT_TRAPS_SET + k]) for k in (0, 1)))
     fits(0x7C, len(t[TXT_CH_R_WON + 1]), *(len(t[TXT_TP_FIN_WON + k]) for k in range(3)))          # (race_hud)
     fits(0x180, len(t[TXT_TP_ASK]))
+    fits(0xF0, len(t[TXT_TP_TIME_WIN] % (1, time)))
     fits(0x80, *(len(t[n]) + CH_START_SIZE for n in TXT_CH_START))        # (race_hud)
     fits(0x40, len(t[TXT_CH_RANDOM_NAME]))
     fits(0x200, *(len(t[n] % ((-2147483648,) * k)) for n, k in ((TXT_RS_TT, 3), (TXT_RS_RACE, 6))))
