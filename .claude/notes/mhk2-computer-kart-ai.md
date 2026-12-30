@@ -138,7 +138,12 @@ Each shortcut has the kart sizes that take it, see "Sizes" below (the first chec
 
 **The timber gates of Bergwerk above 200 % (2026-12-30).** Two gates at (211, 1.2, 120) and (216, 124.5) leave about 6.3 units, a 400 % kart is 4.4 wide and 5 long. The learned line passes at
 lateral 0.12 beside the inner post, the middle is 0.43..0.55, and the watch puts a stuck kart back 15 units before the same gate. `box_aim`: level 6, size above 200 %, node progress
-0.828..0.860 -> lateral 0.49, no box aiming there. 250 cc, 50 karts, 200 s, 3 races each: time at the gates 63 / 78 / 71 -> 27 / 14 / 9 s, longest hang 128 / 136 / 121 -> 39 / 13 / 9 s, laps about 1.6 -> 2.1.
+0.828..0.860 -> lateral 0.49 (only improved karts; replaced the same day, next paragraph). 250 cc, 50 karts, 200 s, 3 races each: time at the gates 63 / 78 / 71 -> 27 / 14 / 9 s, longest hang 128 / 136 / 121 -> 39 / 13 / 9 s, laps about 1.6 -> 2.1.
+
+**All timber frames of Bergwerk above 200 % (2026-12-30).** The frame at x -141 (lap 0.269, 11 units wide) lets a 400 % kart through only at lateral 0.21..0.94; in a crowd the dodging
+pushed karts into the posts. `plan_room` (PLAN_ROOM_SITE 0x439665, behind the obstacles of the planner, so for improved and other karts; `model.plan_room`): level 6, size above 200 % ->
+the line PLAN_ROOMS at 0.250..0.280 and 0.828..0.862, else lateral 0.30..0.62. A kart on a shortcut gets its nodes later (`route_nodes`), so it is not touched. 400 %, 250 cc, 50 karts, 200 s, six races before, seven after:
+laps 0.98..1.15 -> 1.58..1.85; three laps in 480 s: 0 of 49 -> 49 of 49 karts. Left: queues at 0.26, 0.60..0.66 and the gates near 0.84 (one stop of 41 s).
 
 
 **What it is.** *Nur Du* (default): as before. *Auch Gegner*: the computer karts take 13 shortcuts on all eight tracks, each with its own chance. The user's goal (2026-12-28): "each shortcut gets a certain probability to use it that works best for it as not every shortcut is narrow of wide"; slightly slower ones are fine. Decided by the user: one switch for all karts, no start-time rule, speed limits at the entry, no compensation for a kart at the wrong speed, the chance follows the points of the place, in the last lap in full, in the lap before by half, earlier not at all (user, 2026-12-30: "der aktuelle platz sollte für die computer karts am anfang des rennens für die abkürzungen noch keine rolle spielen. erst in der letzten runde voll, und evtl. in der vorletzten runde halb").
