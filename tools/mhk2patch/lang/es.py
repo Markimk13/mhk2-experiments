@@ -348,8 +348,10 @@ TEXTS = {
                   "<br>Al azar: de 1 a 49, distinto en cada campeonato.",
     "new_info": "¿Cuántos de los seis pilotos siguen la trazada aprendida?"
                 "<br>Frenan antes de las curvas y se salen menos.<br>0: como en el juego. Las copias también: Hank 2 conduce como Hank.",
+    "size_all_value": "tamaño %d %%",
+    "size_all_info": "Vale para todos los karts, también el tuyo, en carreras contra la CPU.<br>Los grandes pesan más, los pequeños menos.",
     "perchar_row": "Por piloto",
-    "perchar_info": "No: Ritmo y Rivales mejorados, abajo, valen para todos."
+    "perchar_info": "No: Ritmo, Rivales mejorados y Tamaño, abajo, valen para todos."
                     "<br>Con plantilla: cada piloto tiene los valores de la plantilla elegida."
                     "<br>Intro muestra todas las plantillas.",
     "cp_equal": "Mismo ritmo", "cp_rival": "Rival", "cp_reverse": "Al revés", "cp_pros": "Expertos",

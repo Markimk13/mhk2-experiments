@@ -383,6 +383,7 @@ def emit_rows_refresh(a):
     a.label("tempo_add")
     a.raw("83 FF %02X" % ROW_CHAR_STR, "cmp         edi,%s" % _imm(ROW_CHAR_STR))
     a.jcc_near("jae", "tempo_add_str")                # "Stärke": the second byte
+    ins(a, f"cmp edi,{ROW_SIZE_ALL}; je. tempo_add_size")      # "Größe" of "Gegner"
     a.raw("83 FF %02X" % ROW_LAPS, "cmp         edi,%s" % _imm(ROW_LAPS))
     a.jcc_short("jae", "tempo_add_plain")             # the laps, the resets: their step
     a.raw("83 FF %02X" % ROW_ITEM_CELL0, "cmp         edi,%s" % _imm(ROW_ITEM_CELL0))

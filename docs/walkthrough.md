@@ -26,7 +26,7 @@ flowchart TB
 
     A1["<b>1. Advanced: Opponents</b><br>Pace, Improved opponents<br><i>Win any championship</i>"]
     A2["<b>2. More karts</b><br>Computer karts, Starting position,<br>Shortcuts<br><i>Win with a faster Pace than the default<br>or with Improved opponents</i>"]
-    A3["<b>3. Per driver</b><br>with its presets, the tab Track<br><i>Win with Computer karts, Starting<br>position or Shortcuts changed</i>"]
+    A3["<b>3. Per driver</b><br>with its presets, Size, the tab Track<br><i>Win with Computer karts, Starting<br>position or Shortcuts changed</i>"]
     A4["<b>4. Items</b><br>Box respawn, Special items<br>Drivers: Edit and own presets<br><i>Win with a preset of Drivers</i>"]
     A5["<b>5. Per item</b><br>with its presets<br><i>Win with Box respawn or<br>Special items changed</i>"]
     A6["<b>6. Edit items</b><br>Items: Edit and own presets<br><i>Win with a preset of Items</i>"]

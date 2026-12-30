@@ -2048,10 +2048,10 @@ def scenario_gegner():
         its = items(g)[:OPP_INFO + 1]
         check("its items and types", its and [(t, s) for t, _, s in its],
               [(3, "Computer-Karts: 6"), (3, STARTPOS_TEXT[0]), (3, "Abkürzungen: Nur Du"), (3, "Pro Fahrer: Aus"), (3, "Tempo: Standard"),
-               (3, "Verbesserte Gegner: 0"), (0, ""), (1, "Weiter"), (0, ""), (0, KARTS_INFO)])
-        check("the rows (#41: 'Karts', 'Startplatz', 'Abkürzungen', a gap, 'Pro Fahrer', 'Tempo', 'Verbesserte Gegner'), the explanation in this order above 'Weiter'",
-              its and [its[k + 1][1] - its[k][1] for k in range(5)] == [P.TUNE_Y_STEP + P.OPP_Y_GAP * (k == 2) for k in range(5)]
-              and its[5][1] < its[OPP_INFO][1] < its[OPP_INFO - 2][1], True)
+               (3, "Verbesserte Gegner: 0"), (3, "Größe: 100 %"), (0, ""), (1, "Weiter"), (0, ""), (0, KARTS_INFO)])
+        check("the rows (#41: 'Karts', 'Startplatz', 'Abkürzungen', a gap, 'Pro Fahrer', 'Tempo', 'Verbesserte Gegner', 'Größe'), the explanation in this order above 'Weiter'",
+              its and [its[k + 1][1] - its[k][1] for k in range(6)] == [P.TUNE_Y_STEP + P.OPP_Y_GAP * (k == 2) for k in range(6)]
+              and its[6][1] < its[OPP_INFO][1] < its[OPP_INFO - 2][1], True)
         g.shot(os.path.join(SHOTS, "gegner_page.png"))
         press(g, "left", 4)
         check("left on 'Tempo' at 'Standard': stays", (opp(g), items(g)[4][2]), (OPP_STD, "Tempo: Standard"))
@@ -2121,6 +2121,16 @@ def scenario_gegner():
         check("'Abkürzungen' right: 'Auch Gegner', left: 'Nur Du' again (#47)", [(press(g, k, 2), gp_i32(g, P.ROUTES_VALUE), items(g)[2][2])[1:] for k in ("right", "left")],
               [(1, "Abkürzungen: Auch Gegner"), (0, "Abkürzungen: Nur Du")])
 
+        check("'Größe': 100 %, with its marker, in a save from before (#41)", (gp_i32(g, P.SIZE_ALL_VALUE), g.u32(g.gp + P.SIZE_ALL_MARK)), (100, P.SIZE_ALL_MAGIC))
+        check("... right: 110, left twice: 90 %", [(press(g, k, 6), gp_i32(g, P.SIZE_ALL_VALUE), items(g)[6][2])[1:] for k in ("right", "left", "left")],
+              [(110, "Größe: 110 %"), (100, "Größe: 100 %"), (90, "Größe: 90 %")])
+        set_i32(g, P.SIZE_ALL_VALUE, P.SIZE_FINE)
+        check("... from 200 %: 225 %, at the ends it stays", [(press(g, "right", 6), gp_i32(g, P.SIZE_ALL_VALUE), items(g)[6][2])[1:] for _ in range(9)][::4],
+              [(201, "Größe: 225 %"), (205, "Größe: 325 %"), (208, "Größe: 400 %")])
+        set_i32(g, P.SIZE_ALL_VALUE, 30)
+        check("... down to 25 %", [(press(g, "left", 6), items(g)[6][2])[1] for _ in range(2)], ["Größe: 25 %"] * 2)
+        set_i32(g, P.SIZE_ALL_VALUE, P.SIZE_STD)
+
         note("-- 'Pro Fahrer' and the page 'Fahrer' (issue #41)")
         check("'Pro Fahrer' off by default, with the defaults of 'Fahrer' (Standard, no)",
               (gp_i32(g, P.PERCHAR_VALUE), [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * c) for c in range(7)],
@@ -2132,8 +2142,8 @@ def scenario_gegner():
         note("   %r" % (its,))
         check("'Pro Fahrer' right: on, the page built anew with the cursor on it, the text of its preset",
               (gp_i32(g, P.PERCHAR_VALUE), g.menu_state(), sel(g), its[3][2], its[OPP_INFO][2]), (1, PAGE_OPP, 3, "Pro Fahrer: Standard", "Enter: Bearbeiten<br>" + erw_row_chars(g)))
-        check("... 'Tempo' and 'Verbesserte Gegner' are empty labels",
-              (its[4][0], its[4][2], its[5][0], its[5][2]), (0, "", 0, ""))
+        check("... 'Tempo', 'Verbesserte Gegner' and 'Größe' are empty labels",
+              [its[k][:3:2] for k in (4, 5, 6)], [(0, "")] * 3)
         def standard():                           # the entry "Standard" with its values, the page again
             for k, v in enumerate(P.char_preset_values(P.CHARS_STD)):
                 set_i32(g, P.CHAR_TEMPO_VALUES + 4 * k, v)

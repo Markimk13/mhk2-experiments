@@ -258,6 +258,10 @@ and data in a new section, `.mod200`.
   instead of the two rows of *Gegner*. The button *Alle Vorlagen* opens a list (menu page 0x20,
   `figl_build` / `figl_update`) of 15 built-in presets and eight own slots, built like the tuning
   page. Its *Bearbeiten* opens the page with the values. The race reads only the rows.
+- **Größe of Gegner** (1.14, issue #41). One size for every kart, the players' too, while *Pro Fahrer* is off. `size_all`
+  returns its code. It returns 100 while *Pro Fahrer* is on, while the walkthrough has the row closed (it opens with
+  *Pro Fahrer*), without the marker `SIZA` and for a value out of range. `kart_size_on`, `kart_size_pick`, `ch_custom`,
+  `opp_changed` and `erw_opp` ask it. The strength follows the size. The Python mirror is `model.size_all`.
 - **Own slots of the lists** (1.14, issue #43). The lists of *Fahrer* and *Items* work alike
   (`payload/list_slots.py`, emitted once per list with the prefix `figl_` or `itml_`). Entry 0 is
   *Geändert*, 1.. the built-in presets, 0x20 to 0x27 the own slots, so a later preset moves no slot.
@@ -281,7 +285,8 @@ and data in a new section, `.mod200`.
   byte `km_char[k]` in `.mod200d`. *Tempo*, *Verbessert* and the result pages' names read it.
 - **Kart size** (1.14, issues #41 and #19). At the race start `kart_size_pick` writes each kart's
   size as a code into the byte `km_size[k]` (up to 200 the percent, 201..208 for 225..400 %, `size_pct`): 100 unless the race has computer karts, *Pro Fahrer*
-  is on and the save has the sizes (`km_szon`). Humans get the row *Du*, computer karts the
+  is on and the save has the sizes, or *Pro Fahrer* is off and `size_all` gives another size (`km_szon`). With *Pro Fahrer*
+  off every kart gets that one. Else humans get the row *Du*, computer karts the
   *Größe* of their character. *Stärke* goes into `km_str[k]`, the kart's mass, as the same code: the size
   when *Stärke* says *wie Größe*.
   - Look: the car update places the models' root frames (the copy of the car's frame at
@@ -404,13 +409,13 @@ and data in a new section, `.mod200`.
     that is still held after its drop does not start the next one: `km_key` keeps the race time at which it was last read.
 - **Highscore lists of own settings** (1.14, issue #41). `ch_custom` decides from the live
   settings whether a championship is custom: karts other than 7, with *Pro Fahrer* off a *Tempo* other than
-  *Standard*, and with *Pro Fahrer* on a character's *Tempo* other than *Standard*, a character off or a size
+  *Standard* or a *Größe* other than 100 %, and with *Pro Fahrer* on a character's *Tempo* other than *Standard*, a character off or a size
   other than 100 or a *Stärke* other than *wie Größe*. The tab *Strecke* counts too (`reset_custom`: laps and waits), and so do
   the [Items](#items). A custom championship adds 2 to its championship index before the game folds
   it into the class's block, so it uses free entries of the championship tables. The highscore
   browser shows these lists as classes 22 to 27.
-- **Hidden rows have no effect** (1.14, issue #41). `opp_hidden` says which rows a tab hides: *Tempo* and *Verbesserte
-  Gegner* while *Pro Fahrer* is on, *Spezial-Items* while *Pro Item* is on, and what the walkthrough has not opened. Each
+- **Hidden rows have no effect** (1.14, issue #41). `opp_hidden` says which rows a tab hides: *Tempo*, *Verbesserte
+  Gegner* and *Größe* while *Pro Fahrer* is on, *Spezial-Items* while *Pro Item* is on, and what the walkthrough has not opened. Each
   reader of a row asks the same questions first (`opp_perchar`, `items_peritem`, `vars_on`, `tour_open`): the race, `ch_custom`,
   `ch_opp_stock`, `tour_win` and the lines. The cell *Spezial* of an item with own variants does not count either
   (`items_custom`). `erw_std` and `erw_random` leave the hidden rows alone. The values stay in the save.
@@ -1463,6 +1468,7 @@ patch keeps its records.
   | 0x2DAC | `KRTS` (1.14): *Computer-Karts* is the dword at 0x2E70: the karts of the race, 2 to 50, or 1 for *Zufall* (the page shows it minus the human players). Without it, 7. |
   | 0x2DB0 | `BACK` (1.14): *Startplatz* is the dword at 0x2E74: 0 *nach Wertung*, 1 *ganz hinten*. Without it, 0. |
   | 0x2BF8 | `ROUT` (1.14): *Abkürzungen* is the dword at 0x2BF4, behind the bits of *Gut gemixt*: 0 *Nur Du*, 1 *Auch Gegner*. Without it, 0. |
+  | 0x2C00 | `SIZA` (1.14): *Größe* of the page *Gegner* is the dword at 0x2BFC: up to 200 the percent, 201 to 208 for 225 to 400 %. Without it, 100. |
   | 0x2DB4 | `TOU3` (1.14): the [walkthrough](#walkthrough): the step at 0x2DB8, the pages done at 0x2DBC, the pages that wait at 0x2DC0. Without it, the game takes the start from the won championships. |
   | 0x2DC4 | Only builds 1.14-pre134 to pre163: *Runterfall-Zeit*, 0 to 400 %, with the marker `FALL` at 0x2D8C. The game turns it once into *Wasser / Abgrund*, 1.25 s for 100 % rounded to half a second (100 % is *Standard*). |
 - **Mix presets of *Gut gemixt*** (1.14). In the entry of 50 cc, track 60, behind the settings of the challenges and the language: at

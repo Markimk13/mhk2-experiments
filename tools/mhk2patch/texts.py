@@ -357,8 +357,10 @@ TEXTS = {
                       "<br>Zufall: 1 bis 49, neu für jede Meisterschaft.",
         "new_info": "Wie viele der sechs Fahrer nehmen die gelernte Linie?"
                     "<br>Sie bremsen vor Kurven und kommen seltener von der Strecke ab.<br>0: wie im Spiel. Kopien ebenso: Hank 2 fährt wie Hank.",
+        "size_all_value": "Größe %d %%",
+        "size_all_info": "Gilt für alle Karts, auch Deins, in Rennen gegen Computer-Karts.<br>Große Karts sind schwerer, kleine leichter.",
         "perchar_row": "Pro Fahrer",
-        "perchar_info": "Aus: Tempo und Verbesserte Gegner darunter gelten für alle."
+        "perchar_info": "Aus: Tempo, Verbesserte Gegner und Größe darunter gelten für alle."
                         "<br>Sonst: jeder Fahrer hat eigene Werte, nach der gewählten Vorlage."
                         "<br>Enter zeigt alle Vorlagen.",
         "cp_equal": "Gleich schnell", "cp_rival": "Rivale", "cp_reverse": "Umgekehrt", "cp_pros": "Profis",
@@ -768,8 +770,10 @@ TEXTS = {
                       "<br>Random: 1 to 49, new for every championship.",
         "new_info": "How many of the six drivers take the learned line?"
                     "<br>They brake before corners and leave the track less often.<br>0: as in the game. Copies too: Hank 2 drives like Hank.",
+        "size_all_value": "size %d %%",
+        "size_all_info": "Counts for all karts, yours too, in races against computer karts.<br>Big karts are heavier, small ones lighter.",
         "perchar_row": "Per driver",
-        "perchar_info": "Off: Pace and Improved opponents below count for all."
+        "perchar_info": "Off: Pace, Improved opponents and Size below count for all."
                         "<br>Else: each driver has its own values, as the chosen preset says."
                         "<br>Enter shows all presets.",
         "cp_equal": "Equal pace", "cp_rival": "Rival", "cp_reverse": "Reversed", "cp_pros": "Pros",
@@ -1260,6 +1264,8 @@ def text_overrides(lang="de", version=None):
         (TXT_STARTPOS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["startpos_info"])),
         *((TXT_ROUTES_ROW + k, "%s: %s" % (t["routes_row"], value)) for k, value in enumerate(t["routes"])),
         (TXT_ROUTES_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["routes_info"])), (TXT_ERW_V_ROUTES, t["routes_value"]),
+        (TXT_SIZE_ALL_ROW, t["chars_head_size"] + ": %d %%"), (TXT_ERW_V_SIZE, t["size_all_value"]),
+        (TXT_SIZE_ALL_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["size_all_info"])),
         (TXT_PERCHAR_ROW, "%s: %s" % (t["perchar_row"], t["off"])),
         (TXT_PERCHAR_ROW + 1, "%s: %%s" % t["perchar_row"]),       # (the preset's name)
     ] + list_infos(t, TXT_FIGL_NAME0, TXT_FIGL_INFO0, CHAR_PRESETS, t, t["figl_info"]) + [

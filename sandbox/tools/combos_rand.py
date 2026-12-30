@@ -100,6 +100,7 @@ def settings(rng, karts=None, perchar=1, peritem=1, slots=True):
             out[Q.OWN_BASE + Q.OWN_SLOT * s] = struct.pack("<8H", *t) + name.ljust(16, b"\0") if full else bytes(Q.OWN_SLOT)
         out[Q.OWN_MARK] = i32(Q.OWN_MAGIC)
     out[Q.LIST_MARK] = i32(Q.LIST_MAGIC, Q.CHARS_STD, Q.ITEMS_STD)          # (without it the game makes slot 1 of an old "Eigene")
+    out[Q.SIZE_ALL_VALUE] = i32(rng.choice(Q.SIZE_CODES), Q.SIZE_ALL_MAGIC)          # "Größe" of "Gegner"
     return out
 
 

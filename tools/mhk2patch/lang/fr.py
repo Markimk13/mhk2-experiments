@@ -348,8 +348,10 @@ TEXTS = {
                   "<br>Aléatoire : 1 à 49, nouveau tirage à chaque championnat.",
     "new_info": "Combien des six pilotes suivent la trajectoire apprise ?"
                 "<br>Ils freinent avant les virages et sortent moins souvent.<br>0 : comme dans le jeu. Les copies aussi : Hank 2 roule comme Hank.",
+    "size_all_value": "taille %d %%",
+    "size_all_info": "Vaut pour tous les karts, le tien aussi, en course contre l'ordinateur.<br>Les grands sont plus lourds, les petits plus légers.",
     "perchar_row": "Par pilote",
-    "perchar_info": "Non : Allure et Adversaires améliorés ci-dessous valent pour tous."
+    "perchar_info": "Non : Allure, Adversaires améliorés et Taille ci-dessous valent pour tous."
                     "<br>Sinon : chaque pilote a ses propres valeurs, selon le modèle choisi."
                     "<br>Entrée montre tous les modèles.",
     "cp_equal": "Même allure", "cp_rival": "Rival", "cp_reverse": "Inversé", "cp_pros": "Pros",

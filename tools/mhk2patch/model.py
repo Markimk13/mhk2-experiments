@@ -1484,7 +1484,7 @@ def chars_convert(perchar, preset):
 
 def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None, char_on=None,
                sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None, resets=RESET_DEFAULTS,
-               block=None, laps=LAPS_STD):
+               block=None, laps=LAPS_STD, size=SIZE_STD):
     """Do the "Gegner" settings of a championship differ from the stock race (ch_custom, issue #41
     point 3)? Then its result goes into the class's list of own settings (champ_index, custom).
     `karts` the row "Karts" (KARTS_RANDOM: "Zufall"), `tempo` the row "Tempo", `perchar` the row
@@ -1498,10 +1498,10 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
     "Pro Item" on (`peritem`, #43 point 3) not "Spezial-Items" but the grid's cells (`cells`, in the
     order of ITEM_CELLS; None: the game's): any cell other than the game's value, and the variants (`block`,
     vars_custom), which stand in for their item's cell "Spezial". A row that the page hides counts for nothing. `resets`: the three
-    resets, `laps` the number of laps (reset_custom)."""
+    resets, `laps` the number of laps (reset_custom). `size`: the row "Größe", which "Pro Fahrer" hides, in percent."""
     if tuple(resets) != RESET_DEFAULTS or laps != LAPS_STD:
         return True
-    if karts != KARTS_STOCK or respawn != RESPAWN_STD or (perchar == PERCHAR_OFF and tempo != OPP_STANDARD):
+    if karts != KARTS_STOCK or respawn != RESPAWN_STD or (perchar == PERCHAR_OFF and (tempo != OPP_STANDARD or size != SIZE_STD)):
         return True
     if peritem:
         own = [i for i in range(ITEMS_N) if block is not None and block[VAR_ITEM * i] & VAR_COUNT_MASK]
@@ -1560,6 +1560,14 @@ def ach_david(place, humans, sizes):
     kart_size), the human players first."""
     opp = sizes[humans:]
     return place == 0 and sizes[0] == DAVID_DU and len(opp) >= DAVID_MIN and all(s == DAVID_OPP for s in opp)
+
+
+def size_all(value, perchar=PERCHAR_OFF, opened=True, marked=True):
+    """The size in percent that the row "Größe" of "Gegner" gives every kart (size_all in payload/kart_size.py): `value` as
+    stored; SIZE_STD while "Pro Fahrer" is on, the walkthrough has the row closed (`opened`), without its marker
+    (`marked`) and for a value outside SIZE_ROW. The strength follows it."""
+    counts = perchar == PERCHAR_OFF and opened and marked and SIZE_ROW[0] <= value <= SIZE_ROW[1]
+    return size_pct(value) if counts else SIZE_STD
 
 
 def kart_size(kart, humans, chars, sizes, du, counts=True):

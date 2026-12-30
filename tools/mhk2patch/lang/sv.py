@@ -347,8 +347,10 @@ TEXTS = {
                   "<br>Slump: 1 till 49, nytt antal i varje mästerskap.",
     "new_info": "Hur många av de sex förarna kör den inlärda linjen?"
                 "<br>De bromsar före kurvor och kör mer sällan av banan.<br>0: som i spelet. Kopior också: Hank 2 kör som Hank.",
+    "size_all_value": "storlek %d %%",
+    "size_all_info": "Gäller för alla kartar, även din, i lopp mot datorkartar.<br>Stora kartar är tyngre, små är lättare.",
     "perchar_row": "Per förare",
-    "perchar_info": "Av: Tempo och Förbättrade motståndare nedan gäller för alla."
+    "perchar_info": "Av: Tempo, Förbättrade motståndare och Storlek nedan gäller för alla."
                     "<br>Annars: varje förare har egna värden enligt den valda mallen."
                     "<br>Enter visar alla mallar.",
     "cp_equal": "Lika snabba", "cp_rival": "Rival", "cp_reverse": "Omvänt", "cp_pros": "Proffs",

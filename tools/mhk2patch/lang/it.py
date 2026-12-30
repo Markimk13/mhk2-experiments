@@ -347,8 +347,10 @@ TEXTS = {
                   "<br>A caso: da 1 a 49, diverso per ogni campionato.",
     "new_info": "Quanti dei sei piloti seguono la traiettoria imparata?"
                 "<br>Frenano prima delle curve ed escono di pista meno spesso.<br>0: come nel gioco. Anche le copie: Hank 2 guida come Hank.",
+    "size_all_value": "taglia %d %%",
+    "size_all_info": "Vale per tutti i kart, anche il tuo, nelle gare contro il computer.<br>Quelli grandi pesano di più, quelli piccoli di meno.",
     "perchar_row": "Per pilota",
-    "perchar_info": "No: Ritmo e Avversari migliorati qui sotto valgono per tutti."
+    "perchar_info": "No: Ritmo, Avversari migliorati e Taglia qui sotto valgono per tutti."
                     "<br>Altrimenti: ogni pilota ha i suoi valori, secondo il modello scelto."
                     "<br>Invio mostra tutti i modelli.",
     "cp_equal": "Tutti pari", "cp_rival": "Rivale", "cp_reverse": "Al contrario", "cp_pros": "Pro",

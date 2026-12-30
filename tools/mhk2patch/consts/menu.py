@@ -23,6 +23,8 @@ TXT_STARTPOS_INFO = TXT_STARTPOS_ROW + 2
 TXT_PERCHAR_ROW = 837
 # "Abkürzungen" (ROW_ROUTES): the row (+ its value), its explanation, its part of the line under "Erweitert"
 TXT_ROUTES_ROW, TXT_ROUTES_INFO, TXT_ERW_V_ROUTES = 1453, 1455, 1456
+# ... the same of "Größe" (ROW_SIZE_ALL)
+TXT_SIZE_ALL_ROW, TXT_SIZE_ALL_INFO, TXT_ERW_V_SIZE = 1457, 1458, 1459
 TXT_PERCHAR_INFO = 839
 TXT_CHAR_TEMPO, TXT_CHAR_TEMPO_STD = 840, 841
 TXT_CHAR_SMART = 842
@@ -74,7 +76,7 @@ CHG_PROPS = CHG_VAR0 + VAR_MAX
 assert ITEMS_N == CHARS + 1 == CHG_SUBJECTS - 1 and PRESET_VALUES + 1 <= CHG_PROPS and VAR_MAX < CHG_VAR_VAL
 CHG_FAR, CHG_NEVER, CHG_SMART, CHG_FIRST = 100 * ITEM_STRONG, 300, 150, 0x7FFF     # the most, "Nie", "verbessert", the gearing
 CHG_EQUAL, CHG_PLACE = -1, -2   # the shares: "gleich oft", "nach Platz"
-CHAMP_LINE_BUF = 0x180          # the buffers of those lines (champ_line; erw_text writes into the first)
+CHAMP_LINE_BUF = 0x1A0          # the buffers of those lines (champ_line; erw_text writes into the first)
 TAB_TEXT_BUF = 0x380            # a tab's text (erw_row_*)
 OPP_TEXT_BUF = 0x7C             # the buffer of one of them (erw_opp, erw_items, resets_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
@@ -204,7 +206,7 @@ TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, 
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
     + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_CELL_INFO.get(cell, TXT_ITEMD_INFO0 + cell[0])
                                                                                        for cell in ITEM_CELLS) \
-    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + (TXT_LAPS_INFO,) + tuple(TXT_RESET_INFO0 + k for k in range(len(RESET_ROWS))) + (TXT_ROUTES_INFO,) \
+    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + (TXT_LAPS_INFO,) + tuple(TXT_RESET_INFO0 + k for k in range(len(RESET_ROWS))) + (TXT_ROUTES_INFO, TXT_SIZE_ALL_INFO) \
     + (TXT_CHAR_STR_INFO,) * CHARS + (TXT_STR_DU_INFO,)
 assert len(TXT_INFO) == ROW_ROWS     # explanation of rows 1.. (the cells, the rows of "Alle Items", the resets)
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
@@ -680,7 +682,7 @@ PLAYER_FLAGS_GET = 0x004018D0       # the object of the human players' input; +4
 # it draws from, each as likely). A range that makes a playable race: 3 to 20 computer karts (the row's
 # value is the karts of the race, one more; no "Zufall": the player sees the count before the race), "Tempo" Standard or 80 to 120 %, "Spezial-Items" up to 50 %.
 # It changes only what the player sees (user 2026-12-22): "Pro Fahrer" / "Pro Item" stays as it is; off, the rows
-# "Tempo", "Verbesserte Gegner" and "Spezial-Items" are drawn, on, a preset and not these; no row the walkthrough hides.
+# "Tempo", "Verbesserte Gegner", "Größe" and "Spezial-Items" are drawn, on, a preset and not these; no row the walkthrough hides.
 ERW_DRAWS = (
     (KARTS_VALUE, KARTS_ROW, tuple(n + 1 for n in (3, 4, 5, 6, 8, 10, 12, 15, 20))),
     (STARTPOS_VALUE, STARTPOS_ROW, (0, 1)),
@@ -693,9 +695,10 @@ ERW_DRAWS = (
     (ITEM_RESPAWN_VALUE, RESPAWN_ROW, tuple(range(RESPAWN_ROW[0], RESPAWN_ROW[1] + 1, RESPAWN_ROW[2]))),
     (ITEM_SPECIAL_VALUE, SPECIAL_ROW, tuple(range(0, 51, SPECIAL_ROW[2]))),
     (ROUTES_VALUE, ROUTES_ROW, (0, 1)),
+    (SIZE_ALL_VALUE, SIZE_ROW, (50, 80, 100, 120, 150, 200)),
 )
 ERW_DRAW_ROWS = {TAB_OPP: {KARTS_VALUE: ROW_KARTS, STARTPOS_VALUE: ROW_STARTPOS, OPP_VALUE: ROW_OPP, NEW_VALUE: ROW_NEW,
-                           ROUTES_VALUE: ROW_ROUTES},
+                           ROUTES_VALUE: ROW_ROUTES, SIZE_ALL_VALUE: ROW_SIZE_ALL},
                  TAB_ITEMS: {ITEM_RESPAWN_VALUE: ROW_ITEM_RESPAWN, ITEM_SPECIAL_VALUE: ROW_ITEM_SPECIAL},
                  TAB_RESET: {LAPS_VALUE: ROW_LAPS, **{RESET_VALUES + 4 * k: row for k, row in enumerate(RESET_ROWS)}}}       # per tab its values and their rows
 assert all(-0x8000 <= v < 0x8000 for _, _, values in ERW_DRAWS for v in values)

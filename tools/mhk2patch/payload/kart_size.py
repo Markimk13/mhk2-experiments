@@ -39,8 +39,8 @@ def emit_kart_size(a):
     # this race: a race with computer karts (the game mode GP+1Ch: 1 championship, 3 championship
     # of two players; not 0 time trial, 2 duel, 4 / 5 challenges; the race object's +1Ch, which
     # 0x40943E reads, is set again later in the setup, also in a time trial), "Pro Fahrer" on
-    # (opp_perchar) and the sizes' marker in the save (without it every size is 100 %).
-    # Keeps every register.
+    # (opp_perchar) and the sizes' marker in the save (without it every size is 100 %), or with it off
+    # the row "Größe" of "Gegner" (size_all) not at 100 %. Keeps every register.
     a.label("kart_size_on")
     a.raw("50", "push        eax")
     t_store(a, "km_szon", 0)
@@ -60,18 +60,25 @@ def emit_kart_size(a):
     a.raw("83 78 1C 03", "cmp         dword ptr [eax+1Ch],3")
     a.jcc_short("jne", "kart_size_on_done")               # no computer karts
     a.label("kart_size_on_cpu")
-    a.call("opp_perchar")
-    a.jcc_short("jne", "kart_size_on_done")
+    ins(a, f"call opp_perchar; je kart_size_on_chars; push ecx; call size_all; cmp ecx,{SIZE_STD}; pop ecx; je kart_size_on_done; jmp kart_size_on_yes; kart_size_on_chars:")
     a.raw("81 B8 %s %s" % (_le(CHARS_SIZE_MARK), _le(CHARS_SIZE_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (CHARS_SIZE_MARK, _imm(CHARS_SIZE_MAGIC)))
     a.jcc_short("jne", "kart_size_on_done")
+    a.label("kart_size_on_yes")
     t_store(a, "km_szon", 1)
     a.label("kart_size_on_done")
     a.raw("58", "pop         eax")
     a.raw("C3", "ret")
 
+    # The size that the row "Größe" of "Gegner" gives every kart (model.size_all): eax = GameParameters -> ecx = its code;
+    # SIZE_STD while "Pro Fahrer" is on or the walkthrough has the row closed, without the marker and for a value outside
+    # SIZE_ROW. Keeps the other registers.
+    ins(a, f"size_all:; mov ecx,{SIZE_STD}; call opp_perchar; je size_all_out; push {TOUR_CHARS}; call tour_open; jb size_all_out",
+        f"cmp [eax+{SIZE_ALL_MARK}],{SIZE_ALL_MAGIC}; jne size_all_out; mov ecx,[eax+{SIZE_ALL_VALUE}]; cmp ecx,{SIZE_ROW[0]}; jl size_all_std",
+        f"cmp ecx,{SIZE_ROW[1]}; jle size_all_out; size_all_std:; mov ecx,{SIZE_STD}; size_all_out:; ret")
+
     # The size of a kart at the race start (model.kart_size): eax = the kart number, edx = its
-    # character (kart_pick), ebp = tune_T. Into km_size: SIZE_STD unless km_szon; then a human
+    # character (kart_pick), ebp = tune_T. Into km_size: SIZE_STD unless km_szon; then with "Pro Fahrer" off size_all; else a human
     # player's kart the row "Du", a computer kart the "Größe" of its character; a value outside
     # SIZE_ROW counts as SIZE_STD. "Stärke" from the same dword into km_str (model.kart_strength):
     # its value, or the size while it says "wie Größe". Both as codes. Keeps every register.
@@ -85,7 +92,9 @@ def emit_kart_size(a):
     a.raw("B9 " + _le(SIZE_STD), "mov         ecx,%s" % _imm(SIZE_STD))
     disp = tdisp(a, "km_szon")
     a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
-    a.jcc_short("je", "kart_size_pick_follow")
+    a.jcc_near("je", "kart_size_pick_follow")
+    t_mov(a, "eax", GP_POINTER)
+    ins(a, "call opp_perchar; je kart_size_pick_chars; call size_all; jmp. kart_size_pick_follow; kart_size_pick_chars:")
     a.call("kart_h")                                       # eax = the human players
     a.raw("3B D8", "cmp         ebx,eax")
     t_mov(a, "eax", GP_POINTER)                            # (mov keeps the flags)

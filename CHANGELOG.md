@@ -33,7 +33,7 @@ versions stay.
 - **Computer karts:** each driver can have its own *Tempo* and drive improved or not. Switch
   on the new row *Pro Fahrer* on the page *Gegner* with →, then set the values on the new page
   *Fahrer* (Enter on the row). Copies of a driver drive with its
-  values. With *Pro Fahrer* on, the rows *Tempo* and *Verbesserte Gegner* of *Gegner* are hidden;
+  values. With *Pro Fahrer* on, the rows *Tempo*, *Verbesserte Gegner* and *Größe* of *Gegner* are hidden;
   with it off (the default) they count for all.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Computer karts:** the page *Fahrer* has a new column *An*. With *Pro Fahrer* on, the
@@ -72,6 +72,10 @@ versions stay.
   highscore lists.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#19](https://github.com/Markimk13/mhk2-experiments/issues/19))
   → [Opponents](docs/opponents.md#per-driver)
+- **Computer karts:** a new row *Größe* on the page *Gegner* sets one size for all karts, yours too, from
+  25 to 400 %. It is there while *Pro Fahrer* is off, and other sizes than 100 % go into the highscore
+  lists of own settings. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+  → [Opponents](docs/opponents.md#size)
 - **Computer karts:** the page *Fahrer* has a new column *Stärke* (25 to 400 %), also for your own
   kart: a strong kart pushes others away in a crash and drives as fast as before. The default *wie
   Größe* keeps the weight that comes with the size. 100 is the weight of the driver's kart in the original game.
@@ -79,7 +83,7 @@ versions stay.
 - **Highscores:** a championship with your own *Gegner* settings gets its own highscore lists,
   one per class and championship, such as *250 cc: eigene Einstellungen* in the highscore
   browser (after the six classes). Own settings are any number of computer karts other than 6, a
-  *Tempo* other than *Standard* (with *Pro Fahrer* off), with *Pro Fahrer* on a driver with its own *Tempo*, *Größe* or
+  *Tempo* other than *Standard* or a *Größe* other than 100 % (with *Pro Fahrer* off), with *Pro Fahrer* on a driver with its own *Tempo*, *Größe* or
   *Stärke* or switched off, values on the tab *Strecke* other than the game's, and *Items* other than the game's. *Startplatz*,
   *Abkürzungen* and *Verbesserte Gegner* still count as the game's race, so those results go into the usual lists, as do all records you
   already have.

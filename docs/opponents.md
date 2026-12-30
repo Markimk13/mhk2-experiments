@@ -8,6 +8,7 @@ fast they drive. *Computer karts* (*Computer-Karts*) sets how many race with you
 *Starting position* (*Startplatz*) lets you start every race from the last place.
 *Shortcuts* (*Abkürzungen*) lets the computer karts take shortcuts too. *Per
 driver* (*Pro Fahrer*) gives each driver its own pace, kart size and strength in crashes.
+*Size* (*Größe*) makes all karts bigger or smaller, yours too.
 The values hold in every class.
 
 ## Where to find it
@@ -31,7 +32,8 @@ all of them at once.
 | *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better line |
 | *Starting position* | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) | *by rank* | Where you start in the races of a championship |
 | *Shortcuts* | *Only you* (*Nur Du*), *Opponents too* (*Auch Gegner*) | *Only you* | Whether the computer karts take shortcuts |
-| *Per driver* | *Off* (*Aus*), 15 presets, your own presets | *Off* | *Off*: *Pace* and *Improved opponents* count for all karts. With a preset, each driver has its own values. |
+| *Per driver* | *Off* (*Aus*), 15 presets, your own presets | *Off* | *Off*: *Pace*, *Improved opponents* and *Size* count for all karts. With a preset, each driver has its own values. |
+| *Size* | 25 % to 400 % | 100 % | How big all karts are, yours too |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
 every class. In a time trial, they have no effect.
@@ -149,6 +151,17 @@ A computer kart does not take a shortcut each time:
 
 A shortcut can go wrong for a computer kart, as for you. The kart then goes back to the road and
 loses a few seconds. The setting holds for all drivers, also with *Per driver* on.
+
+### Size
+
+*Size* sets one size for every kart in the race: the computer karts and yours. With two players, it counts
+for both of you. It goes in steps of 10 from 30 to 200 %, and in steps of 25 above it.
+
+The weight of a kart follows its size. A kart of any size drives as fast as a normal one. What the size
+changes in the race is described under [Per driver](#per-driver), at *Size*.
+
+The row is there only while *Per driver* is *Off*. With *Per driver* on, each driver has its own size, and
+the size of this row has no effect. In time trials and challenges, every kart has its normal size.
 
 ### Per driver
 
@@ -277,7 +290,7 @@ start, and on *Ägypten* under one piece of road. The patch makes it count as a 
 both tracks, in every mode and class. So karts
 that press hard on the road are not put back while they drive on it: big karts, and karts with a
 lot of downforce, weight or gravity. A kart that leaves the road still goes into the water. The
-sizes count only in championships, while
+sizes of this page count only in championships, while
 *Per driver* is on. In time trials and challenges, every kart has its normal size.
 
 **Strength.** *Strength* sets how heavy a kart is when it hits another one, without a change of its
@@ -298,7 +311,7 @@ list for each class and championship, for example *250 cc: custom settings* (*25
 Einstellungen*) in the highscore browser, after the six classes. Your own settings are:
 
 - a number of *Computer karts* other than 6,
-- with *Per driver* off: a *Pace* other than *default*,
+- with *Per driver* off: a *Pace* other than *default*, or a *Size* other than 100 %,
 - with *Per driver* on: a driver with its own *Pace*, a driver that is off, a
   *Size* other than 100, or a *Strength* other than *as Size*,
 - another number of laps or another time on the tab [*Track*](advanced.md#the-tab-track) than the game's,

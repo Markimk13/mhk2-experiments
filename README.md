@@ -166,7 +166,7 @@ in the game explains them.
 **Opponents.** *Select Championship → Advanced → Opponents* sets the computer karts of every class.
 *Pace* (*Tempo*) sets how fast they drive. *Computer karts* (*Computer-Karts*) sets how many
 race, from 1 to 49 or at random. *Improved opponents* (*Verbesserte Gegner*) sets how many drive a racing line that a
-player drove. With *Shortcuts* (*Abkürzungen*), the computer karts take shortcuts too. *Per driver* (*Pro Fahrer*) gives each driver its own pace, kart size and strength in crashes, from a list of presets or 8 of your own. You also
+player drove. With *Shortcuts* (*Abkürzungen*), the computer karts take shortcuts too. *Per driver* (*Pro Fahrer*) gives each driver its own pace, kart size and strength in crashes, from a list of presets or 8 of your own. *Size* (*Größe*) sets one size for all karts, yours too. You also
 set how long a kart waits after a fall, at the track border and after the reset key. → [Opponents](docs/opponents.md)
 
 ![page Opponents](screenshots/13-opponents.png)

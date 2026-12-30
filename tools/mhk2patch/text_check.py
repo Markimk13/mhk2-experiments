@@ -86,7 +86,7 @@ def buffer_faults(texts):
     fits(0x20, *map(len, tune_names + [t[TXT_PICK_CHANGED]]))
     resets = [t[TXT_ERW_V_LAPS] % LAPS_MAX] + [t[TXT_ERW_V_RESET0 + k] % (t[TXT_ITEMS_SECS + 1] % (9, 5)) for k in range(len(RESET_ROWS))]
     fits(0x20, *(len(t[n]) for n in (TXT_RESET_STD, TXT_RESET_NOW)))
-    erw_opp = max([", ".join((t[TXT_ERW_V_TEMPO] % -100, t[TXT_ERW_V_NEW] % 49, t[TXT_ERW_V_KARTS] % kw,
+    erw_opp = max([", ".join((t[TXT_ERW_V_TEMPO] % -100, t[TXT_ERW_V_NEW] % 49, t[TXT_ERW_V_SIZE] % 400, t[TXT_ERW_V_KARTS] % kw,
                               t[TXT_ERW_V_START], t[TXT_ERW_V_ROUTES])),
                    ", ".join((t[TXT_ERW_V_KARTS] % kw, t[TXT_ERW_V_START], t[TXT_ERW_V_ROUTES], list_name))], key=len)
     erw_items = max([", ".join((t[TXT_ERW_V_SPECIAL] % 100,

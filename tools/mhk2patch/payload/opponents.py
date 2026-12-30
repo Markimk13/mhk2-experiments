@@ -266,7 +266,7 @@ def emit_per_char(a):
     # Is row eax hidden on the page "Gegner" ("Tempo" and "Verbesserte Gegner" while "Pro Fahrer" is
     # on, OPP_HIDDEN_ROWS)? Returns "equal" if it is; keeps every register.
     # "Items" (#43 point 3): "Spezial-Items" while "Pro Item" is on (ITEMS_HIDDEN_ROW).
-    assert OPP_HIDDEN_ROWS == (ROW_OPP, ROW_NEW)
+    assert OPP_HIDDEN_ROWS == (ROW_OPP, ROW_NEW, ROW_SIZE_ALL)
     # The rows the walkthrough has not opened yet are hidden too.
     # The edit page of the tuning class: the rows behind TOUR_EDIT_ROWS until its last step.
     a.label("opp_hidden")
@@ -284,6 +284,8 @@ def emit_per_char(a):
         t_tour(a, step)
         a.jmp("opp_hidden_step")
         a.label("opp_hidden_not%d" % row)
+    # "Größe" comes with "Pro Fahrer" and goes while that is on
+    ins(a, f"cmp eax,{ROW_SIZE_ALL}; jne opp_hidden_not_size; push {TOUR_CHARS}; call tour_open; jae. opp_hidden_check; jmp. opp_hidden_step; opp_hidden_not_size:")
     # The grid of "Items": "Spezial" once the variants are open (their page has the chances).
     a.raw("83 F8 %02X" % (ROW_ITEM_CELL0 + ITEMS_N), "cmp         eax,%s" % _imm(ROW_ITEM_CELL0 + ITEMS_N))
     a.jcc_short("jb", "opp_hidden_cells")
@@ -339,6 +341,7 @@ def emit_per_char(a):
     a.raw("8B C2", "mov         eax,edx")
     a.call("opp_perchar")
     a.jcc_short("je", "opp_changed_yes")
+    ins(a, f"push ecx; call size_all; cmp ecx,{SIZE_STD}; pop ecx; jne opp_changed_yes")
     a.raw("33 C0", "xor         eax,eax")
     t_tour(a, TOUR_OPP)
     a.jcc_short("jb", "opp_changed_done")
