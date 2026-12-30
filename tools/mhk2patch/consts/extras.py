@@ -766,7 +766,8 @@ ICON_SIZES, ICON_LEFT = (0.7, 1.0, 1.5), 0.235
 # The three lines beside the icon (lap, position, speed) stand further right than in the game (the user 2026-12-29), always and in every mode: the
 # gap from the large icon's tile to them is what it was from the normal one's. The achievement popup and the debug display, which are not beside
 # the icon, keep the game's x. Units of 800 (HUD_X_SITE: push of the lap line's y, store of
-# its x, st(0) = the x scale times 100.0).
+# its x, st(0) = the x scale times 100.0). The game takes the same x once more, from the right edge, for the times top right (0x4193BA):
+# hud_speed puts HUD_X_GAME back when the three lines are drawn.
 HUD_X_SITE, HUD_X_ORIG, HUD_X_GAME = 0x004190D6, "55 D9 5C 24 24", 100.0
 HUD_TEXT_X = HUD_X_GAME + 80.0 * (max(ICON_SIZES) - 1.0) * (GLOW_BOX[2] + GLOW_GROW - ICON_LEFT)
 # Pictures on the menu's pages (payload/pics.py). The game's textures: their manager (a vector of the loaded ones at

@@ -546,10 +546,10 @@ CH_HUDLAP_END = 0x004195D2
 CH_HUDBEAT_HOOK, CH_HUDBEAT_ORIG, CH_HUDBEAT_BACK = CH_HUDLAP_END, "57 8D 4C 24 28 6A 68", 0x004195D9
 CH_HUDBEAT_END, TXT_HUD_BEST = 0x004197A4, 104          # behind the third line (ebp = 0Fh there)
 CH_HUDROW_HOOK, CH_HUDROW_ORIG, CH_HUDROW_BACK = 0x004195E6, "D9 44 24 10 D8", 0x004195F0
-# The labels of these lines start HUD_LABEL_X (the game's float 200.0) units of 800 left of the right edge, the times end 50 left of it and begin about 73
-# behind the labels. "Spieler 1" (79 wide) and "Giocatore 1" (104) need more: two players have TP_HUD_LABEL_X for all their lines.
+# The labels of these lines start HUD_LABEL_X (the game's float 200.0) units of 800 left of the right edge, the times begin HUD_X_GAME left of it, 100
+# behind the labels. "Giocatore 2" (104 wide) needs more: two players have TP_HUD_LABEL_X for all their lines.
 CH_HUDLABEL_HOOK, CH_HUDLABEL_ORIG, CH_HUDLABEL_BACK, HUD_LABEL_X = 0x00419221, "D9 44 24 1C D8", 0x0041922B, 0x00597338
-TP_HUD_LABEL_X = 240.0
+TP_HUD_LABEL_X = 220.0
 HUD_ROW_LAP, HUD_ROW_BEST = 0x0059731C, 0x005965D8     # the game's floats 40.0 and 60.0
 # In a challenge the lap line is the next better medal than CH_BEST (user 2026-12-23): its name in its colour in place
 # of the game's text 103, its time in place of the lap time (read at 0x419484). The game writes a time as "mm:ss:hh" in

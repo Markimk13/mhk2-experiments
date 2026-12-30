@@ -112,6 +112,8 @@ def emit_speed(a):
     a.label("hud_speed_done")
     a.raw("81 C4 08 01 00 00", "add         esp,108h")
     a.raw("61", "popad")
+    # The lines beside the icon are drawn: the game's own x back into the frame (hud_x). The times top right take it too: their x = the width - it.
+    ins(a, f"push {f32(HUD_X_GAME)}; fld [esp]; fmul [esp+0x20]; fstp [esp+0x24]; add esp,4")
     a.raw("57", "push        edi")                       # displaced
     a.raw("8D 4C 24 28", "lea         ecx,[esp+28h]")
     a.jmp(HUD_SPEED_BACK)

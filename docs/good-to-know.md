@@ -7,7 +7,7 @@ Short answers about the patch. The pages of the features have more.
 ## Limits
 
 - **Speed while racing.** In every class, the race shows the speed of your kart in km/h below
-  *Lap* (*Runde*) and *Position*. In the two-player game, each player sees the speed of their own
+  *Round* (*Runde*) and *Position*. In the two-player game, each player sees the speed of their own
   kart.
 
   ![speed in the race](../screenshots/16-race-speed.png)

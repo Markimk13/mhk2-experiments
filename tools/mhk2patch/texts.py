@@ -1184,7 +1184,7 @@ def text_overrides(lang="de", version=None):
         (TXT_ACH_DESC0 + k, t["ach"][key][1]) for k, (key, _) in enumerate(ACHIEVEMENTS)] + [
         (TXT_CH_MEDALS, "<scale 0.6>%s</scale>" % "   ".join(
             "<color %s>%s</color> %%s" % (c, m) for c, m in zip(CH_MEDAL_COLORS, t["medals"]))),
-    ] + [(TXT_DR_HUD + k, "<scale %s>%s</scale>" % ("0.45" if len(name) > 9 else "0.5", name)) for k, name in enumerate(t["chars"])] + [(TXT_CH_HUD_MEDAL + k, "<scale 0.5><color %s>%s</color></scale>" % (c, m))      # beside the game's labels (102..104)
+    ] + [(TXT_DR_HUD + k, "<scale %s>%s</scale>" % ("0.4" if name[0] > "\u3000" and len(name) > 6 else "0.45" if len(name) > 9 else "0.5", name)) for k, name in enumerate(t["chars"])] + [(TXT_CH_HUD_MEDAL + k, "<scale 0.5><color %s>%s</color></scale>" % (c, m))      # beside the game's labels (102..104)
          for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))] + [
         (TXT_CH_FIN_GOLD + k, "<scale 2><color %s>%s!!!%s</color></scale>" % (c, m, medal_stars(k)))
         for k, (c, m) in enumerate(zip(CH_MEDAL_COLORS, t["medals"]))] + [

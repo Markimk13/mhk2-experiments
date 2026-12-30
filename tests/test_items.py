@@ -627,6 +627,22 @@ class Build(unittest.TestCase):
             self.assertEqual(new[:5], b"\xE8" + struct.pack("<i", self.labels[label] - (va + 5)))
             self.assertEqual(new[5:], b"\x90" * (len(orig) - 5))
 
+    def test_hud_times_keep_their_place(self):
+        # The game places the times top right at the width - the x of the lap line, which hud_x moves: hud_speed puts the game's x back (1.14).
+        at = lambda label, n: bytes(self.data)[(off := self.labels[label] - K.IMAGE_BASE - rva + raw):off + n]
+        rva, raw = next((r, o) for name, r, _, o, _ in self.p.PE(self.data).sections() if name == K.SECTION_NAME)
+        self.assertEqual(at("hud_x", 6), b"\x59\x68" + struct.pack("<f", K.HUD_TEXT_X / K.HUD_X_GAME))
+        self.assertGreater(K.HUD_TEXT_X, K.HUD_X_GAME)
+        done = at("hud_speed_done", 0x40)
+        back = bytes.fromhex("61 68") + struct.pack("<f", 100.0) + bytes.fromhex("D9 04 24 D8 4C 24 20 D9 5C 24 24 83 C4 04 57 8D 4C 24 28 E9")
+        self.assertIn(back, done)                                   # popad, slot 20h = 100.0 * the x scale (slot 1Ch), the displaced code
+        # ... and the game's code there reads that slot behind a push: fsub [esp+24h]; the hook lies before it
+        with open(EXE, "rb") as f:
+            f.seek(0x4193B5 - K.IMAGE_BASE)
+            self.assertEqual(f.read(9).hex(), "d944241855d8642424")
+        self.assertEqual(bytes(self.data)[0x4193B5 - K.IMAGE_BASE:][:9].hex(), "d944241855d8642424")
+        self.assertTrue(K.HUD_X_SITE < K.HUD_SPEED_HOOK < 0x4193B5)
+
     def test_allocators(self):
         for va, orig, kind, size in ITEM_ALLOCS:
             old, new = self.by_va[va]
