@@ -7,12 +7,12 @@ import unittest
 
 from helpers import ROOT
 from mhk2patch import consts as K
-from mhk2patch.model import ROUTE_JUMPS, route_chance, route_jump
+from mhk2patch.model import ROUTE_JUMPS, route_chance, route_fits, route_jump
 from mhk2patch.payload import build_payload
 from mhk2patch.sites import site_patches
 from mhk2patch.texts import text_overrides
 
-HEADER = 20
+HEADER = 24
 
 
 def routes():
@@ -22,10 +22,10 @@ def routes():
     raw = bytes(int(v) for line in re.findall(r"^\s+db\s+(.*)$", text, re.M) for v in line.split(","))
     out, at = [], 0
     while at + 1 < len(raw) and raw[at + 1]:
-        track, n, chance, vmin, entry, tmax, end, vmax, risk, clear, risk_clear = struct.unpack_from("<4B3f4B", raw, at)
+        track, n, chance, vmin, entry, tmax, end, vmax, caution, clear, caution_clear, largest, behind, smallest = struct.unpack_from("<4B3f7B", raw, at)
         points = [struct.unpack_from("<4h", raw, at + HEADER + 8 * k) for k in range(n)]
-        out.append((dict(track=track, chance=chance, vmin=vmin, entry=entry, tmax=tmax, end=end, vmax=vmax, risk=risk,
-                         clear=clear, risk_clear=risk_clear), points))
+        out.append((dict(track=track, chance=chance, vmin=vmin, entry=entry, tmax=tmax, end=end, vmax=vmax, caution=caution,
+                         clear=clear, caution_clear=caution_clear, largest=largest, behind=behind, smallest=smallest), points))
         at += HEADER + 8 * n
     return out
 
@@ -41,11 +41,14 @@ class Table(unittest.TestCase):
             self.assertTrue(0 <= r["entry"] < 1 and 0 < r["tmax"] < 60, r)
             self.assertGreater(len(points), 12)                              # 50 units of road behind the route
             self.assertTrue(r["clear"] == 0 or r["clear"] >= r["chance"], r)  # a free way never makes it rarer
+            self.assertTrue(r["largest"] == 0 or r["largest"] in K.SIZE_CODES and r["largest"] >= K.SIZE_STD, r)
+            self.assertLessEqual(r["smallest"], K.SIZE_STD, r)
+        self.assertEqual([(r["track"], round(r["entry"], 2)) for r, _ in all_routes if r["behind"]], [(5, 0.19)])   # the long one of Bergwerk
 
     def test_checks(self):
         """The checks on the way (the last byte of a point): the three jumps, and Fabrik's least speed with a free way."""
         found = [(r["track"], k, p[3] >> 8 & 255) for r, points in routes() for k, p in enumerate(points) if p[3] >> 8 & 255]
-        self.assertEqual(found, [(4, 0, 1), (5, 2, 120), (5, 1, 121), (7, 2, 128 + 54), (7, 3, 122)])
+        self.assertEqual(found, [(4, 0, 1), (5, 2, 120), (5, 6, 121), (7, 2, 128 + 54), (7, 3, 122)])
 
     def test_points(self):
         for r, points in routes():
@@ -54,19 +57,28 @@ class Table(unittest.TestCase):
 
 
 class Chance(unittest.TestCase):
-    def test_by_place(self):
-        self.assertEqual([route_chance(64, 128, p, 7) for p in range(7)], [32, 45, 58, 70, 83, 89, 96])
-        self.assertEqual({route_chance(64, 128, p, 50) for p in range(21, 50)}, {96})  # 30th or 50th: the same
-        self.assertEqual({route_chance(100, 0, p, 50) for p in range(50)}, {100})      # no risk: the place does not matter
+    def test_by_lap(self):
+        """The place counts in the last lap in full, in the one before by half, earlier not at all (user, 2026-12-30)."""
+        self.assertEqual([route_chance(128, 192, 0, 7, left) for left in (5, 4, 3, 2, 1)], [128, 128, 128, 80, 32])
+        self.assertEqual([route_chance(128, 192, p, 7) for p in range(7)], [32, 52, 71, 90, 109, 119, 128])
+        self.assertEqual({route_chance(128, 192, p, 50) for p in range(21, 50)}, {128})     # 30th or 50th: the same
+        self.assertEqual({route_chance(100, 0, p, 50) for p in range(50)}, {100})           # no caution: the place does not matter
 
     def test_range(self):
         for karts in (2, 7, 50):
             for r, _ in routes():
-                chances = [route_chance(r["chance"], r["risk"], p, karts) for p in range(karts)]
-                self.assertEqual(chances, sorted(chances))
-                self.assertGreaterEqual(chances[0], 0)
-                self.assertLess(chances[-1], 256)
-                self.assertLess(route_chance(r["clear"], r["risk_clear"], karts - 1, karts), 256)
+                for left in (1, 2, 3):
+                    chances = [route_chance(r["chance"], r["caution"], p, karts, left) for p in range(karts)]
+                    self.assertEqual(chances, sorted(chances))
+                    self.assertGreaterEqual(chances[0], 0)
+                    if karts > 2:                                                 # without points: as early in the race
+                        self.assertEqual(chances[-1], r["chance"])
+
+    def test_fits(self):
+        self.assertEqual([route_fits(p, 7, 100, behind=True) for p in range(7)], [False] * 3 + [True] * 4)
+        self.assertEqual([route_fits(p, 50, 100, behind=True) for p in (0, 16, 17, 49)], [False, False, True, True])
+        self.assertEqual([route_fits(0, 7, size, 200) for size in (25, 200, 210)], [True, True, False])
+        self.assertEqual([route_fits(0, 7, size, 200, smallest=50) for size in (25, 50, 100)], [False, True, True])
 
 
 class Jump(unittest.TestCase):
