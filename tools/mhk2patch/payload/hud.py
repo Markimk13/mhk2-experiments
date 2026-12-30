@@ -44,7 +44,8 @@ def emit_pause_info(a):
     # esi = menu, ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
     ins(a, "pause_opp:; cmp [ebx+28],0; je pause_opp_done; cmp [ebx+28],2; je pause_opp_done",
         f"call tune_defaults; sub esp,{CHAMP_LINE_BUF}; mov edx,esp; call erw_lines",
-        f"cmp [ebp+{at(a, 'km_erwn')}],0; je pause_opp_none; mov ecx,{TXT_PAUSE_LINES}; mov eax,esp; mov edx,edi; call top_text_end",
+        f"cmp [ebp+{at(a, 'km_erwn')}],0; je pause_opp_none; mov eax,esp; mov edx,{PAUSE_LINE_CHARS}; call erw_wide; mov ecx,{TXT_PAUSE_LINES}; jb pause_opp_fits; mov ecx,{TXT_PAUSE_LINES_SMALL}",
+        "pause_opp_fits:; mov edx,edi; call top_text_end",
         f"pause_opp_none:; add esp,{CHAMP_LINE_BUF}", "pause_opp_done:; ret")
 
 

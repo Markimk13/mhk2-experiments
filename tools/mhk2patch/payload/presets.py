@@ -136,6 +136,10 @@ def emit_own_presets(a):
     # ... nor its last one ("Größe", #41): 100 %
     ins(a, f"cmp [eax+{SIZE_ALL_MARK}],{SIZE_ALL_MAGIC}; je size_all_row_done; mov [eax+{SIZE_ALL_VALUE}],{SIZE_ROW[3]}",
         f"mov [eax+{SIZE_ALL_MARK}],{SIZE_ALL_MAGIC}; size_all_row_done:")
+    # ... nor "Größe", "Treffer" and "Dauer" of "Items" (#43)
+    ins(a, f"cmp [eax+{ITEMS_ALL_MARK}],{ITEMS_ALL_MAGIC}; je items_all_rows_done",
+        *(f"mov [eax+{row_offset(row)}],{ITEMS_ALL_ROW[3]}" for row in ITEMS_ALL_ROWS),
+        f"mov [eax+{ITEMS_ALL_MARK}],{ITEMS_ALL_MAGIC}; items_all_rows_done:")
     # Up to 1.14-pre6 there was nothing per character (issue #41): "Pro Fahrer" off, every
     # character's "Tempo" "Standard" and "Verbessert" off
     a.raw("81 B8 %s %s" % (_le(CHARS_MARK), _le(CHARS_MAGIC)),
@@ -605,6 +609,8 @@ def emit_value_texts(a):
     ins(a, f"cmp edi,{ROW_LAPS}; jne tune_text_not_laps; push ecx; push {TXT_LAPS_ROW}; push esi; call tune_printf; add esp,12; jmp. tune_text_done; tune_text_not_laps:")
     ins(a, f"cmp edi,{ROW_ROUTES}; jne tune_text_not_routes; lea eax,[ecx+{TXT_ROUTES_ROW}]; push eax; push esi; call tune_printf; add esp,8; jmp. tune_text_done; tune_text_not_routes:")
     ins(a, f"cmp edi,{ROW_SIZE_ALL}; jne tune_text_not_size; mov eax,ecx; call size_pct; push eax; push {TXT_SIZE_ALL_ROW}; push esi; call tune_printf; add esp,12; jmp. tune_text_done; tune_text_not_size:")
+    for row, col in zip(ITEMS_ALL_ROWS, ITEMS_ALL_COLS):                              # "Größe: 200 %" of "Items"
+        ins(a, f"cmp edi,{row}; jne tune_text_not{row}; push ecx; push {TXT_ITEMD_FMT0 + col}; push esi; call tune_printf; add esp,12; jmp. tune_text_done; tune_text_not{row}:")
     ins(a, f"cmp edi,{ROW_FALL}; jb tune_text_not_reset; cmp edi,{ROW_KEY}; ja tune_text_not_reset",      # "Reset-Taste: 1.5 s"
         f"sub esp,32; mov eax,ecx; mov edx,esp; call reset_text; mov eax,esp; push eax; lea eax,[edi+{TXT_RESET_ROW0 - ROW_FALL}]",
         "push eax; push esi; call tune_printf; add esp,44; jmp. tune_text_done", "tune_text_not_reset:")
@@ -910,6 +916,7 @@ def emit_value_texts(a):
     a.label("tune_row_ptr")
     d = CHAR_SIZE_VALUES - 4 * ROW_CHAR_STR            # "Stärke": in the second byte of "Größe" (char_size_pack)
     ins(a, f"lea edx,[ebx+edi*4+{d}]; cmp edi,{ROW_CHAR_STR}; jae. tune_row_ptr_done",
+        f"lea edx,[ebx+edi*4+{ITEMS_ALL_VALUES - 4 * ROW_ITEMS_SIZE}]; cmp edi,{ROW_ITEMS_SIZE}; jae. tune_row_ptr_done",
         f"lea edx,[ebx+{ROUTES_VALUE}]; cmp edi,{ROW_ROUTES}; je. tune_row_ptr_done",
         f"lea edx,[ebx+{SIZE_ALL_VALUE}]; cmp edi,{ROW_SIZE_ALL}; je. tune_row_ptr_done",
         f"lea edx,[ebx+edi*4+{RESET_VALUES - 4 * ROW_FALL}]; cmp edi,{ROW_FALL}; jae. tune_row_ptr_done",      # the resets

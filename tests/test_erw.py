@@ -6,7 +6,7 @@ import unittest
 
 import helpers  # noqa: F401 - puts tools on sys.path
 import mhk2patch.consts as K
-from mhk2patch.model import (changes_chars, changes_items, changes_tune, erw_line, erw_parts, erw_row, erw_width,
+from mhk2patch.model import (changes_chars, changes_items, changes_tune, erw_line, erw_parts, erw_row, erw_wide, erw_width,
                              erw_wrap, preset_steps, var_save)
 from mhk2patch.texts import text_overrides
 
@@ -24,7 +24,7 @@ class Erw(unittest.TestCase):
         self.assertEqual(K.TUNE_Y_INFO["opp"] + 5 - (K.TUNE_Y0 + 6 * K.TUNE_Y_STEP + K.OPP_Y_GAP + 35), 14)
         self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (K.TUNE_Y_INFO["opp"] + 21 + 2 * 23), 13)
         for rows, gap, y, lines in ((2, 0, K.TUNE_Y_INFO["erw"], 5), (3, K.OPP_Y_GAP, K.TUNE_Y_INFO["items"], 5), (4, K.OPP_Y_GAP, K.TUNE_Y_INFO["reset"], 5),
-                                    (6, K.OPP_Y_GAP, K.OPP_Y_INFO_TOUR, 3), (5, K.OPP_Y_GAP, K.OPP_Y_INFO_ON, 5)):
+                                    (6, K.OPP_Y_GAP, K.OPP_Y_INFO_TOUR, 3), (6, K.OPP_Y_GAP, K.ITEMS_Y_INFO_ALL, 4), (5, K.OPP_Y_GAP, K.OPP_Y_INFO_ON, 5)):
             self.assertEqual(y + 5 - (K.TUNE_Y0 + (rows - 1) * K.TUNE_Y_STEP + gap + 35), 16)
             self.assertGreaterEqual(K.TAB_Y_ALL + 8 - (y + 21 + (lines - 1) * 23), 16)
         self.assertGreaterEqual(K.TUNE_Y_BACK - K.TAB_Y_ALL, 40)
@@ -91,6 +91,9 @@ class Erw(unittest.TestCase):
         for lang in ("de", "en"):
             t = dict(text_overrides(lang))
             self.assertEqual(t[K.TXT_PAUSE_LINES] % "x", K.PAUSE_GAP + "<scale 0.6><br>x</scale>")
+            self.assertEqual(t[K.TXT_PAUSE_LINES_SMALL] % "x", K.PAUSE_GAP + "<scale 0.45><br>x</scale>")
+        self.assertFalse(erw_wide("<color 1 2 3 4>ab:</color> cd<br>123456", 6))
+        self.assertTrue(erw_wide("ab<br>1234567", 6))
         self.assertEqual(K.PAUSE_LINES, K.CHAMP_LINES - 1)            # (without "Tuning")
 
     def test_wrap(self):
@@ -229,7 +232,7 @@ class Erw(unittest.TestCase):
                 v += [K.char_size_pack(rnd.randrange(5, 21) * 10, rnd.choice((0, 0, 50, 200))) for _ in range(8)]
                 row = erw_row(t, changes=changes_chars(t, v, K.char_preset_values(1)))
                 self.assertLessEqual(row.count("<br>"), 4, row)
-            for row in K.OPP_ITEM_ROWS + K.TRACK_ROWS:
+            for row in K.OPP_ITEM_ROWS + K.TRACK_ROWS + K.ITEMS_ALL_ROWS:
                 self.assertLessEqual(t[K.TXT_INFO[row - 1]].count("<br>"), 2)              # (larger: 26 a line)
                 self.assertLessEqual(max(map(erw_width, t[K.TXT_INFO[row - 1]].split("<br>"))), 75)
 
@@ -237,7 +240,7 @@ class Erw(unittest.TestCase):
         # "Zufall" draws each row that no preset holds, on its tab, from values its row has, never the switches
         offs = [off for off, _, _ in K.ERW_DRAWS]
         self.assertEqual(sorted(offs, key=str), sorted({K.KARTS_VALUE, K.STARTPOS_VALUE, K.OPP_VALUE, K.NEW_VALUE, *(K.RESET_VALUES + 4 * k for k in range(3)),
-                                               K.LAPS_VALUE, K.ITEM_RESPAWN_VALUE, K.ITEM_SPECIAL_VALUE, K.ROUTES_VALUE, K.SIZE_ALL_VALUE}))
+                                               K.LAPS_VALUE, K.ITEM_RESPAWN_VALUE, K.ITEM_SPECIAL_VALUE, K.ROUTES_VALUE, K.SIZE_ALL_VALUE, *(K.ITEMS_ALL_VALUES + 4 * k for k in range(3))}))
         self.assertEqual(sorted(offs, key=str), sorted((off for rows in K.ERW_DRAW_ROWS.values() for off in rows), key=str))
         self.assertNotIn(K.PERCHAR_VALUE, offs)
         self.assertNotIn(K.ITEM_PERITEM_VALUE, offs)

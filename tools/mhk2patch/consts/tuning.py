@@ -243,6 +243,13 @@ ROUTES_ROW = (0, 1, 1, 0)
 # auswählen kann, sollte dort noch als weitere option existieren"): one size for all karts, the players' too, only while
 # "Pro Fahrer" is off (size_all). A code as "Größe" of "Fahrer" (SIZE_ROW); the strength follows it. Saved at SIZE_ALL_VALUE.
 ROW_SIZE_ALL = ROW_ROUTES + 1
+# "Größe", "Treffer" and "Dauer" of "Items" (1.14, #43; user 2026-12-30: "ohne item varianten würden glaub doch grösse und
+# treffer sinn machen", "ok, passt dann die 3 neuen zeilen für die items"): one strength for every item that has it
+# (ITEMS_ALL_COLS), in % of the game's, only while "Pro Item" is off, in championships (items_all, var_load). "Spezial-Items" is
+# on top of it: three times as large and as long. "Dauer" in %, as in "Alle Items". Saved at ITEMS_ALL_VALUES.
+ROW_ITEMS_SIZE = ROW_SIZE_ALL + 1
+ITEMS_ALL_ROWS = tuple(range(ROW_ITEMS_SIZE, ROW_ITEMS_SIZE + 3))
+ITEMS_ALL_COLS = (ITEM_COL_SIZE, ITEM_COL_HIT, ITEM_COL_DUR)
 # "Stärke" of each character and of "Du" (1.14, #41; user 2026-12-21: "add figur setting stärke, next to size",
 # "Weight in crashes"): the mass of the kart in percent, so a strong kart pushes the others away; every force
 # and torque that goes with the mass is scaled with it, so alone on the track it drives the same (kart_scale).
@@ -251,7 +258,7 @@ ROW_SIZE_ALL = ROW_ROUTES + 1
 # (char_size_pack), as its place in STR_CODES: 0 for STR_FOLLOW, 1..16 for 50..200 % as before the wider range, then
 # what is above and below. So a save, an own slot and a preset from before hold "wie Größe", and whatever compares or
 # copies the 29 values handles both. Below 80h: the own slots and the presets keep signed words.
-ROW_CHAR_STR = ROW_SIZE_ALL + 1
+ROW_CHAR_STR = ITEMS_ALL_ROWS[-1] + 1
 ROW_STR_DU = ROW_CHAR_STR + CHARS
 STR_FOLLOW = 0
 STR_CODES = (STR_FOLLOW,) + tuple(c for c in SIZE_CODES if c >= 50) + tuple(c for c in SIZE_CODES if c < 50)    # as codes of "Größe"
@@ -274,8 +281,11 @@ def char_size_split(value):
 
 ROW_ITEMX0 = ROW_ROWS + 1
 assert ROW_ITEMX0 + ITEMX_SLOTS <= 0x80 and ITEMX_SLOTS < ITEMX_STRIDE
+# The page "Items": its items are the sub rows ROW_ITEMSX0 + n, which opp_item_map turns into ITEMS_ITEM_ROWS[n].
+ROW_ITEMSX0 = ROW_ITEMX0 + ITEMX_SLOTS
+ITEMS_ROWS = 6
 # The page "Gegner": its items are the sub rows ROW_OPPX0 + n, which opp_item_map turns into OPP_ITEM_ROWS[n].
-ROW_OPPX0 = ROW_ITEMX0 + ITEMX_SLOTS
+ROW_OPPX0 = ROW_ITEMSX0 + ITEMS_ROWS
 OPP_ROWS = 7
 # The page "Fahrer": its items are the sub rows ROW_CHARSX0 + n, which opp_item_map turns into CHARS_ITEM_ROWS[n].
 # They go past 7Fh, so these are compared as imm32.
@@ -446,12 +456,14 @@ def var_field(item, cell):
     """Where the strength `cell` (its index in ITEM_CELLS) of variant 0 is in km_var."""
     return VAR_W * item + 12 + 4 * var_cells(item).index(cell)
 # The page "Items": item 0 "Neue Box", 1 "Pro Item", 2 "Spezial-Items" (an empty label while "Pro
-# Item" is on), 3 the button "Items: <the chosen entry>" in its place (an empty label while "Pro
-# Item" is off), 4 "Zurück". Rows 43..45 in this order (opp_item_map, ITEMS_ITEM_ROWS).
-ITEMS_ITEM_ROWS = (ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM, ROW_ITEM_SPECIAL)
+# Item" is on), 3..5 "Größe", "Treffer", "Dauer" (hidden with it), 6 the button "Items: <the chosen entry>" in the place of
+# "Spezial-Items" (an empty label while "Pro Item" is off), 7 "Zurück" (opp_item_map, ITEMS_ITEM_ROWS).
+ITEMS_ITEM_ROWS = (ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM, ROW_ITEM_SPECIAL) + ITEMS_ALL_ROWS
+assert len(ITEMS_ITEM_ROWS) == ITEMS_ROWS
 ITEMS_ITEM_PERITEM = ITEMS_ITEM_ROWS.index(ROW_ITEM_PERITEM)
 ITEMS_ITEM_LIST = len(ITEMS_ITEM_ROWS)
-ITEMS_HIDDEN_ROW = ROW_ITEM_SPECIAL
+ITEMS_HIDDEN_ROW = ROW_ITEM_SPECIAL       # ... and ITEMS_ALL_ROWS
+ITEMS_ALL_ROW = (0, ITEM_LOCKED * FACTOR_ROW[3], FACTOR_ROW[2], FACTOR_ROW[3])
 # The presets of the list (ITEM_PRESETS; the built-in ones are numbered from 1, as "Fahrer"):
 # (name key in texts.py, column of the list, the shares of items 0..7, the special chances, the
 # strength in % of every strength cell, or per column those that are not 100). "Standard": the game
@@ -663,6 +675,7 @@ OPP_HIDDEN_ROWS = (ROW_OPP, ROW_NEW, ROW_SIZE_ALL)
 OPP_Y_GAP = 16                  # between the groups of a tab: above "Pro Fahrer", "Pro Item" and the three resets
 OPP_Y_INFO_ON = 346             # the explanation while "Pro Fahrer" is on: right below "Alle Vorlagen" (else TUNE_Y_INFO, below the last row)
 OPP_Y_INFO_TOUR = 379           # ... while the walkthrough has "Pro Fahrer" and "Größe" closed: a row less
+ITEMS_Y_INFO_ALL = 379          # "Items" with "Größe", "Treffer" and "Dauer": below six rows too (else TUNE_Y_INFO)
 OPP_STANDARD = TUNE_ROWS[ROW_OPP - 1][0]
 assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDARD   # geo_driver.asm (TEMPOSTD), imm8
 # The steps of "Tempo" (the row of "Gegner" and the seven of "Fahrer"; patch 1.14, user
@@ -1024,7 +1037,7 @@ assert ROW_OPPX0 + OPP_ROWS <= 0x80
 SUB_PAGES = ((PAGE_KART, 1, EDIT_ROWS + 1),   # page, first row, row behind the last (1.13: "Kart" has the eight values, "Welt" is gone)
              (PAGE_OPP, ROW_OPPX0, ROW_OPPX0 + OPP_ROWS),
              (PAGE_CHARS, ROW_CHARSX0, ROW_CHARSX0 + len(CHARS_ITEM_ROWS)),
-             (PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM + 1),
+             (PAGE_ITEMS, ROW_ITEMSX0, ROW_ITEMSX0 + ITEMS_ROWS),
              (PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEMD_END),
              (PAGE_ITEMX, ROW_ITEMX0, ROW_ITEMX0 + ITEMX_SLOTS),
              (PAGE_RESET, ROW_LAPS, ROW_KEY + 1),

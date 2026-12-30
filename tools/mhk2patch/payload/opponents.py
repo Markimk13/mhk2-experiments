@@ -286,6 +286,9 @@ def emit_per_char(a):
         a.label("opp_hidden_not%d" % row)
     # "Größe" comes with "Pro Fahrer" and goes while that is on
     ins(a, f"cmp eax,{ROW_SIZE_ALL}; jne opp_hidden_not_size; push {TOUR_CHARS}; call tour_open; jae. opp_hidden_check; jmp. opp_hidden_step; opp_hidden_not_size:")
+    # "Größe", "Treffer" and "Dauer" of "Items" come with "Bearbeiten" and go while "Pro Item" is on
+    ins(a, f"cmp eax,{ITEMS_ALL_ROWS[0]}; jb opp_hidden_not_all; cmp eax,{ITEMS_ALL_ROWS[-1]}; ja opp_hidden_not_all",
+        f"push {TOUR_EVERYTHING}; call tour_open; jae. opp_hidden_items; jmp. opp_hidden_step; opp_hidden_not_all:")
     # The grid of "Items": "Spezial" once the variants are open (their page has the chances).
     a.raw("83 F8 %02X" % (ROW_ITEM_CELL0 + ITEMS_N), "cmp         eax,%s" % _imm(ROW_ITEM_CELL0 + ITEMS_N))
     a.jcc_short("jb", "opp_hidden_cells")
@@ -301,6 +304,7 @@ def emit_per_char(a):
     a.label("opp_hidden_cells")
     a.raw("83 F8 %02X" % ITEMS_HIDDEN_ROW, "cmp         eax,%s" % _imm(ITEMS_HIDDEN_ROW))
     a.jcc_short("jne", "opp_hidden_opp")
+    a.label("opp_hidden_items")
     a.raw("50", "push        eax")
     a.raw("55", "push        ebp")
     a.call("tune_base")
@@ -675,16 +679,14 @@ def emit_item_rate(a):
     a.raw("C3", "ret")
 
 
-def champ_line(a, text, y, label=TXT_CHAMP_OPP_VALUES):
+def champ_line(a, text, y):
     """The small line under a button of the championship page: a label at y with what the routine
-    `text` (erw_text, erw_row_*) writes, in the format `label`. esi = menu, ebp = tune_T. Clobbers eax, ecx, edx."""
+    `text` (erw_text, erw_row_*) writes, smaller when a line is too wide. esi = menu, ebp = tune_T. Clobbers eax, ecx, edx."""
     frame = 2 * CHAMP_LINE_BUF                    # +0 the values, +CHAMP_LINE_BUF the label's text
     a.raw("81 EC " + _le(frame), "sub         esp,%s" % _imm(frame))
     a.raw("8B D4", "mov         edx,esp")
     a.call(text)
-    a.raw("8B C4", "mov         eax,esp")
-    a.raw("50", "push        eax")
-    a.raw("68 " + _le(label), "push        %s" % _imm(label))
+    ins(a, f"mov eax,esp; mov edx,{CHAMP_LINE_CHARS}; mov ecx,{TXT_CHAMP_OPP_VALUES}; call erw_wide; jb champ_line_small; mov ecx,{TXT_CHAMP_OPP_SMALL}; champ_line_small:; push eax; push ecx")
     a.raw("8D 84 24 " + _le(CHAMP_LINE_BUF + 8), "lea         eax,[esp+%08Xh]" % (CHAMP_LINE_BUF + 8))
     a.raw("50", "push        eax")
     a.call("tune_printf")

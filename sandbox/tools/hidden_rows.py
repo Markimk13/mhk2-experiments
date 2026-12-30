@@ -39,6 +39,12 @@ check, v, put = S.check, E.v, E.put
 STD, CHARS = P.OPP_STANDARD, P.CHARS
 DRIVE = 12.0
 LAB = {}
+ALL3 = tuple(P.ITEMS_ALL_VALUES + 4 * k for k in range(3))       # "Größe", "Treffer", "Dauer" of "Items"
+
+
+def off(n):
+    """The offset of a value: its constant's name, or itself."""
+    return n if isinstance(n, int) else getattr(P, n)
 
 
 STUBS = 0x00593D00              # unused zero bytes behind the game's code, 40h apart (prep_class5.py: its own stubs end below)
@@ -88,7 +94,7 @@ def many(g, off, values):
 
 
 def settings(g, step=P.TOUR_STEPS, done=P.TOUR_DONE_ALL, items=None, peritem=0, special=0, respawn=30, resets=P.RESET_DEFAULTS, laps=P.LAPS_STD, block=None,
-             itml=None, routes=0, size_all=100, **opp):
+             itml=None, routes=0, size_all=100, items_all=(100, 100, 100), **opp):
     """Every setting of the tabs, with the markers. items: the cells (None: the game's)."""
     C.set_gegner(g, **opp)
     many(g, P.CHAR_SMART_VALUES, [0] * CHARS)
@@ -98,7 +104,8 @@ def settings(g, step=P.TOUR_STEPS, done=P.TOUR_DONE_ALL, items=None, peritem=0, 
     many(g, P.ITEM_CELL_VALUES, items or P.item_std_values())
     many(g, P.RESET_VALUES, (*resets, laps))
     g.write(g.gp + P.var_block(0), bytes(block or bytes(P.VAR_BLOCK)))
-    put(g, ROUTES_VALUE=routes, ROUTES_MARK=P.ROUTES_MAGIC, SIZE_ALL_VALUE=size_all, SIZE_ALL_MARK=P.SIZE_ALL_MAGIC)
+    put(g, ROUTES_VALUE=routes, ROUTES_MARK=P.ROUTES_MAGIC, SIZE_ALL_VALUE=size_all, SIZE_ALL_MARK=P.SIZE_ALL_MAGIC, ITEMS_ALL_MARK=P.ITEMS_ALL_MAGIC)
+    many(g, P.ITEMS_ALL_VALUES, items_all)
 
 
 def game():
@@ -171,6 +178,11 @@ def variants(g, item):
     """The variants of an item in this race: their shares."""
     n = km(g, "km_var", off=P.VAR_W * item)[0]
     return [km(g, "km_var", off=P.VAR_W * item + 4 + P.VAR_V * k)[0] for k in range(n)]
+
+
+def strengths(g, item):
+    """The strengths of "Normal" of an item in this race."""
+    return list(km(g, "km_var", "<%di" % len(P.var_cells(item)), off=P.VAR_W * item + 4 + 8))
 
 
 def draws(g, secs):
@@ -258,7 +270,7 @@ def improved(n, karts):
     return sum(bool(model.opp_smart(k, 1, n)) for k in range(1, karts + 1))
 
 
-ALL = dict(karts=20, tempo=150, new=4, startpos=1, char_tempo=[50] * CHARS, sizes=[150] * (CHARS + 1), respawn=10, special=100, resets=(20, 10, 10), laps=5, routes=1, size_all=50)
+ALL = dict(karts=20, tempo=150, new=4, startpos=1, char_tempo=[50] * CHARS, sizes=[150] * (CHARS + 1), respawn=10, special=100, resets=(20, 10, 10), laps=5, routes=1, size_all=50, items_all=(200, 50, 400))
 
 
 def test_tour(out):
@@ -281,11 +293,12 @@ def test_tour(out):
                 check("%s: new boxes after" % what, km(g, "km_respawn", "<f")[0], 1.0 if step >= P.TOUR_ITEMS else 3.0)
                 check("%s: Pro Item" % what, km(g, "km_peritem")[0], int(step >= P.TOUR_PERITEM))
                 check("%s: the share of special ones" % what, variants(g, 0)[1], 100 if step == P.TOUR_ITEMS else 0)
+                check("%s: the strengths of a Wurfloch" % what, strengths(g, 4), [P.item_std_values()[k] for k in P.var_cells(4)])
                 check("%s: the resets" % what, km(g, "km_reset", "<3f"), (2.0, 1.0, 1.0) if step >= P.TOUR_CHARS else (-1.0, 0.0, 0.0))
                 check("%s: the laps" % what, km(g, "km_lap0")[0], P.LAPS_STD - 5 if step >= P.TOUR_CHARS else 0)
-                got = [v(g, getattr(P, n)) for n in ("KARTS_VALUE", "OPP_VALUE", "NEW_VALUE", "STARTPOS_VALUE", "PERCHAR_VALUE",
-                                                     "ITEM_RESPAWN_VALUE", "ITEM_SPECIAL_VALUE", "ITEM_PERITEM_VALUE", "RESET_VALUES", "LAPS_VALUE", "ROUTES_VALUE", "SIZE_ALL_VALUE")]
-                check("%s: the save keeps every value" % what, got, [20, 150, 4, 1, perchar, 10, 100, 1, 20, 5, 1, 50])
+                got = [v(g, off(n)) for n in ("KARTS_VALUE", "OPP_VALUE", "NEW_VALUE", "STARTPOS_VALUE", "PERCHAR_VALUE",
+                                                     "ITEM_RESPAWN_VALUE", "ITEM_SPECIAL_VALUE", "ITEM_PERITEM_VALUE", "RESET_VALUES", "LAPS_VALUE", "ROUTES_VALUE", "SIZE_ALL_VALUE", *ALL3)]
+                check("%s: the save keeps every value" % what, got, [20, 150, 4, 1, perchar, 10, 100, 1, 20, 5, 1, 50, 200, 50, 400])
                 g.shot(os.path.join(out, "tour_%d_%d.png" % (step, perchar)))
             finally:
                 g.kill()
@@ -303,6 +316,8 @@ def list_cases():
             ("tempo_karts", dict(perchar=1, chars_preset=P.CHARS_STD, tempo=200, karts=20), True),
             ("special", dict(peritem=1, special=100), False),
             ("special_shown", dict(special=100), True),
+            *(("strength%d" % k, dict(items_all=tuple(125 if i == k else 100 for i in range(3))), True) for k in range(3)),
+            ("strength_hidden", dict(peritem=1, items_all=(0, 400, 200)), False),
             ("cell", dict(peritem=1, items=cells, block=block), False),
             ("cell_shown", dict(peritem=1, items=cells), True),
             ("tour0", dict(ALL, step=0, done=0, perchar=1, peritem=1), False),
@@ -366,6 +381,7 @@ def test_win(out):
                 ("Tempo", P.TOUR_OPP, dict(tempo=200), 1), ("improved", P.TOUR_OPP, dict(new=1), 1),
                 ("Spezial-Items behind Pro Item", P.TOUR_ITEMS, dict(special=100, peritem=1), 0),
                 ("Neue Box with Pro Item", P.TOUR_ITEMS, dict(respawn=10, special=100, peritem=1), 1),
+                ("Größe, Treffer, Dauer, not open", P.TOUR_ITEMS, dict(items_all=(200, 200, 200)), 0),
                 ("Spezial-Items", P.TOUR_ITEMS, dict(special=100), 1)):
             settings(g, step=step, done=0, **args)
             put(g, UNLOCK_MARK=P.UNLOCK_MAGIC)
@@ -385,44 +401,44 @@ def test_tabs(out):
     area = lambda: (g.read(g.gp + P.CHARS_MARK, 0xB4), g.read(g.gp + P.ITEMS_MARK, 0xB4), g.read(g.gp + P.var_block(0), P.VAR_BLOCK))
     try:
         for step, page, tab, hidden in ((1, P.PAGE_OPP, P.TAB_OPP, ("KARTS_VALUE", "STARTPOS_VALUE", "PERCHAR_VALUE", "ROUTES_VALUE", "SIZE_ALL_VALUE")),
-                                        (2, P.PAGE_OPP, P.TAB_OPP, ("PERCHAR_VALUE", "SIZE_ALL_VALUE")), (4, P.PAGE_ITEMS, P.TAB_ITEMS, ("ITEM_PERITEM_VALUE",))):
+                                        (2, P.PAGE_OPP, P.TAB_OPP, ("PERCHAR_VALUE", "SIZE_ALL_VALUE")), (4, P.PAGE_ITEMS, P.TAB_ITEMS, ("ITEM_PERITEM_VALUE", *ALL3))):
             for button in (P.TAB_RANDOM, P.TAB_STD):
                 what = "step %d, %s" % (step, "Zufall" if button == P.TAB_RANDOM else "Standardwerte")
                 settings(g, step=step, done=0, perchar=1, peritem=1, **ALL)           # own values behind a switch that is on, but not open
                 g.page(page)
                 time.sleep(0.4)
-                keep = [v(g, getattr(P, n)) for n in hidden]
+                keep = [v(g, off(n)) for n in hidden]
                 chars, items, block = area()
                 E.press(g, "select", P.TAB_ITEM0[page] + button)
                 time.sleep(0.3)
                 check("%s: no question" % what, g.menu_state(), page)
-                check("%s: the hidden rows keep their values" % what, [v(g, getattr(P, n)) for n in hidden], keep)
+                check("%s: the hidden rows keep their values" % what, [v(g, off(n)) for n in hidden], keep)
                 now = area()
                 check("%s: ... 'Fahrer' too" % what, now[0] == chars, True)
                 cells = P.ITEM_CELL_VALUES - P.ITEMS_MARK
                 check("%s: ... the values per item too" % what, (now[1][cells:], now[2]) == (items[cells:], block), True)
                 if button == P.TAB_STD:
                     shown = {P.TAB_OPP: ("OPP_VALUE", "NEW_VALUE"), P.TAB_ITEMS: ("ITEM_RESPAWN_VALUE", "ITEM_SPECIAL_VALUE")}[tab]
-                    check("%s: the rows that are there have the game's" % what, [v(g, getattr(P, n)) for n in shown],
+                    check("%s: the rows that are there have the game's" % what, [v(g, off(n)) for n in shown],
                           [STD, 0] if tab == P.TAB_OPP else [P.RESPAWN_STD, 0])
                 if button == P.TAB_STD:
                     g.shot(os.path.join(out, "tabs_%d.png" % step))
                 g.page(0)
                 time.sleep(0.2)
         # "Pro Fahrer" and "Pro Item" on and open: "Zufall" leaves what they hide, "Standardwerte" switches them off
-        for page, rows, switch, std in ((P.PAGE_OPP, ("OPP_VALUE", "NEW_VALUE"), "PERCHAR_VALUE", [STD, 0]), (P.PAGE_ITEMS, ("ITEM_SPECIAL_VALUE",), "ITEM_PERITEM_VALUE", [0])):
+        for page, rows, switch, std in ((P.PAGE_OPP, ("OPP_VALUE", "NEW_VALUE"), "PERCHAR_VALUE", [STD, 0]), (P.PAGE_ITEMS, ("ITEM_SPECIAL_VALUE", *ALL3), "ITEM_PERITEM_VALUE", [0, 100, 100, 100])):
             settings(g, perchar=1, peritem=1, chars_preset=2, itml=2, tempo=150, new=4, special=70)
             g.page(page)
             time.sleep(0.4)
-            keep = [v(g, getattr(P, n)) for n in rows]
+            keep = [v(g, off(n)) for n in rows]
             for _ in range(5):
                 E.press(g, "select", P.TAB_ITEM0[page] + P.TAB_RANDOM)
                 time.sleep(0.2)
-            check("%s: 'Zufall' leaves the hidden rows" % switch, ([v(g, getattr(P, n)) for n in rows], v(g, getattr(P, switch))), (keep, 1))
+            check("%s: 'Zufall' leaves the hidden rows" % switch, ([v(g, off(n)) for n in rows], v(g, getattr(P, switch))), (keep, 1))
             E.press(g, "select", P.TAB_ITEM0[page] + P.TAB_STD)
             time.sleep(0.3)
             check("%s: 'Standardwerte': off, the rows back with the game's values" % switch,
-                  ([v(g, getattr(P, n)) for n in rows], v(g, getattr(P, switch))), (std, 0))
+                  ([v(g, off(n)) for n in rows], v(g, getattr(P, switch))), (std, 0))
             # off again by hand: a hidden value is back
             settings(g, perchar=1, peritem=1, chars_preset=2, itml=2, tempo=150, new=4, special=70)
             put(g, **{switch: 0})
@@ -468,7 +484,7 @@ def test_fuzz(out):
             done = P.TOUR_DONE_ALL if step == 6 and rnd.random() < 0.8 else 0
             settings(g, step=step, done=done, items=cells, block=bytes(block), itml=itml, peritem=rnd.randrange(2), special=some((10, 100)) or 0,
                      respawn=some((10, 45), 0.15) or 30, resets=(20, 0, 0) if rnd.random() < 0.1 else P.RESET_DEFAULTS, laps=some((1, 2, 4, 5), 0.1) or 3, karts=some((3, 20, P.KARTS_RANDOM), 0.15) or 7,
-                     tempo=some((-50, 100, 200)) or STD, new=some((1, 6)) or 0, startpos=rnd.randrange(2), perchar=rnd.randrange(2), chars_preset=chars)
+                     tempo=some((-50, 100, 200)) or STD, new=some((1, 6)) or 0, items_all=tuple(rnd.choice((0, 50, 400)) if rnd.random() < 0.1 else 100 for _ in range(3)), startpos=rnd.randrange(2), perchar=rnd.randrange(2), chars_preset=chars)
             many(g, P.CHAR_TEMPO_VALUES, val)
             want = E.custom(g, step)
             check("round %d: ch_custom" % r, code.custom(), want)

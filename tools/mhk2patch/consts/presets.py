@@ -580,6 +580,14 @@ ITML_MORE_STD = FACTOR_ROW[3]
 assert len(ITEM_CELLS) == LIST_VALUES + 1 and ITML_MORE + 2 * LIST_SLOTS <= VAR_RUNS[4] + VAR_RUN_SIZE
 
 
+# "Größe", "Treffer" and "Dauer" of "Items" (ITEMS_ALL_ROWS, #43), behind them in the same run: a dword each, in %. A save
+# without the marker gets 100 % once; the race (items_all) checks it too.
+ITEMS_ALL_VALUES = ITML_MORE + 2 * LIST_SLOTS
+ITEMS_ALL_MARK = ITEMS_ALL_VALUES + 4 * len(ITEMS_ALL_ROWS)
+ITEMS_ALL_MAGIC = 0x434D5449    # "ITMC"
+assert ITEMS_ALL_VALUES % 4 == 0 and ITEMS_ALL_MARK + 4 <= VAR_RUNS[4] + VAR_RUN_SIZE
+
+
 def row_offset(row):
     """Where the dword of value row `row` (1..ROW_ITEM_LAST, TRACK_ROWS, ROW_CHAR_STR..) is in GameParameters (tune_row_ptr)."""
     if row == ROW_LAPS:
@@ -588,6 +596,8 @@ def row_offset(row):
         return ROUTES_VALUE
     if row == ROW_SIZE_ALL:
         return SIZE_ALL_VALUE
+    if row in ITEMS_ALL_ROWS:
+        return ITEMS_ALL_VALUES + 4 * (row - ROW_ITEMS_SIZE)
     if row in RESET_ROWS:
         return RESET_VALUES + 4 * (row - ROW_FALL)
     if row >= ROW_CHAR_STR:                     # "Stärke": in the "Größe" of the same character (char_size_pack)

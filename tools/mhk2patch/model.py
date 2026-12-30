@@ -727,6 +727,11 @@ def erw_width(text):
     return sum(2 if c in "WM" else 1 for c in re.sub("<[^>]*>", "", text))
 
 
+def erw_wide(text, chars):
+    """Has a line of the text more than `chars` characters without its tags (erw_wide)? Then the page writes the lines smaller."""
+    return any(len(re.sub("<[^>]*>", "", line)) > chars for line in text.split("<br>"))
+
+
 def erw_wrap(text):
     """The text on lines of about the same width when it is too wide for one (erw_wrap): each ends at the first space
     from near its share on that has no "%" and no digit behind it."""
@@ -1217,6 +1222,20 @@ def var_default(cells, item, special=None, nums=(1, 1)):
     return [(100 - special, look_num(VAR_LOOK_STD, nums[0]), normal), (special, look_num(VAR_LOOK_SPECIAL, nums[1]), strong)]
 
 
+def items_all(values, peritem=0, opened=True, marked=True):
+    """The strengths in % that "Größe", "Treffer" and "Dauer" of "Items" give (items_all in payload/items.py): `values` as stored;
+    100 while "Pro Item" is on, the walkthrough has the rows closed (`opened`), without the marker (`marked`) and for a value
+    outside ITEMS_ALL_ROW."""
+    lo, hi, _, std = ITEMS_ALL_ROW
+    return tuple(v if not peritem and opened and marked and lo <= v <= hi else std for v in values)
+
+
+def items_all_cells(values):
+    """The cells of a championship race without "Pro Item" (var_load with km_varstd 2): the game's strengths times items_all."""
+    pct = dict(zip(ITEMS_ALL_COLS, values))
+    return [std * pct.get(col, 100) // 100 for (col, _), std in zip(ITEM_CELLS, item_std_values())]
+
+
 def var_words(item, strengths):
     """A variant's strengths as they are in a save, or back (VAR_XOR)."""
     return tuple(v ^ VAR_XOR.get((item, s), 0) for s, v in enumerate(strengths))
@@ -1484,7 +1503,7 @@ def chars_convert(perchar, preset):
 
 def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None, char_on=None,
                sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None, resets=RESET_DEFAULTS,
-               block=None, laps=LAPS_STD, size=SIZE_STD):
+               block=None, laps=LAPS_STD, size=SIZE_STD, items=(100,) * len(ITEMS_ALL_ROWS)):
     """Do the "Gegner" settings of a championship differ from the stock race (ch_custom, issue #41
     point 3)? Then its result goes into the class's list of own settings (champ_index, custom).
     `karts` the row "Karts" (KARTS_RANDOM: "Zufall"), `tempo` the row "Tempo", `perchar` the row
@@ -1498,7 +1517,8 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
     "Pro Item" on (`peritem`, #43 point 3) not "Spezial-Items" but the grid's cells (`cells`, in the
     order of ITEM_CELLS; None: the game's): any cell other than the game's value, and the variants (`block`,
     vars_custom), which stand in for their item's cell "Spezial". A row that the page hides counts for nothing. `resets`: the three
-    resets, `laps` the number of laps (reset_custom). `size`: the row "Größe", which "Pro Fahrer" hides, in percent."""
+    resets, `laps` the number of laps (reset_custom). `size`: the row "Größe", which "Pro Fahrer" hides, in percent.
+    `items`: "Größe", "Treffer" and "Dauer" of "Items", which "Pro Item" hides."""
     if tuple(resets) != RESET_DEFAULTS or laps != LAPS_STD:
         return True
     if karts != KARTS_STOCK or respawn != RESPAWN_STD or (perchar == PERCHAR_OFF and (tempo != OPP_STANDARD or size != SIZE_STD)):
@@ -1510,7 +1530,7 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
             return True
         if block is not None and vars_custom(block):
             return True
-    elif special:
+    elif special or any(x != ITEMS_ALL_ROW[3] for x in items):
         return True
     if perchar == PERCHAR_OFF:
         return False
@@ -1521,14 +1541,14 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
 
 def ach_hundred(cls, humans, karts, points, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None,
                 char_on=None, sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None,
-                resets=RESET_DEFAULTS, laps=LAPS_STD):
+                resets=RESET_DEFAULTS, laps=LAPS_STD, items=(100,) * len(ITEMS_ALL_ROWS)):
     """Hundert gegen 49 (1.14, #41 point 6; ach_hundred at the trophy page): a championship of
     250 cc (`cls`) with one player (`humans`) and 49 computer karts (`karts` of the race, km_n)
     that ends with HUNDRED_POINTS for player 1 (`points`, km_pts of kart 0). The other settings
     of "Gegner" must be stock as for the highscores (opp_custom without the karts): "Startplatz"
     and "Verbessert" may be anything."""
     return (cls == ACH_CLASS and humans == 1 and karts == ACH_OPP + 1 and points >= HUNDRED_POINTS
-            and not opp_custom(KARTS_STOCK, tempo, perchar, char_tempo, char_on, sizes, respawn, special, peritem, cells, resets, laps=laps))
+            and not opp_custom(KARTS_STOCK, tempo, perchar, char_tempo, char_on, sizes, respawn, special, peritem, cells, resets, laps=laps, items=items))
 
 
 def ach_rival(place, humans, karts, tempo=OPP_STANDARD, new_value=0, perchar=PERCHAR_OFF, char=0,

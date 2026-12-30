@@ -137,6 +137,11 @@ versions stay.
   The settings count in championships, and values other than the game's put the result into the
   lists of own settings.
   ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43)) → [Items](docs/items.md)
+- **Items:** three new rows on the page *Items* change all items at once, from 0 to 400 %: *Größe* (*Glibberkugel*,
+  *Wurfloch*, *Fakebox*, *X-Feld*), *Treffer* (how long a hit stops a kart) and *Dauer* (*Blaulicht*, *Schutzschild*,
+  *Turbodose*). They are there while *Pro Item* is off, and other values than 100 % go into the highscore lists of own
+  settings. ([#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
+  → [Items](docs/items.md#size-hit-and-time)
 - **Items:** with *Pro Item*, each item can have up to five variants, and chance decides which one a kart
   gets. Each variant is a row with a name that you can change, its icon in the race (nine looks), its share and its
   strengths (up to 1200 %). Every item starts with *Normal* and *Spezial*, three times as strong; the variants
@@ -192,7 +197,7 @@ versions stay.
   and *Standardwerte* goes back to the original game. If values that you did not save would be lost, the game asks first.
   → [Advanced](docs/advanced.md)
 - **Championship:** a setting that its tab hides has no effect. *Pro Fahrer* hides *Tempo* and *Verbesserte Gegner*, and
-  *Pro Item* hides *Spezial-Items*. A hidden *Tempo* no longer puts a championship into the lists of own settings, and it
+  *Pro Item* hides *Spezial-Items*, *Größe*, *Treffer* and *Dauer*. A hidden *Tempo* no longer puts a championship into the lists of own settings, and it
   no longer blocks *Hundert gegen 49*. The value is back when you see the row again. Entries that you already have stay in
   their lists. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Advanced](docs/advanced.md#where-to-find-it)
 - **Menu:** two keys work on every page with settings. *R* gives the selected row or cell a random value,

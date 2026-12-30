@@ -89,7 +89,7 @@ def buffer_faults(texts):
     erw_opp = max([", ".join((t[TXT_ERW_V_TEMPO] % -100, t[TXT_ERW_V_NEW] % 49, t[TXT_ERW_V_SIZE] % 400, t[TXT_ERW_V_KARTS] % kw,
                               t[TXT_ERW_V_START], t[TXT_ERW_V_ROUTES])),
                    ", ".join((t[TXT_ERW_V_KARTS] % kw, t[TXT_ERW_V_START], t[TXT_ERW_V_ROUTES], list_name))], key=len)
-    erw_items = max([", ".join((t[TXT_ERW_V_SPECIAL] % 100,
+    erw_items = max([", ".join((t[TXT_ERW_V_SPECIAL] % 100, *(t[n] % ITEMS_ALL_ROW[1] for n in TXT_ITEMS_ALL_V),
                                 t[TXT_ERW_V_BOX] % (t[TXT_ITEMS_SECS + 1] % (4, 5)))),
                      t[TXT_ERW_V_BOX] % (t[TXT_ITEMS_SECS + 1] % (4, 5)) + ", " + list_name], key=len)
     fits(OPP_TEXT_BUF, len(erw_opp) + 5)      # (erw_add writes 4 bytes)
@@ -103,7 +103,7 @@ def buffer_faults(texts):
     fits(0x60, len(t[TXT_ROW_NAME_SMALL] % name20))
     fits(0x80, *(len(t[n] % (t[TXT_ROW_NAME_SMALL] % name20)) for n in (TXT_TUNE_PRESET, TXT_PERCHAR_ROW + 1, TXT_PERITEM_ROW + 1)))
     erw_last = max((t[n] for n in (TXT_ERW_NONE, TXT_ERW_NO_COUNT)), key=len)       # (never with "Strecke")
-    fits(CHAMP_LINE_BUF, *(len(t[TXT_CHAMP_OPP_VALUES] % "<br>".join(lines)) for lines in (erw_lines, erw_lines[:3] + [erw_last])))
+    fits(CHAMP_LINE_BUF, *(len(t[TXT_CHAMP_OPP_SMALL] % "<br>".join(lines)) for lines in (erw_lines, erw_lines[:3] + [erw_last])))
     # "Riesen (geändert)" (figl_row_name and so on: 20h bytes), a changed value (chg_fact: 40h)
     fits(0x20, *(len(t[TXT_CHG_CHANGED] % n) for n in list_names + tune_names))
     fits(0x40, *(len(t[n]) + 10 for n in range(TXT_CHG_TUNE0, TXT_CHG_LAST + 1)))
@@ -121,7 +121,7 @@ def buffer_faults(texts):
     fits(OWN_VALUES_BUF, len(t[TXT_OWN_VALUES] % all_values))
     fits(0x100, *(len(t[n] % (999, 999)) + len(t[TXT_TOP] % 999) for n in TXT_LIMIT + (TXT_LIMIT_LOW, TXT_LIMIT_OVER)))
     pause = PAUSE_FRAME - 0x180                              # the pause page's text at +180h
-    fits(pause, *(len(t[n] % name20) + len(t[TXT_PAUSE_PHYS]) + len(t[TXT_PAUSE_TOP] % 999) + len(t[TXT_PAUSE_LINES] % "<br>".join(erw_lines[1:])) for n in (TXT_PAUSE_CLASS, TXT_PAUSE_PRESET)))
+    fits(pause, *(len(t[n] % name20) + len(t[TXT_PAUSE_PHYS]) + len(t[TXT_PAUSE_TOP] % 999) + len(t[TXT_PAUSE_LINES_SMALL] % "<br>".join(erw_lines[1:])) for n in (TXT_PAUSE_CLASS, TXT_PAUSE_PRESET)))
     fits(0x80, *(len(t[TXT_CH_ROW0 + k] % name20) for k in range(2 * CH_ROWS)))
     fits(0x20, len(t[TXT_CH_MIX] % 64))
     fits(0x80, *(len(t[TXT_CH_ROW_MODE] % t[TXT_CH_MODE0 + k]) for k in range(2)))

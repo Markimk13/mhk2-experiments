@@ -426,6 +426,11 @@ def emit_erw_wrap(a):
     a.label("erw_width_char")
     a.raw("C3", "ret")
 
+    # Has a line of the text at eax (tags do not count) more than edx characters? "not below" if so (model.erw_wide). Keeps every register.
+    ins(a, "erw_wide:; pushad; mov esi,eax; xor ecx,ecx",
+        "erw_wide_next:; movzx eax,byte [esi]; inc esi; cmp al,1; jb erw_wide_done; cmp al,0x3C; je erw_wide_tag; inc ecx; cmp edx,ecx; jae erw_wide_next; cmp eax,eax; jmp erw_wide_done",
+        "erw_wide_tag:; cmp byte [esi],0x62; jne erw_wide_skip; xor ecx,ecx",
+        "erw_wide_skip:; movzx eax,byte [esi]; inc esi; cmp al,0x3E; jne erw_wide_skip; jmp erw_wide_next", "erw_wide_done:; popad; ret")
     # The text at esi to edi; wider than ERW_LINE_WIDTH, on lines of about the same width, at most ERW_WRAP_LINE and
     # a word, with <br> for a space (not one before "%" or a digit: "Motorkraft 200 %" stays together). edx = where
     # the next line may end. Clobbers eax, ecx, edx, esi, edi.   [esp] a line's width, +4 the text's

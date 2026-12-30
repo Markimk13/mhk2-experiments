@@ -77,6 +77,7 @@ def emit_items_race(a):
     a.raw("F3 AB", "rep stos    dword ptr es:[edi]")
     t_store(a, "km_special", 0)
     t_store(a, "km_peritem", 0)
+    t_store(a, "km_varstd", 1)
     t_store(a, "km_tseen", 0)                             # the walkthrough: the main menu may show its next page
     t_lea(a, "edi", "km_vact")
     a.raw("B9 " + _le((KM_SIZE["km_vact"] + KM_SIZE["km_hitv"]) // 4), "mov         ecx,%s" % _imm((KM_SIZE["km_vact"] + KM_SIZE["km_hitv"]) // 4))
@@ -109,9 +110,11 @@ def emit_items_race(a):
     t_mem(a, "D9", 3, "km_respawn", "fstp        dword ptr %s")
     a.raw("8B 88 " + _le(ITEM_SPECIAL_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % ITEM_SPECIAL_VALUE)
     t_mem(a, "89", 1, "km_special", "mov         dword ptr %s,ecx")
+    t_store(a, "km_varstd", 2)                            # ("Größe", "Treffer", "Dauer")
     a.call("items_peritem")                               # "Pro Item" (#43 point 3)
     a.jcc_short("jne", "items_on_done")
     t_store(a, "km_peritem", 1)
+    t_store(a, "km_varstd", 0)
     a.label("items_on_done")
     a.call("reset_on")
     a.call("laps_on")                                     # the laps (payload/laps.py)
@@ -134,6 +137,17 @@ def emit_items_race(a):
     a.label("items_peritem_locked")
     a.raw("85 E4", "test        esp,esp")                 # "not equal"
     a.raw("C3", "ret")
+
+    # The strength in % that the row ITEMS_ALL_ROWS[ecx] gives its items (model.items_all): eax = GameParameters -> ecx; 100
+    # while "Pro Item" is on or the walkthrough has the rows closed, without their marker and for a value outside ITEMS_ALL_ROW.
+    # Keeps the other registers.
+    ins(a, f"items_all:; push edx; mov edx,ecx; mov ecx,{ITEMS_ALL_ROW[3]}; call items_peritem; je items_all_out; push {TOUR_EVERYTHING}; call tour_open; jb items_all_out",
+        f"cmp [eax+{ITEMS_ALL_MARK}],{ITEMS_ALL_MAGIC}; jne items_all_out; mov edx,[eax+edx*4+{ITEMS_ALL_VALUES}]; cmp edx,{ITEMS_ALL_ROW[1]}; ja items_all_out; mov ecx,edx",
+        "items_all_out:; pop edx; ret")
+    # Is one of them not 100 %? eax = GameParameters. Returns "not equal" if so. Keeps every register.
+    ins(a, f"items_all_custom:; push ecx; push edx; mov edx,{len(ITEMS_ALL_ROWS) - 1}",
+        f"items_all_next:; mov ecx,edx; call items_all; cmp ecx,{ITEMS_ALL_ROW[3]}; jne items_all_done; dec edx; jns items_all_next; cmp eax,eax",
+        "items_all_done:; pop edx; pop ecx; ret")
 
     # Do the grid's cells differ from "Standard" (each its row's default in tune_rows), or are there variants of
     # the player's own (vars_custom)? The cell "Spezial" of an item with own variants does not count: the variants stand in

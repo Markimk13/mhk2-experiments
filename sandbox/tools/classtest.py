@@ -644,7 +644,7 @@ def entry_at(g, index):
     """Championship table entry `index` (0..59): points, times, names."""
     e = g.read(g.gp + CHAMP_TABLE + index * CHAMP_SIZE, CHAMP_SIZE)
     return (list(struct.unpack_from("<5i", e, 0x14)), [round(x, 2) for x in struct.unpack_from("<5f", e, 0)],
-            [e[0x28 + 16 * i:0x38 + 16 * i].split(b"\0")[0].decode("cp1252") for i in range(5)])
+            [e[0x28 + 16 * i:0x38 + 16 * i].split(b"\0")[0].decode("cp1252", "replace") for i in range(5)])          # (settings lie in unused entries)
 
 
 def set_gegner(g, karts=7, tempo=OPP_STD, new=0, startpos=0, perchar=0, char_tempo=None, char_on=None, sizes=None,

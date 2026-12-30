@@ -173,7 +173,7 @@ set how long a kart waits after a fall, at the track border and after the reset 
 
 **Items.** *Select Championship → Advanced → Items* sets the items of your championships. *Box respawn*
 (*Neue Box*) sets how soon an item box comes back. *Special items* (*Spezial-Items*) makes items
-three times as strong, and a gold icon shows that you hold one. *Per item* (*Pro Item*) gives
+three times as strong, and a gold icon shows that you hold one. *Size* (*Größe*), *Hit* (*Treffer*) and *Time* (*Dauer*) change all items at once. *Per item* (*Pro Item*) gives
 each item its own share, strengths and lying time, from presets or 8 of your own. Each item can also
 have up to five *variants* (*Varianten*), each with its own share, number of uses, strengths and icon. → [Items](docs/items.md)
 

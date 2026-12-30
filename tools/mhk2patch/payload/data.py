@@ -317,7 +317,7 @@ def emit_menu_data(a, version, hsv_all):
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
             + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1) + (RESPAWN_ROW, SPECIAL_ROW)
             + (PERITEM_ROW,) + tuple(item_cell_table(cell) for cell in ITEM_CELLS)
-            + tuple(LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c in ITEM_STR_COLS) + (LAPS_ROW,) + RESET_TABLE + (ROUTES_ROW, SIZE_ROW)
+            + tuple(LIFE_ROW if c == ITEM_COL_LIFE else FACTOR_ROW for c in ITEM_STR_COLS) + (LAPS_ROW,) + RESET_TABLE + (ROUTES_ROW, SIZE_ROW) + (ITEMS_ALL_ROW,) * len(ITEMS_ALL_ROWS)
             + (STR_ROW,) * (CHARS + 1))
     assert len(rows) == ROW_ROWS
     a.data(b"".join(struct.pack("<4h", *row) for row in rows),
@@ -437,11 +437,10 @@ def emit_menu_data(a, version, hsv_all):
     a.data(bytes((STR_FOLLOW,) + SIZE_CODES), "the steps of Stärke as codes, from the second on those of Größe (tempo_add_size)")
     a.label("str_codes")
     a.data(bytes(STR_CODES), "Stärke: the code of each stored value (str_code)")
+    a.label("items_item_rows")
+    a.data(bytes(ITEMS_ITEM_ROWS), "the rows of the items of Items (opp_item_map; those of Gegner have to follow)")
     a.label("opp_item_rows")
     a.data(bytes(OPP_ITEM_ROWS), "the rows of the items of Gegner (opp_item_map)")
-    a.label("items_item_rows")
-    a.data(bytes(tuple(range(ROW_OPP, ROW_ITEM_RESPAWN)) + ITEMS_ITEM_ROWS),
-           "the rows of the items of Items (opp_item_map; before them the rows of Gegner and Fahrer as they are)")
     a.label("chars_item_rows")
     a.data(bytes(CHARS_ITEM_ROWS), "the rows of the items of Fahrer (opp_item_map)")
     a.label("hs_bases")

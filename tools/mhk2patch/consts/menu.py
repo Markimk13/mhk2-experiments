@@ -14,6 +14,9 @@ TXT_OPP_ROW, TXT_OPP_INFO = 345, 346   # the page "Gegner" (row 9)
 TXT_CHAMP_OPP_VALUES = 319  # the small line under the championship page's button
 TXT_OPP_ROW_STD = 355       # row 9 at its lowest step: "Tempo: Standard"
 TXT_PAUSE_LINES = 317         # the same lines on the pause page, below the top speed
+# ... both smaller, when a line has more characters than fit into the page's width (erw_wide; "Größe", "Treffer", "Dauer" of "Items")
+TXT_CHAMP_OPP_SMALL, TXT_PAUSE_LINES_SMALL = 237, 248
+CHAMP_LINE_CHARS, PAUSE_LINE_CHARS = 74, 62
 TXT_NEW_ROW, TXT_NEW_INFO = 356, 357   # the second row of "Gegner" (row 10); 350..354 and 358.. are the game's
 TXT_KARTS_ROW, TXT_KARTS_INFO = 789, 790   # the third row of "Gegner" (row 11, issue #16)
 TXT_STARTPOS_ROW = 834                   # the fourth row of "Gegner" (row 12): 834 + its value (0, 1)
@@ -25,6 +28,9 @@ TXT_PERCHAR_ROW = 837
 TXT_ROUTES_ROW, TXT_ROUTES_INFO, TXT_ERW_V_ROUTES = 1453, 1455, 1456
 # ... the same of "Größe" (ROW_SIZE_ALL)
 TXT_SIZE_ALL_ROW, TXT_SIZE_ALL_INFO, TXT_ERW_V_SIZE = 1457, 1458, 1459
+# "Größe", "Treffer", "Dauer" of "Items" (ITEMS_ALL_ROWS): their explanations (the rows: TXT_ITEMD_FMT0 + column, the parts of
+# the line under "Erweitert": TXT_ITEMS_ALL_V)
+TXT_ITEMS_ALL_INFO0 = 234
 TXT_PERCHAR_INFO = 839
 TXT_CHAR_TEMPO, TXT_CHAR_TEMPO_STD = 840, 841
 TXT_CHAR_SMART = 842
@@ -65,6 +71,7 @@ TXT_CHG_NUM = TXT_CHG_ITEM0 + len(ITEM_COLS)                 # ... behind the co
 (TXT_CHG_TEMPO_STD, TXT_CHG_SMART_NO, TXT_CHG_STR_SIZE, TXT_CHG_SHARE_EQUAL, TXT_CHG_SHARE_PLACE, TXT_CHG_DUR_PCT,
  TXT_CHG_LIFE_NEVER, TXT_CHG_VARIANT) = range(TXT_CHG_NUM + 1, TXT_CHG_NUM + 9)
 TXT_CHG_LAST = TXT_CHG_VARIANT
+TXT_ITEMS_ALL_V = (TXT_CHG_ITEM0 + ITEM_COL_SIZE, TXT_CHG_ITEM0 + ITEM_COL_HIT, TXT_CHG_DUR_PCT)
 TXT_TAB0, TXT_TAB_ON0 = 1224, 1228       # the tabs "Tuning", "Gegner", "Items", "Strecke"; the active one
 # The table behind a list (km_chgm, chg_emit): per subject (the seven characters and "Dein Kart", or the eight items; the
 # last one "Alle") and property a score and the value, two words. Properties: the tuning values, the columns of
@@ -76,7 +83,7 @@ CHG_PROPS = CHG_VAR0 + VAR_MAX
 assert ITEMS_N == CHARS + 1 == CHG_SUBJECTS - 1 and PRESET_VALUES + 1 <= CHG_PROPS and VAR_MAX < CHG_VAR_VAL
 CHG_FAR, CHG_NEVER, CHG_SMART, CHG_FIRST = 100 * ITEM_STRONG, 300, 150, 0x7FFF     # the most, "Nie", "verbessert", the gearing
 CHG_EQUAL, CHG_PLACE = -1, -2   # the shares: "gleich oft", "nach Platz"
-CHAMP_LINE_BUF = 0x1A0          # the buffers of those lines (champ_line; erw_text writes into the first)
+CHAMP_LINE_BUF = 0x1E0          # the buffers of those lines (champ_line; erw_text writes into the first)
 TAB_TEXT_BUF = 0x380            # a tab's text (erw_row_*)
 OPP_TEXT_BUF = 0x7C             # the buffer of one of them (erw_opp, erw_items, resets_text)
 TXT_KARTS_NUM, TXT_KARTS_RANDOM = 853, 854   # the karts of "Gegner" as a string (kart_text): "%d", "Zufall"
@@ -207,12 +214,13 @@ TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, 
     + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_CELL_INFO.get(cell, TXT_ITEMD_INFO0 + cell[0])
                                                                                        for cell in ITEM_CELLS) \
     + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + (TXT_LAPS_INFO,) + tuple(TXT_RESET_INFO0 + k for k in range(len(RESET_ROWS))) + (TXT_ROUTES_INFO, TXT_SIZE_ALL_INFO) \
+    + tuple(TXT_ITEMS_ALL_INFO0 + k for k in range(len(ITEMS_ALL_ROWS))) \
     + (TXT_CHAR_STR_INFO,) * CHARS + (TXT_STR_DU_INFO,)
 assert len(TXT_INFO) == ROW_ROWS     # explanation of rows 1.. (the cells, the rows of "Alle Items", the resets)
 TXT_TUNING_HIDDEN = 348    # empty: the class menu's tuning row before the class is unlocked
 TXT_TUNING_UNLOCKED = 589  # "tuning class unlocked" (584 + 4 would be 588, taken by 250 cc)
 MAIN_Y_VERSION = 552       # the version line under the main menu's buttons (the last one, "Beenden", is at 470) and the update button
-# 234..237, 248, 266, 267, 272..275, 343, 347, 349: free since 1.14
+# 266, 267, 272..275, 343, 347, 349: free since 1.14
 TXT_TUNE_PRESET = 0xF9     # 249: the "Vorlage" row, a wsprintf format for the name
 TXT_TUNE_PRESET0 = 0xFA    # 250..265: names of the first 16 presets
 TXT_TUNE_PRESET16 = 766    # 766..769: names of presets 16.. (226..228 up to 1.13-pre33; 266.. is taken)
@@ -453,7 +461,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_vname", 4),              # ... the variant that the name page is for (vars_rename); for an own slot's name the sum of the refused one, 0: no
                                           # message (own_names.py)
             ("km_pics", 4 * 2),           # ... its icon and the white tile (rasters, 0: not there; vars_build, vars_pics)
-            ("km_varstd", 4),             # 1: var_load takes the game's strengths and km_special (vars_race without "Pro Item")
+            ("km_varstd", 4),             # var_load takes the game's strengths and km_special (vars_race without "Pro Item"), 2: with items_all
             ("km_gsv", GS_ITEMS_END * VAR_MAX),     # per variant: GameSettings' [PowerUpInfo] (offsets as in GameSettings)
             # #43 point 3, the settings per item in this race (items_on)
             ("km_peritem", 4),            # 1: "Pro Item" counts in this race (the shares and the special chances per item)
@@ -682,7 +690,7 @@ PLAYER_FLAGS_GET = 0x004018D0       # the object of the human players' input; +4
 # it draws from, each as likely). A range that makes a playable race: 3 to 20 computer karts (the row's
 # value is the karts of the race, one more; no "Zufall": the player sees the count before the race), "Tempo" Standard or 80 to 120 %, "Spezial-Items" up to 50 %.
 # It changes only what the player sees (user 2026-12-22): "Pro Fahrer" / "Pro Item" stays as it is; off, the rows
-# "Tempo", "Verbesserte Gegner", "Größe" and "Spezial-Items" are drawn, on, a preset and not these; no row the walkthrough hides.
+# "Tempo", "Verbesserte Gegner", "Größe", "Spezial-Items" and ITEMS_ALL_ROWS are drawn, on, a preset and not these; no row the walkthrough hides.
 ERW_DRAWS = (
     (KARTS_VALUE, KARTS_ROW, tuple(n + 1 for n in (3, 4, 5, 6, 8, 10, 12, 15, 20))),
     (STARTPOS_VALUE, STARTPOS_ROW, (0, 1)),
@@ -696,10 +704,12 @@ ERW_DRAWS = (
     (ITEM_SPECIAL_VALUE, SPECIAL_ROW, tuple(range(0, 51, SPECIAL_ROW[2]))),
     (ROUTES_VALUE, ROUTES_ROW, (0, 1)),
     (SIZE_ALL_VALUE, SIZE_ROW, (50, 80, 100, 120, 150, 200)),
+    *((ITEMS_ALL_VALUES + 4 * k, ITEMS_ALL_ROW, (50, 75, 100, 125, 150, 200)) for k in range(len(ITEMS_ALL_ROWS))),
 )
 ERW_DRAW_ROWS = {TAB_OPP: {KARTS_VALUE: ROW_KARTS, STARTPOS_VALUE: ROW_STARTPOS, OPP_VALUE: ROW_OPP, NEW_VALUE: ROW_NEW,
                            ROUTES_VALUE: ROW_ROUTES, SIZE_ALL_VALUE: ROW_SIZE_ALL},
-                 TAB_ITEMS: {ITEM_RESPAWN_VALUE: ROW_ITEM_RESPAWN, ITEM_SPECIAL_VALUE: ROW_ITEM_SPECIAL},
+                 TAB_ITEMS: {ITEM_RESPAWN_VALUE: ROW_ITEM_RESPAWN, ITEM_SPECIAL_VALUE: ROW_ITEM_SPECIAL,
+                             **{ITEMS_ALL_VALUES + 4 * k: row for k, row in enumerate(ITEMS_ALL_ROWS)}},
                  TAB_RESET: {LAPS_VALUE: ROW_LAPS, **{RESET_VALUES + 4 * k: row for k, row in enumerate(RESET_ROWS)}}}       # per tab its values and their rows
 assert all(-0x8000 <= v < 0x8000 for _, _, values in ERW_DRAWS for v in values)
 

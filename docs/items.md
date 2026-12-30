@@ -3,7 +3,8 @@
 # Items
 
 The page *Items* changes the items (power-ups) of your championships. You set how soon an item
-box comes back and how often an item is a special one, three times as strong. With *Per item*
+box comes back and how often an item is a special one, three times as strong. You also set how
+large the items are and how long they work. With *Per item*
 (*Pro Item*), each item gets its own share and strengths, and up to five [variants](#variants).
 The settings hold for you and for the computer karts.
 
@@ -24,8 +25,11 @@ all of them at once.
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
 | *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s | 3 s (as in the game) | How soon an item box comes back after a kart took it |
-| *Per item* (*Pro Item*) | *Off* (*Aus*), 20 presets, your own presets | *Off* | With a preset, each item has its own settings, and *Special items* is hidden. |
+| *Per item* (*Pro Item*) | *Off* (*Aus*), 20 presets, your own presets | *Off* | With a preset, each item has its own settings, and the rows below are hidden. |
 | *Special items* (*Spezial-Items*) | 0 % to 100 % in steps of 10 % | 0 % (as in the game) | How often an item that a kart gets is a special one |
+| *Size* (*Größe*) | 0 % to 400 % in steps of 25 % | 100 % (as in the game) | How large the slime ball, the black hole, the fake box and the X-field are |
+| *Hit* (*Treffer*) | 0 % to 400 % in steps of 25 % | 100 % (as in the game) | How long a hit of an attack item stops a kart |
+| *Time* (*Dauer*) | 0 % to 400 % in steps of 25 % | 100 % (as in the game) | How long the siren, the shield and the power can work |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
 every class.
@@ -55,6 +59,21 @@ or black hole with *Reach* below 100 % spares you for 1.5 s too, because your ka
 While the game sets a kart back on the track, no item can hit it. An item that lies there stays where it is,
 and it spares the kart until the kart has driven off it. So you can get out of a large black
 hole that lies where you are set back.
+
+### Size, Hit and Time
+
+These three rows change every item that has the value. They are there while *Per item* is *Off*.
+
+- *Size* sets how large an item looks and how far it hits. The homing missile has no *Size*.
+- *Hit* counts for the homing missile, the slime ball, the black hole, the fake box and the X-field.
+  With 200 %, a hit stops a kart twice as long. The section [Hit](#hit) shows it for each item.
+- *Time* is in %, because each item has its own time. At 100 %, the siren works for 8 s, the shield
+  for 15 s and the power can for 5 s.
+
+A special item is three times as large and works three times as long as these rows say. Its hit is as
+long as the hit of a normal item. So with *Size* 200 %, a special fake box is six times as large as in the game.
+
+With *Per item* on, each item has its own values, and these three rows have no effect.
 
 ### Per item
 
@@ -271,7 +290,7 @@ change, the line is not there.
 A championship with item settings other than the game's goes into the highscore lists of your
 own settings, the same lists as your own settings of *Opponents* (see
 [Highscores](opponents.md#highscores)). The game's values are *Box respawn* 3 s and *Special
-items* 0 %. With *Per item* on, *Special items* does not count, and every cell of the grid must
+items* 0 %, and *Size*, *Hit* and *Time* 100 %. With *Per item* on, *Special items*, *Size*, *Hit* and *Time* do not count, and every cell of the grid must
 have its default. Variants with the share 0 do not count. A value that you set in the column *Special* does not count for
 an item with its own variants.
 

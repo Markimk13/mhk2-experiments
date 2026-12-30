@@ -27,14 +27,10 @@ def emit_rows_refresh(a):
     a.raw("3B C2", "cmp         eax,edx")
     a.jcc_short("jge", "tune_item_row_none")
     a.jmp("opp_item_map")                         # "Gegner": in the order of OPP_ITEM_ROWS
-    # The row of "Gegner" that its item n shows: eax = 9 + n -> eax = OPP_ITEM_ROWS[n]; of
+    # The row of "Gegner" that its item n shows: eax = ROW_OPPX0 + n -> eax = OPP_ITEM_ROWS[n]; of "Items":
+    # eax = ROW_ITEMSX0 + n -> ITEMS_ITEM_ROWS[n]; of
     # "Fahrer": eax = ROW_CHARSX0 + n -> CHARS_ITEM_ROWS[n]; any other row stays. Keeps the other registers.
     a.label("opp_item_map")
-    a.raw("83 F8 %02X" % ROW_OPP, "cmp         eax,%s" % _imm(ROW_OPP))
-    a.jcc_short("jb", "opp_item_map_done")
-    assert ITEMS_ITEM_ROWS[-1] == ROW_ITEM_PERITEM - 1 and max(ITEMS_ITEM_ROWS) == ROW_ITEM_PERITEM
-    a.raw("83 F8 %02X" % ROW_ITEM_PERITEM, "cmp         eax,%s" % _imm(ROW_ITEM_PERITEM))
-    a.jcc_short("jbe", "opp_item_map_go")
     # the details page of "Items" (sub rows ROW_ITEMX0 + k): the k-th row of the chosen item
     # (itemx_tab), or -1 where it has no more
     a.raw("83 F8 %02X" % ROW_ITEMX0, "cmp         eax,%s" % _imm(ROW_ITEMX0))
@@ -55,12 +51,12 @@ def emit_rows_refresh(a):
     a.jcc_short("jne", "opp_item_map_done")
     a.raw("83 C8 FF", "or          eax,0FFFFFFFFh")
     a.jmp_short("opp_item_map_done")
-    # the page "Gegner" (sub rows ROW_OPPX0 + n): OPP_ITEM_ROWS[n]
+    # the pages "Items" (sub rows ROW_ITEMSX0 + n) and "Gegner" (ROW_OPPX0 + n), whose rows are one behind the other
     a.label("opp_item_map_edit")
-    assert ROW_OPPX0 == ROW_ITEMX0 + ITEMX_SLOTS
+    assert ROW_ITEMSX0 == ROW_ITEMX0 + ITEMX_SLOTS and ROW_OPPX0 == ROW_ITEMSX0 + len(ITEMS_ITEM_ROWS)
     a.raw("83 F8 %02X" % (ROW_OPPX0 + OPP_ROWS), "cmp         eax,%s" % _imm(ROW_OPPX0 + OPP_ROWS))
     a.jcc_short("jae", "opp_item_map_chars")
-    ins(a, f"push ebp; call tune_base; movzx eax,byte [ebp+eax+{at(a, 'opp_item_rows', -ROW_OPPX0)}]; pop ebp; jmp opp_item_map_done")
+    ins(a, f"push ebp; call tune_base; movzx eax,byte [ebp+eax+{at(a, 'items_item_rows', -ROW_ITEMSX0)}]; pop ebp; jmp opp_item_map_done")
     a.label("opp_item_map_chars")                 # the page "Fahrer" (sub rows ROW_CHARSX0 + n)
     assert ROW_CHARSX0 == ROW_OPPX0 + OPP_ROWS
     a.raw("55", "push        ebp")
@@ -69,12 +65,6 @@ def emit_rows_refresh(a):
     a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
     a.raw("5D", "pop         ebp")
     a.jmp_short("opp_item_map_done")
-    a.label("opp_item_map_go")
-    a.raw("55", "push        ebp")
-    a.call("tune_base")
-    disp = tdisp(a, "items_item_rows") - ROW_OPP & 0xFFFFFFFF
-    a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
-    a.raw("5D", "pop         ebp")
     a.label("opp_item_map_done")
     a.raw("C3", "ret")
     a.label("tune_item_row_tuning")

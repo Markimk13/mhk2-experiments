@@ -839,6 +839,9 @@ def meta(p, cars):
     if p.read(gp + 0x2C04, 4) == b"SIZA":
         code = p.i32(gp + 0x2C00)
         m["gegner_size"] = code if code <= 200 else 200 + (code - 200) * 25
+    # "Größe", "Treffer", "Dauer" of "Items" (1.14) in %, for every item while "Pro Item" is off; only with "ITMC"
+    if p.read(gp + 0xA588, 4) == b"ITMC":
+        m["items_all"] = list(struct.unpack("<3i", p.read(gp + 0xA57C, 12)))
     # a challenge (patch 1.11, CH_DATA 0x885100): active, start, length (path shares), day, the seed
     # it started from, the medal times. Since 1.14 also the preset (its number, -1: a daily challenge with a set
     # of values) and the driver; "set" is the set, or 64 + the preset. Medal times of 0: there are none.

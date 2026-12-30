@@ -73,6 +73,7 @@ TEXTS = {
          "<br><br>Vinci un campionato con un modello di<br>*Per oggetto* (non *Standard*)."),
         ("Novità: modifica oggetti", "Sotto *Avanzate*, *Oggetti*, *Modifica* ora apre"
          "<br>tutti i valori e puoi salvare i tuoi modelli."
+         "<br><br>Con *Per oggetto* su No, *Taglia*, *Colpo* e *Durata*<br>valgono per tutti gli oggetti."
          "<br><br>Vinci un campionato con i tuoi valori<br>in *Per oggetto*. Poi ogni oggetto avrà delle varianti."),
         ("Novità: Tuning", "La *classe Tuning* è la sesta classe. Qui guidi"
          "<br>kart e mondi che nel gioco non esistono."
@@ -244,11 +245,16 @@ TEXTS = {
     "items": "Oggetti", "item_respawn": "Nuova cassa", "item_special": "Oggetti speciali",
     "item_respawn_info": "Dopo quanto tempo torna una cassa<br>quando un kart l'ha presa?<br>3 s: come nel gioco.",
     "item_special_info": "Quanto spesso un oggetto è speciale, tre volte più forte?"
-                         "<br>Più grande: buco nero, campo X, cassa finta, palla viscida."
-                         "<br>Più a lungo: scudo, lattina turbo, sirena."
-                         "<br>Più lontano: missile guidato. Per tutti i kart. Il tuo brilla d'oro.",
+                         "<br>È più grande, dura di più o va più lontano."
+                         "<br>Vale per tutti i kart. Il tuo brilla allora d'oro.",
     "peritem_row": "Per oggetto",
-    "peritem_info": "No: Oggetti speciali vale per ogni oggetto, come nel gioco."
+    "items_all_infos": ("Quanto sono grandi palla viscida, buco nero, cassa finta e campo X?"
+                        "<br>Quelli grandi colpiscono anche da più lontano.<br>100 %: come nel gioco.",
+                        "Per quanto tempo un colpo ferma un kart? Vale per missile guidato,"
+                        "<br>palla viscida, buco nero, cassa finta e campo X.<br>100 %: come nel gioco.",
+                        "Quanto durano sirena, scudo e lattina turbo?"
+                        "<br>100 %: come nel gioco, 8 s, 15 s e 5 s."),
+    "peritem_info": "No: quello che sta sotto vale per ogni oggetto."
                     "<br>Altrimenti: ogni oggetto ha i suoi valori, secondo il modello scelto."
                     "<br>Invio mostra tutti i modelli.",
     "itml_title": "Modelli per oggetto",

@@ -73,6 +73,7 @@ TEXTS = {
          "<br><br>Vinn ett mästerskap med en mall för<br>*Per föremål* (inte *Standard*)."),
         ("Nytt: redigera föremål", "Under *Avancerat*, *Föremål* öppnar *Redigera* nu"
          "<br>alla värden, och du kan spara egna mallar."
+         "<br><br>Med *Per föremål* av gäller *Storlek*, *Träff*<br>och *Tid* för alla föremål."
          "<br><br>Vinn ett mästerskap med egna värden<br>för *Per föremål*. Sedan får varje föremål varianter."),
         ("Nytt: Trimning", "*Trimningsklassen* är den sjätte klassen. Här finns"
          "<br>kartar och världar som spelet inte har."
@@ -244,11 +245,16 @@ TEXTS = {
     "items": "Föremål", "item_respawn": "Ny låda", "item_special": "Specialföremål",
     "item_respawn_info": "Hur snabbt kommer en föremålslåda tillbaka<br>när en kart har tagit den?<br>3 s: som i spelet.",
     "item_special_info": "Hur ofta är ett föremål ett specialföremål, tre gånger så starkt?"
-                         "<br>Större: svart hål, X-fält, falsk låda, slemkula."
-                         "<br>Längre: sköld, turboburk, blåljus."
-                         "<br>Räcker längre: målsökare. För alla kartar. Ditt föremål lyser i guld.",
+                         "<br>Det är större, verkar längre eller når längre."
+                         "<br>Gäller för alla kartar. Ditt lyser då i guld.",
     "peritem_row": "Per föremål",
-    "peritem_info": "Av: Specialföremål gäller för alla, föremålen som i spelet."
+    "items_all_infos": ("Hur stora är slemkula, svart hål, falsk låda och X-fält?"
+                        "<br>Stora träffar också på längre håll.<br>100 %: som i spelet.",
+                        "Hur länge stoppar en träff en kart? Gäller för målsökare,"
+                        "<br>slemkula, svart hål, falsk låda och X-fält.<br>100 %: som i spelet.",
+                        "Hur länge verkar blåljus, sköld och turboburk?"
+                        "<br>100 %: som i spelet, 8 s, 15 s och 5 s."),
+    "peritem_info": "Av: det som står nedanför gäller för alla föremål."
                     "<br>Annars: varje föremål har egna värden enligt den valda mallen."
                     "<br>Enter visar alla mallar.",
     "itml_title": "Mallar per föremål",

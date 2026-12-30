@@ -73,6 +73,7 @@ TEXTS = {
          "<br><br>Gagne un championnat avec un modèle de<br>*Par objet* (pas *Standard*)."),
         ("Nouveau : modifier les objets", "Sous *Avancé*, *Objets*, *Modifier* ouvre maintenant"
          "<br>toutes les valeurs, et tu peux enregistrer tes modèles."
+         "<br><br>Avec *Par objet* sur Non, *Taille*, *Impact* et *Durée*<br>valent pour tous les objets."
          "<br><br>Gagne un championnat avec tes propres valeurs<br>pour *Par objet*. Chaque objet aura alors des variantes."),
         ("Nouveau : Tuning", "La *classe Tuning* est la sixième classe. Tu y trouves"
          "<br>des karts et des mondes qui n'existent pas dans le jeu."
@@ -245,11 +246,16 @@ TEXTS = {
     "items": "Objets", "item_respawn": "Délai caisses", "item_special": "Objets spéciaux",
     "item_respawn_info": "Au bout de combien de temps une caisse revient-elle<br>après qu'un kart l'a prise ?<br>3 s : comme dans le jeu.",
     "item_special_info": "À quelle fréquence un objet est-il spécial, trois fois plus fort ?"
-                         "<br>Plus grand : trou noir, champ X, fausse caisse, boule de glu."
-                         "<br>Plus long : bouclier, canette turbo, gyrophare."
-                         "<br>Plus loin : missile guidé. Pour tous les karts. Ton objet brille en or.",
+                         "<br>Il est plus grand, agit plus longtemps ou va plus loin."
+                         "<br>Vaut pour tous les karts. Le tien brille alors en or.",
     "peritem_row": "Par objet",
-    "peritem_info": "Non : Objets spéciaux vaut pour tous, les objets sont comme dans le jeu."
+    "items_all_infos": ("Quelle est la taille de boule de glu, trou noir, fausse caisse et champ X ?"
+                        "<br>Les grands touchent aussi de plus loin.<br>100 % : comme dans le jeu.",
+                        "Combien de temps un impact arrête-t-il un kart ? Vaut pour missile guidé,"
+                        "<br>boule de glu, trou noir, fausse caisse et champ X.<br>100 % : comme dans le jeu.",
+                        "Combien de temps agissent gyrophare, bouclier et canette turbo ?"
+                        "<br>100 % : comme dans le jeu, 8 s, 15 s et 5 s."),
+    "peritem_info": "Non : ce qui est en dessous vaut pour tous les objets."
                     "<br>Sinon : chaque objet a ses propres valeurs, selon le modèle choisi."
                     "<br>Entrée montre tous les modèles.",
     "itml_title": "Modèles par objet",

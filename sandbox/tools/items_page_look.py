@@ -5,7 +5,10 @@ values line, without a race. Belongs in sandbox/tools/. MHK2_GAME=game_en for th
 2. Through "Erweitert" to "Items": must open page 28h; a picture.
 3. "right" on both rows (3.5 s, 10 %), "left" twice on the first (2.5 s): the stored values.
 4. "back": must go to "Erweitert" with the new values in its line; a picture.
-5. Steps at the ends: respawn stops at 1 s and 5 s, special at 0 % and 100 %."""
+5. Steps at the ends: respawn stops at 1 s and 5 s, special at 0 % and 100 %.
+6. "Größe", "Treffer", "Dauer": 100 % with the marker, steps, the ends 0 and 400 %, a picture of each explanation; "Pro Item" on: gone, their
+   values stay, off again: back; the page before the walkthrough has them.
+MHK2_LANG=<language> for pictures in it."""
 import os
 import struct
 import sys
@@ -71,6 +74,40 @@ def main(out):
         ok &= vals(g) == (10, 0)
         C.press(g, "right", P.ITEMS_ITEM_ROWS.index(P.ROW_ITEM_SPECIAL))
         C.press(g, "right", P.ITEMS_ITEM_ROWS.index(P.ROW_ITEM_SPECIAL))
+        all3 = lambda: tuple(C.gp_i32(g, P.ITEMS_ALL_VALUES + 4 * k) for k in range(3))
+        first = P.ITEMS_ITEM_ROWS.index(P.ITEMS_ALL_ROWS[0])
+        ok &= all3() == (100, 100, 100) and g.u32(g.gp + P.ITEMS_ALL_MARK) == P.ITEMS_ALL_MAGIC
+        for k, (key, n) in enumerate((("right", 2), ("left", 3), ("right", 1))):
+            for _ in range(n):
+                C.press(g, key, first + k)
+            time.sleep(0.5)
+            g.shot(os.path.join(out, "items_all%d.png" % k))
+        print("Größe, Treffer, Dauer: %s, %s" % (all3(), [x[2] for x in C.items(g)[first:first + 3]]))
+        ok &= all3() == (150, 25, 125)
+        for key, end in (("right", 400), ("left", 0)):
+            for k in range(3):
+                for _ in range(18):
+                    C.press(g, key, first + k)
+            print("%s to the end: %s" % (key, all3()))
+            ok &= all3() == (end,) * 3
+        g.write(g.gp + P.ITEMS_ALL_VALUES, struct.pack("<3i", 150, 25, 125))
+        for on in (1, 0):
+            C.press(g, "right" if on else "left", P.ITEMS_ITEM_PERITEM)
+            time.sleep(0.5)
+            there = [bool(x[2].strip()) for x in C.items(g)[first:first + 3]]
+            print("Pro Item %s: %s, %s" % ("on" if on else "off", there, all3()))
+            ok &= there == [not on] * 3 and all3() == (150, 25, 125) and C.sel(g) == P.ITEMS_ITEM_PERITEM
+            g.shot(os.path.join(out, "items_peritem_%s.png" % ("on" if on else "off")))
+        step, done = C.gp_i32(g, P.TOUR_STEP), C.gp_i32(g, P.TOUR_DONE)
+        C.set_i32(g, P.TOUR_STEP, P.TOUR_PERITEM)
+        C.set_i32(g, P.TOUR_DONE, 0)
+        g.page(P.PAGE_ITEMS)
+        time.sleep(0.5)
+        g.shot(os.path.join(out, "items_tour5.png"))
+        C.set_i32(g, P.TOUR_STEP, step)
+        C.set_i32(g, P.TOUR_DONE, done)
+        g.page(P.PAGE_ITEMS)
+        time.sleep(0.5)
         C.press(g, "back")
         time.sleep(0.4)
         print("after back: page %Xh, selected %d" % (g.menu_state(), C.sel(g)))
@@ -79,6 +116,7 @@ def main(out):
         g.shot(os.path.join(out, "champ_changed.png"))
         C.set_i32(g, P.ITEM_RESPAWN_VALUE, 30)
         C.set_i32(g, P.ITEM_SPECIAL_VALUE, 0)
+        g.write(g.gp + P.ITEMS_ALL_VALUES, struct.pack("<3i", 100, 100, 100))
     finally:
         g.kill()
     print("RESULT", "ok" if ok else "FAIL")

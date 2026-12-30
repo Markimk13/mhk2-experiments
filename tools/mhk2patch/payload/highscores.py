@@ -790,6 +790,7 @@ def emit_champ_tables(a):
     a.label("ch_custom_special")
     a.raw("83 B8 %s 00" % _le(ITEM_SPECIAL_VALUE), "cmp         dword ptr [eax+%08Xh],0" % ITEM_SPECIAL_VALUE)
     a.jcc_near("jne", "ch_custom_yes")
+    ins(a, "call items_all_custom; jne. ch_custom_yes")          # "Größe", "Treffer", "Dauer"
     a.label("ch_custom_items_std")
     a.call("reset_custom")                        # the resets (1.14)
     a.jcc_near("jne", "ch_custom_yes")

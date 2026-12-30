@@ -101,6 +101,7 @@ def settings(rng, karts=None, perchar=1, peritem=1, slots=True):
         out[Q.OWN_MARK] = i32(Q.OWN_MAGIC)
     out[Q.LIST_MARK] = i32(Q.LIST_MAGIC, Q.CHARS_STD, Q.ITEMS_STD)          # (without it the game makes slot 1 of an old "Eigene")
     out[Q.SIZE_ALL_VALUE] = i32(rng.choice(Q.SIZE_CODES), Q.SIZE_ALL_MAGIC)          # "Größe" of "Gegner"
+    out[Q.ITEMS_ALL_VALUES] = i32(*(rng.randrange(0, 401, 25) for _ in Q.ITEMS_ALL_ROWS), Q.ITEMS_ALL_MAGIC)
     return out
 
 

@@ -62,6 +62,8 @@ def emit_erw_texts(a):
             ins(a, f"mov eax,ebx; call size_all; cmp ecx,{SIZE_STD}; je erw_opp_size_std; mov eax,ecx; call size_pct; mov ecx,eax; mov eax,{TXT_ERW_V_SIZE}; call erw_add; erw_opp_size_std:")
         else:
             erw_value(a, ITEM_SPECIAL_VALUE, 0, TXT_ERW_V_SPECIAL)
+            for k, text in enumerate(TXT_ITEMS_ALL_V):
+                ins(a, f"mov eax,ebx; mov ecx,{k}; call items_all; cmp ecx,{ITEMS_ALL_ROW[3]}; je erw_items_all{k}; mov eax,{text}; call erw_add; erw_items_all{k}:")
         a.label(lab + "_more")
         if p == "opp":
             t_tour(a, TOUR_KARTS)
@@ -233,7 +235,8 @@ def emit_erw_all(a):
     for name, rows in (("opp", ((ROW_PERCHAR, PERCHAR_OFF), (ROW_OPP, OPP_STANDARD), (ROW_NEW, NEW_ROW[3]), (ROW_KARTS, KARTS_ROW[3]),
                                 (ROW_STARTPOS, STARTPOS_ROW[3]), (ROW_ROUTES, ROUTES_ROW[3]),
                                 (ROW_SIZE_ALL, SIZE_ROW[3]))),
-                       ("items", ((ROW_ITEM_PERITEM, 0), (ROW_ITEM_RESPAWN, RESPAWN_STD), (ROW_ITEM_SPECIAL, 0))),
+                       ("items", ((ROW_ITEM_PERITEM, 0), (ROW_ITEM_RESPAWN, RESPAWN_STD), (ROW_ITEM_SPECIAL, 0),
+                                  *((row, ITEMS_ALL_ROW[3]) for row in ITEMS_ALL_ROWS))),
                        ("reset", tuple(zip(TRACK_ROWS, (LAPS_STD,) + RESET_DEFAULTS)))):
         a.label("erw_std_" + name)
         for row, value in rows:
