@@ -429,6 +429,8 @@ def kart_size_sites(L, P, rel):
               "car update: the radius of the kart's shadow times its size (kart_shadow)"))
     P.append((KOBST_SITE, bytes.fromhex(KOBST_BYTES), rel(0xE8, KOBST_SITE, L["kart_obst"]) + b"\x90" * 3,
               "computer karts' planner: the box round another kart times its size (kart_obst)"))
+    P.append((PLAN_ROOM_SITE, bytes.fromhex(PLAN_ROOM_BYTES), rel(0xE9, PLAN_ROOM_SITE, L["plan_room"]) + b"\x90" * 3,
+              "computer karts' planner: a big kart keeps clear of the timber frames of Bergwerk (plan_room)"))
 
 
 def more_karts_sites(L, P, rel):

@@ -110,6 +110,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     opponents.emit_throttle_sense(a)
     opponents.emit_item_rate(a)
     opponents.emit_box_aim(a)
+    opponents.emit_plan_room(a)
     routes.emit_routes(a)
     emit_table(a, "geo_ai", GEO_DRIVER)             # the computer karts' geometric driver
     emit_table(a, "hide_faces", HIDE_FACES)         # removes the covered side faces of level.bsp

@@ -300,8 +300,16 @@ BOX_AIM_AHEAD, BOX_AIM_BEHIND, BOX_AIM_LAT = 25.0, 20.0, 0.4    # BEHIND: hold t
 # The two timber gates in the tunnel of Bergwerk (#41, user 2026-12-30: "die 400% frösche kamen glaub bei bergwerk nicht ins ziel"):
 # about 6.3 units between the posts, a kart of 400 % is 4.4 wide. The learned line runs beside the inner posts (lateral 0.12), so
 # such a kart hit one, was put back in front of the gate and hit it again, for up to 180 s. A computer kart above SIZE_FINE percent
-# takes the middle there instead (box_aim): on level GATE_LEVEL the nodes with a progress from GATE_FROM to GATE_TO.
-GATE_LEVEL, GATE_FROM, GATE_TO, GATE_LAT = 6, 0.828, 0.860, 0.49
+# takes the middle there instead. More timber frames stand along the lap, 9 to 11 units wide (the first at 0.269): such karts dodged
+# each other into the posts, and up to 40 of them jammed there. So plan_room moves the planner's nodes of these karts on level
+# GATE_LEVEL, after the dodging and whoever drives (the learned way or the game's): along PLAN_ROOMS (progress, lateral; a straight line
+# to the next point; lateral -1: free from there on), and elsewhere it keeps them from lateral ROOM_LAT[0] to [1].
+# The middles, measured in the track's mesh: the frame 0.60, the first gate 0.555 at 0.8492, the second 0.425 at 0.851.
+GATE_LEVEL, ROOM_LAT = 6, (0.30, 0.62)
+PLAN_ROOMS = ((0.250, 0.50), (0.262, 0.58), (0.269, 0.60), (0.276, 0.58), (0.280, -1.0),
+              (0.828, 0.50), (0.8445, 0.60), (0.8492, 0.555), (0.8510, 0.425), (0.860, 0.36), (0.862, -1.0))
+PLAN_ROOM_SITE, PLAN_ROOM_NEXT = 0x00439665, 0x0043966D     # the planner's node, behind the obstacles: [esp+10h] its lateral, [esp+14h] its progress
+PLAN_ROOM_BYTES = "8B 54 24 10 8B 7C 24 14"
 BOX_AIM_PICK = 8                    # candidates kept per node (the rows have up to 4 boxes)
 PATH_PROG = 0x00443D00              # TrackPath (thiscall, ecx = [race+1Ch]): (position) -> st0 = progress 0..1
 PATH_LAT = 0x004439E0               # TrackPath: (position, progress) -> st0 = lateral (0..1 across the road)

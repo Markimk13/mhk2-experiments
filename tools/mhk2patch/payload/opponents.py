@@ -840,6 +840,25 @@ def emit_champ_input(a):
     a.jmp(PAGE_UPDATE_MAIN)
 
 
+def emit_plan_room(a):
+    """The planner's node behind the obstacles (PLAN_ROOM_SITE; esi = the planner, [esp+10h] the node's lateral, [esp+14h] its
+    progress): for a kart above SIZE_FINE percent on GATE_LEVEL onto the line of PLAN_ROOMS (plan_rooms: progress, lateral, lateral
+    per progress), elsewhere kept within ROOM_LAT (model.plan_room). Then the two instructions it replaces. Keeps the other registers."""
+    bits = lambda v: struct.unpack("<I", struct.pack("<f", v))[0]        # (floats compare as integers: the limits are above 0)
+    lat, prog = 0x20 + 0x10, 0x20 + 0x14
+    ins(a, f"plan_room:; pushad; mov eax,[esi+16]; call kart_size_of; cmp eax,{SIZE_FINE}; jbe plan_room_out",
+        f"call tune_base; cmp [ebp+{tdisp(a, LEVEL_NUMBER)}],{GATE_LEVEL}; jne plan_room_out",
+        f"mov eax,[esp+{prog}]; mov ecx,{len(PLAN_ROOMS)}")
+    t_lea(a, "edx", "plan_rooms")
+    ins(a, f"add edx,{12 * (len(PLAN_ROOMS) - 1)}; plan_room_row:; cmp eax,[edx]; jge plan_room_found; sub edx,12; dec ecx; jne plan_room_row; jmp plan_room_free",
+        f"plan_room_found:; cmp [edx+4],0; jl plan_room_free",
+        f"fld [esp+{prog}]; fsub [edx]; fmul [edx+8]; fadd [edx+4]; fstp [esp+{lat}]; jmp plan_room_out",
+        f"plan_room_free:; mov eax,[esp+{lat}]; mov ecx,{bits(ROOM_LAT[0])}; cmp eax,ecx; jge plan_room_high; mov eax,ecx",
+        f"plan_room_high:; mov ecx,{bits(ROOM_LAT[1])}; cmp eax,ecx; jle plan_room_set; mov eax,ecx",
+        f"plan_room_set:; mov [esp+{lat}],eax; plan_room_out:; popad; mov edx,[esp+16]; mov edi,[esp+20]")
+    a.jmp(PLAN_ROOM_NEXT)
+
+
 def emit_box_aim(a):
     """Item boxes for the improved computer karts (1.14): the boxes of the race with their place
     on the track (box_reg), and the planner's nodes on a box near the line (box_aim)."""
@@ -893,17 +912,8 @@ def emit_box_aim(a):
     # is taken the nearest one that is there, and puts the node on its lateral.
     L = 8 * BOX_AIM_PICK                                  # the list; [esp+L] = its count
     F = 0x20 + L + 4                                      # pushad, the list and the count
-    # In front of that: a big kart takes the middle of the timber gates of Bergwerk (GATE_LEVEL), with a power-up or not.
     a.label("box_aim")
     a.raw("60", "pushad")
-    start, end, lat = (struct.unpack("<I", struct.pack("<f", v))[0] for v in (GATE_FROM, GATE_TO, GATE_LAT))    # (floats above 0 compare as integers)
-    ins(a, f"mov eax,[esi+16]; call kart_size_of; cmp eax,{SIZE_FINE}; jbe gate_aim_no",
-        f"call tune_base; cmp [ebp+{tdisp(a, LEVEL_NUMBER)}],{GATE_LEVEL}; jne gate_aim_no",
-        f"mov eax,[esp+{0x20 + 0x1C}]; cmp eax,{start}; jb gate_aim_no; cmp eax,{end}; ja gate_aim_no",
-        f"mov eax,{lat}; mov [esp+{0x20 + 0x10}],eax; popad")
-    a.jmp(PLAN_NODE_BACK)
-    a.label("gate_aim_no")
-    a.raw("8B 6C 24 08", "mov         ebp,dword ptr [esp+8]")       # the track path again
     a.raw("8B 46 10", "mov         eax,dword ptr [esi+10h]")
     a.raw("83 B8 %s 00" % _le(CAR_POWERUP), "cmp         dword ptr [eax+%08Xh],0" % CAR_POWERUP)
     a.jcc_near("jge", "box_aim_out")                      # holds a power-up

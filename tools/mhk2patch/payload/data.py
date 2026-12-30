@@ -441,6 +441,9 @@ def emit_menu_data(a, version, hsv_all):
     a.data(bytes(ITEMS_ITEM_ROWS), "the rows of the items of Items (opp_item_map; those of Gegner have to follow)")
     a.label("opp_item_rows")
     a.data(bytes(OPP_ITEM_ROWS), "the rows of the items of Gegner (opp_item_map)")
+    a.label("plan_rooms")
+    for (p, lat), (p2, lat2) in zip(PLAN_ROOMS, PLAN_ROOMS[1:] + ((9.0, -1.0),)):
+        a.data(struct.pack("<3f", p, lat, (lat2 - lat) / (p2 - p) if min(lat, lat2) >= 0 else 0.0), "plan_room: from progress %g lateral %g" % (p, lat))
     a.label("chars_item_rows")
     a.data(bytes(CHARS_ITEM_ROWS), "the rows of the items of Fahrer (opp_item_map)")
     a.label("hs_bases")

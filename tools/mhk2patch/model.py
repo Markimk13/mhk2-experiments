@@ -1836,6 +1836,20 @@ def item_place(place, karts=KARTS_STOCK):
     return (place * 6 + (karts - 1) // 2) // (karts - 1)
 
 
+def plan_room(size, level, progress, lateral):
+    """The lateral of a planner's node behind the obstacles (plan_room in payload/opponents.py): above SIZE_FINE percent on GATE_LEVEL on
+    the line of PLAN_ROOMS, where it has none within ROOM_LAT; all others keep theirs."""
+    if size <= SIZE_FINE or level != GATE_LEVEL:
+        return lateral
+    ahead = PLAN_ROOMS[1:] + ((9.0, -1.0),)
+    for (p, lat), (p2, lat2) in reversed(list(zip(PLAN_ROOMS, ahead))):
+        if progress >= p:
+            if lat < 0:
+                break
+            return lat + (progress - p) * (lat2 - lat) / (p2 - p) if lat2 >= 0 else lat
+    return min(max(lateral, ROOM_LAT[0]), ROOM_LAT[1])
+
+
 def champ_grid(order, humans, back):
     """The karts of a championship race's grid by place, the last place at the back (kart_grid):
     the standings of all karts (order, the leader first; race 1 the reverse of the kart numbers).

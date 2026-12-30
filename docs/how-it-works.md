@@ -44,9 +44,10 @@ and data in a new section, `.mod200`.
   gives a box only within about 1 unit of its centre (0x45882A), so the line must stay on the
   box until the kart is through: with 3 units behind the box, 30 % of the passes took a box,
   with 20 units 49 % (25 % without aiming).
-- **The timber gates of Bergwerk** (1.14). The learned line runs beside the inner posts of two gates in the tunnel. A kart above
-  200 % hit them again and again. `box_aim` puts its nodes with a progress from 0.828 to 0.860 onto the lateral 0.49, the
-  middle of the gates.
+- **The timber frames of Bergwerk** (1.14). Two gates in the tunnel leave about 6 units between the posts, and other frames 9 to
+  11 units. A kart of 400 % is 4.4 units wide, and the learned line or the dodging took it into the posts. `plan_room` (0x439665)
+  changes the planner's nodes after the dodging, for every computer kart above 200 %. From 0.250 to 0.280 and from 0.828 to 0.862
+  of the lap, the nodes lie on the middle of the frames. On the rest of the lap, they stay within the lateral 0.30 to 0.62.
 - **Class menu.** The tuning row is a label with an empty text until the class is unlocked. So
   the rows keep their numbers.
 - **Alles freigeschaltet** (1.10) is the marker `FREI` at `settings.dat` offset 0x2D98, behind

@@ -536,6 +536,23 @@ class KartSize(unittest.TestCase):
         self.assertEqual(CHARS_ITEM_ROWS[CHARS_ITEM_DU], ROW_SIZE_DU)    # "Du" below Hank's "Größe"
         self.assertEqual(TXT_INFO[ROW_CHAR_SIZE - 1:ROW_LAST], (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,))
 
+    def test_plan_room(self):
+        """Karts above 200 % on Bergwerk drive through the middle of the timber frames; all others keep their line."""
+        from mhk2patch import consts as P
+        room = lambda p, lat, size=400, level=P.GATE_LEVEL: model.plan_room(size, level, p, lat)
+        for p in (0.1, 0.269, 0.5, 0.85, 0.99):
+            self.assertEqual([room(p, 1.1, size) for size in (25, 100, P.SIZE_FINE)], [1.1] * 3)
+            self.assertEqual(room(p, 1.1, level=5), 1.1)
+        self.assertEqual([room(p, lat) for p in (0.1, 0.249, 0.281, 0.7, 0.9) for lat in (-0.2, 0.5, 1.1)], [P.ROOM_LAT[0], 0.5, P.ROOM_LAT[1]] * 5)
+        for lat in (-0.2, 0.5, 1.1):                        # in the frames: whatever the dodging says
+            self.assertAlmostEqual(room(0.269, lat), 0.60)
+            self.assertAlmostEqual(room(0.8492, lat), 0.555)
+            self.assertAlmostEqual(room(0.8510, lat), 0.425)
+            self.assertAlmostEqual(room(0.8501, lat), 0.49)
+        places = [p for p, lat in P.PLAN_ROOMS]
+        self.assertEqual(places, sorted(set(places)))
+        self.assertEqual([lat for p, lat in P.PLAN_ROOMS if not (0 <= lat <= 1 or lat == -1)], [])
+
     def test_kart_size(self):
         chars = [0, 4, 2, 6, 1, 5, 3, 4, 2]
         sizes = self.SIZES
