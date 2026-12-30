@@ -6,7 +6,8 @@ Default: 1:0 1:1 1:2 1:3 2:0:1 2:1:0 3:2:0 (mode 1 championship, 2 duel, 3 champ
 players; places 0-based, the second one for player 2). Per race: the cars, the overlay's texts
 and a picture <out>/m<mode>_p<places>.png, before it the HUD at HUD_SHOTS seconds after the
 finish. ch:g / ch:s / ch:b / ch:n: a short challenge whose medal times give gold, silver, bronze
-or none; pictures of the HUD after the finish (the medal message, 1.13). MHK2_GAME=game_en for the
+or none; pictures of the HUD after the finish (the medal message, 1.13). ch:d: the picture of the docs, made-up numbers of a
+normal race with silver, gold still to beat (ch_d.png is screenshots/24-race-line.png). MHK2_GAME=game_en for the
 English game data. <build dir> is a patcher output; the tool makes a test
 build of it (prep_class5.py) and puts the build's text files into the sandbox game while it runs.
 """
@@ -66,7 +67,8 @@ def race(g, out, mode, places):
 
 
 CH_MEDAL_SETS = {"g": (999.0, 999.0, 999.0), "s": (0.01, 999.0, 999.0), "b": (0.01, 0.01, 999.0),
-                  "n": (0.01, 0.01, 0.01)}
+                  "n": (0.01, 0.01, 0.01), "d": (0.01, 999.0, 999.0)}
+DOC_TIME, DOC_MEDALS, DOC_DIST, DOC_TOP = 24.54, (23.87, 25.94, 28.60), 1247.0, 252 / 3.6      # ch:d
 
 
 def ch_race(g, out, medal):
@@ -90,6 +92,10 @@ def ch_race(g, out, medal):
     for k, t in enumerate(HUD_SHOTS):
         time.sleep(t - (HUD_SHOTS[k - 1] if k else 0.0))
         g.shot(os.path.join(out, "ch_%s_hud%.1f.png" % (medal, t)))
+    if medal == "d":
+        for a, *v in ((P.CH_MEDALS, *DOC_MEDALS), (P.CH_BEST, DOC_TIME), (g.gp + P.PHANTOM_RUN + 0x58, DOC_TIME),
+                      (P.RT_TIME, DOC_TIME), (P.RT_DIST, DOC_DIST), (P.RT_TOP, DOC_TOP)):
+            g.write(a, struct.pack("<%df" % len(v), *v))
     for _ in range(80):                        # then the result overlay (screenshots/24-race-line.png)
         try:
             if g.overlay_state() == 0x0E:

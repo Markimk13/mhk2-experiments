@@ -252,6 +252,8 @@ the pause page show them. The result page shows the medal that your time won:
 | Bronze time or faster | *Bronze medal ★* (*Bronzemedaille*), the silver time and how much is missing to silver |
 | Slower than bronze | *No medal* (*Keine Medaille*), the bronze time and how much is missing to bronze |
 
+![result page with a silver medal](../screenshots/24-race-line.png)
+
 A green line below the medal says what you won:
 
 - **A better medal than before:** *New medal* (*Neue Medaille*). When it opens the next level, the line says that too, for example

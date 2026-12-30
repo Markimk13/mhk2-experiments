@@ -82,7 +82,7 @@ def put_stats(g):
 def challenge_race(g, out):
     """19-challenge-race.png: the race of that draw. Pictures every 0.4 s from the load through the
     countdown (race-cd<n>.png) and with full throttle after the start (race-go<n>.png); pick one."""
-    challenge_page(g, out)
+    offers_page(g, out)
     n0 = g.init_count()
     F.press(g, P.CH_ITEM_NEXT, wait=0.2)
     t0 = time.time()
@@ -146,7 +146,7 @@ def run(g, out, ach_sel, only_ach=False, only_ch=False, only_race=False):
     challenge_page(g, out)
 
 
-def challenge_page(g, out, driver=3, preset=5):
+def offers_page(g, out, driver=3, preset=5):
     """18-challenge-page.png: the challenge page with a seed whose three offers have a Mix: the second one and Pumpkin chosen
     (preset: the choice of "all presets", not seen)."""
     import challenge_presets as CP
@@ -166,6 +166,11 @@ def challenge_page(g, out, driver=3, preset=5):
     time.sleep(0.5)
     print("challenge page:", [s for _, _, s in C.items(g)])
     g.shot(os.path.join(out, "18-challenge-page.png"))
+
+
+def challenge_page(g, out):
+    """The pages of the challenges: 18, then 36, 38, 37 and 39."""
+    offers_page(g, out)
     # 36-challenge-levels.png: the tab Level in the middle of the levels (their times: put_levels)
     F.draw(g, P.CH_ITEM_LEVEL, wait=1.0)
     g.write(C.NAV_INJ + 4, struct.pack("<f", 1.0))
@@ -191,7 +196,6 @@ def challenge_page(g, out, driver=3, preset=5):
     F.put_set(g, traps=True)
     F.open_two(g, wait=1.0)
     import challenge_two as CT
-    C.MOUSE_EXE = os.path.join(T.GAME, "doc_shots.exe")                   # (its fields)
     CT.type_seed(g, P.CH_LEVELS[21][0])
     g.write(CT.fld("km_tpoffers"), bytes((3, P.CH_PRESET_MIX + 36, 11)))
     g.write(CT.fld("km_tppreset"), struct.pack("<I", 3))
@@ -226,6 +230,7 @@ def main():
     exe = os.path.join(T.GAME, "doc_shots.exe")
     subprocess.run([sys.executable, os.path.join(HERE, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), exe, "60"],
                    check=True, stdout=subprocess.DEVNULL)
+    C.MOUSE_EXE = exe                # (km_field reads this build's fields, not those of an older test exe)
     kept_texts = gametexts.install(build, T.GAME)
     T.restore()
     with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
