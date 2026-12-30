@@ -132,6 +132,10 @@ To save your own preset:
 4. Type the name. It can have 15 characters: letters, digits and `- . !`.
 5. Press *Next* to keep the name, or Esc to keep the default name, *Custom N* (*Eigene N*).
 
+Two presets cannot have the same name. The names of the built-in presets, *Changed* and *Custom 1* to *Custom 8*
+of the other slots are taken too. Capital and small letters count as the same. With a taken name, *Next* shows *This name is taken already*
+(*Diesen Namen gibt es schon*), and the page stays open until you change the name or press Esc.
+
 A name with many wide letters is drawn smaller, so it fits into the column and the title.
 
 When all 8 slots are full, *Save a copy* shows a message. Delete an own preset first.
@@ -141,7 +145,7 @@ An own preset saves itself: change its values with *Edit* and leave the page. Un
 preset. *Rename* opens the name page, and *Delete* empties the slot.
 
 The lists of [Drivers](opponents.md#per-driver) and [Items](items.md#per-item) have 8 own presets
-each, saved in the same way.
+each, saved in the same way. A preset of another list can have the same name.
 
 ### The line Pushing the limits
 

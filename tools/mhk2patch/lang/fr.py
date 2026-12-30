@@ -128,6 +128,7 @@ TEXTS = {
     "slot": "Place", "empty": "(vide)",
     "delete": "Supprimer", "rename_title": "Renommer le modèle",
     "rename_prompt": "Nouveau nom pour la place %d :<br>(laisse vide pour le nom par défaut)",
+    "name_taken": "Ce nom existe déjà :",
     "hint": "Avant de pouvoir choisir une classe supérieure,"
             "<br>tu dois d'abord gagner les deux championnats !",
     "unlock": "Tu as débloqué le %s championnat<br>de la classe %scc !",

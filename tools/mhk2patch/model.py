@@ -1906,3 +1906,31 @@ def trophy_layout(n, msg_lines=0):
     if msg_lines:
         msg = TROPHY_Y_MSG if not n else TROPHY_Y_MSG_LAST - TROPHY_MSG_LINE * (min(msg_lines, 2) - 1)
     return ys, msg, back
+
+
+def own_name_fold(name):
+    """A preset's name as it is compared (own_same in payload/own_names.py): no blanks at the ends, no case for the letters that a player
+    can type."""
+    return "".join(chr(ord(c) + 0x20) if "A" <= c <= "Z" or c in "ÄÖÜ" else c for c in name.strip(" "))
+
+
+def own_name_taken(name, slot, names, built_in, default):
+    """Has another preset of the kind the name that is typed for own slot `slot` (own_taken, rename_store)? names: per own slot None (empty),
+    "" (saved, never named: it shows default % its number) or its name; built_in: the names of the built-in ones and "Geändert". The
+    slot's present name is always free; an empty field is default % (slot + 1)."""
+    shown = [default % (k + 1) if not n else n for k, n in enumerate(names)]
+    fold = own_name_fold(name) or own_name_fold(default % (slot + 1))
+    if names[slot] is not None and fold == own_name_fold(shown[slot]):
+        return False
+    return fold in map(own_name_fold, [*built_in, *(n for k, n in enumerate(shown) if k != slot),
+                                       *(default % (k + 1) for k in range(len(names)) if k != slot)])
+
+
+def own_name_free(slot, names, built_in, default):
+    """The name that a preset gets when it is saved into empty slot `slot` (own_save_name): "" (it shows default % its number), or the first
+    free number behind the slots' when another preset was given that one."""
+    others = [None if k == slot else n for k, n in enumerate(names)]
+    for number in (slot, *range(len(names), 2 * len(names))):
+        if not own_name_taken(default % (number + 1), slot, others, built_in, default):
+            return "" if number == slot else default % (number + 1)
+    return ""

@@ -74,6 +74,8 @@ def buffer_faults(texts):
     list_ids = [TXT_FIGL_NAME0 + e for e in range(FIGL_N)] + [TXT_ITML_NAME0 + e for e in range(ITML_N)]
     list_names = [t[n] for n in list_ids]
     fits(0x20, *map(len, list_names))                 # figl_name's and itml_name's buffers; an own name: 15
+    fits(0x100, len(t[TXT_OWN_RENAME] % 8), len(t[TXT_OWN_TAKEN]))            # own_prompt
+    fits(16, len(t[TXT_OWN_DEFAULT] % 16))                                    # a slot's name (own_save_name)
     fits(0x5C, len(t[TXT_EDIT_CHANGED] % max(list_names, key=len)))          # edit_title_text's frame
     fits(0x5C, len(t[TXT_EDIT_CHANGED_SMALL] % max(list_names, key=len)))
     fits(NAME_WIDE + 1, *(name_width(t[n]) for n in list_ids))

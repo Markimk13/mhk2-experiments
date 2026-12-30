@@ -1101,6 +1101,7 @@ def emit_edit_buttons(a):
     a.label("edit_save_slot")                     # eax = the slot: "Eigene N" until named
     a.raw("89 83 " + _le(OWN_CUR), "mov         dword ptr [ebx+%08Xh],eax" % OWN_CUR)
     a.call("lst_store")
+    a.call("own_save_name")
     a.call("play_toggle")
     a.jmp_short("own_rename")
     a.label("edit_rename")
@@ -1139,18 +1140,7 @@ def emit_edit_buttons(a):
     a.raw("B8 03 00 00 00", "mov         eax,3")                  # the title
     a.raw("8B D4", "mov         edx,esp")
     a.call("item_setstr")
-    a.raw("8B 83 " + _le(OWN_CUR), "mov         eax,dword ptr [ebx+%08Xh]" % OWN_CUR)
-    a.raw("83 E0 07", "and         eax,7")
-    a.raw("40", "inc         eax")
-    a.raw("50", "push        eax")
-    a.raw("68 " + _le(TXT_OWN_RENAME), "push        %s" % _imm(TXT_OWN_RENAME))
-    a.raw("8D 44 24 08", "lea         eax,[esp+8]")
-    a.raw("50", "push        eax")
-    a.call("tune_printf")
-    a.raw("83 C4 0C", "add         esp,0Ch")
-    a.raw("B8 02 00 00 00", "mov         eax,2")                  # the prompt
-    a.raw("8B D4", "mov         edx,esp")
-    a.call("item_setstr")
+    ins(a, f"mov [ebp+{at(a, 'km_vname')}],0; push {TXT_OWN_RENAME}; call own_prompt")
     a.raw("81 C4 00 01 00 00", "add         esp,100h")
     a.label("tune_out")
     a.raw("B8 9D FF FF FF", "mov         eax,0FFFFFF9Dh")            # what the stock handler returns

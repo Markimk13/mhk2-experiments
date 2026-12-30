@@ -245,6 +245,7 @@ VALUES_CH = TXT_CH_VALUES | 3 * VALUES_PER_LINE | VALUES_MORE
 TXT_CLASS0 = 332           # class names: 332 + class (335..337 are the patch's)
 TXT_OWN_RENAME_TITLE = 276
 TXT_OWN_RENAME = 277       # the name page's prompt, "... Platz %d ..."
+TXT_OWN_TAKEN = 1579       # ... after a name that another preset of the kind has (payload/own_names.py)
 # "Weiter" and "Zurück" of the patch's pages and the engine menu: own texts since 2026-12-01 (they
 # were the stock 392 and 323, which stay German in the English build)
 TXT_NEXT = 125
@@ -447,7 +448,8 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_hitv", _KM_BYTES),       # per kart (car+304h): the variant of the item that hit it last (pu_hit<kind> -> hit_t<kind>)
             ("km_var", VAR_W * ITEMS_N),  # per item: its variants, expanded (vars_race -> var_load; VAR_W)
             ("km_vpage", VAR_W),          # ... of the item on the page of the variants
-            ("km_vname", 4),              # ... the variant that the name page is for (vars_rename)
+            ("km_vname", 4),              # ... the variant that the name page is for (vars_rename); for an own slot's name the sum of the refused one, 0: no
+                                          # message (own_names.py)
             ("km_pics", 4 * 2),           # ... its icon and the white tile (rasters, 0: not there; vars_build, vars_pics)
             ("km_varstd", 4),             # 1: var_load takes the game's strengths and km_special (vars_race without "Pro Item")
             ("km_gsv", GS_ITEMS_END * VAR_MAX),     # per variant: GameSettings' [PowerUpInfo] (offsets as in GameSettings)

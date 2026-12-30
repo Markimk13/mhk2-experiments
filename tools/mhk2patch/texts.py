@@ -134,6 +134,7 @@ TEXTS = {
         "slot": "Platz", "empty": "(leer)",
         "delete": "Löschen", "rename_title": "Vorlage umbenennen",
         "rename_prompt": "Neuer Name für Platz %d:<br>(leer lassen für den Standardnamen)",
+        "name_taken": "Diesen Namen gibt es schon:",
         "hint": "Bevor Du eine höhere Leistungsklasse wählen kannst,"
                 "<br>musst Du zuerst beide Meisterschaften gewinnen!",
         "unlock": "Du hast die %s Meisterschaft<br>in der %scc-Klasse freigeschaltet!",
@@ -548,6 +549,7 @@ TEXTS = {
         "slot": "Slot", "empty": "(empty)",
         "delete": "Delete", "rename_title": "Rename preset",
         "rename_prompt": "New name for slot %d:<br>(leave empty for the default name)",
+        "name_taken": "This name is taken already:",
         "hint": "Before you can choose a higher power class,"
                 "<br>you have to win both championships first!",
         "unlock": "You have unlocked the %s championship<br>in the %scc class!",
@@ -1173,6 +1175,7 @@ def text_overrides(lang="de", version=None):
     ] + [(TXT_CH_CHAR0 + k, name) for k, name in enumerate(t["chars"])] + [
         (276, title % t["rename_title"]),
         (277, t["rename_prompt"]),
+        (TXT_OWN_TAKEN, "<color %s>%s</color><br>" % (LIMIT_OVER_COLOR, t["name_taken"]) + t["rename_prompt"].split("<br>")[1]),
         (335, "200 cc"), (336, "250 cc"), (337, t["tuning"]),
         (338, "<color 128 128 128 255>200 cc</color>"),
         # the game's online button, dead without its server: a grey label (user 2026-12-05: "they

@@ -193,7 +193,7 @@ def emit_result_input(a):
     """The input of the result pages, the name entry among them (result_update)."""
     # In place of the call that handles the result pages, the name entry among them
     # (ecx = menu, [esp+4] = frame time): while a slot is renamed, "Weiter" stores the typed
-    # name in the slot and "menu back" leaves it as it was; both return to the page of own
+    # name in the slot (not one that another preset of the kind has: own_names.py) and "menu back" leaves it as it was; both return to the page of own
     # presets. Typing is left to the game.
     a.label("result_update")
     a.raw("83 B9 40 01 00 00 0F", "cmp         dword ptr [ecx+00000140h],0Fh")
@@ -213,20 +213,12 @@ def emit_result_input(a):
     a.jcc_near("je", "vname_update")
     a.raw("83 BB %s 01" % _le(OWN_FLAG), "cmp         dword ptr [ebx+%08Xh],1" % OWN_FLAG)
     a.jcc_near("jne", "name_confirm_check")
-    on_key(a, STR_MENU_BACK, "je", "rename_done", near=False)
+    a.call("own_taken_check")
+    on_key(a, STR_MENU_BACK, "je", "rename_done")
     on_key(a, STR_MENU_SELECT, "jne", "rename_game")
     a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")   # "Weiter"
     a.jcc_near("jne", "rename_game")
-    a.raw("8D 8E 7C 01 00 00", "lea         ecx,[esi+0000017Ch]")
-    a.call(STR_CSTR)
-    a.raw("8B D0", "mov         edx,eax")
-    a.raw("8B 83 " + _le(OWN_CUR), "mov         eax,dword ptr [ebx+%08Xh]" % OWN_CUR)
-    a.raw("83 E0 07", "and         eax,7")
-    a.call("lst_name_ptr")
-    a.raw("6A 10", "push        10h")
-    a.raw("52", "push        edx")
-    a.raw("51", "push        ecx")
-    t_call_import(a, IMP_LSTRCPYN)
+    a.jmp("rename_store")                         # (own_names.py; to rename_done, or the name is taken)
     a.label("rename_done")
     a.raw("B8 01 00 00 00", "mov         eax,1")      # ends the renaming: back to the edit page, on "Umbenennen"
     a.call("lst_edit")

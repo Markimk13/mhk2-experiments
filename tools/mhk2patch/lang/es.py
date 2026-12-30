@@ -128,6 +128,7 @@ TEXTS = {
     "slot": "Sitio", "empty": "(vacío)",
     "delete": "Borrar", "rename_title": "Renombrar plantilla",
     "rename_prompt": "Nuevo nombre para el sitio %d:<br>(déjalo vacío para el nombre normal)",
+    "name_taken": "Este nombre ya existe:",
     "hint": "Antes de poder elegir una clase superior"
             "<br>tienes que ganar los dos campeonatos.",
     "unlock": "¡Has desbloqueado el %s campeonato<br>de la clase %scc!",

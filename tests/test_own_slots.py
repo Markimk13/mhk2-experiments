@@ -11,8 +11,10 @@ from mhk2patch.consts import (CHAR_PRESETS, CHARS_DWARFS, CHARS_GIANTS, CHARS_PR
                               LIST_ALL, LIST_BASE, LIST_END, LIST_FILLED, LIST_LAST_ITEM, LIST_MARK, LIST_NAME,
                               LIST_OWN0, LIST_SLOT, LIST_SLOTS, LIST_VALUES, NAME_WIDE, OPP_X_NAMES, OPP_X_VALUES, OWN_LIST, TUNE_PRESETS,
                               TXT_EDIT_CHANGED_SMALL, TXT_FIGL_INFO0, TXT_ITML_INFO0, TXT_OWN_DEFAULT, TXT_PICK,
-                              TXT_PICK_ON, TXT_PICK_SMALL, char_preset_values, figl_nav, item_preset_block, item_preset_values, itml_nav,
+                              TXT_FIGL_NAME0, TXT_ITML_NAME0, TXT_PICK_CHANGED, TXT_PICK_ON, TXT_PICK_SMALL, char_preset_values, preset_text_id, figl_nav, item_preset_block, item_preset_values, itml_nav,
                               name_width)
+from mhk2patch.lang import LANGS
+from mhk2patch.text_check import in_game
 from mhk2patch.texts import text_overrides
 
 LISTS = {"figl": ([list(char_preset_values(k)) for k in range(1, len(CHAR_PRESETS) + 1)], CHARS_STD),
@@ -29,6 +31,61 @@ class Orders(unittest.TestCase):
             self.assertEqual(own, sorted(own))
         self.assertEqual(sorted(TUNE_ORDER)[:len(TUNE_PRESETS)], list(range(len(TUNE_PRESETS))))
         self.assertTrue(all(p >= len(TUNE_PRESETS) for p in TUNE_ORDER[len(TUNE_PRESETS):]))
+
+
+class NoNameTwice(unittest.TestCase):
+    """No two presets of one kind with the same name (user 2026-12-30)."""
+    BUILT_IN = ("Geändert", "Standard", "Große Räder")
+
+    def taken(self, name, slot=0, names=("Mix",) + (None,) * 7):
+        return model.own_name_taken(name, slot, list(names), self.BUILT_IN, "Eigene %d")
+
+    def test_built_in(self):
+        for name in ("Standard", "standard", " STANDARD  ", "geändert", "GEÄNDERT", "große räder"):
+            self.assertTrue(self.taken(name), name)
+        for name in ("Standard 2", "Stand ard", "Standar", "Große  Räder", "Grosse Räder"):
+            self.assertFalse(self.taken(name), name)
+
+    def test_other_slots(self):
+        names = ["Mix", "Übung", "", None, "Foo", None, None, None]
+        self.assertTrue(self.taken("übung ", 0, names))
+        self.assertFalse(self.taken("ÜBUNG", 1, names))          # its own name, written differently
+        self.assertTrue(self.taken("mix", 1, names))
+        for n in range(2, 9):                                    # the number of another slot: saved, empty or named
+            self.assertTrue(self.taken("eigene %d" % n, 0, names), n)
+        self.assertFalse(self.taken("Eigene 1", 0, names))
+        self.assertFalse(self.taken("Eigene 9", 0, names))
+
+    def test_empty_field(self):
+        self.assertFalse(self.taken(""))
+        self.assertFalse(self.taken("  "))
+        self.assertTrue(self.taken("", 2, ["Eigene 3", None, "Foo"] + [None] * 5))
+
+    def test_an_old_save_with_two_equal_names(self):
+        names = ["Mix", "Mix"] + [None] * 6
+        self.assertFalse(self.taken("Mix", 0, names))
+        self.assertFalse(self.taken("mix", 1, names))
+        self.assertTrue(self.taken("Mix", 2, names))
+
+    def test_the_name_of_a_saved_one(self):
+        free = lambda slot, names: model.own_name_free(slot, names, self.BUILT_IN, "Eigene %d")
+        self.assertEqual(free(2, ["Mix", "", None] + [None] * 5), "")
+        self.assertEqual(free(2, ["eigene 3", "", None] + [None] * 5), "Eigene 9")
+        self.assertEqual(free(2, ["Eigene 3", "Eigene 9", None, "Eigene 10"] + [None] * 4), "Eigene 11")
+        self.assertEqual(free(7, ["Eigene %d" % n for n in (8, 9, 10, 11, 12, 13, 14)] + [None]), "Eigene 15")
+
+    def test_no_built_in_names_twice(self):
+        """In every language: the built-in names of a kind differ, none is an own slot's "Eigene N", and that name fits a slot."""
+        for lang in ("de", "en", *LANGS):
+            t = text_overrides(lang)
+            t = t if isinstance(t, dict) else dict(t)
+            for ids in ([preset_text_id(n) for n in range(len(TUNE_PRESETS))] + [TXT_PICK_CHANGED],
+                        range(TXT_FIGL_NAME0, TXT_FIGL_NAME0 + FIGL_N), range(TXT_ITML_NAME0, TXT_ITML_NAME0 + ITML_N)):
+                names = [model.own_name_fold(t[n]) for n in ids]
+                self.assertEqual(len(names), len(set(names)), lang)
+                for n in range(1, 17):
+                    self.assertNotIn(model.own_name_fold(t[TXT_OWN_DEFAULT] % n), names)
+            self.assertLessEqual(len(in_game(t[TXT_OWN_DEFAULT] % 16)), 15, lang)
 
 
 class Storage(unittest.TestCase):

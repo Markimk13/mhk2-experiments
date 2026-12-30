@@ -214,6 +214,9 @@ versions stay.
   edit page. *Zurücksetzen* takes back the changes until then, without a question. *Kopie speichern*
   (before: *Speichern*) saves the values as a new own preset. With changes in an own preset, *Zurück* is called *Speichern*. Only *Löschen* still
   asks. → [Tuning class](docs/tuning-class.md#own-presets)
+- **Menu:** two presets of one list cannot have the same name any more. The name page says *Diesen Namen gibt es schon* and stays
+  open. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#43](https://github.com/Markimk13/mhk2-experiments/issues/43))
+  → [Tuning class](docs/tuning-class.md#own-presets)
 - **Menu:** after you choose a preset on *Fahrer* or *Items*, the cursor is on *Bearbeiten*, so
   Enter opens its values. On the tuning page this is so when you come from *Erweitert*; before the
   character choice it stays on *Weiter*.

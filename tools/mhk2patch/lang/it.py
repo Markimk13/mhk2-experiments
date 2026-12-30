@@ -128,6 +128,7 @@ TEXTS = {
     "slot": "Slot", "empty": "(vuoto)",
     "delete": "Elimina", "rename_title": "Rinomina il modello",
     "rename_prompt": "Nuovo nome per lo slot %d:<br>(lascia vuoto per il nome predefinito)",
+    "name_taken": "Questo nome esiste già:",
     "hint": "Prima di poter scegliere una classe superiore"
             "<br>devi vincere tutti e due i campionati!",
     "unlock": "Hai sbloccato il %s campionato<br>della classe %scc!",

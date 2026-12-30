@@ -128,6 +128,7 @@ TEXTS = {
     "slot": "Plats", "empty": "(tom)",
     "delete": "Ta bort", "rename_title": "Byt namn på mall",
     "rename_prompt": "Nytt namn för plats %d:<br>(lämna tomt för standardnamnet)",
+    "name_taken": "Det namnet finns redan:",
     "hint": "Innan du kan välja en högre motorklass"
             "<br>måste du först vinna båda mästerskapen!",
     "unlock": "Du har låst upp det %s mästerskapet<br>i klassen %scc!",

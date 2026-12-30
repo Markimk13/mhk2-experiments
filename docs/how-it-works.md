@@ -1438,6 +1438,10 @@ patch keeps its records.
 - **Own presets.** Two more unused highscore entries: 50 cc, tracks 61 and 62, offset 0x2C60,
   32 bytes for each slot. A slot holds eight values and the name. The gravity is never 0, so it
   marks a filled slot. The marker `OWNP` is at 0x2D60.
+- **No name twice** (1.14). On the name page of an own slot, `own_taken` compares the typed name with the other names of the list
+  (`OWN_LIST`): the built-in presets and *Geändert* in the language chosen, and for each other slot its shown name and *Eigene N*.
+  It ignores blanks at the ends and the case of A to Z, Ä, Ö and Ü. `own_save_name` gives a new preset the first free number
+  from *Eigene 9* on when an older save already uses its *Eigene N*. A save with two equal names stays as it is.
 - **Markers behind the own presets:**
 
   | Offset | Content |
