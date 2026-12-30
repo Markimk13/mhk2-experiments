@@ -1642,6 +1642,22 @@ def finish_times(karts, race_laps=LAPS_STD):
     return out
 
 
+def counted_speed(samples):
+    """(step in seconds, speed over the ground) per frame -> the speed that the top speeds take in each frame (RT_VTOP, st_frame):
+    the speed itself, but it rises only by TOP_RISE per second or to the held speed, the lowest one of
+    this window of TOP_HOLD seconds and the one before."""
+    top = low0 = low1 = run = 0.0
+    out = []
+    for step, v in samples:
+        run += step
+        if run >= TOP_HOLD:
+            low0, low1, run = low1, v, 0.0
+        low1 = min(low1, v)
+        top = min(v, max(top + TOP_RISE * step, min(low0, low1)))
+        out.append(top)
+    return out
+
+
 def finish_order(karts):
     """The karts that are through, at the race end (payload/finish_times.py, before the estimate).
     `karts` in race order: (human, times of its three laps). The game cuts each lap to hundredths,

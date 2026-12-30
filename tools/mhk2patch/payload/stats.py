@@ -235,7 +235,7 @@ def emit_frame(a):
     a.raw("33 C0", "xor         eax,eax")
     for f in (RT_DIST, RT_TIME, RT_FLAGS, RT_ANIM, RT_STATE, RT_TROPHY, RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT,
               DBG_CRASH_T, DBG_CRASH_ANIM, DBG_CRASH_PREV, DBG_USED_T, DBG_USED_ITEM, DBG_HIT_T, DBG_HIT_TYPE, DBG_GIVEN_T,
-              RT_LAPS, RT_BEHIND_T, RT_CAN_T, RT_VTOP):
+              RT_LAPS, RT_BEHIND_T, RT_CAN_T, RT_VTOP, RT_LOW0, RT_LOW1, RT_LOW_T):
         t_mem(a, "89", 0, f, "mov         dword ptr %s,eax")
     a.raw("51", "push        ecx")                     # Platz da!'s arrays of every kart (issue #16)
     a.raw("57", "push        edi")
@@ -274,17 +274,20 @@ def emit_frame(a):
         if k:
             a.raw("DE C1", "faddp       st(1),st")
     a.raw("D9 FA", "fsqrt")                               # v, step
-    # the speed for the top speeds: min(v, RT_VTOP + TOP_RISE * step), see RT_VTOP
+    # the speed for the top speeds: min(v, max(RT_VTOP + TOP_RISE * step, the held speed)), see RT_VTOP (model.top_speed).
+    # All are >= 0, so their bits compare as integers: eax = v, ecx = the held speed, edx = the limit
+    ins(a, "push eax; fst [esp]; pop eax")
     a.raw("D9 C1", "fld         st(1)")                   # step, v, step
+    ins(a, f"fadd [ebp+{at(a, RT_LOW_T)}]; fstp [ebp+{at(a, RT_LOW_T)}]; mov ecx,[ebp+{at(a, RT_LOW1)}]",
+        f"cmp [ebp+{at(a, RT_LOW_T)}],{f32_bits(TOP_HOLD)}; jl st_frame_window")
+    ins(a, f"mov [ebp+{at(a, RT_LOW0)}],ecx; mov ecx,eax; xor edx,edx; mov [ebp+{at(a, RT_LOW_T)}],edx", "st_frame_window:")
+    ins(a, "cmp eax,ecx; jge st_frame_low; mov ecx,eax", f"st_frame_low:; mov [ebp+{at(a, RT_LOW1)}],ecx",
+        f"cmp ecx,[ebp+{at(a, RT_LOW0)}]; jle st_frame_held_v; mov ecx,[ebp+{at(a, RT_LOW0)}]", "st_frame_held_v:")
+    a.raw("D9 C1", "fld         st(1)")
     t_mem(a, "D8", 1, "st_rise", "fmul        dword ptr %s")
-    t_mem(a, "D8", 0, RT_VTOP, "fadd        dword ptr %s")      # the limit, v, step
-    a.raw("D8 D1", "fcom        st(1)")
-    fpu_flags(a, 0x41)
-    a.jcc_short("jne", "st_frame_rise")                   # limit <= v: the limit
-    a.raw("DD D8", "fstp        st(0)")
-    a.raw("D9 C0", "fld         st(0)")                   # else v
-    a.label("st_frame_rise")
-    t_mem(a, "D9", 2, RT_VTOP, "fst         dword ptr %s")      # vtop, v, step
+    t_mem(a, "D8", 0, RT_VTOP, "fadd        dword ptr %s")
+    ins(a, "push eax; fstp [esp]; pop edx; cmp edx,ecx; jge st_frame_limit; mov edx,ecx", "st_frame_limit:; cmp edx,eax; jle st_frame_rise; mov edx,eax",
+        f"st_frame_rise:; mov [ebp+{at(a, RT_VTOP)}],edx; fld [ebp+{at(a, RT_VTOP)}]")      # vtop, v, step
     # the stats and the achievements' copies of them (player 1 in every mode, two players too);
     # the achievements' top speed only until a Turbodose in this race (500 km/h, 1.13)
     rt_flags = tdisp(a, RT_FLAGS)

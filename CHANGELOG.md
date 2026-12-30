@@ -549,6 +549,9 @@ versions stay.
   the cup, and the message moves to the top of the page, above *Du belegst den … Platz!*. With
   four or more achievements, *Weiter* moves down a little.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Result page:** *Spitze* (top speed) shows the speed that a fast kart really reached. Before, it could be 100 km/h too low,
+  because it rose too slowly for a short straight. The same counts for the page *Stats* and for *250 km/h* and *500 km/h*.
+  A jolt of less than 0.1 seconds still does not count. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Stats:** a power-up that you lose to a hit no longer counts as used, also for the achievement *Power-up-Profi*. And your hits
   all count when more than 12 of your power-ups lie on the track.
 

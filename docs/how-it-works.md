@@ -1220,7 +1220,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   overlay (page 0Eh) ends before its title. It adds a label with texts 117 (time trial: top
   speed, average, crashes) or 118 (with the power-ups) at y 375. In a challenge the label is at y 380
   after gold, else 430. Race modes 2 and 3 (duel, two players) get no label. The average is
-  the race's distance / race time × 3.6.
+  the race's distance / race time × 3.6. All top speeds take the speed over the ground through a filter (`RT_VTOP`), because a
+  crash or a landing raises it for a frame or two. The filtered speed is never above the real one. It rises by 15 units/s per
+  second, or at once to the held speed: the lowest speed of the current window of 0.1 s and of the window before.
 - **The cheer (1.14).** When `st_pop` takes a new popup from the queue, `st_cheer_race` plays
   the shout of player 1's character (car + 330h) through the game's sound path
   (SoundManager::Find 0x488CA0, the sound's place vfunc +4Ch = the kart + 10h, play vfunc +28h),

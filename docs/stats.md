@@ -166,6 +166,6 @@ because the game has no voices in its menus.
   shows more.
 - *Top speed* counts the speed over the ground. A jump or a fall does not raise it.
   Nor does the moment you land or crash: every top speed (also *Top speed*, *250 km/h* and
-  *500 km/h*) rises at most 54 km/h per second, so it counts a speed you hold, not a jolt.
+  *500 km/h*) counts a speed that lasts for 0.1 to 0.2 seconds, not a jolt.
 
 How the patch does it: [How it works](how-it-works.md#stats-and-achievements).

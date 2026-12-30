@@ -107,7 +107,7 @@ assert DBG_GIVEN_T + 4 <= 0x00885500        # UPD_BUF
 RT_LAPS = 0x00885430
 # Turbofinish (1.13): the race clock of the last frame in which player 1 was not first, and of the
 # last frame with the Turbodose on. Cleared at a new race (0: never).
-RT_BEHIND_T, RT_CAN_T = 0x00885468, 0x0088546C      # (0x885444..0x885467 are free)
+RT_BEHIND_T, RT_CAN_T = 0x00885468, 0x0088546C      # (0x885450..0x885467 are free)
 # Geschenkesammler (1.13): the groups of item boxes of player 1's track (a mask of all), those taken in
 # the lap BOX_LAP, and the laps with all of them (BOX_FAIL once a lap missed one). Set at a new race.
 # The uses that player 1's item had left in the last frame, once one of several was done (km_more; st_frame: every use counts)
@@ -115,13 +115,18 @@ RT_MORE = 0x00885440
 BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK = (RT_CAN_T + 4 + 4 * k for k in range(4))
 BOX_FAIL = 0x80000000
 # The top speeds (stats, this race, 250 km/h, 500 km/h) take player 1's speed over the ground through
-# a limit on its rise (1.13, user 2026-12-04: "Yes, fix it"): RT_VTOP = min(speed, last RT_VTOP +
-# TOP_RISE * step). A landing from a fall or a crash turns the falling speed into speed over the
+# a limit on its rise (1.13, user 2026-12-04: "Yes, fix it"): RT_VTOP = min(speed, max(last RT_VTOP +
+# TOP_RISE * step, the held speed)). A landing from a fall or a crash turns the falling speed into speed over the
 # ground for a frame or two (Winter, Rakete, no power-up: 358 -> 384 km/h in one frame; a race of
 # two ended with 504 km/h for Rakete, whose top speed is 324); a top speed that holds is reached
-# in full. Units/s per second; the karts gain far less than this near their top speed.
+# in full. Units/s per second.
+# The held speed (1.14, user 2026-12-30: "spitze nicht über 400 km/h?"; fast karts gain up to 80 units/s per second, and a
+# short straight ended below their speed): the lowest speed of this window of TOP_HOLD seconds and the one before, so a speed
+# counts at once when it lasts for one to two windows, and a jolt shorter than TOP_HOLD never. RT_LOW0 / RT_LOW1 = the lowest of the last / this window,
+# RT_LOW_T = how long this one runs.
 RT_VTOP = BOX_OK + 4
-TOP_RISE = 15.0
+TOP_RISE, TOP_HOLD = 15.0, 0.1
+RT_LOW0, RT_LOW1, RT_LOW_T = RT_MORE + 4, RT_MORE + 8, RT_MORE + 12
 # The game's bug of the highscore music (1.13, user 2026-12-04): a time trial with a new highscore
 # plays MHK2Highscore.ogg on the result pages (fn 0x420780 from the overlay's "Weiter"), and
 # "Rennen wiederholen" kept it for the next race. HS_MUSIC = the music object it started (0: none);

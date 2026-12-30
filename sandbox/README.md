@@ -459,7 +459,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `table_repair.py` (the search: finds the places where the karts with the learned tables get into trouble and races changes of speed and line there, four challengers against the champion table per race)
 - `e2e_race.py` (end-to-end races in any mode, championships and challenges included, with player 1 and 2 driven by the game's own computer driver: the takeover the game does after the finish, replayed at the start through the call slot; drives to the finish, walks the result pages back to the menu, checks texts, stats and log.txt; `reset car` for a kart that makes no progress)
 - `page_tour.py` (opens many menu pages in one game with a build's texts and takes a picture of each)
-- `speed_spike.py` (every frame's speed of a race driven by the computer driver, with the frames around each sample above a limit)
+- `speed_spike.py` (every frame's speed of a race driven by the computer driver, with the frames around each sample above a limit; the counted speed `RT_VTOP` of each frame against `model.counted_speed`; `--jolt KMH:SECONDS` gives the kart short jolts)
 
 ### Evaluation
 

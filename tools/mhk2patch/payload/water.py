@@ -13,15 +13,9 @@ Bergwerk the water beside the wooden ramp lies 0.19 under its foot, on Winter th
 the road round it: lowered as well (2026-12-30). This is the same in every mode and class: a kart of 100 % must never have another track in a championship
 than in a time trial (user, 2026-12-20). Addresses: consts/game.py, WATER_*, PLANE_*.
 """
-import struct
-
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
-
-
-def f32_bits(v):
-    return struct.unpack("<I", struct.pack("<f", v))[0]
 
 
 def emit_water(a):
