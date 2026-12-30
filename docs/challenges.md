@@ -27,7 +27,7 @@ The page has four tabs at the top: *Levels* (*Level*), *Daily* (*Täglich*), *Ra
 2. On *Random*, press ↓ or Enter to go to the rows *Preset* (*Vorlage*), *Driver* (*Fahrer*) and *Choice* (*Auswahl*). Choose
    with ← and →, see [Preset and driver](#preset-and-driver). On every tab, Enter on a row goes on to the next one, and from the last one to *Next*.
 3. Read the challenge on the page. Every tab has the same things in the same places. The picture on the left shows the track, the picture on the right shows the driver. The
-   [map](#the-map) shows the stretch. The lines show the tuning values that differ from *250 cc*, the top speed and the medal times. Above
+   [map](#the-map) shows the stretch. The grey lines show the tuning values that differ from *250 cc* and the top speed. The medal times stand below them. Above
    the picture of the track, small and grey, is the seed or the date of the daily challenge.
 4. Press ↓ or Enter until *Next* (*Weiter*) is selected. Press Enter to start the race.
 
@@ -225,7 +225,7 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
   race starts again at once. Your time, medal and phantom are already saved. Without a press, the result page follows. For a level, a level of the
   month or a saved challenge, *Next level* (*Nächstes Level*) is beside it. For a daily challenge, it is *Next day* (*Nächster Tag*). It is grey when the next one is locked or not open yet, and after the last one of the list. Else press ← or → to choose, then press Enter or click. A steering key that you still hold does nothing.
 - **The finish.** The race ends after the stretch. The result page shows the medal that you won. Below it are the time of this run (*Time*, *Zeit*), the time of the
-  next medal and your best time (*Best time*, *Bestzeit*). Each time has the colour of its medal, and the stars of the medal stand behind it. A new medal or a new best time has [a green line](#medals). The last line says how much is missing to [the next medal](#medals). *Next* leads to the same lines with the buttons
+  next medal and your best time (*Best time*, *Bestzeit*). Your two times have the colour of their medal, with its stars behind them. The time of the next medal is white. A new medal or a new best time has [a green line](#medals). The last line says how much is missing to [the next medal](#medals). *Next* leads to the same lines with the buttons
   *Repeat Race*, *Save* and *Challenges* (*Herausforderungen*). No
   highscore list follows. *Repeat Race* starts the same stretch again. *Save* saves
   the challenge with your best time and its phantom.
@@ -268,7 +268,7 @@ lost race, and your driver does not cheer.
 
 Your best time has the colour of the best medal it reaches: on the challenge page, the pause
 page and the result page. Without a medal, it stays white.
-In the lists, on the challenge page, the pause page and the result page, the stars of the medal stand behind the time: one for bronze, two for silver, three for gold.
+In the lists, on the challenge page, the pause page and the result page, the stars of the medal stand behind your time: one for bronze, two for silver, three for gold.
 In the lists and on the result page they have a column of their own, so they stand exactly below each other.
 
 The times come from races of computer karts on the same track with the same tuning values. A

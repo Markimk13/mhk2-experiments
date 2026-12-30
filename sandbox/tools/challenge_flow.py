@@ -277,8 +277,8 @@ def overlay_texts(g):
 
 
 def result_lines(g, name):
-    """The lines of a result page for one player, as they stand there: the medal of this try, what is new, the times from fast to slow, each in the colour of
-    its medal with the stars behind it, what is missing. The page must show the try, the best time and the medal times that are in the memory. Returns the medal: 0 gold .. 2 bronze, 3 none."""
+    """The lines of a result page for one player, as they stand there: the medal of this try, what is new, the times from fast to slow, those driven in the
+    colour of their medal with the stars behind it, the next medal's white without stars, what is missing. The page must show the try, the best time and the medal times that are in the memory. Returns the medal: 0 gold .. 2 bronze, 3 none."""
     run, best, medals, new = f32(g, g.gp + P.PHANTOM_RUN + 0x58), f32(g, P.CH_BEST), struct.unpack("<3f", g.read(P.CH_MEDALS, 12)), i32(g, P.CH_NEWBEST) == 1
     cents = model.two_player_cents
     clock = lambda t: "%02d:%02d:%02d" % (t // 60, t % 60, cents(t) % 100)
@@ -290,7 +290,7 @@ def result_lines(g, name):
         if got_medal or new:
             head.append(TEXT[P.TXT_CH_R_WON + 1] % P.challenge_level_number(got_medal) if got_medal > 1 else TEXT[P.TXT_CH_R_WON if got_medal else P.TXT_CH_R_NEW])
         if won:
-            rows.append((medals[won - 1], TEXT[P.TXT_CH_R_MEDAL + won - 1], won - 1))
+            rows.append((medals[won - 1], TEXT[P.TXT_CH_R_MEDAL + won - 1], 3))                    # (the limit is no time of the player's: white, no stars)
             gap = max(cents(run) - cents(medals[won - 1]), 1)
             line = [TEXT[P.TXT_CH_R_LACK + won - 1] % divmod(gap, 100)]
     else:

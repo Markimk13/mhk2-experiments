@@ -276,7 +276,7 @@ versions stay.
   medals, best time, pictures and buttons. *Seed eingeben* is on every tab now, and *Weiter* replaces *Spielen* on *Gespeicherte*.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#challenges-with-friends)
 - **Challenges:** all tabs show a picture of the track on the left and of the driver on the right. The tuning
-  values stand between them in three shorter lines. The seed or the date is above the picture of the track.
+  values stand between them in three shorter grey lines. The seed or the date is above the picture of the track.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#how-to-use-it)
 - **Challenges:** the top right of the race shows the time of the next medal between *Zeit* (time) and *Bestzeit* (best
   time): bronze, silver or gold, until you have gold. It replaces *Runde* (lap), which always had the same time as *Zeit*.
@@ -342,7 +342,7 @@ versions stay.
   *Gewonnen* (you win) or *Verloren* (you lose) at once.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#two-players)
 - **Challenges:** the result page of one player has the same layout. The medal stands on top, below it your time, the time of the next medal and your best time.
-  Each time has the colour of its medal, with the stars behind it. The line below says how much is missing (*Es fehlen 0.33 s zu Gold*, 0.33 s short of gold).
+  Your two times have the colour of their medal, with its stars behind them. The line below says how much is missing (*Es fehlen 0.33 s zu Gold*, 0.33 s short of gold).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** a new medal has a green line of its own, also behind the finish line: *Neue Medaille* (new medal), with the level that it opens, for example
   *Neue Medaille, Level 1.8 freigeschaltet* (new medal, level 1.8 unlocked). Bronze has one star behind its name, silver two and gold three.

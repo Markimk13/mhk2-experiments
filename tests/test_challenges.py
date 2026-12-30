@@ -788,7 +788,11 @@ class Tabs(unittest.TestCase):
         """The lists of tuning values have only the changed ones, a line has as many as fit, the top speed follows."""
         from mhk2patch import consts as c
         from mhk2patch.model import values_list
-        body = lambda vals, frame, lang="de": re.sub("^<scale [0-9.]+>|</scale>$", "", values_list(vals, frame, lang))
+        grey = re.compile(re.escape(c.DESC_GREY).replace("%s", "(.*)"))                      # the challenge's values are grey, as every explanation
+
+        def body(vals, frame, lang="de"):
+            text = re.sub("^<scale [0-9.]+>|</scale>$", "", values_list(vals, frame, lang))
+            return grey.fullmatch(text)[1] if frame == c.VALUES_CH else text
         std = c.TUNE_PRESETS[c.TUNE_PRESET_DEFAULT][1]
         self.assertEqual(body(std, c.VALUES_CH), "Standardwerte, ")
         self.assertEqual(body(std, c.VALUES_OWN, "en"), "Default values")
@@ -863,6 +867,7 @@ class Tabs(unittest.TestCase):
             # one player: the stars of a medal's time, in its colour, in the column behind the times
             for k, color in enumerate(c.CH_MEDAL_COLORS):
                 self.assertIn("<halign left>", texts[c.TXT_CH_R_STARS + k], lang)
+                self.assertIn("<color %s>" % color, texts[c.TXT_CH_R_MEDAL + k], lang)       # (the medal's name; its time is TXT_CH_R_TIME, white)
                 self.assertIn("<color %s>" % color, texts[c.TXT_CH_R_STARS + k], lang)
                 self.assertIn(c.medal_stars(k).strip(), texts[c.TXT_CH_R_STARS + k], lang)
             # two players: the winner's time is the other one's, green
