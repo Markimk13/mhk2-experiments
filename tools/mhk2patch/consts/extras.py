@@ -297,6 +297,11 @@ BOX_AIM_N = 64                      # boxes per race (the tracks have 26..44)
 assert BOX_AIM_N < 0x80
 BOX_AIM_AHEAD, BOX_AIM_BEHIND, BOX_AIM_LAT = 25.0, 20.0, 0.4    # BEHIND: hold the line past the box (3: 30 % of the
                                                                   # passes took a box, 20: 49 %, 35: 50 %, off: 25 %)
+# The two timber gates in the tunnel of Bergwerk (#41, user 2026-12-30: "die 400% frösche kamen glaub bei bergwerk nicht ins ziel"):
+# about 6.3 units between the posts, a kart of 400 % is 4.4 wide. The learned line runs beside the inner posts (lateral 0.12), so
+# such a kart hit one, was put back in front of the gate and hit it again, for up to 180 s. A computer kart above SIZE_FINE percent
+# takes the middle there instead (box_aim): on level GATE_LEVEL the nodes with a progress from GATE_FROM to GATE_TO.
+GATE_LEVEL, GATE_FROM, GATE_TO, GATE_LAT = 6, 0.828, 0.860, 0.49
 BOX_AIM_PICK = 8                    # candidates kept per node (the rows have up to 4 boxes)
 PATH_PROG = 0x00443D00              # TrackPath (thiscall, ecx = [race+1Ch]): (position) -> st0 = progress 0..1
 PATH_LAT = 0x004439E0               # TrackPath: (position, progress) -> st0 = lateral (0..1 across the road)

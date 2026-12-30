@@ -67,7 +67,7 @@ versions stay.
   a big kart from farther away. Big karts stand farther apart at the start. The camera behind a bigger kart moves back and up with its size,
   so your kart fills as much of the picture as at 100 %; behind a smaller kart it comes down
   less, so you still see the road ahead. When a wall or a crash brings the camera close, it goes
-  back as quickly as at 100 %. The size counts in
+  back as quickly as at 100 %. Above 200 %, it comes only as close as the wall needs. The size counts in
   championships with *Pro Fahrer* on, and a size other than 100 % gives the championship its own
   highscore lists.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#19](https://github.com/Markimk13/mhk2-experiments/issues/19))

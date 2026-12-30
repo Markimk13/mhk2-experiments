@@ -264,7 +264,8 @@ tuning. The camera behind a bigger kart moves back and up with its size, so your
 much of the picture as at 100 %. Behind a smaller kart, the camera comes down and closer less
 than the kart shrinks, so you still see the road ahead: at 50 %, it is at 71 % of its height
 and distance. A wall or a crash can bring the camera close to the driver. It then goes back to
-its place in about a second, at every size.
+its place in about a second, at every size. Above 200 %, it comes only as close as the wall needs, for
+example in the tunnel of *Mine* (*Bergwerk*).
 Items hit a kart, and a kart takes item boxes, at a distance that grows with its size: the
 item's own part of that distance stays, the kart's part changes with the size. A kart of any
 size can take every item box and is hit by every item, and a big kart is not hit by the items
@@ -400,8 +401,9 @@ of the player's speed. In the tuning class, this limit changes with *Gearing* (*
 
 **A slow kart in front.** When a kart in front drives at less than half the speed, an improved
 kart brakes. It arrives at most 15 units/s faster than the slow kart. Its path also moves 0.4
-road widths to the side, from 20 units before the slow kart. The game's karts move only 0.15
-road widths to the side, from 1.5 units before, and do not brake. Without this rule, an item
+road widths to the side. It starts this 20 units before a slow kart of normal size, 5 units
+before one of 25 % and 80 units before one of 400 %. The game's karts move only 0.15 road widths
+to the side, from 1.5 units before, and do not brake. Without this rule, an item
 that stopped one kart also stopped the karts behind it. Test: 33 races with the rule and 33
 without it (250 cc, six improved karts, all 8 tracks, 120 seconds each). Pile-ups of 3 or more
 karts went from 30 to 12. Stops for each kart went from 2.7 to 2.3. The distance did not change

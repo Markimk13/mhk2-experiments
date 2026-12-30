@@ -44,6 +44,9 @@ and data in a new section, `.mod200`.
   gives a box only within about 1 unit of its centre (0x45882A), so the line must stay on the
   box until the kart is through: with 3 units behind the box, 30 % of the passes took a box,
   with 20 units 49 % (25 % without aiming).
+- **The timber gates of Bergwerk** (1.14). The learned line runs beside the inner posts of two gates in the tunnel. A kart above
+  200 % hit them again and again. `box_aim` puts its nodes with a progress from 0.828 to 0.860 onto the lateral 0.49, the
+  middle of the gates.
 - **Class menu.** The tuning row is a label with an empty text until the class is unlocked. So
   the rows keep their numbers.
 - **Alles freigeschaltet** (1.10) is the marker `FREI` at `settings.dat` offset 0x2D98, behind
@@ -342,7 +345,8 @@ and data in a new section, `.mod200`.
     kart is only 0.57 to 0.64 above the road. The ball touched the road, and the camera stayed in
     the driver's head. `cam_ball` takes the radius × the camera's size below 100 %. `cam_grow`
     takes the speed × the size above 100 %, because the way is longer. The 0.5 lie inside a big kart, so `cam_near` (0x42A94A) takes
-    0.5 × the size there. At 100 % all three are the game's.
+    0.5 × the size there. Above 200 % it keeps the distance that the wall allows, because in a tunnel each touch
+    put the camera into the driver's back. At 100 % all three are the game's.
   - The start grid: fn 0x4061E0 puts place p 3 × p units behind the first place. `kart_grid_len` (0x4065B9) puts two
     neighbours 2.2 × their mean size apart when that is more. A grid of karts up to 136 % is the game's.
   - A fall without end: a small kart can slip through the road or the water, which have no thickness. `fall_tick` sets a kart

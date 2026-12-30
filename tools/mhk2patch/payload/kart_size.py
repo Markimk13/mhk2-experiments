@@ -580,9 +580,14 @@ def emit_kart_camera(a):
     a.raw("D8 86 AC 00 00 00", "fadd        dword ptr [esi+000000ACh]")
     a.raw("C3", "ret")
 
-    # A wall pulled the camera in (KCAM_NEAR_SITE): the distance +ACh is at most 0.5, times the size of a big kart.
+    # A wall pulled the camera in (KCAM_NEAR_SITE): the distance +ACh is at most 0.5, times the size of a big kart. Above
+    # SIZE_FINE percent it stays where the wall lets it be: in the tunnels such a camera touches walls and the ceiling all
+    # the time, and each touch put it into the driver's back (#41, user 2026-12-30).
     a.label("cam_near")
     a.call("cam_size")
+    ins(a, f"cmp eax,{SIZE_FINE}; jbe cam_near_std")
+    a.jmp(KCAM_NEAR_NEXT)
+    a.label("cam_near_std")
     a.raw("3D " + _le(SIZE_STD), "cmp         eax,%s" % _imm(SIZE_STD))
     a.jcc_short("jae", "cam_near_big")
     a.raw("B8 " + _le(SIZE_STD), "mov         eax,%s" % _imm(SIZE_STD))
