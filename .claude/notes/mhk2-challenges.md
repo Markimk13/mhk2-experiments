@@ -210,6 +210,8 @@ and (only *Täglich*) the best time of the day; *Weiter* races against the best-
   Behind the finish line the same line at `CH_WON_Y` (240, below "Gold!!!"; at 212 it overlapped).
 - **The result page of one player** (f83e1de, user 2026-12-30: "in der resultat seite bei den challenges würde ich bei allen 3 zeilen die zeiten in medaillenfarbe hinzufügen und die sterne dahinter als eigene spalte; nur bei 1 spieler, 2 spieler braucht es nicht"): *Zeit*, the limit and *Bestzeit* each have the colour of their
   medal (`ch_result_color`) and its stars in a column of their own (`TXT_CH_R_STARS`, `CH_R_X_STARS` 572); without a medal white, no stars. The names and times stay where the page of two players has them.
+  Changed in fa9c827 (user, 2026-12-30: "nur dort die sterne hinter zeiten gezeichnet werden wo ich sie auch erreicht hab"): the limit has only its name in the medal's colour (`TXT_CH_R_MEDAL`), its time is white
+  (`TXT_CH_R_TIME`) without stars, also when that medal is already won. When the row shows is as before.
 - **Stars (a0ee981):** 1 / 2 / 3 behind the medal's name on the result pages (never on the pause page, whose line has all three medals: user, 2026-12-30, "weil dort alle 3 direkt nacheinander vorkommen, geben die keine neue info") and behind "Bronze!!!" .. "Gold!!!", in the medal's colour (`FONT_STAR`, see [languages](mhk2-languages.md)). Behind, not in front: the name stays the start of the line (compared in pictures).
   `ch_result` builds them and jumps to 0x4233B5, where all stock line blocks
   end. `ch_promote` sets CH_NEWBEST (CH_DATA+34h) when it copied a faster daily run (0 else), so
@@ -623,7 +625,7 @@ pre-selected, zufalls draws on every select again as before". Built as follows (
   textures ([menu +114h] + 4 x track, menu +F4h + 4 x driver, raster at +10h), so nothing is loaded; always the unlocked track, since a
   challenge ignores the locks. Tried and not taken: both side by side between the tabs and the lines (crowded, and no room for it on
   *Gespeicherte*).
-- **The values have texts of their own now** (195 `TXT_CH_VALUES`, 763 `TXT_CH_TOP`): three lines with the top speed behind the last, about 545 units
+- **The values have texts of their own now** (195 `TXT_CH_VALUES`, 763 `TXT_CH_TOP`; grey, `DESC_GREY`, since fa9c827, the label "Top speed:" orange): three lines with the top speed behind the last, about 545 units
   wide in German. The pause page's text (229: four values per line, about 600 wide) ran under the pictures. The third line lies below the pictures'
   lower edge, so its ends (x 128..675) may come near them.
 - Test: `challenge_pics.py <build> <out> [look] [ways] [race] [empty]`.

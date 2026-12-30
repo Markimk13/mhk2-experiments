@@ -36,7 +36,8 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
     Decided 2026-12-28 ("fahrer durchblättern: sollte im kreis gehen. generell falls die elemente keine klare sortierung haben können"); before (2026-12-27), three or more stopped.
 17. Three greys. 128 128 128 (`BUTTON_GREY`, the game's): only a button that is off and cannot be selected (*Speichern*, *Gesperrt*,
     *Gespeichert*, *Nächstes Level*, *Nächster Tag*, *Vorbei*, *Neue Variante* with five, *Löschen* and *Weiter* without an entry, *Rennen wiederholen* / *Neustart* with the time of two players up, a locked class or track). 160 160 160 (`CH_TAB_GREY`): everything else that is grey
-    (tabs, locked rows of a list, fixed rows, key hints, old entries of the highscores). 200 200 200 (`DESC_GREY`): explanations.
+    (tabs, locked rows of a list, fixed rows, key hints, old entries of the highscores). 200 200 200 (`DESC_GREY`): explanations, and the tuning values and top speed on the challenge pages
+    (user, 2026-12-30: "lieber grau darstellen, weil schon viel anderer text weiss ist"; the label "Top speed:" stays orange).
     Decided 2026-12-28 with a test picture: "würde 160 für fast alles nehmen. nur ausgegraute buttons, die man auch nicht
     selektieren kann, sollten 128 sein". The focus rule (`grey_text`) knows a grey button by 128: do not use it for anything else.
 18. Times below each other go from fast to slow; the running *Zeit* stands above them, and on the result pages the time of this try. So top right in a challenge: the next
@@ -44,6 +45,8 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
     At most four times, a number such as *Fallen* may come on top. Decided 2026-12-27 ("dass die zeiten von klein nach gross
     sortiert sind").
 19. The chosen row of a list is orange as a whole while the cursor is on it, green while the cursor is elsewhere; times keep the colour of their medal. Decided 2026-12-27.
+    Colour and stars of a medal are only for times that the player drove. The time to beat for a medal is white, only the medal's name has the colour. Decided 2026-12-30 ("nur dort die sterne hinter
+    zeiten gezeichnet werden wo ich sie auch erreicht hab", "der name der medaille darf die farbe haben, aber der rest der zeile nicht").
 20. The head of a list: the arrows of the choice of the list and of the groups are always there, orange only while left / right changes that one. Decided 2026-12-28.
 
 21. Not decided yet (package 10): rows of a list that cannot be chosen (the days to come, the last row of *Täglich* with the number of days and their time) are labels. They take no focus and no click; days to come have the grey of the tabs (`CH_TAB_GREY`), the last row is white and has no name (without *Summe* since 2026-12-28).
