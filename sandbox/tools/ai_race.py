@@ -117,6 +117,9 @@ def main():
     ap.add_argument("--routes", default=None)       # the routes of the computer karts (trial): one chance or 8, 0..255 (255 = the route's own); "menu" / "menu0": by the row "Abkürzungen" of "Gegner", Ja / Nein
     ap.add_argument("--routes-file", default=None)  # with --routes: another geo_routes.inc for this run (not longer than the built one)
     ap.add_argument("--karts", type=int, default=None)  # the row "Computer-Karts": karts in the race, 7..50 (issue #16)
+    ap.add_argument("--size", default=None)        # the kart size in percent: one value (the row "Größe" of "Gegner"; with --chars-on 1111111 of each driver) or 8
+    ap.add_argument("--laps", type=int, default=None)
+    ap.add_argument("--hz", type=float, default=0.0)   # at most so many rows per kart and second (0: every step)
     ap.add_argument("--chars-preset", type=int, default=None)  # the chosen entry of the list of "Fahrer" (1 = Gleich schnell)
     a = ap.parse_args()
     exe = os.path.abspath(a.exe)
@@ -177,6 +180,19 @@ def main():
         if a.chars_preset is not None:
             r.write(r.gp + P.CHARS_PRESET_VALUE, struct.pack("<i", a.chars_preset))
             print("chars preset %d" % a.chars_preset, flush=True)
+    # The game saves its settings: without these two, a race would have the size and the laps of the run before.
+    import patch_200cc as P
+    sizes = ([int(x) for x in (a.size or "100").split(",")] * 8)[:8]    # "Größe" of the 7 characters and "Du" in percent (one value or 8)
+    per_driver = a.chars_on not in (None, "off")
+    assert per_driver or len(set(sizes)) == 1, "--size with 8 values needs --chars-on 1111111"
+    r.write(r.gp + P.CHAR_SIZE_VALUES, struct.pack("<8i", *map(P.size_code, sizes)))
+    r.write(r.gp + P.CHARS_SIZE_MARK, struct.pack("<I", P.CHARS_SIZE_MAGIC))
+    r.write(r.gp + P.SIZE_ALL_VALUE, struct.pack("<iI", 100 if per_driver else P.size_code(sizes[0]), P.SIZE_ALL_MAGIC))
+    if a.size is not None:
+        print("sizes %s" % sizes, flush=True)
+    r.write(r.gp + P.RESET_VALUES, struct.pack("<3i", P.RESET_STD, 0, 0))                     # "Runden" of "Strecke", the resets as in the game
+    r.write(r.gp + P.LAPS_VALUE, struct.pack("<i", 3 if a.laps is None else a.laps))
+    r.write(r.gp + P.RESET_MARK, struct.pack("<I", P.RESET_MAGIC))
     if a.geo_tables:                                   # a table per kart number for this race (7 * 512 bytes)
         import geo_params as G
         blob = open(a.geo_tables, "rb").read()
@@ -370,6 +386,8 @@ def main():
             for el in struct.unpack("<%dI" % ((e0 - b0) // 4), H.read(h, b0, e0 - b0)):
                 if el and H.u32(h, el) == 0x59B4E4:    # RigidBodyElement
                     things.append("%.2f %X %.2f %.2f %.2f" % (rt, el, *struct.unpack("<3f", H.read(h, el + 0x10, 12))))
+        if a.hz and rows and rt - rows[-1][0] < 1 / a.hz - 0.001:
+            continue
         for i, (c, pc, fr) in enumerate(zip(cars, phys, frames)):
             x, y, z = struct.unpack("<3f", H.read(h, c + 0x10, 12))
             vx, vy, vz = struct.unpack("<3f", H.read(h, c + 0x2B4, 12))

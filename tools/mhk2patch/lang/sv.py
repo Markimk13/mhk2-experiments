@@ -345,7 +345,7 @@ TEXTS = {
     "routes_row": "Genvägar", "routes_value": "genvägar",
     "routes": ("Bara du", "Även motståndare"),
     "routes_info": "Vem tar genvägar?<br>Bara du: som i spelet."
-                   "<br>Även motståndare: riskabla mer sällan, mest i täten.",
+                   "<br>Även motståndare: de sista varven mer sällan i täten.",
     "startpos_row": "Startplats", "startpos": ("efter ställning", "längst bak"),
     "startpos_info": "Var startar du i ett mästerskap?<br>Efter ställning: som i spelet."
                      "<br>Längst bak: från sista plats i varje lopp.",

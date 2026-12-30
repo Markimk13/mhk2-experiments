@@ -83,10 +83,12 @@
 ; The route's speed is the allowed speed: for the learned driver in place of the table's, for the
 ; game's driver as a speed limit (car+33Ch). While on a route a kart has no 5 s watch, no dodging
 ; and no item boxes. The state is in the controller, 20 bytes behind the watch's (route_ctor zeroes it).
-; Format (geo_routes.inc, sandbox/tools/route_build.py): per route a header of 20 bytes: track,
+; Format (geo_routes.inc, sandbox/tools/route_build.py): per route a header of 24 bytes: track,
 ; number of points, chance in 1/256, least speed at the entry (units/s); floats: progress of the
 ; first point (car+224h), most seconds on it, distance at which the normal driver takes over; bytes: highest
-; speed at the entry (0: any), risk in 1/256, chance and risk once the movable things are out of the way (0: the same);
+; speed at the entry (0: any), caution in 1/256 (what the first place takes off the chance in the last lap), chance and caution
+; once the movable things are out of the way (0: the same), largest kart as a code of km_size (0: any), smallest (0: any),
+; two bytes 0;
 ; then the points, 5 units apart, 8 bytes each: x, y, z in 1/32 unit (int16), 2 * speed, the check.
 ; The check of a point: 0 none, 1..119 the least speed (units/s) a kart needs there, 128 + v the highest, 120 + k: the jump
 ; in row k of rt_jumps: the kart computes its flight from its speed, mass, downforce and the gravity (rt_fly). Else it goes
@@ -104,7 +106,7 @@ EXTERN X_403790:NEAR, X_42CE50:NEAR, X_4017F0:NEAR, X_4437F0:NEAR, X_4438D0:NEAR
 EXTERN X_43AAF5:NEAR, X_43A9F5:NEAR, X_4395A0:NEAR, X_43A711:NEAR, X_439972:NEAR
 EXTERN X_439E50:NEAR, X_4922D0:NEAR, X_43ABE0:NEAR
 EXTERN L_opp_smart:NEAR, L_opp_changed:NEAR, L_box_aim:NEAR
-EXTERN L_routes_on:NEAR, L_route_place:NEAR, L_route_things:NEAR, L_route_gravity:NEAR
+EXTERN L_routes_on:NEAR, L_route_place:NEAR, L_route_things:NEAR, L_route_gravity:NEAR, L_route_fits:NEAR
 PUBLIC geo_line
 PUBLIC geo_watch
 PUBLIC geo_obst
@@ -156,7 +158,7 @@ C_S     equ 0D0h               ; units along it
 C_TM    equ 0D4h               ; seconds on it
 C_LP    equ 0D8h               ; car+224h of the last frame
 C_BL    equ 0DCh               ; no route before this place (car+220h)
-RH      equ 20                 ; a route's header
+RH      equ 24                 ; a route's header
 
 ; locals
 T_OUT   equ 0                  ; point out (16 bytes)
@@ -1468,6 +1470,11 @@ rt_next:
     fnstsw  ax
     test    ah, 41h
     jz      rt_skip
+    mov     eax, edi                          ; too large or too small for it?
+    mov     ecx, [ebp+20]
+    call    L_route_fits
+    test    eax, eax
+    jz      rt_skip
     movzx   eax, byte ptr [edi+304h]          ; this kart's chance (tests), else the route's
     cmp     eax, 7
     jbe     rt_k7
@@ -1646,10 +1653,10 @@ rt_height:
     ret
 ;
 ; rt_chance: ebp = route, edi = the car, ebx = base -> eax = its chance to take the route in 1/256: the route's,
-; or its second one when hardly any of the track's movable things stands on the route any more (rt_clear); then by the kart's
-; place: with the risk r of the route (0..255), the championship points P of the kart's place now and P1 of the first
-; place times 1 + r / 256 * (1 - 2 P / P1), so the first kart leaves out what often fails, and all places
-; without points try it more (model.route_chance). Changes ecx, edx.
+; or its second one when hardly any of the track's movable things stands on the route any more (rt_clear); then less by the kart's
+; place: with the caution k of the route (0..255), the championship points P of the kart's place now, P1 of the first
+; place and w = 1 in the kart's last lap, 1/2 in the one before it, else 0, times 1 - w * k / 256 * P / P1: so the place does
+; not count early in the race, and at its end the first karts leave out what often fails (model.route_chance). Changes ecx, edx.
 rt_chance:
     movzx   eax, byte ptr [ebp+2]
     movzx   ecx, byte ptr [ebp+17]
@@ -1664,16 +1671,17 @@ rt_chance:
     movzx   ecx, byte ptr [ebp+19]
 rt_c1:
     push    eax                               ; the chance
-    imul    ecx, eax                          ; ... times the risk
-    mov     eax, [edi+304h]
-    call    L_route_place
+    imul    ecx, eax                          ; ... times the caution
+    mov     eax, edi
+    call    L_route_place                     ; -> eax = 2 w P, edx = 2 P1
     imul    eax, ecx
     mov     ecx, edx
     shl     ecx, 8
     cdq
     idiv    ecx
     pop     ecx
-    add     eax, ecx
+    sub     ecx, eax
+    mov     eax, ecx
     ret
 ;
 ; rt_clear: ebp = route, ebx = base -> eax = 1 if at most RT_FEW movable things of the track stand within RT_LANE of the

@@ -346,7 +346,7 @@ TEXTS = {
     "routes_row": "Raccourcis", "routes_value": "raccourcis",
     "routes": ("Toi seul", "Adversaires aussi"),
     "routes_info": "Qui prend les raccourcis ?<br>Toi seul : comme dans le jeu."
-                   "<br>Adversaires aussi : les plus risqués plus rarement, surtout en tête.",
+                   "<br>Adversaires aussi : plus rarement en tête dans les derniers tours.",
     "startpos_row": "Place de départ", "startpos": ("classement", "tout au fond"),
     "startpos_info": "D'où pars-tu dans un championnat ?<br>Classement : comme dans le jeu."
                      "<br>Tout au fond : de la dernière place à chaque course.",

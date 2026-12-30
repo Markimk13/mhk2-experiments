@@ -355,7 +355,7 @@ TEXTS = {
         "routes_row": "Abkürzungen", "routes_value": "Abkürzungen",
         "routes": ("Nur Du", "Auch Gegner"),
         "routes_info": "Wer fährt Abkürzungen?<br>Nur Du: wie im Spiel."
-                       "<br>Auch Gegner: riskante seltener, vor allem ganz vorne.",
+                       "<br>Auch Gegner: in den letzten Runden vorne seltener.",
         "startpos_row": "Startplatz", "startpos": ("nach Wertung", "ganz hinten"),
         "startpos_info": "Wo startest Du in einer Meisterschaft?<br>Nach Wertung: wie im Spiel."
                          "<br>Ganz hinten: in jedem Rennen vom letzten Platz.",
@@ -774,7 +774,7 @@ TEXTS = {
         "routes_row": "Shortcuts", "routes_value": "shortcuts",
         "routes": ("Only you", "Opponents too"),
         "routes_info": "Who takes shortcuts?<br>Only you: as in the game."
-                       "<br>Opponents too: risky ones less often, above all in the lead.",
+                       "<br>Opponents too: in the last laps, the leaders less often.",
         "startpos_row": "Starting position", "startpos": ("by rank", "at the back"),
         "startpos_info": "Where do you start in a championship?<br>By rank: as in the game."
                          "<br>At the back: from the last place in every race.",

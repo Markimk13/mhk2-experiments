@@ -576,12 +576,17 @@ def kart_slot(kart, humans):
     return humans + (kart - humans) % (7 - humans)
 
 
-def route_chance(chance, risk, place, karts):
-    """A kart's chance (of 256) to take a shortcut (geo_driver.asm, rt_chance; #47): the route's `chance`, less for the
-    karts in front and more for those at the back, the more so the higher the route's `risk` (0..255). `place` (0 = first)
-    counts by its championship points, so all places without points have the same, highest chance (user, 2026-12-29)."""
-    first = champ_points(0, karts)
-    return chance + int((first - 2 * champ_points(place, karts)) * chance * risk / (256 * first))
+def route_chance(chance, caution, place, karts, laps_left=1):
+    """A kart's chance (of 256) to take a shortcut (geo_driver.asm, rt_chance; #47): the route's `chance`, in the kart's last lap
+    (`laps_left` 1) less by the championship points of its place (0 = first): the first place by the share `caution` (of 256), a
+    place without points not at all. In the lap before half of that, earlier the place does not count (user, 2026-12-30)."""
+    twice = max(0, 3 - laps_left) * champ_points(place, karts)
+    return chance - twice * chance * caution // (256 * 2 * champ_points(0, karts))
+
+
+def route_fits(size, largest=SIZE_STEPS[-1], smallest=0):
+    """May a kart of `size` percent take a shortcut for karts from `smallest` to `largest` (route_fits)?"""
+    return smallest <= size <= largest
 
 
 # The jumps on the shortcuts (sandbox/tools/geo_jumps.inc): the ramp's slope as (sine, cosine), the speed gained up to the edge from

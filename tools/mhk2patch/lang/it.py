@@ -345,7 +345,7 @@ TEXTS = {
     "routes_row": "Scorciatoie", "routes_value": "scorciatoie",
     "routes": ("Solo tu", "Anche avversari"),
     "routes_info": "Chi prende le scorciatoie?<br>Solo tu: come nel gioco."
-                   "<br>Anche avversari: quelle rischiose più di rado, soprattutto in testa.",
+                   "<br>Anche avversari: negli ultimi giri più di rado in testa.",
     "startpos_row": "Partenza", "startpos": ("da classifica", "in fondo"),
     "startpos_info": "Da dove parti in un campionato?<br>Da classifica: come nel gioco."
                      "<br>In fondo: dall'ultimo posto in ogni gara.",

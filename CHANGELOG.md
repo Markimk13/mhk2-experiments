@@ -28,6 +28,8 @@ versions stay.
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Computer karts:** a new row *Abkürzungen* (shortcuts) on the page *Gegner*. With *Auch Gegner*, the
   computer karts take the shortcuts of all eight tracks too, each one as often as it works for them.
+  In the last two laps, the leaders are more careful. Karts that are too large or too small for a
+  shortcut stay on the road.
   With the default *Nur Du*, they stay on the road as in the game. ([#47](https://github.com/Markimk13/mhk2-experiments/issues/47))
   → [Opponents](docs/opponents.md#shortcuts)
 - **Computer karts:** each driver can have its own *Tempo* and drive improved or not. Switch

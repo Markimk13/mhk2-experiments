@@ -1,8 +1,8 @@
-"""What the shortcuts of the computer karts (geo_driver.asm, "Routes") ask the patch for: the switch, a kart's place
-and the track's movable things."""
+"""What the shortcuts of the computer karts (geo_driver.asm, "Routes") ask the patch for: the switch, a kart's place,
+lap and size, and the track's movable things."""
 from ..consts import *
 from .common import *
-from .ops import ins
+from .ops import at, ins
 
 
 def emit_routes(a):
@@ -17,14 +17,22 @@ def emit_routes(a):
     t_tour(a, TOUR_KARTS)
     ins(a, "jb routes_on_done; mov eax,1; jmp routes_on_done; routes_on_not:; xor eax,eax; routes_on_done:; pop ebp; ret")
 
-    # route_place: eax = a kart's number -> edx = the championship points of the first place, eax = edx - 2 * those of the
-    # kart's place now: -edx for the first, edx for all places without points (model.route_chance). Keeps the other registers.
+    # route_place: eax = a car -> edx = twice the championship points of the first place, eax = those of the car's place now,
+    # twice in its last lap, once in the lap before, else 0 (model.route_chance). CAR_LAPS runs up to LAPS_STD in a race of any
+    # number of laps (laps.py). Keeps the other registers.
     a.label("route_place")
-    ins(a, "push ebp; push ecx; call tune_base")
+    ins(a, f"push ebp; push ecx; push [eax+{CAR_LAPS}]; mov eax,[eax+{CAR_KART}]; call tune_base")
     t_mov(a, "ecx", CAR_MANAGER)
     ins(a, "push eax")
     a.call(RACE_PLACE_OF)
-    ins(a, "xor ecx,ecx; push eax; call kart_points; mov edx,eax; pop ecx; call kart_points; add eax,eax; neg eax; add eax,edx; pop ecx; pop ebp; ret")
+    ins(a, "xor ecx,ecx; push eax; call kart_points; lea edx,[eax+eax*1]; pop ecx; call kart_points",
+        "pop ecx; test ecx,ecx; jns route_place_late; xor ecx,ecx; route_place_late:; imul eax,ecx; pop ecx; pop ebp; ret")
+
+    # route_fits: eax = a car, cl = the largest size of a route as a code of km_size (0: any), ch = the smallest (0: any)
+    # -> eax = 1 when the car may take it, else 0 (model.route_fits). Keeps the other registers.
+    a.label("route_fits")
+    ins(a, f"push ebp; mov eax,[eax+{CAR_KART}]; call tune_base; movzx eax,byte [ebp+eax*1+{at(a, 'km_size')}]; pop ebp",
+        "test cl,cl; je route_fits_small; cmp al,cl; ja route_fits_not; route_fits_small:; cmp al,ch; jb route_fits_not; mov eax,1; ret; route_fits_not:; xor eax,eax; ret")
 
     # route_gravity: eax = where the physics world holds its gravity (y, negative). Keeps the other registers.
     a.label("route_gravity")

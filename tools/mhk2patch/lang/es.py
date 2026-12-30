@@ -346,7 +346,7 @@ TEXTS = {
     "routes_row": "Atajos", "routes_value": "atajos",
     "routes": ("Solo tú", "Rivales también"),
     "routes_info": "¿Quién toma atajos?<br>Solo tú: como en el juego."
-                   "<br>Rivales también: los arriesgados menos veces, sobre todo en cabeza.",
+                   "<br>Rivales también: en las últimas vueltas, menos veces en cabeza.",
     "startpos_row": "Puesto de salida", "startpos": ("según el puesto", "último"),
     "startpos_info": "¿Desde dónde sales en un campeonato?<br>Según el puesto: como en el juego."
                      "<br>Último: desde el último puesto en cada carrera.",

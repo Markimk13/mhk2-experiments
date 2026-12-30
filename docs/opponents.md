@@ -138,9 +138,14 @@ With two players, both start at the back, in the order of their standings.
 A computer kart does not take a shortcut each time:
 
 - Each shortcut has its own chance. A safe one gets more karts than a narrow one.
-- The place of the kart counts, by the points that it gives in a championship. The first place takes a
-  risky shortcut least often. All places without points take it most often.
+- The place of the kart counts only at the end of the race. In the last lap, the first place takes a risky
+  shortcut least often, and all places without points take it most often. In the lap before the last one, the
+  place counts half. In earlier laps, all places have the same chance. A race of one lap is a last lap.
 - Some shortcuts need a certain speed. A kart that is too slow or too fast stays on the road.
+- Some shortcuts are too narrow or too steep for very large or very small karts. These karts stay on the road
+  ([the sizes](#shortcuts-of-the-computer-karts)).
+- *Mine* (*Bergwerk*) has a long shortcut, from about 20 % to 50 % of the lap. Most karts get through, but
+  on average it saves them no time. A kart there can stand in your way.
 - On *Egypt* (*Ägypten*), improved karts drive through the first shortcut in any case. It is part of their
   racing line. There, the setting changes only the other karts.
 - Before a jump, the kart computes its own flight from its speed, weight, downforce and gravity. If it would
@@ -554,5 +559,40 @@ Three races of *Formula 1* without the rule differed by up to 2 %, so the result
 *Madness* and 250 cc are inside the differences between races. The rows of the improved karts,
 *Madness* and 250 cc come from a first version of the rule, which also cut the gas in every
 jump. *Madness* had one race for each track and side.
+
+### Shortcuts of the computer karts
+
+The table comes from test races in 250 cc with *Opponents too* (170 seconds, 200 FPS with
+*60 FPS driving physics*): 8 races with 50 karts and 20 with 7 karts for all tracks except Mine, and
+17 races on Mine (the long shortcut: 8 races). All shares count every kart that passes the entry. *Meant* is the mean chance by the
+lap and the place. *Takes it* is the share that turned in. *Gets through* is the share that
+came to the end of the shortcut. *Sizes* are the kart sizes that take it.
+
+| Shortcut (place in the lap) | Sizes | 50 karts: meant, takes it, gets through | 7 karts: meant, takes it, gets through | Main reason to stay on the road |
+| --- | --- | --- | --- | --- |
+| Moorhuhn X, 52 % | up to 130 % | 46 %, 46 %, 36 % | 40 %, 47 %, 42 % | |
+| Winter, 7 % | up to 250 % | 61 %, 48 %, 47 % | 55 %, 46 %, 44 % | too slow (8 %) |
+| Island (*Insel*), 2 % | up to 130 % | 60 %, 53 %, 42 % | 56 %, 48 %, 46 % | too fast (9 %), too slow (8 %) |
+| Island, 90 % | up to 200 % | 36 %, 29 %, 18 % | 34 %, 15 %, 12 % | too slow (12 %) |
+| Egypt (*Ägypten*), 15 % | all | 55 %, 56 %, 54 % | 54 %, 51 %, 49 % | |
+| Egypt, 23 % | up to 160 % | 54 %, 57 %, 47 % | 50 %, 42 %, 42 % | |
+| Factory (*Fabrik*), 14 % | up to 100 % | 27 %, 43 %, 24 % | 21 %, 18 %, 14 % | too slow while things stand in the way (29 %) |
+| Mine (*Bergwerk*), 8 % | all | 56 %, 50 %, 47 % | 53 %, 47 %, 47 % | too slow (9 %) |
+| Mine, 12 % | 50 to 200 % | 62 %, 60 %, 44 % | 57 %, 58 %, 48 % | no safe jump (8 %) |
+| Mine, 19 %, the long one | up to 150 % | 46 %, 33 %, 19 % | 40 %, 37 %, 31 % | a failed try just before (20 %) |
+| Castle (*Burg*), 57 % | 50 to 130 % | 60 %, 52 %, 47 % | 56 %, 67 %, 61 % | |
+| Swamp (*Sumpf*), 55 % | all | 40 %, 35 %, 31 % | 35 %, 43 %, 41 % | |
+| Swamp, 21 % | all | 61 %, 56 %, 45 % | 56 %, 61 %, 52 % | too slow (3 %) |
+
+- The share on Factory is above the meant one because the chance rises when the way is free.
+- The share on Mine at 12 % counts a kart as turned in when it starts to line up for the jump on the road.
+
+**Sizes.** Each shortcut had races with 50 karts of 25, 50, 70, 100, 200, 300 and 400 %, without
+contact between the karts. Where 200 % did not work, 130 and 160 % followed. A size may take
+a shortcut when at least half of the karts get through and the average loss is at most
+2 seconds. The jump on Mine at 12 % is different: only half of the karts of 100 % get over it. There, a size may
+take it when it saves time on average. The long one on Mine
+may cost more than 2 seconds. It had more races of its own, also
+with contact between the karts: at 150 %, 59 % of the tries got through, at 170 % 45 %, from 250 % none.
 
 How the patch does it: [How it works](how-it-works.md#gegner-the-computer-karts).
