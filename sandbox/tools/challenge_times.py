@@ -23,6 +23,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import challenge_flow as F
+import challenge_levels as L
 import challenge_presets as X
 import challenge_tabs as TB
 import classtest as C
@@ -243,6 +244,7 @@ def nomedal(g):
 
 
 def saved(g):
+    L.set_day(g, L.day_of(2026, 12, 29))                       # (straight on from the start; on 2026-12-30 a rock stands there, and the test does not steer)
     for tab, name in ((P.CH_TAB_DAILY, "daily"), (P.CH_TAB_LIST, "list")):
         challenge(g, tab, 0.02 if tab == P.CH_TAB_DAILY else 0.004)
         best = f32(g, P.CH_BEST)
@@ -332,6 +334,8 @@ def main():
             old = struct.pack("<4sI", bytes((0xC7, 0x44, 0x24, size)), {0x28: 640, 0x2C: 480}[size])
             PF.patch(d, va, old.hex(" "), old[:4] + struct.pack("<I", v))
         open(C.MOUSE_EXE, "wb").write(d)
+    if not args[2:] or "saved" in args[2:]:
+        L.LAB.update(F.labels(build))
     kept_texts = gametexts.install(build, T.GAME)
     try:
         for part in args[2:] or ["first", "medals", "nomedal", "saved", "line", "normal"]:

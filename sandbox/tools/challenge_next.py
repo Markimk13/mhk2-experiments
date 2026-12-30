@@ -146,7 +146,7 @@ def level(g, out):
     L.drive(g, "level 1, no medal", med[0][2] + 0.5)
     expect(g, out, "level1_none", LOCKED)
     again(g)
-    L.drive(g, "level 1, bronze", (med[0][1] + med[0][2]) / 2 - 4.4)      # (the way itself takes 3 to 5.5 s, silver to bronze are 3.1 s)
+    L.drive(g, "level 1, bronze", (med[0][1] + med[0][2]) / 2 - 1.9)      # (the way itself takes 1.9 s, silver to bronze are 3.1 s)
     expect(g, out, "level1_bronze", 0)
     way = [key(g, k) for k in ("down", "down", "down", "up", "up", "up")]
     check("the keys: down through the four buttons, up again", way == [1, 2, 4, 2, 1, 0], repr(way))
@@ -169,7 +169,7 @@ def level(g, out):
     jump(g, "level 2 -> 3")
     s3 = snap(g)
     check("level 3: its best time, its phantom with its driver", s3["CH_LEVEL"] == 3 and abs(f32(g, P.CH_BEST) - med[2][2] - 2) < 0.01 and s3["ghost"][:2] == (True, 5), repr(s3))
-    L.drive(g, "level 3, silver", med[2][0] - 1.0)                      # (the way itself: 2 to 3.5 s)
+    L.drive(g, "level 3, silver", med[2][0])                            # (the way itself: 1.3 s, gold to silver are 2.8 s)
     expect(g, out, "level3_silver", 0)
     jump(g, "level 3 -> 4")
     by_pause(g, out, "level4", True)
@@ -202,7 +202,7 @@ def level(g, out):
     jump(g, "level 3 -> 4 once more")
     now = snap(g)
     check("level 4 by the button is the race that the page starts", now == page, repr({k: (page[k], now[k]) for k in page if page[k] != now[k]}))
-    L.drive(g, "level 4, a first medal", med[3][0] - 0.5)                   # (the way itself takes 2 s or more)
+    L.drive(g, "level 4, a first medal", med[3][0] - 0.5)                   # (the way itself takes 1.6 s)
     expect(g, out, "level4_medal", 0)
     way_back(g)
     check("Herausforderungen after a first medal: as before, level 5 selected, no race", L.state(g) == (P.CHL_ITEM_NEXT, 5) + L.KEYS[4] + (5,), repr(L.state(g)))
@@ -568,12 +568,8 @@ def go_next(g, name, how=ENTER, pics=None):
 
 def over(g, name, after):
     """As L.drive, but back at the moment of the finish."""
-    cm, t0 = g.u32(0x5E8520), time.time()
-    while f32(g, cm + 0x20) <= after and time.time() - t0 < after + 60:
-        for off in (0, 8):
-            g.write(g.car() + P.CAR_VELOCITY + off, struct.pack("<f", 0.0))
-        time.sleep(0.005)
-    g.write(P.CH_LEN, struct.pack("<f", 0.006))      # (only now: held on a slope, a kart still creeps)
+    L.hold(g, after)
+    g.write(P.CH_LEN, struct.pack("<f", 0.006))
     R.inject(g, throttle=1.0)
     R.until(g, 4)
     R.inject(g)
@@ -808,7 +804,7 @@ def lines(g, out):
     first("gold_new", 0.0, 0, 0, 200, 400, new=1)
     second("gold_new_list", 0, medal=48)
     again(g)
-    first("bronze_slower", 2.0, 2, -390, -1, 5)
+    first("bronze_slower", 3.0, 2, -390, -1, 5)
     medals(at(-200), at(-100), at(-60))
     second("none_list", 3)
     again(g)

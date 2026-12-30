@@ -323,7 +323,6 @@ def keys(g, out, build):
     is_offer(g, "a new game after a race: the offers", 0)
     set_mode(g, 0)
     check("... all presets: the preset chosen before", CP.drawn(g)[0] == 6 or F.pick(g)[0] == CP.drawn(g)[0], repr(CP.drawn(g)))
-    del own
 
 
 def mouse(g, out, build):

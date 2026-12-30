@@ -15,6 +15,7 @@ all     lv_all, lv_of, lv_name: the 96 of several months with seed, preset and n
 old     levels1.dat and the phantoms of the build before 1.14-pre267 (50 levels in another order, 30 stretches), driven with that build.
 mouse   clicks on a row, the pager, the list, the tabs.
 """
+import math
 import os
 import shutil
 import re
@@ -35,6 +36,7 @@ import gametexts
 import ghostlib as G
 import ghosttest as T
 import pause_look as PL
+import topspeed as TS
 
 
 
@@ -367,13 +369,20 @@ def start(g, item=None):
 
 
 def hold(g, after):
-    """The kart stands still until `after` seconds of the race (on a slope it rolls away)."""
-    cm = g.u32(0x5E8520)
-    t0 = time.time()
+    """The kart stands still until `after` seconds of the race. Once it rolls on a slope, its body in the physics is put back to its place and stopped
+    all the time (the car's own velocity is only a copy: on level 1 the kart rolled 37 m back and to and fro, and sometimes off the road)."""
+    cm, car = g.u32(0x5E8520), g.car()
+    vec = lambda a: struct.unpack("<3f", g.read(a, 12))
+    t0, place, vel = time.time(), None, None
     while f32(g, cm + 0x20) <= after and time.time() - t0 < after + 60:
-        v = g.car() + P.CAR_VELOCITY
-        g.write(v, struct.pack("<f", 0.0))
-        g.write(v + 8, struct.pack("<f", 0.0))
+        if vel is None and math.hypot(*vec(car + P.CAR_VELOCITY)[::2]) > 1.0:
+            place = TS.find_pos(g.h, g.u32(g.u32(g.u32(car + 0x44) + 0x10) + 4), vec(car + 0x10))
+            x, _, z = vec(place)
+            vel = TS.find_vel(g.h, place, vec(car + P.CAR_VELOCITY))
+        if vel is not None:
+            for a, x_, z_ in ((place, x, z), (vel, 0.0, 0.0)):
+                g.write(a, struct.pack("<f", x_))
+                g.write(a + 8, struct.pack("<f", z_))
         time.sleep(0.005)
 
 
@@ -491,7 +500,7 @@ def race(g, out, again):
     check("no medal: the same level, level 2 stays locked", state(g)[1] == 1 and medals_of(g, 2) == [0, 4] and f32(g, P.CH_BEST) > med[2], repr((state(g), medals_of(g, 3), f32(g, P.CH_BEST))))
     shot(g, out, "race_nomedal_back")
     start(g)
-    drive(g, "bronze", (med[1] + med[2]) / 2 - 4.4)            # (the way itself takes 3 to 5.5 s, silver to bronze are 3.1 s)
+    drive(g, "bronze", (med[1] + med[2]) / 2 - 1.9)            # (the way itself takes 1.9 s, silver to bronze are 3.1 s)
     got = f32(g, P.CH_BEST)
     print("   best %.3f" % got)
     g.select(0)
