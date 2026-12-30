@@ -46,9 +46,9 @@ TEXTS = {
         ("Novità: Avanzate", "La pagina *Scegli il campionato* ora ha il pulsante"
          "<br>*Avanzate*. Lì, sotto *Avversari*, imposti due cose:"
          "<br><br>*Ritmo*: quanto vanno veloci i kart del computer"
-         "<br>*Avversari migliorati*: quanti seguono una traiettoria migliore"
+         "<br>*Avversari migliori*: quanti seguono una traiettoria migliore"
          "<br><br>Vinci con un *Ritmo* più veloce del predefinito o con"
-         "<br>*Avversari migliorati*. Poi si aprono altre opzioni."
+         "<br>*Avversari migliori*. Poi si aprono altre opzioni."
          "<br><br>Prova anche: *Modalità gara*, *Sfida*"),
         ("Novità: più kart", "Sotto *Avanzate*, *Avversari* ci sono tre righe nuove:"
          "<br><br>*Kart del computer*: fino a 49 avversari in una gara"
@@ -108,7 +108,7 @@ TEXTS = {
          "<br><br>L'*icona* ti mostra in gara"
          "<br>quale variante hai. Divertiti a provare!")),
     "tour_goals": ("Vinci un campionato, poi potrai regolare gli avversari.",
-                   "Prossima meta: vinci con un Ritmo più veloce o Avversari migliorati.",
+                   "Prossima meta: vinci con un Ritmo più veloce o Avversari migliori.",
                    "Prossima meta: cambia Kart, Partenza o Scorciatoie e vinci.",
                    "Prossima meta: vinci con Per pilota e un modello.",
                    "Prossima meta: cambia qualcosa negli oggetti e vinci.",
@@ -241,7 +241,7 @@ TEXTS = {
     "ch_r_medals": ("Medaglia d'oro", "Medaglia d'argento", "Medaglia di bronzo"),
     "ch_r_none": "Nessuna medaglia",
     "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Pupazzo", "Kröt", "Hank"),
-    "new_row": "Avversari migliorati", "karts_row": "Kart del computer",
+    "new_row": "Avversari migliori", "karts_row": "Kart del computer",
     "items": "Oggetti", "item_respawn": "Nuova cassa", "item_special": "Oggetti speciali",
     "item_respawn_info": "Dopo quanto tempo torna una cassa<br>quando un kart l'ha presa?<br>3 s: come nel gioco.",
     "item_special_info": "Quanto spesso un oggetto è speciale, tre volte più forte?"
@@ -356,7 +356,7 @@ TEXTS = {
     "size_all_value": "taglia %d %%",
     "size_all_info": "Vale per tutti i kart, anche il tuo, nelle gare contro il computer.<br>Quelli grandi pesano di più, quelli piccoli di meno.",
     "perchar_row": "Per pilota",
-    "perchar_info": "No: Ritmo, Avversari migliorati e Taglia qui sotto valgono per tutti."
+    "perchar_info": "No: Ritmo, Avversari migliori e Taglia qui sotto valgono per tutti."
                     "<br>Altrimenti: ogni pilota ha i suoi valori, secondo il modello scelto."
                     "<br>Invio mostra tutti i modelli.",
     "cp_equal": "Tutti pari", "cp_rival": "Rivale", "cp_reverse": "Al contrario", "cp_pros": "Pro",
