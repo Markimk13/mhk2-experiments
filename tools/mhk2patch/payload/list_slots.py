@@ -316,7 +316,8 @@ def emit_lists_defaults(a):
     # From tune_defaults, behind the conversions of both lists' values. eax = GameParameters,
     # ebp = tune_T. A save without LIST_MARK: empty slots; the own values (the rows while "Eigene" was
     # chosen, else the kept ones) become slot 1 unless they are "Standard"; a chosen "Eigene" stays
-    # chosen as that slot (or as "Standard"). With the mark: a chosen entry that is none is looked up.
+    # chosen as that slot (or as "Standard"). With the mark: a chosen entry that is none is looked up, and
+    # "Riesen" and "Zwerge" get the values they have now (model.list_again).
     # Keeps every register.
     a.label("lists_defaults")
     a.raw("60", "pushad")
@@ -390,7 +391,11 @@ def emit_lists_defaults(a):
         a.raw("85 C0", "test        eax,eax")
         a.jcc_short("je", "lists_defaults_ok_" + L.p)
         a.call(L.p + "_ptr")
-        a.jcc_short("jne", "lists_defaults_ok_" + L.p)
+        if L.p == "figl":                         # "Riesen", "Zwerge" chosen up to 1.14-pre400 (150 and 50 %): chosen again, as items_again
+            ins(a, f"je lists_defaults_none; lea ecx,[eax-{CHARS_GIANTS}]; cmp ecx,{CHARS_DWARFS - CHARS_GIANTS}; ja lists_defaults_ok_figl",
+                "call figl_equal; je lists_defaults_ok_figl; call figl_choose; jmp lists_defaults_ok_figl", "lists_defaults_none:")
+        else:
+            a.jcc_short("jne", "lists_defaults_ok_" + L.p)
         a.call(L.p + "_match")
         a.label("lists_defaults_ok_" + L.p)
     a.raw("61", "popad")

@@ -770,7 +770,26 @@ def scenario_oldsave():
     note("   " + (out.stdout + out.stderr).strip())
     s = data(os.path.join(GAME, "settings.dat"))
     check("--unlock-tuning sets the level to 5", struct.unpack_from("<i", s, UNLOCKED - 4)[0], 5)
-
+    # "Riesen" and "Zwerge" chosen by a build before their sizes of now (150 and 50 %, up to 1.14-pre400): the values of now, still chosen
+    for entry, size in ((P.CHARS_GIANTS, 150), (P.CHARS_DWARFS, 50), (0, 150)):
+        restore()
+        g = G.Game(NEW_EXE)
+        try:
+            g.page(PAGE_CHAMP)                                 # the markers first
+            time.sleep(0.6)
+            now = list(P.char_preset_values(entry or P.CHARS_GIANTS))
+            old = [size if 21 <= k < 28 else v for k, v in enumerate(now)]
+            g.write(g.gp + P.CHAR_TEMPO_VALUES, struct.pack("<29i", *old))
+            set_i32(g, P.CHARS_PRESET_VALUE, entry)
+            g.page(0)
+            time.sleep(0.4)
+            g.page(PAGE_CHAMP)
+            time.sleep(0.6)
+            got = [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * k) for k in range(29)]
+            check("Fahrer, entry %d with the sizes %d %%: %s" % (entry, size, "the preset's values of now" if entry else "own values stay"),
+                  (got, chars_preset(g)), (now if entry else old, entry))
+        finally:
+            g.kill()
 
 
 UNLOCK_MARK, UNLOCK_MAGIC = STD_MARK + 4, 0x49455246            # "FREI": the switch "Alles freigeschaltet" (patch 1.10)

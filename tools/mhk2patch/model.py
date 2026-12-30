@@ -1111,6 +1111,12 @@ def list_migrate(preset, values, kept, std, std_values):
     return chosen, chosen, slot
 
 
+def list_again(chosen, values, presets):
+    """The values of "Fahrer" when a save is read (lists_defaults_check): "Riesen" and "Zwerge" chosen by a build with other
+    sizes get those of now; every other entry keeps what the save holds."""
+    return list(presets[chosen - 1]) if chosen in (CHARS_GIANTS, CHARS_DWARFS) else list(values)
+
+
 def random_preset(n, chosen, rand_mod):
     """The draw of "Zufall" (random_preset, #43 point 5): one of n built-in presets (0..n-1), never
     `chosen` when it is one of them and n >= 2. rand_mod(m) is the game's rand() % m. The lists of

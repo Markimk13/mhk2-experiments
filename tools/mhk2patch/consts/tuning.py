@@ -624,6 +624,8 @@ CHAR_PRESETS = (
 CHARS_CHANGED = 0               # the list's entry "Geändert"; CHAR_PRESETS[k] is entry k + 1
 CHARS_STD = 10                  # "Standard": the entry a new save chooses (its number is in the saves)
 assert CHAR_PRESETS[CHARS_STD - 1][0] == "cp_std"
+CHARS_GIANTS, CHARS_DWARFS = 5, 6       # their sizes were 150 and 50 % up to 1.14-pre400: a save with one chosen gets the new ones
+assert [CHAR_PRESETS[k - 1][0] for k in (CHARS_GIANTS, CHARS_DWARFS)] == ["cp_giants", "cp_dwarfs"]
 assert CHAR_PRESETS[CHARS_STD - 1][2:] == ((_S,) * 7, (SMART_ROW[3],) * 7, (ON_ROW[3],) * 7, (SIZE_ROW[3],) * 7, SIZE_ROW[3], _STR8)
 CHARS_PRESET_ROWS = ROW_LAST + 1 - ROW_CHAR_TEMPO       # 29 values per preset
 

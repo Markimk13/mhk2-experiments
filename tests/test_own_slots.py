@@ -5,7 +5,7 @@ import unittest
 
 import helpers  # noqa: F401  (puts tools/ on the path)
 from mhk2patch import model
-from mhk2patch.consts import (CHAR_PRESETS, CHARS_PRESET_ROWS, CHARS_STD, FIGL_COLUMNS, FIGL_ENTRIES, FIGL_ITEM_EDIT,
+from mhk2patch.consts import (CHAR_PRESETS, CHARS_DWARFS, CHARS_GIANTS, CHARS_PRESET_ROWS, CHARS_STD, FIGL_COLUMNS, FIGL_ENTRIES, FIGL_ITEM_EDIT,
                               FIGL_LAST, FIGL_N, FIGL_ORDER, ITML_ORDER, TUNE_ORDER, FIGL_SLOTS, HS_USED, ITEM_CELLS, ITEM_CELLS_36, ITEM_OWN_VALUES, ITEM_PRESETS,
                               ITEMS_BASE, ITEMS_STD, ITML_COLUMNS, ITML_ENTRIES, ITML_ITEM_EDIT, ITML_LAST, ITML_MORE, VAR_BLOCK, VAR_RUNS, VNAME0_SET, ITML_N, ITML_SLOTS,
                               LIST_ALL, LIST_BASE, LIST_END, LIST_FILLED, LIST_LAST_ITEM, LIST_MARK, LIST_NAME,
@@ -102,6 +102,16 @@ class Choice(unittest.TestCase):
             # never touched: no slot, "Standard" chosen
             self.assertEqual(model.list_migrate(0, stock, zero, std, stock), (std, std, None))
             self.assertEqual(model.list_migrate(2, preset, stock, std, stock), (2, 2, None))
+
+    def test_giants_and_dwarfs_of_an_older_build(self):
+        presets, std = LISTS["figl"]
+        for entry, old in ((CHARS_GIANTS, 150), (CHARS_DWARFS, 50)):
+            before = [old if 21 <= k < 28 else v for k, v in enumerate(presets[entry - 1])]
+            self.assertNotEqual(before, list(presets[entry - 1]))
+            self.assertEqual(model.list_again(entry, before, presets), list(presets[entry - 1]))
+        mine = [7] * len(presets[0])
+        for entry in (0, std, LIST_OWN0):
+            self.assertEqual(model.list_again(entry, mine, presets), mine)
 
 
 class Names(unittest.TestCase):
