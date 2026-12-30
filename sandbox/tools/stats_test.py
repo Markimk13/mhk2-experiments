@@ -849,6 +849,14 @@ def powerups(g, out):
           "shield %s, hits %d -> %d" % (has(g, "shield"), hits2, st_i(g, "hits")))
     check("... and %d hits gave 'Power-up-Meister' (1.13, at the start of this step)" % P.HITS_N, has(g, "hits500"))
     g.shot(os.path.join(out, "7_powerups.png"))
+    # more items on the road than the table has entries: the newest one is always in it (1.14; before, it was left out)
+    lost = 0
+    for _ in range(P.PU_N + 3):
+        was = max(e[2] for e in entries(g))
+        fire(g, cars[0], P.PU_FAKE)
+        time.sleep(0.1)
+        lost += max(e[2] for e in entries(g)) <= was
+    check("%d Fakeboxes: each new one gets an entry" % (P.PU_N + 3), not lost and all(e[0] for e in entries(g)), "%d left out" % lost)
 
 
 BOXES = []                    # the item boxes of all tracks (x, z), from the decrypted objects.txt in work\lNN

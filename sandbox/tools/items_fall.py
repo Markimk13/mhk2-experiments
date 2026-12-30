@@ -9,7 +9,7 @@ usage: items_fall.py <build dir> <out dir> step [step ...]     (E2E_PLANNERS: "p
   hitsfall, hitsown    ... during a fall, with the game's time and with an own one of 4 s
 
 Eight karts, driven by the computer, hold a Turbodose with 3 of 5 uses left; whichever passes a place is set down there. The held item, the uses
-left and the variant are read all the time, then the HUD's icon, then the key: three uses, after a hit none. A picture of the player's icon each.
+left and the variant are read all the time, then the HUD's icon, then the key: three uses, after a hit none (and none more in the stats). A picture of the player's icon each.
 Environment: FALL_SECS (170) race seconds a step at most, TIMES (2) how often each case is wanted, WHO=player or computer, KINDS=0,1,4,5,6
 the items that hit. A Lenkrakete or Glibberkugel seldom hits a kart in a fall here: FAIL "missing" is a case not seen, "wrong" a fault."""
 import math
@@ -152,6 +152,7 @@ def loop(g, name, resets, places=None, kinds=(None,), water=True):
             n += 1
             g.wait(0.05)
             before, elem = state(g, c), None
+            count = g.i32(g.gp + P.ST["a_used"])
             if before != FULL:
                 continue
             if kind is not None:
@@ -189,14 +190,15 @@ def loop(g, name, resets, places=None, kinds=(None,), water=True):
             s1, icon = state(g, c), shown(g, c) if who == "player" else None
             if who == "player" and (who, kind) not in good:
                 g.shot(os.path.join(sys.argv[2], "%s_%s.png" % (name, KINDS.get(kind, "fall"))))
+            count = g.i32(g.gp + P.ST["a_used"]) - count if who == "player" else 0      # (what a hit takes is not used)
             used = after(g, c)
             if kind is None:
                 ok = s1 == FULL and not seen and icon in (None, ITEM) and used == 3
             else:
-                ok = s1[0] == -1 and icon in (None, -1) and used == 0
+                ok = s1[0] == -1 and icon in (None, -1) and used == 0 and not count
             good[who, kind] = good.get((who, kind), 0) + ok
             if not ok:
-                bad.append("%s, %s: %s -> %s, animations %s, changes %s, hits %s, icon %s, %d uses" % (who, KINDS.get(kind, "fall"), before, s1, anims, seen, hit, icon, used))
+                bad.append("%s, %s: %s -> %s, animations %s, changes %s, hits %s, icon %s, %d uses, %d in the stats" % (who, KINDS.get(kind, "fall"), before, s1, anims, seen, hit, icon, used, count))
         time.sleep(0.005)
     want = [(w, k) for w in WHO for k in kinds]
     print("  %s: %s" % (name, ", ".join("%s%s %d" % (w, "" if k is None else " " + KINDS[k], good.get((w, k), 0)) for w, k in want)))

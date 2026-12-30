@@ -372,7 +372,8 @@ def emit_fired(a):
     a.raw("52", "push        edx")                                       # the flags
     t_mov(a, "ecx", CAR_MANAGER)
     a.raw("D9 41 20", "fld         dword ptr [ecx+20h]")             # the race clock
-    t_lea(a, "edx", PU_TAB)                                      # a free entry, or one older than PU_AGE
+    ins(a, "xor eax,eax")                                        # the oldest one so far
+    t_lea(a, "edx", PU_TAB)                                      # a free entry, or one older than PU_AGE, else the oldest
     a.raw("B9 " + _le(PU_N), "mov         ecx,%s" % _imm(PU_N))
     a.label("pu_create_slot")
     a.raw("83 3A 00", "cmp         dword ptr [edx],0")
@@ -380,14 +381,16 @@ def emit_fired(a):
     a.raw("D9 42 08", "fld         dword ptr [edx+8]")
     t_mem(a, "D8", 0, "pu_age", "fadd        dword ptr %s")
     a.raw("D8 D9", "fcomp       st(1)")
-    fpu_flags(a, 0x01)
+    ins(a, "push eax")
+    fpu_flags(a, 0x01)                                    # (clobbers ax)
+    ins(a, "pop eax")
     a.jcc_short("jne", "pu_create_got")                   # old + PU_AGE < now
+    ins(a, "test eax,eax; je pu_create_oldest; push ecx; mov ecx,[edx+8]; cmp ecx,[eax+8]; pop ecx; jae pu_create_younger",      # (positive floats)
+        "pu_create_oldest:; mov eax,edx", "pu_create_younger:")
     a.raw("83 C2 %02X" % PU_SIZE, "add         edx,%s" % _imm(PU_SIZE))
     a.raw("49", "dec         ecx")
     a.jcc_short("jne", "pu_create_slot")
-    a.raw("DD D8", "fstp        st(0)")
-    a.raw("5A", "pop         edx")
-    a.jmp_short("pu_create_done")                         # full
+    ins(a, "mov edx,eax")                                 # full
     a.label("pu_create_got")
     a.raw("8B C2", "mov         eax,edx")
     a.raw("5A", "pop         edx")
@@ -484,6 +487,7 @@ def emit_hit(a):
     a.jcc_near("jne", "pu_hit_done")
     st_inc(a, "hits")
     rt_inc(a, RT_N_HIT)
+    t_store(a, RT_HELD, 0xFFFFFFFF)                       # an item that the hit takes was not used (st_frame)
     t_mem(a, "89", 6, DBG_HIT_TYPE, "mov         dword ptr %s,esi")
     dbg_stamp(a, DBG_HIT_T)
     disp = tdisp(a, RT_FLAGS)

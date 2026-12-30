@@ -79,9 +79,9 @@ versions stay.
 - **Highscores:** a championship with your own *Gegner* settings gets its own highscore lists,
   one per class and championship, such as *250 cc: eigene Einstellungen* in the highscore
   browser (after the six classes). Own settings are any number of computer karts other than 6, a
-  *Tempo* other than *Standard* (with *Pro Fahrer* off), with *Pro Fahrer* on a driver with its own *Tempo* or
-  switched off, and *Items* other than the game's. *Startplatz* and *Verbesserte Gegner* still
-  count as the game's race, so those results go into the usual lists, as do all records you
+  *Tempo* other than *Standard* (with *Pro Fahrer* off), with *Pro Fahrer* on a driver with its own *Tempo*, *Größe* or
+  *Stärke* or switched off, values on the tab *Strecke* other than the game's, and *Items* other than the game's. *Startplatz*,
+  *Abkürzungen* and *Verbesserte Gegner* still count as the game's race, so those results go into the usual lists, as do all records you
   already have.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Championship:** the result pages name the tuning preset next to the class, such as *Tuning:
@@ -98,8 +98,8 @@ versions stay.
 - **Achievements:** three new ones for the settings of *Gegner*, at the end of the list: *Hundert gegen 49* (100 points in a 250 cc championship against 49 computer karts, the
   other settings as in the game), *Profis* (win a 250 cc race against 49 computer karts with
   the preset *Profis* of *Fahrer*) and *David gegen Goliath* (win a championship race with your kart at
-  50 % against at least 6 computer karts that are all at 200 %). Like the other achievements
-  that need the page *Gegner*, they show as *?* until you unlock the tuning class.
+  50 % against at least 6 computer karts that are all at 200 %). Like *Kopf an Kopf*,
+  they show as *?* until the walkthrough opens the settings that they need.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Achievements:** four new ones for challenges and time trials (43 in all): *Goldsammler* (gold in all 48 levels), *Goldener
   Monat* (gold in all 24 levels of one month), *Alle am Steuer* (a time trial with each of the 7 drivers on the same track, in the
@@ -383,14 +383,13 @@ versions stay.
   driver count). Any class. It moved to the end of the list, next to the other achievements of
   *Gegner*. If you had *Tempo 200 %*, it is gone, and *Kopf an Kopf* starts unearned.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-
 - **Loading:** a race loads much faster, because the game no longer reads its archive anew for
   every few bytes. With 50 karts the load took 24 seconds, now 1.5.
   ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Achievements:** *Platz da!*, *Erzfeind* and *Jeder kriegt was* also count in races with more
   karts. With more than 8 karts, *Jeder kriegt was* needs a hit on one kart of every other
   driver. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
-- **Computer karts:** the page *Gegner* has a new order: *Computer-Karts*, *Startplatz*, then
+- **Computer karts:** the page *Gegner* has a new order: *Computer-Karts*, *Startplatz*, *Abkürzungen*, then
   *Pro Fahrer*, *Tempo* and *Verbesserte Gegner*. *Verbesserte Gegner* counts drivers now:
   with 2, the first two computer drivers and their copies drive improved. With two players it
   counts the computer karts, no longer kart numbers 1 and 2.
@@ -533,6 +532,8 @@ versions stay.
   the cup, and the message moves to the top of the page, above *Du belegst den … Platz!*. With
   four or more achievements, *Weiter* moves down a little.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Stats:** a power-up that you lose to a hit no longer counts as used, also for the achievement *Power-up-Profi*. And your hits
+  all count when more than 12 of your power-ups lie on the track.
 
 ### For developers
 
@@ -548,25 +549,25 @@ versions stay.
   always points to the side to which the contact already pushes. Source:
   `sandbox/tools/seam_normal.asm`.
   ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
-- `settings.dat`: the row *Computer-Karts* holds the karts of the race (7 to 50), a dword behind
+- `settings.dat`: the row *Computer-Karts* holds the karts of the race (2 to 50, 1 is *Zufall*), a dword behind
   *Verbesserte Gegner*, with the marker `KRTS`. The row *Startplatz* is the dword behind it, with
-  the marker `BACK`. The row *Abkürzungen* is at 0x2BF8, with the marker `ROUT` behind it.
+  the marker `BACK`. The row *Abkürzungen* is at 0x2BF4, with the marker `ROUT` behind it.
 - `settings.dat`: the switch *60 FPS driving physics* is on unless the three bytes at offset
   0x49 are `4F 46 46` (`OFF`). Switched on, the patch still writes `36 30 46` (`60F`), which
   older versions also read as on.
   *Pro Fahrer* and the values of *Fahrer* (*Tempo*, then *Verbessert* of the seven drivers)
   are 15 dwords in highscore entry 58, behind the marker `FIGR`. The chosen entry of the list
-  *Fahrer* is a dword behind the sizes (0x2B78).
+  *Fahrer* is a dword behind the sizes (0x2B74).
   A save with a preset in *Pro Fahrer* (2 to 5, up to 1.14-pre40) becomes *An* with that preset.
-  The patched exe has a second new section, `.mod200d` (8 KB, writable), for the data of every
+  The patched exe has a second new section, `.mod200d` (16 KB, writable), for the data of every
   kart. The patcher's option `--crash-log` builds an exe that writes crashes into `log.txt`.
 - `settings.dat`: the page *Items* is in highscore entry 57, behind the marker `ITEM`: *Neue
   Box* in tenths of a second, then *Spezial-Items* in %. Behind them *Pro Item* (0x2A50) and the
   37 values of the grid as dwords, column by column (0x2A54; *Dauer* in hundredths of a
   second, *Liegezeit* in s, 0 *Nie*, at 0x2AD8, *Tempo* of the *Lenkrakete* at 0x2AE4), the chosen entry of the
-  list (0x2AEC) and the marker `ITM8` (0x2AF0). The patch converts the saves of 1.14-pre once: `ITM5` has *Treffer* in hundredths of a
+  list (0x2AEC) and the marker `ITMA` (0x2AF0). The patch converts the saves of 1.14-pre once: `ITM5` has *Treffer* in hundredths of a
   second too, `ITM4` has *Dauer* in %, and `ITM3` also gets *Nie* in *Liegezeit*.
-  Each of them, `ITM6` and `ITM7` too, gets *Tempo* 100 %. A save without any
+  Each of them, `ITM6` and `ITM7` too, gets *Tempo* 100 %. With an older marker, `ITM8` and `ITM9` too, a chosen built-in preset is chosen again. A save without any
   of these markers gets *Pro Item* off and *Standard*.
 - `settings.dat`: the variants of the items are in championship tables that the game never uses, five runs
   of 840 bytes from 0x8C78 on, with the marker `VARI`. The marker of the walkthrough is `TOU3` now. A save of
