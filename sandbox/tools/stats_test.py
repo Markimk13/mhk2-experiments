@@ -836,6 +836,7 @@ def powerups(g, out):
     check("the player's Schutzschild is on", i32(g, cars[0] + 0x274) == P.PU_SHIELD, "active %d" % i32(g, cars[0] + 0x274))
     hits2 = st_i(g, "hits")
     for _ in range(3):
+        g.write(P.MSL_HITOBJ, struct.pack("<I", 0))       # the next rocket can get the address of the last one
         m = locked_rocket(g, cars)
         t0 = time.time()
         while m and g.u32(P.MSL_HITOBJ) != m and time.time() - t0 < 8.0:
