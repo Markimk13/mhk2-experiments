@@ -88,7 +88,7 @@ def many(g, off, values):
 
 
 def settings(g, step=P.TOUR_STEPS, done=P.TOUR_DONE_ALL, items=None, peritem=0, special=0, respawn=30, resets=P.RESET_DEFAULTS, laps=P.LAPS_STD, block=None,
-             itml=None, **opp):
+             itml=None, routes=0, **opp):
     """Every setting of the tabs, with the markers. items: the cells (None: the game's)."""
     C.set_gegner(g, **opp)
     many(g, P.CHAR_SMART_VALUES, [0] * CHARS)
@@ -98,6 +98,7 @@ def settings(g, step=P.TOUR_STEPS, done=P.TOUR_DONE_ALL, items=None, peritem=0, 
     many(g, P.ITEM_CELL_VALUES, items or P.item_std_values())
     many(g, P.RESET_VALUES, (*resets, laps))
     g.write(g.gp + P.var_block(0), bytes(block or bytes(P.VAR_BLOCK)))
+    put(g, ROUTES_VALUE=routes, ROUTES_MARK=P.ROUTES_MAGIC)
 
 
 def game():
@@ -257,7 +258,7 @@ def improved(n, karts):
     return sum(bool(model.opp_smart(k, 1, n)) for k in range(1, karts + 1))
 
 
-ALL = dict(karts=20, tempo=150, new=4, startpos=1, char_tempo=[50] * CHARS, sizes=[150] * (CHARS + 1), respawn=10, special=100, resets=(20, 10, 10), laps=5)
+ALL = dict(karts=20, tempo=150, new=4, startpos=1, char_tempo=[50] * CHARS, sizes=[150] * (CHARS + 1), respawn=10, special=100, resets=(20, 10, 10), laps=5, routes=1)
 
 
 def test_tour(out):
@@ -283,8 +284,8 @@ def test_tour(out):
                 check("%s: the resets" % what, km(g, "km_reset", "<3f"), (2.0, 1.0, 1.0) if step >= P.TOUR_CHARS else (-1.0, 0.0, 0.0))
                 check("%s: the laps" % what, km(g, "km_lap0")[0], P.LAPS_STD - 5 if step >= P.TOUR_CHARS else 0)
                 got = [v(g, getattr(P, n)) for n in ("KARTS_VALUE", "OPP_VALUE", "NEW_VALUE", "STARTPOS_VALUE", "PERCHAR_VALUE",
-                                                     "ITEM_RESPAWN_VALUE", "ITEM_SPECIAL_VALUE", "ITEM_PERITEM_VALUE", "RESET_VALUES", "LAPS_VALUE")]
-                check("%s: the save keeps every value" % what, got, [20, 150, 4, 1, perchar, 10, 100, 1, 20, 5])
+                                                     "ITEM_RESPAWN_VALUE", "ITEM_SPECIAL_VALUE", "ITEM_PERITEM_VALUE", "RESET_VALUES", "LAPS_VALUE", "ROUTES_VALUE")]
+                check("%s: the save keeps every value" % what, got, [20, 150, 4, 1, perchar, 10, 100, 1, 20, 5, 1])
                 g.shot(os.path.join(out, "tour_%d_%d.png" % (step, perchar)))
             finally:
                 g.kill()
@@ -381,7 +382,7 @@ def test_tabs(out):
     g = game()
     area = lambda: (g.read(g.gp + P.CHARS_MARK, 0xB4), g.read(g.gp + P.ITEMS_MARK, 0xB4), g.read(g.gp + P.var_block(0), P.VAR_BLOCK))
     try:
-        for step, page, tab, hidden in ((1, P.PAGE_OPP, P.TAB_OPP, ("KARTS_VALUE", "STARTPOS_VALUE", "PERCHAR_VALUE")),
+        for step, page, tab, hidden in ((1, P.PAGE_OPP, P.TAB_OPP, ("KARTS_VALUE", "STARTPOS_VALUE", "PERCHAR_VALUE", "ROUTES_VALUE")),
                                         (2, P.PAGE_OPP, P.TAB_OPP, ("PERCHAR_VALUE",)), (4, P.PAGE_ITEMS, P.TAB_ITEMS, ("ITEM_PERITEM_VALUE",))):
             for button in (P.TAB_RANDOM, P.TAB_STD):
                 what = "step %d, %s" % (step, "Zufall" if button == P.TAB_RANDOM else "Standardwerte")

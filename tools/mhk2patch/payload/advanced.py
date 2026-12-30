@@ -74,6 +74,7 @@ def emit_erw_texts(a):
             a.call("erw_add")
             a.label(lab + "_start")
             erw_value(a, STARTPOS_VALUE, 0, TXT_ERW_V_START)
+            erw_value(a, ROUTES_VALUE, 0, TXT_ERW_V_ROUTES)
         else:
             a.raw("8B 83 " + _le(ITEM_RESPAWN_VALUE), "mov         eax,dword ptr [ebx+%08Xh]" % ITEM_RESPAWN_VALUE)
             a.raw("83 F8 %02X" % RESPAWN_STD, "cmp         eax,%s" % _imm(RESPAWN_STD))
@@ -229,7 +230,7 @@ def emit_erw_all(a):
     t_tour(a, TOUR_TUNE_MORE)
     ins(a, "jae. tune_reset; push edi; call tour_tune_first; pop edi; ret")       # (the walkthrough's short tuning page: its first preset)
     for name, rows in (("opp", ((ROW_PERCHAR, PERCHAR_OFF), (ROW_OPP, OPP_STANDARD), (ROW_NEW, NEW_ROW[3]), (ROW_KARTS, KARTS_ROW[3]),
-                                (ROW_STARTPOS, STARTPOS_ROW[3]))),
+                                (ROW_STARTPOS, STARTPOS_ROW[3]), (ROW_ROUTES, ROUTES_ROW[3]))),
                        ("items", ((ROW_ITEM_PERITEM, 0), (ROW_ITEM_RESPAWN, RESPAWN_STD), (ROW_ITEM_SPECIAL, 0))),
                        ("reset", tuple(zip(TRACK_ROWS, (LAPS_STD,) + RESET_DEFAULTS)))):
         a.label("erw_std_" + name)

@@ -503,9 +503,9 @@ def emit_edit_page(a):
     a.raw("83 F8 %02X" % (OPP_ITEM_PERCHAR + 1), "cmp         eax,%s" % _imm(OPP_ITEM_PERCHAR + 1))
     a.jcc_short("jb", "sub_y_rows")
     a.raw("48", "dec         eax")               # the walkthrough: up into the place of "Pro Fahrer",
-    t_tour(a, TOUR_KARTS)                         # ... and of "Startplatz"
+    t_tour(a, TOUR_KARTS)                         # ... and of "Startplatz", "Abkürzungen"
     a.jcc_short("jae", "sub_y_rows")
-    a.raw("48", "dec         eax")
+    ins(a, "sub eax,2")
     a.jmp_short("sub_y_rows")
     a.label("sub_y_items")
     assert ITEMS_ITEM_ROWS.index(ROW_ITEM_SPECIAL) == 2 and ITEMS_ITEM_PERITEM == 1 and TRACK_ROWS.index(ROW_FALL) == 1

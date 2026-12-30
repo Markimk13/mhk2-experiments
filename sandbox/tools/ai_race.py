@@ -72,6 +72,19 @@ def f32(h, a):
     return struct.unpack("<f", H.read(h, a, 4))[0]
 
 
+def km_field(exe, name):
+    """The address of a field of the patch's own memory (KART_MEM) in this build."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+    import patch_200cc as P2
+    from mhk2patch.pe import PE
+    at = 0x400000 + next(rva for n, rva, *_ in PE(open(exe, "rb").read()).sections() if n.rstrip(b"\0") == P2.KART_SECTION)
+    for field, size in P2.KART_MEM:
+        if field == name:
+            return at
+        at += size
+    raise KeyError(name)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("exe")
@@ -103,6 +116,8 @@ def main():
     ap.add_argument("--chars-on", default=None)   # "Pro Fahrer" on, "An" of the 7 characters as 0/1 digits (1.14, #41)
     ap.add_argument("--char-tempo", default=None)  # "Tempo" of the 7 characters (one value or 7, "std" = Standard), with "Pro Fahrer" (#41)
     ap.add_argument("--char-smart", default=None)  # "Verbessert" of the 7 characters as 0/1 digits, with "Pro Fahrer" (#41)
+    ap.add_argument("--routes", default=None)       # the routes of the computer karts (trial): one chance or 8, 0..255 (255 = the route's own); "menu" / "menu0": by the row "Abkürzungen" of "Gegner", Ja / Nein
+    ap.add_argument("--routes-file", default=None)  # with --routes: another geo_routes.inc for this run (not longer than the built one)
     ap.add_argument("--karts", type=int, default=None)  # the row "Computer-Karts": karts in the race, 7..50 (issue #16)
     ap.add_argument("--chars-preset", type=int, default=None)  # the chosen entry of the list of "Fahrer" (1 = Gleich schnell)
     a = ap.parse_args()
@@ -141,6 +156,7 @@ def main():
         import patch_200cc as P
         r.write(r.gp + P.KARTS_VALUE, struct.pack("<i", a.karts))
         r.write(r.gp + P.KARTS_MARK, struct.pack("<I", P.KARTS_MAGIC))
+        r.write(r.gp + P.TOUR_MARK, struct.pack("<4I", P.TOUR_MAGIC, P.TOUR_STEPS, P.TOUR_DONE_ALL, 0))   # the walkthrough complete: else 7
     if a.chars_on is not None:                         # builds from 1.14-pre22: "Pro Fahrer" on, "Fahrer" Standard / no,
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
         import patch_200cc as P                        # and the column "An" as given
@@ -178,6 +194,29 @@ def main():
         else:
             w = [float(x) for x in a.watch.split(",")]
             r.write(va, bytes([1, 1, 1, 1, 1, 1, 0, 0]) + struct.pack("<f", w[0]) + (struct.pack("<f", -w[1]) if len(w) > 1 else b""))
+    if a.routes is not None:                           # the shortcuts (geo_driver.asm, "Routes"): per kart number 0..6 and 7+
+        import geo_params as G
+        import route_build as RB
+        va = G.routes_va(exe)
+        menu = a.routes in ("menu", "menu0")
+        ch = [255] if menu else [int(x) for x in a.routes.split(",")]
+        ch = ch * 8 if len(ch) == 1 else ch
+        assert len(ch) == 8, "--routes: one chance or eight"
+        built = len(RB.read_inc()) + RB.HEADER
+        if a.routes_file:
+            blob = RB.read_inc(a.routes_file)
+            assert len(blob) + RB.HEADER <= built, "--routes-file: %d bytes, room for %d" % (len(blob) + RB.HEADER, built)
+            r.write(G.routes_data_va(exe), blob + bytes(RB.HEADER))
+        rt_at, at = {0: 0}, G.routes_data_va(exe)      # the header's address -> 1, 2, ... in the file's order
+        for k, q in enumerate(RB.decode(RB.read_inc(a.routes_file) if a.routes_file else RB.read_inc())):
+            rt_at[at] = k + 1
+            at += RB.HEADER + 8 * len(q["points"])
+        r.write(va + 4, bytes(ch))
+        r.write(va, bytes([2 if menu else 1]))
+        if menu:
+            import patch_200cc as P2
+            r.write(r.gp + P2.ROUTES_VALUE, struct.pack("<2I", a.routes == "menu", P2.ROUTES_MAGIC))
+        print("routes: chances %s, %s" % (ch, a.routes_file or "as built"), flush=True)
     # the switch's marker bytes; always written, because the game stores them in settings.dat
     # when a race starts and the next run would inherit them
     r.write(r.gp + 0x4D, b"60F" if a.physics60 else b"OFF")     # on unless "OFF" (1.14)
@@ -257,21 +296,32 @@ def main():
         print("computer karts: look %s, corner %s, steer %s" % (a.ai_look, a.ai_corner, a.ai_steer), flush=True)
     phys = [H.u32(h, c + 0x44) for c in cars]
     frames = [H.u32(h, pc + 0x30) for pc in phys]
+    if os.path.basename(exe).startswith("geo200nc"):    # prep_nocontact.py: the karts' physics objects, contacts between these are dropped
+        import prep_nocontact as NC
+        cand = []
+        for pc in phys:                                # the pointers in its physics struct whose +24h is the world of all of them
+            d = struct.unpack("<192I", H.read(h, pc, 768))
+            cand.append({off * 4: x for off, x in enumerate(d) if 0x10000 < x < 0x7FFF0000 and x % 4 == 0})
+        good = []
+        for off in cand[0]:
+            ps = [c.get(off) for c in cand]
+            if None in ps or len(set(ps)) != len(ps):
+                continue
+            try:
+                worlds = {H.u32(h, x + 0x24) for x in ps}
+            except Exception:
+                continue
+            if len(worlds) == 1 and min(worlds) > 0x10000:
+                good.append((off, ps))
+        print("no contact: the karts' objects at physics +%s" % ", +".join("%Xh" % o for o, _ in good), flush=True)
+        assert good, "the karts' physics objects were not found"
+        r.write(NC.TABLE, struct.pack("<%dI" % len(cars), *good[0][1]) + bytes(4))
     mass = [f32(h, c + 0x60) for c in cars]
     knum = [H.u32(h, c + 0x304) for c in cars]
     ctls = [H.u32(h, c + 0x1F4) for c in cars]
     print("characters: %s" % " ".join(str(H.u32(h, c + 0x330)) for c in cars), flush=True)
     try:
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
-        import patch_200cc as P2
-        from mhk2patch.pe import PE
-        data = open(exe, "rb").read()
-        at = 0x400000 + next(rv for n_, rv, *_ in PE(data).sections() if n_.rstrip(b"\0") == P2.KART_SECTION)
-        for field, size in P2.KART_MEM:
-            if field == "km_eqt":
-                break
-            at += size
-        print("km_eqt: %s" % " ".join(str(x) for x in struct.unpack("<7i", H.read(h, at, 28))), flush=True)
+        print("km_eqt: %s" % " ".join(str(x) for x in struct.unpack("<7i", H.read(h, km_field(exe, "km_eqt"), 28))), flush=True)
     except Exception as e:
         print("km_eqt: ? %s" % e, flush=True)
     par =H.u32(h, phys[0] + 4)                        # the vehicle's parameter object
@@ -288,6 +338,7 @@ def main():
             lat, roll, res = struct.unpack("<3f", H.read(h, sb + k * 0x7C + 0x2C, 12))
             print("surface %d: lat %.3f roll %.3f resistance %.3f" % (k, lat, roll, res), flush=True)
     rows = []
+    things, things_t = [], 0.0                       # --routes: the movable things of the track each second, <out>.things
     last = None
     stop_at = None
     fired = [0] * len(cars)
@@ -314,6 +365,13 @@ def main():
             if n != laps[i]:
                 laps[i] = n
                 print("lap: kart %d lap %d at %.2f" % (i, n, rt), flush=True)
+        if a.routes is not None and rt >= things_t:
+            things_t = rt + 1.0
+            world = H.u32(h, main_prog + 4)
+            b0, e0 = H.u32(h, world + 0x48), H.u32(h, world + 0x4C)
+            for el in struct.unpack("<%dI" % ((e0 - b0) // 4), H.read(h, b0, e0 - b0)):
+                if el and H.u32(h, el) == 0x59B4E4:    # RigidBodyElement
+                    things.append("%.2f %X %.2f %.2f %.2f" % (rt, el, *struct.unpack("<3f", H.read(h, el + 0x10, 12))))
         for i, (c, pc, fr) in enumerate(zip(cars, phys, frames)):
             x, y, z = struct.unpack("<3f", H.read(h, c + 0x10, 12))
             vx, vy, vz = struct.unpack("<3f", H.read(h, c + 0x2B4, 12))
@@ -340,12 +398,16 @@ def main():
             surf = [struct.unpack_from("<i", w, k * 0x84 + 0x14)[0] for k in range(4)]
             rows.append((rt, i, mass[i], x, y, z, vx, vy, vz, m[0], m[1], m[2], m[8], m[9], m[10], *wheels,
                          knum[i], prog, cl[3], cl[0], cl[1], cl[2], f32(h, c + 0x22C), f32(h, c + 0x224),
-                         *surf, m[4], m[5], m[6], H.u32(h, c + 0x29C), active))
+                         *surf, m[4], m[5], m[6], H.u32(h, c + 0x29C), active)
+                        + (() if a.routes is None else (rt_at.get(H.u32(h, ctls[i] + 0xCC), -1), f32(h, ctls[i] + 0xD0)) if ctls[i] else (0, 0.0)))
     else:
         raise SystemExit("race clock stopped (paused?)")
+    if a.routes is not None:
+        with open(a.out[:-4] + ".things", "w") as f:
+            f.write("\n".join(things) + "\n")
     with open(a.out, "w") as f:
         f.write("t,kart,mass,x,y,z,vx,vy,vz,fx,fy,fz,sx,sy,sz," + ",".join(f"c{k},load{k}" for k in range(4))
-                + ",knum,prog,allow,thr,brk,steer,lat,pathprog,surf0,surf1,surf2,surf3,ux,uy,uz,cstate,pu\n")
+                + ",knum,prog,allow,thr,brk,steer,lat,pathprog,surf0,surf1,surf2,surf3,ux,uy,uz,cstate,pu" + (",route,rts" if a.routes is not None else "") + "\n")
         for row in rows:
             f.write(",".join("%.5f" % v if isinstance(v, float) else str(v) for v in row) + "\n")
     if a.cans:

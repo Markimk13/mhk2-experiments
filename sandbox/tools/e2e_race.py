@@ -11,7 +11,7 @@ spec: mode:class:track[,track,track,track]   (mode 0 time trial, 1 championship,
       another, as a player would play them; a game that dies is reported and restarted.
 
 The computer takes over player 1 the way the game does after the finish (fn 0x4067B0 at
-0x406C9F: a planner of 4Ch bytes, ctor 0x439F20(car); a controller of C0h bytes, ctor
+0x406C9F: a planner of 4Ch bytes, ctor 0x439F20(car); a controller of C0h bytes (E0h in the patch), ctor
 0x43ABE0(planner); car->SetController 0x42C240; the race state's update list 0x4A2150; the
 planner slot race state + E8h + 4 * player). The game's own operator new (0x5787AA) allocates
 them, called through the test build's call slot; the game skips its own takeover at the finish
@@ -97,8 +97,9 @@ def take_over(g, idx):
     r.call(PLANNER_CTOR, ecx=p, args=(car,))
     dbg and print("  planner built", flush=True)
     g.write(slot, struct.pack("<I", p))
-    c = r.call(NEW, args=(0xCC,))                       # as the patched game (0x40976D: 12 bytes for geo_watch)
+    c = r.call(NEW, args=(0xE0,))                       # as the patched game (0x40976D: 32 bytes for geo_watch and the routes)
     ctl = r.call(CTL_CTOR, ecx=c, args=(p,))
+    g.write(ctl + 0xCC, bytes(0xE0 - 0xCC))             # as route_ctor: on no route
     dbg and print("  controller %08X" % ctl, flush=True)
     r.call(SET_CTL, ecx=car, args=(ctl,))
     dbg and print("  controller set", flush=True)

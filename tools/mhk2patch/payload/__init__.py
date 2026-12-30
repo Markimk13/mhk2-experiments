@@ -17,6 +17,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     list_slots           the entries and own slots of the lists of "Fahrer" and "Items"
     chars_list           the two lists' page and input, the draw of "Zufall"
     limit                "Am Limit" and the top speed of a set of values
+    routes               what the shortcuts of the computer karts ask: the switch, a kart's place, the movable things
     hud                  the speed in the race, the pause page's line
     menu                 the main menu, the name page, the result pages; text routines of all pages
     grid                 the tables: the cursor from cell to cell, open and closed cells, more steps at once
@@ -75,7 +76,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
 from . import (
     ach_lists, advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_result, challenge_rows, challenge_saved, challenge_rules_page, challenge_two, challenge_two_page, challenge_week, challenges, chars_list, classes, common, data,
     debug_hud, driver_list, driver_trial, finish_times, font_letters, gegner_ach, highscores, hud, items, items_list, kart_size, language, laps, limit, list_slots, logo, menu,
-    grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, race_state, second_phantom, stats, tab_look,
+    grid, hotkeys, menu_input, opponents, options, phantoms, physics, pics, powerups, presets, question_page, race_state, routes, second_phantom, stats, tab_look,
     stats_finish, stats_pages, tabs, tour, traps, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
@@ -108,6 +109,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     opponents.emit_throttle_sense(a)
     opponents.emit_item_rate(a)
     opponents.emit_box_aim(a)
+    routes.emit_routes(a)
     emit_table(a, "geo_ai", GEO_DRIVER)             # the computer karts' geometric driver
     emit_table(a, "hide_faces", HIDE_FACES)         # removes the covered side faces of level.bsp
     emit_table(a, "seam_mask", SEAM_NORMAL)         # no push from the seam between two road pieces (#32)

@@ -21,7 +21,7 @@ A grey line below these lines tells you about the [highscore lists](opponents.md
 | Grey line | Meaning |
 | --- | --- |
 | *No custom settings* (*Keine eigenen Einstellungen*) | You changed nothing on *Opponents*, *Items* and *Track*. The result goes into the usual list. |
-| *Counts as default in the highscore lists* (*Zählt in den Bestenlisten als Standard*) | You changed only settings that count as the game's race, such as *Starting position*. The result goes into the usual list. |
+| *Counts as default in the highscore lists* (*Zählt in den Bestenlisten als Standard*) | You changed only settings that count as the game's race, such as *Starting position* or *Shortcuts*. The result goes into the usual list. |
 | No grey line | The result goes into the list of your own settings. |
 
 ![championship page](../screenshots/17-championship-page.png)
@@ -170,6 +170,7 @@ It also draws the settings that no preset holds. Each value is as likely as the 
 | --- | --- | --- |
 | *Opponents* | *Computer karts* (*Computer-Karts*) | 3, 4, 5, 6, 8, 10, 12, 15, 20 |
 | *Opponents* | *Starting position* (*Startplatz*) | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) |
+| *Opponents* | *Shortcuts* (*Abkürzungen*) | *Only you* (*Nur Du*), *Opponents too* (*Auch Gegner*) |
 | *Opponents* | *Pace* (*Tempo*) | *default* (*Standard*), 80 % to 120 % in steps of 10 % |
 | *Opponents* | *Improved opponents* (*Verbesserte Gegner*) | 0 to 6 |
 | *Track* | *Laps* (*Runden*) | 1, 2, 3, 4, 5 |

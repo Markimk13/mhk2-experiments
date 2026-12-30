@@ -147,7 +147,7 @@ def look_pages(g, step, shot):
     check("... up from the tab: Zurück, then the first button", (C.nav(g, "up"), C.nav(g, "up")), (P.OPP_ITEM_CHARS + 1, bottom))
     shot("opp")
     rows = [P.OPP_ITEM_ROWS.index(r) for r in P.OPP_ITEM_ROWS
-            if step >= {P.ROW_KARTS: 2, P.ROW_STARTPOS: 2, P.ROW_PERCHAR: P.TOUR_CHARS}.get(r, 1)]
+            if step >= {P.ROW_KARTS: 2, P.ROW_STARTPOS: 2, P.ROW_ROUTES: 2, P.ROW_PERCHAR: P.TOUR_CHARS}.get(r, 1)]
     got = [k for k in shown(g) if k < len(P.OPP_ITEM_ROWS)]
     if step >= P.TOUR_CHARS:
         check("step %d: Pro Fahrer %d" % (step, v(g, P.PERCHAR_VALUE)), P.OPP_ITEM_PERCHAR in got)
@@ -272,6 +272,11 @@ def walk(g, first, last, shot):
             win(g, 4)
             check("... Verbesserte Gegner count too", state(g)[0], 2)
             put(g, NEW_VALUE=0, TOUR_STEP=1, TOUR_PEND=v(g, P.TOUR_PEND) & ~(1 << P.TOUR_KARTS))      # (the tips stay)
+        if step == 2:
+            put(g, ROUTES_VALUE=1)
+            win(g, 1)
+            check("... Abkürzungen counts too", state(g)[0], 3)
+            put(g, ROUTES_VALUE=0, TOUR_STEP=2, TOUR_PEND=v(g, P.TOUR_PEND) & ~(1 << P.TOUR_CHARS))
         tour_vals(g, step)
         win(g, 1, rank=2)
         check("step %d: changed, but third: nothing" % step, state(g)[0], step)

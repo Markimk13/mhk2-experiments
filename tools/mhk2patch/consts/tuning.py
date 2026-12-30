@@ -216,6 +216,10 @@ TRACK_ROWS = (ROW_LAPS,) + RESET_ROWS
 RESET_STD, RESET_STEP, RESET_MAX = -5, 5, 100
 RESET_TABLE = ((RESET_STD, RESET_MAX, RESET_STEP, RESET_STD),) + ((0, RESET_MAX, RESET_STEP, 0),) * 2
 RESET_DEFAULTS = tuple(row[3] for row in RESET_TABLE)
+# "Abkürzungen" of "Gegner" (#47): do the computer karts take shortcuts (geo_driver.asm, "Routes"; payload/routes.py)? Its
+# value is saved apart from the others (ROUTES_VALUE), as there is no room behind "Startplatz".
+ROW_ROUTES = ROW_KEY + 1
+ROUTES_ROW = (0, 1, 1, 0)
 # "Stärke" of each character and of "Du" (1.14, #41; user 2026-12-21: "add figur setting stärke, next to size",
 # "Weight in crashes"): the mass of the kart in percent, so a strong kart pushes the others away; every force
 # and torque that goes with the mass is scaled with it, so alone on the track it drives the same (kart_scale).
@@ -223,7 +227,7 @@ RESET_DEFAULTS = tuple(row[3] for row in RESET_TABLE)
 # ROW_STR_DU) have no dword of their own: the value sits in the second byte of the "Größe" of the same character
 # (char_size_pack), as steps, 0 for STR_FOLLOW, n for (n + 4) x 10 %. So a save, an own slot and a preset from
 # before hold "wie Größe", and whatever compares or copies the 29 values handles both.
-ROW_CHAR_STR = ROW_KEY + 1
+ROW_CHAR_STR = ROW_ROUTES + 1
 ROW_STR_DU = ROW_CHAR_STR + CHARS
 STR_FOLLOW = 0
 STR_BASE, STR_STEP = 4, SIZE_ROW[2]
@@ -247,7 +251,7 @@ ROW_ITEMX0 = ROW_ROWS + 1
 assert ROW_ITEMX0 + ITEMX_SLOTS <= 0x80 and ITEMX_SLOTS < ITEMX_STRIDE
 # The page "Gegner": its items are the sub rows ROW_OPPX0 + n, which opp_item_map turns into OPP_ITEM_ROWS[n].
 ROW_OPPX0 = ROW_ITEMX0 + ITEMX_SLOTS
-OPP_ROWS = 5
+OPP_ROWS = 6
 # The page "Fahrer": its items are the sub rows ROW_CHARSX0 + n, which opp_item_map turns into CHARS_ITEM_ROWS[n].
 # They go past 7Fh, so these are compared as imm32.
 ROW_CHARSX0 = ROW_OPPX0 + OPP_ROWS
@@ -625,12 +629,12 @@ assert sorted(CHARS_ITEM_ROWS) == list(range(ROW_CHAR_TEMPO, ROW_LAST + 1)) + li
 # then Pro Figur, Tempo, Verbesserte Gegner; and Tempo, Verbesserte Gegner should disappear from
 # here when Pro Figur is on"): OPP_HIDDEN_ROWS become empty labels while "Pro Fahrer" is on, and
 # the page is built anew when that row changes. A gap of OPP_Y_GAP above "Pro Fahrer".
-OPP_ITEM_ROWS = (ROW_KARTS, ROW_STARTPOS, ROW_PERCHAR, ROW_OPP, ROW_NEW)
+OPP_ITEM_ROWS = (ROW_KARTS, ROW_STARTPOS, ROW_ROUTES, ROW_PERCHAR, ROW_OPP, ROW_NEW)
 assert len(OPP_ITEM_ROWS) == OPP_ROWS
 OPP_ITEM_PERCHAR = OPP_ITEM_ROWS.index(ROW_PERCHAR)
 OPP_HIDDEN_ROWS = (ROW_OPP, ROW_NEW)
 OPP_Y_GAP = 16                  # between the groups of a tab: above "Pro Fahrer", "Pro Item" and the three resets
-OPP_Y_INFO_ON = 313             # the explanation while "Pro Fahrer" is on: right below "Alle Vorlagen" (else TUNE_Y_INFO, below the fifth row)
+OPP_Y_INFO_ON = 346             # the explanation while "Pro Fahrer" is on: right below "Alle Vorlagen" (else TUNE_Y_INFO, below the last row)
 OPP_STANDARD = TUNE_ROWS[ROW_OPP - 1][0]
 assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDARD   # geo_driver.asm (TEMPOSTD), imm8
 # The steps of "Tempo" (the row of "Gegner" and the seven of "Fahrer"; patch 1.14, user
@@ -858,8 +862,8 @@ def itml_nav():
 # 4 "Eigene Vorlagen", 5 "Weiter", 6 "Zurück", 7 the "Am Limit" line, 8..9 the values of the two
 # groups, each under its button (the title is the last item).
 # Page "Kart": items 0..6 the kart values, 7 "Zurück"; page "Welt": item 0 "Schwerkraft",
-# 1 "Zurück"; page "Gegner": items 0 "Karts", 1 "Startplatz", 2 "Pro Fahrer", 3 "Tempo",
-# 4 "Verbesserte Gegner", 5 "Fahrer", 6 "Zurück"; page "Fahrer": items 0..6 "An", 7..13 "Tempo",
+# 1 "Zurück"; page "Gegner": items 0 "Karts", 1 "Startplatz", 2 "Abkürzungen", 3 "Pro Fahrer", 4 "Tempo",
+# 5 "Verbesserte Gegner", 6 "Fahrer", 7 "Zurück"; page "Fahrer": items 0..6 "An", 7..13 "Tempo",
 # 14..20 "Verbessert" and 21..27 "Größe" of the seven characters, 28 "Größe" of "Du", then the five
 # buttons of the edit page (EDIT_BUTTONS), as the grid of "Items" has them. Behind "Zurück"
 # each of them has the "Am Limit" line (empty on "Gegner" and "Fahrer") and then the explanation of the
@@ -870,7 +874,7 @@ TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: rig
 # 290 units), touched the names at the columns of "Kart"
 OPP_X_NAMES, OPP_X_VALUES = -455.0, 162.0
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 346, "chars": 428, "items": 280, "erw": 231, "reset": 313, "itemd": 432, "itemx": 405}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 379, "chars": 428, "items": 280, "erw": 231, "reset": 313, "itemd": 432, "itemx": 405}     # the explanation of the selected row
 OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Fahrer" behind the rows (with "Pro Fahrer" on,
                                         # in the row below it; else an empty label), then "Zurück"
 # The page "Fahrer": the characters' names (right-aligned up to 800 + x), then the columns of

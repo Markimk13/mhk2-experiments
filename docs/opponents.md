@@ -5,7 +5,8 @@
 The page *Opponents* (*Gegner*) sets the computer karts of your championships. *Pace* (*Tempo*) sets how
 fast they drive. *Computer karts* (*Computer-Karts*) sets how many race with you, from 1 to 49 or at random.
 *Improved opponents* (*Verbesserte Gegner*) gives them a racing line that a player drove.
-*Starting position* (*Startplatz*) lets you start every race from the last place. *Per
+*Starting position* (*Startplatz*) lets you start every race from the last place.
+*Shortcuts* (*Abkürzungen*) lets the computer karts take shortcuts too. *Per
 driver* (*Pro Fahrer*) gives each driver its own pace, kart size and strength in crashes.
 The values hold in every class.
 
@@ -29,6 +30,7 @@ all of them at once.
 | *Computer karts* | *Random* (*Zufall*), 1 to 49 (two players: 1 to 48) | 6 | How many computer karts race with you |
 | *Improved opponents* | 0 to 6 | 0 | How many of the six computer karts use the better line |
 | *Starting position* | *by rank* (*nach Wertung*), *at the back* (*ganz hinten*) | *by rank* | Where you start in the races of a championship |
+| *Shortcuts* | *Only you* (*Nur Du*), *Opponents too* (*Auch Gegner*) | *Only you* | Whether the computer karts take shortcuts |
 | *Per driver* | *Off* (*Aus*), 15 presets, your own presets | *Off* | *Off*: *Pace* and *Improved opponents* count for all karts. With a preset, each driver has its own values. |
 
 Press ← or →, or click an arrow, to change a value. The values hold in both championships of
@@ -101,7 +103,7 @@ An improved kart drives differently:
 
 - It follows the line and the speed of a player's 250 cc time trials on that track.
 - It brakes when it is faster than the player was at the same place.
-- It stays on the road at the player's large shortcuts.
+- It stays on the road at the player's large shortcuts, unless you change [*Shortcuts*](#shortcuts).
 - It brakes and steers around a slow kart in front of it.
 - Without a power-up, it steers through an item box near its line (up to 0.4 road widths away)
   and does not brake for it. In a row of boxes, each kart has its own box, so karts that arrive
@@ -125,6 +127,28 @@ the copies also use the better line.
   their standings.
 
 With two players, both start at the back, in the order of their standings.
+
+### Shortcuts
+
+- *Only you*: the computer karts stay on the road, as in the game. You can take every shortcut.
+- *Opponents too*: the computer karts also take shortcuts, on all eight tracks.
+
+A computer kart does not take a shortcut each time:
+
+- Each shortcut has its own chance. A safe one gets more karts than a narrow one.
+- The place of the kart counts, by the points that it gives in a championship. The first place takes a
+  risky shortcut least often. All places without points take it most often.
+- Some shortcuts need a certain speed. A kart that is too slow or too fast stays on the road.
+- On *Egypt* (*Ägypten*), improved karts drive through the first shortcut in any case. It is part of their
+  racing line. There, the setting changes only the other karts.
+- Before a jump, the kart computes its own flight from its speed, weight, downforce and gravity. If it would
+  not land safely, it stays on the road. This also covers extreme tuning values. A kart that is pushed
+  after that can still fall.
+- On *Factory* (*Fabrik*), the chance is lower while boxes and other movable things stand in the way. Slow
+  karts then stay on the road.
+
+A shortcut can go wrong for a computer kart, as for you. The kart then goes back to the road and
+loses a few seconds. The setting holds for all drivers, also with *Per driver* on.
 
 ### Per driver
 
@@ -274,7 +298,7 @@ Einstellungen*) in the highscore browser, after the six classes. Your own settin
 - another number of laps or another time on the tab [*Track*](advanced.md#the-tab-track) than the game's,
 - item settings other than the game's (see [Items](items.md#where-the-settings-count)).
 
-*Starting position* and *Improved opponents* count as the game's race. Those results go into the
+*Starting position*, *Shortcuts* and *Improved opponents* count as the game's race. Those results go into the
 usual lists, as do all records from earlier versions. The grey line below the button
 [*Advanced*](advanced.md#where-to-find-it) tells you so before the race.
 
@@ -285,7 +309,7 @@ settings* (*250 cc, eigene Einstellungen*).
 
 - **Stuck karts.** In 200 cc, 250 cc and the tuning class, a computer kart that makes no progress
   for 5 seconds goes back to the middle of the road. In 50 cc, 100 cc and 150 cc, this rule
-  holds only after you change one of the two values. For your own kart, only the game's rule
+  holds only after you change *Pace* or *Improved opponents*, or with *Shortcuts* at *Opponents too*. For your own kart, only the game's rule
   holds: the game puts your kart back after about 4 seconds without movement.
 - **Gas.** In every class, a computer kart gives less gas while its nose lifts, and none while
   its front wheels are off the ground with the nose up. A computer kart that lies on its back for

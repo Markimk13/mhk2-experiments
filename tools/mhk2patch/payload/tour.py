@@ -274,13 +274,17 @@ def emit_tour_win(a):
     a.raw("3B C1", "cmp         eax,ecx")
     a.jcc_near("jg", "tour_win_yes")
     a.jmp("tour_win_tune")
-    a.label("tour_win_%d" % TOUR_KARTS)                   # "Computer-Karts", "Startplatz"
+    a.label("tour_win_%d" % TOUR_KARTS)                   # "Computer-Karts", "Startplatz", "Abkürzungen"
     a.call("kart_setting")
     a.raw("83 F9 %02X" % KARTS_STOCK, "cmp         ecx,%s" % _imm(KARTS_STOCK))
     a.jcc_near("jne", "tour_win_yes")
     cmp_gp(a, STARTPOS_MARK, STARTPOS_MAGIC)
     a.jcc_near("jne", "tour_win_tune")
     cmp_gp(a, STARTPOS_VALUE, 0)
+    a.jcc_near("jne", "tour_win_yes")
+    cmp_gp(a, ROUTES_MARK, ROUTES_MAGIC)
+    a.jcc_near("jne", "tour_win_tune")
+    cmp_gp(a, ROUTES_VALUE, 0)
     a.jcc_near("jne", "tour_win_yes")
     a.jmp("tour_win_tune")
     a.label("tour_win_%d" % TOUR_ITEMS)                   # "Neue Box", "Spezial-Items"

@@ -576,6 +576,39 @@ def kart_slot(kart, humans):
     return humans + (kart - humans) % (7 - humans)
 
 
+def route_chance(chance, risk, place, karts):
+    """A kart's chance (of 256) to take a shortcut (geo_driver.asm, rt_chance; #47): the route's `chance`, less for the
+    karts in front and more for those at the back, the more so the higher the route's `risk` (0..255). `place` (0 = first)
+    counts by its championship points, so all places without points have the same, highest chance (user, 2026-12-29)."""
+    first = champ_points(0, karts)
+    return chance + int((first - 2 * champ_points(place, karts)) * chance * risk / (256 * first))
+
+
+# The jumps on the shortcuts (sandbox/tools/geo_jumps.inc): the ramp's slope as (sine, cosine), the speed gained up to the edge from
+# the check (5 to 15 units from the entry, where the way still runs on the road), (way, height) from the edge where the kart must be
+# at least so high, and where at most so high, and the least (gravity + downforce) / speed ^ 2 that holds a kart on the bumps before
+# the edge. Fitted to about 1000 jumps, 150 of them with other tuning values (2026-12-29).
+ROUTE_JUMPS = (
+    (0.245, 0.969523, -3, 10, 0, 30, 2, 0.02),   # Bergwerk 0.08
+    (0.555, 0.83185, -1.8, 24, 2.2, 45, 5, 0),   # Bergwerk 0.13
+    (0.2, 0.979796, -4.5, 14, -7, 38, 0, 0.031),   # Sumpf 0.55
+)
+
+
+def route_jump(row, speed, mass, downforce=0.5, gravity=-STOCK_GRAVITY_Y):
+    """Does a kart get over a jump (geo_driver.asm, rt_fly; #47)? In the air it falls with the gravity and its downforce (along
+    its own down axis, which stays that of the ramp), so the flight is a parabola. `downforce` is the coefficient of the car."""
+    sine, cosine, gain, near, near_y, far, far_y, hold = ROUTE_JUMPS[row]
+    v = speed + gain
+    push = min(v * v, DOWNFORCE_SPEED_AIR ** 2) * downforce / mass
+    vx, vy, ax, ay = v * cosine, v * sine, push * sine, -push * cosine - gravity
+
+    def height(way):
+        t = 2 * way / (vx + math.sqrt(vx * vx + 2 * ax * way))
+        return vy * t + ay * t * t / 2
+    return push + gravity >= hold * v * v and height(near) >= near_y and height(far) <= far_y
+
+
 def opp_smart(kart, humans, new_value, char_smart=None, char=0):
     """Does a computer kart drive the learned way (opp_smart, issue #41)? With "Pro Fahrer"
     (`char_smart`: the seven values of the page "Fahrer") the value of its character, else

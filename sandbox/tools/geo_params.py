@@ -57,6 +57,29 @@ def watch_va(exe):
     raise SystemExit("marker outside the sections")
 
 
+def routes_va(exe):
+    """Address of rt_on (4 bytes), then rt_kart (8 bytes: chance per kart number 0..6 and 7+); see geo_driver.asm, "Routes"."""
+    data = open(exe, "rb").read()
+    off = data.find(b"GEO4")
+    assert off > 0 and data.find(b"GEO4", off + 1) < 0, "no single GEO4 marker in %s" % exe
+    pe = PATCH.PE(data)
+    for name, rva, vsize, roff, rsize in pe.sections():
+        if roff <= off < roff + rsize:
+            return PATCH.IMAGE_BASE + rva + off - roff + 4
+    raise SystemExit("marker outside the sections")
+
+
+def routes_data_va(exe):
+    """Address of rt_data: the built routes themselves, found by their bytes."""
+    import route_build
+    data = open(exe, "rb").read()
+    va, blob = routes_va(exe), route_build.read_inc()
+    off = data.find(b"GEO4")
+    at = data.find(blob, off)
+    assert at > 0, "the exe has other routes than geo_routes.inc"
+    return va + at - off - 4
+
+
 def parse(spec):
     """'kc=1.4,a2=40' -> {'kc': 1.4, 'a2': 40.0}"""
     out = {}

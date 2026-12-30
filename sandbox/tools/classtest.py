@@ -196,12 +196,16 @@ def item_x(g, n):
     return round(struct.unpack("<f", g.read(begin + n * 0x54 + 0x24, 4))[0], 1)
 
 
+def value_addr(g, off):
+    return g.gp + off
+
+
 def gp_i32(g, off):
-    return struct.unpack("<i", g.read(g.gp + off, 4))[0]
+    return struct.unpack("<i", g.read(value_addr(g, off), 4))[0]
 
 
 def set_i32(g, off, value):
-    g.write(g.gp + off, struct.pack("<i", value))
+    g.write(value_addr(g, off), struct.pack("<i", value))
 
 
 def menu_select(g, item, tries=6):
@@ -2024,36 +2028,36 @@ def scenario_gegner():
         time.sleep(0.3)
         its = items(g)[:OPP_INFO + 1]
         check("its items and types", its and [(t, s) for t, _, s in its],
-              [(3, "Computer-Karts: 6"), (3, STARTPOS_TEXT[0]), (3, "Pro Fahrer: Aus"), (3, "Tempo: Standard"),
+              [(3, "Computer-Karts: 6"), (3, STARTPOS_TEXT[0]), (3, "Abkürzungen: Nur Du"), (3, "Pro Fahrer: Aus"), (3, "Tempo: Standard"),
                (3, "Verbesserte Gegner: 0"), (0, ""), (1, "Weiter"), (0, ""), (0, KARTS_INFO)])
-        check("the rows (#41: 'Karts', 'Startplatz', a gap, 'Pro Fahrer', 'Tempo', 'Verbesserte Gegner'), the explanation in this order above 'Weiter'",
-              its and [its[k + 1][1] - its[k][1] for k in range(4)] == [P.TUNE_Y_STEP + P.OPP_Y_GAP * (k == 1) for k in range(4)]
-              and its[4][1] < its[OPP_INFO][1] < its[OPP_INFO - 2][1], True)
+        check("the rows (#41: 'Karts', 'Startplatz', 'Abkürzungen', a gap, 'Pro Fahrer', 'Tempo', 'Verbesserte Gegner'), the explanation in this order above 'Weiter'",
+              its and [its[k + 1][1] - its[k][1] for k in range(5)] == [P.TUNE_Y_STEP + P.OPP_Y_GAP * (k == 2) for k in range(5)]
+              and its[5][1] < its[OPP_INFO][1] < its[OPP_INFO - 2][1], True)
         g.shot(os.path.join(SHOTS, "gegner_page.png"))
-        press(g, "left", 3)
-        check("left on 'Tempo' at 'Standard': stays", (opp(g), items(g)[3][2]), (OPP_STD, "Tempo: Standard"))
-        press(g, "right", 3)
-        check("right: -50 %", (opp(g), items(g)[3][2]), (-50, "Tempo: -50 %"))
+        press(g, "left", 4)
+        check("left on 'Tempo' at 'Standard': stays", (opp(g), items(g)[4][2]), (OPP_STD, "Tempo: Standard"))
+        press(g, "right", 4)
+        check("right: -50 %", (opp(g), items(g)[4][2]), (-50, "Tempo: -50 %"))
         seen = [opp(g)]
         for _ in range(len(P.TEMPO_STEPS) - 2):
-            press(g, "right", 3)
+            press(g, "right", 4)
             seen.append(opp(g))
-        check("%d more to the right: by 10 to 200 %% (1.14)" % (len(P.TEMPO_STEPS) - 2), (seen, items(g)[3][2]),
+        check("%d more to the right: by 10 to 200 %% (1.14)" % (len(P.TEMPO_STEPS) - 2), (seen, items(g)[4][2]),
               (list(P.TEMPO_STEPS[1:]), "Tempo: 200 %"))
-        press(g, "right", 3)
-        check("stops at 200 %", opp(g), 200)
-        press(g, "left", 3)
-        check("left: 190 %", opp(g), 190)
-        press(g, "right", 3)
         press(g, "right", 4)
-        check("'Verbesserte Gegner' right: 1, the row shows it", (improved(g), items(g)[4][2]), (1, "Verbesserte Gegner: 1"))
+        check("stops at 200 %", opp(g), 200)
+        press(g, "left", 4)
+        check("left: 190 %", opp(g), 190)
+        press(g, "right", 4)
+        press(g, "right", 5)
+        check("'Verbesserte Gegner' right: 1, the row shows it", (improved(g), items(g)[5][2]), (1, "Verbesserte Gegner: 1"))
         check("the explanation follows the selected row", items(g)[OPP_INFO][2], NEW_INFO)
-        press(g, "left", 4)
-        press(g, "left", 4)
+        press(g, "left", 5)
+        press(g, "left", 5)
         check("left twice: stops at 0", improved(g), 0)
         set_improved(g, 6)
-        press(g, "right", 4)
-        check("stops at 6", (improved(g), items(g)[4][2]), (6, "Verbesserte Gegner: 6"))
+        press(g, "right", 5)
+        check("stops at 6", (improved(g), items(g)[5][2]), (6, "Verbesserte Gegner: 6"))
         press(g, "right", 0)
         check("'Karts' right: 8, the row shows it", (karts(g), items(g)[0][2]), (8, "Computer-Karts: 7"))
         check("... its explanation", items(g)[OPP_INFO][2], KARTS_INFO)
@@ -2094,19 +2098,23 @@ def scenario_gegner():
         press(g, "right", 1)
         check("right again: 'ganz hinten'", (startpos(g), items(g)[1][2]), (1, STARTPOS_TEXT[1]))
 
+        check("'Abkürzungen': off, with its marker, in a save from before (#47)", (gp_i32(g, P.ROUTES_VALUE), g.u32(g.gp + P.ROUTES_MARK)), (0, P.ROUTES_MAGIC))
+        check("'Abkürzungen' right: 'Auch Gegner', left: 'Nur Du' again (#47)", [(press(g, k, 2), gp_i32(g, P.ROUTES_VALUE), items(g)[2][2])[1:] for k in ("right", "left")],
+              [(1, "Abkürzungen: Auch Gegner"), (0, "Abkürzungen: Nur Du")])
+
         note("-- 'Pro Fahrer' and the page 'Fahrer' (issue #41)")
         check("'Pro Fahrer' off by default, with the defaults of 'Fahrer' (Standard, no)",
               (gp_i32(g, P.PERCHAR_VALUE), [gp_i32(g, P.CHAR_TEMPO_VALUES + 4 * c) for c in range(7)],
                [gp_i32(g, P.CHAR_SMART_VALUES + 4 * c) for c in range(7)], g.u32(g.gp + P.CHARS_MARK)),
               (0, [OPP_STD] * 7, [0] * 7, P.CHARS_MAGIC))
-        press(g, "right", 2)
+        press(g, "right", 3)
         time.sleep(0.4)
         its = items(g)
         note("   %r" % (its,))
         check("'Pro Fahrer' right: on, the page built anew with the cursor on it, the text of its preset",
-              (gp_i32(g, P.PERCHAR_VALUE), g.menu_state(), sel(g), its[2][2], its[OPP_INFO][2]), (1, PAGE_OPP, 2, "Pro Fahrer: Standard", "Enter: Bearbeiten<br>" + erw_row_chars(g)))
+              (gp_i32(g, P.PERCHAR_VALUE), g.menu_state(), sel(g), its[3][2], its[OPP_INFO][2]), (1, PAGE_OPP, 3, "Pro Fahrer: Standard", "Enter: Bearbeiten<br>" + erw_row_chars(g)))
         check("... 'Tempo' and 'Verbesserte Gegner' are empty labels",
-              (its[3][0], its[3][2], its[4][0], its[4][2]), (0, "", 0, ""))
+              (its[4][0], its[4][2], its[5][0], its[5][2]), (0, "", 0, ""))
         def standard():                           # the entry "Standard" with its values, the page again
             for k, v in enumerate(P.char_preset_values(P.CHARS_STD)):
                 set_i32(g, P.CHAR_TEMPO_VALUES + 4 * k, v)
@@ -2116,21 +2124,21 @@ def scenario_gegner():
         standard()
         raw = items(g, raw=True)                  # (joined, the empty name of 'Tempo' would read ": Fahrer")
         check("... the button 'Alle Vorlagen' right below 'Pro Fahrer' (in the place of 'Tempo')",
-              (raw[P.OPP_ITEM_CHARS][0], re.sub(r"</?marker>", "", raw[P.OPP_ITEM_CHARS][2]).strip(), raw[P.OPP_ITEM_CHARS][1] - raw[2][1]), (1, "Alle Vorlagen", P.TUNE_Y_STEP))
-        check("down from 'Pro Fahrer' skips the empty labels: 'Alle Vorlagen'", nav(g, "down", 2), P.OPP_ITEM_CHARS)
-        check("up: 'Pro Fahrer'", nav(g, "up"), 2)
+              (raw[P.OPP_ITEM_CHARS][0], re.sub(r"</?marker>", "", raw[P.OPP_ITEM_CHARS][2]).strip(), raw[P.OPP_ITEM_CHARS][1] - raw[3][1]), (1, "Alle Vorlagen", P.TUNE_Y_STEP))
+        check("down from 'Pro Fahrer' skips the empty labels: 'Alle Vorlagen'", nav(g, "down", 3), P.OPP_ITEM_CHARS)
+        check("up: 'Pro Fahrer'", nav(g, "up"), 3)
         own = chars_values(g)
         set_i32(g, P.CHARS_PRESET_VALUE, P.FIGL_ORDER[0])       # (left on the first entry: off)
-        press(g, "left", 2)
+        press(g, "left", 3)
         time.sleep(0.4)
         check("left: off, no 'Fahrer'", (gp_i32(g, P.PERCHAR_VALUE), items(g)[P.OPP_ITEM_CHARS][:3:2], chars_values(g)), (0, (0, ""), own))
-        press(g, "left", 2)
+        press(g, "left", 3)
         time.sleep(0.4)
         check("left on off: round to the last preset (47ce6e7, a row of presets: erw_page.py steps)", (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHARS_PRESET_VALUE)), (1, [k for k in P.FIGL_ORDER if k < P.FIGL_N][-1]))          # (no own slot is saved here)
-        press(g, "right", 2)
+        press(g, "right", 3)
         time.sleep(0.4)
         check("right: round to off", gp_i32(g, P.PERCHAR_VALUE), 0)
-        press(g, "right", 2)
+        press(g, "right", 3)
         time.sleep(0.4)
         check("right: on again", gp_i32(g, P.PERCHAR_VALUE), 1)
         standard()
@@ -2205,10 +2213,10 @@ def scenario_gegner():
         press(g, "select", n_arrows + 4)
         check("'Zurück' -> the list, on 'Geändert'", (g.menu_state(), sel(g)), (PAGE_FIGL, figl_item(0)))
         press(g, "select", P.FIGL_ITEM_BACK)
-        check("its 'Zurück' -> 'Gegner', on 'Pro Fahrer'", (g.menu_state(), sel(g)), (PAGE_OPP, 2))
+        check("its 'Zurück' -> 'Gegner', on 'Pro Fahrer'", (g.menu_state(), sel(g)), (PAGE_OPP, 3))
         press(g, "select", P.OPP_ITEM_CHARS)
         press(g, "back")
-        check("'menu back' on 'Fahrer' -> 'Gegner', on 'Pro Fahrer'", (g.menu_state(), sel(g)), (PAGE_OPP, 2))
+        check("'menu back' on 'Fahrer' -> 'Gegner', on 'Pro Fahrer'", (g.menu_state(), sel(g)), (PAGE_OPP, 3))
         check("the tab's text with 'Pro Fahrer'", tab_text(g), erw_row_chars(g))
         g.shot(os.path.join(SHOTS, "champ_gegner_perchar.png"))
 
@@ -2221,7 +2229,7 @@ def scenario_gegner():
               (chars_preset(g), chars_values(g), sel(g)), (1, preset_values(1), P.FIGL_ITEM_EDIT))
         press(g, "select", P.FIGL_ITEM_BACK)
         time.sleep(0.4)
-        check("... the row on 'Gegner': 'Pro Fahrer: Gleich schnell'", items(g)[2][2], "Pro Fahrer: Gleich schnell")
+        check("... the row on 'Gegner': 'Pro Fahrer: Gleich schnell'", items(g)[3][2], "Pro Fahrer: Gleich schnell")
         check("'Gleich schnell': the tab's text says what it does", tab_text(g), erw_row_chars(g))
         g.shot(os.path.join(SHOTS, "champ_gegner_preset.png"))
         press(g, "select", P.OPP_ITEM_CHARS)
@@ -2261,7 +2269,7 @@ def scenario_gegner():
         press(g, "select", n_arrows + 4)
         press(g, "select", P.FIGL_ITEM_BACK)
         time.sleep(0.4)
-        check("back on 'Gegner': 'Pro Fahrer: Rivale (geändert)'", (g.menu_state(), items(g)[2][2]),
+        check("back on 'Gegner': 'Pro Fahrer: Rivale (geändert)'", (g.menu_state(), items(g)[3][2]),
               (PAGE_OPP, "Pro Fahrer: Rivale (geändert)"))
         for k, v in enumerate(own):                    # the own values of before, for the rest
             set_i32(g, P.CHAR_TEMPO_VALUES + 4 * k, v)
@@ -2278,17 +2286,17 @@ def scenario_gegner():
         press(g, "select", n_arrows + 4)
         press(g, "select", P.FIGL_ITEM_BACK)
         time.sleep(0.4)
-        press(g, "left", 2)                           # "Geändert": first the preset it came from (1.14-pre166)
+        press(g, "left", 3)                           # "Geändert": first the preset it came from (1.14-pre166)
         time.sleep(0.4)
         check("'Pro Fahrer' left on 'Geändert': 'Gleich schnell'", (gp_i32(g, P.PERCHAR_VALUE), chars_preset(g)), (1, 1))
-        press(g, "right", 2)
+        press(g, "right", 3)
         check("... right: 'Geändert' again, its values", (chars_preset(g), chars_values(g)), (0, own))
         for _ in range(3):
-            press(g, "left", 2)
+            press(g, "left", 3)
         time.sleep(0.4)
         check("'Pro Fahrer' left three times: 'Gleich schnell', 'Standard', off, the values of the preset stay",
               (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_TEMPO_VALUES), gp_i32(g, P.CHAR_SMART_VALUES + 8)), (0, OPP_STD, 0))
-        check("... 'Tempo' and 'Verbesserte Gegner' are back", [(t, x) for t, _, x in items(g)[3:5]],
+        check("... 'Tempo' and 'Verbesserte Gegner' are back", [(t, x) for t, _, x in items(g)[4:6]],
               [(3, "Tempo: 200 %"), (3, "Verbesserte Gegner: 6")])
         press(g, "select", 0)
         press(g, "select", 1)
@@ -2328,6 +2336,8 @@ def scenario_gegner():
         check("... right: 'Gegner' with the same values", (g.menu_state(), sel(g), tab_text(g), gp_i32(g, P.OPP_VALUE), gp_i32(g, P.NEW_VALUE), karts(g)), (PAGE_OPP, tab_item(g, P.TAB_OPP), OPP_TAB_TEXT, 200, 6, 50))
 
         note("-- the values survive the game's own save and load")
+        press(g, "right", 2)
+        check("'Abkürzungen' on", (gp_i32(g, P.ROUTES_VALUE), items(g)[2][2]), (1, "Abkürzungen: Auch Gegner"))
         g.page(0)
         time.sleep(0.3)
         g.start_time_trial(2, 0)             # leaving the menu saves settings.dat
@@ -2339,6 +2349,14 @@ def scenario_gegner():
           (struct.unpack_from("<4i", s, TUNE_VALUES - 4 + 32), struct.unpack_from("<2I", s, NEW_MARK - 4),
            struct.unpack_from("<2I", s, KARTS_MARK - 4)),
           ((200, 6, 50, 1), (NEW_MAGIC, STD_MAGIC), (KARTS_MAGIC, STARTPOS_MAGIC)))
+    check("... and 'Abkürzungen'", struct.unpack_from("<2I", s, P.ROUTES_VALUE - 4), (1, P.ROUTES_MAGIC))
+    g = G.Game(NEW_EXE)
+    try:
+        g.page(PAGE_OPP)
+        time.sleep(0.6)
+        check("the next start of the game: 'Abkürzungen: Auch Gegner'", (gp_i32(g, P.ROUTES_VALUE), items(g)[2][2]), (1, "Abkürzungen: Auch Gegner"))
+    finally:
+        g.kill()
 
     note("-- a settings.dat as patch 1.9 left it: 'Tempo' 200 % was the tuning class's")
     s = bytearray(s)
@@ -2349,6 +2367,7 @@ def scenario_gegner():
     struct.pack_into("<i", s, KARTS_VALUE - 4, 2)
     struct.pack_into("<I", s, STARTPOS_MARK - 4, 0)            # (up to 1.14-pre4 no "Startplatz")
     struct.pack_into("<i", s, STARTPOS_VALUE - 4, 5)
+    struct.pack_into("<2I", s, P.ROUTES_VALUE - 4, 9, 0)       # (then no "Abkürzungen")
     struct.pack_into("<i", s, P.PERCHAR_VALUE - 4, 1)         # "Pro Fahrer: An" of 1.14-pre6..pre23
     struct.pack_into("<7i", s, P.CHAR_TEMPO_VALUES - 4, -40, 120, OPP_STD, 80, 200, 50, 100)
     open(os.path.join(GAME, "settings.dat"), "wb").write(s)
@@ -2366,6 +2385,7 @@ def scenario_gegner():
               (opp(g), improved(g), karts(g), startpos(g), g.u32(g.gp + STD_MARK), g.u32(g.gp + KARTS_MARK),
                g.u32(g.gp + STARTPOS_MARK), items(g)[CHAMP_ITEM_ERW + 1][2]),
               (OPP_STD, 0, 7, 0, STD_MAGIC, KARTS_MAGIC, STARTPOS_MAGIC, P.TEXTS["de"]["erw_last"][0]))
+        check("... no shortcuts", (gp_i32(g, P.ROUTES_VALUE), g.u32(g.gp + P.ROUTES_MARK)), (0, P.ROUTES_MAGIC))
         set_opp(g, 50)
         g.page(0)
         time.sleep(0.3)

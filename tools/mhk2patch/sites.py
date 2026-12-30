@@ -86,7 +86,11 @@ def site_patches(labels):
          "AI path planner: a larger obstacle box for a slow kart ahead (learned driver; off by default)")
     jump(0x0043A708, "8B 4E 10 8B 81 D0 02 00 00", "geo_watch",
          "AI: a kart without progress for 5 s goes back to the road (200 cc, 250 cc, tuning class)")
-    data(0x0040976D, "68 C0 00 00 00", "68 CC 00 00 00", "AI controller: 12 bytes more (the watch's place and time, the time on its back)")
+    # the two places that make one: a computer kart at the race start, the player's kart at the finish
+    for size, ctor in ((0x0040976D, 0x004097A7), (0x00406CD7, 0x00406D0F)):
+        data(size, "68 C0 00 00 00", "68 E0 00 00 00", "AI controller: 32 bytes more (the watch's place and time, the time on its back, the route)")
+        retarget(ctor, 0x0043ABE0, "route_ctor", "AI controller: the added fields of the routes start at 0")
+    retarget(0x00439F08, 0x00439E50, "route_nodes", "AI path planner: the nodes of a kart on a shortcut (off by default)")
     jump(0x0042FC14, "8B 44 BC 18 53", "engine_sound", "engine sample selection")
     jump(0x00437724, "8B 40 10 3B C3", "class_factor", "class factor table")
     call(0x0043F7F4, "D8 8F 68 02 00 00", "pull_mul", "drive torque: pull of the class")

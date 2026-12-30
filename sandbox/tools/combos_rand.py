@@ -71,6 +71,7 @@ def settings(rng, karts=None, perchar=1, peritem=1, slots=True):
         Q.var_block(0): block, Q.VAR_MARK: i32(Q.VAR_MAGIC),
         Q.TOUR_MARK: i32(Q.TOUR_MAGIC, Q.TOUR_STEPS, Q.TOUR_DONE_ALL, 0),
     }
+    out[Q.ROUTES_VALUE] = i32(rng.randrange(2), Q.ROUTES_MAGIC)
     if slots:
         for s in range(Q.LIST_SLOTS):
             name = ("Slot %d %s" % (s, "WWWWWWWWW"[:rng.randrange(9)])).encode()[:15]

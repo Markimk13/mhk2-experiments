@@ -50,10 +50,11 @@ TEXTS = {
          "<br><br>Vinci con un *Ritmo* più veloce del predefinito o con"
          "<br>*Avversari migliorati*. Poi si aprono altre opzioni."
          "<br><br>Prova anche: *Modalità gara*, *Sfida*"),
-        ("Novità: più kart", "Sotto *Avanzate*, *Avversari* ci sono due righe nuove:"
+        ("Novità: più kart", "Sotto *Avanzate*, *Avversari* ci sono tre righe nuove:"
          "<br><br>*Kart del computer*: fino a 49 avversari in una gara"
          "<br>*Partenza*: parti in fondo nel campionato"
-         "<br><br>Vinci un campionato cambiando una delle due.<br>Poi ogni pilota avrà i suoi valori."),
+         "<br>*Scorciatoie*: le prendono anche i kart del computer"
+         "<br><br>Vinci un campionato cambiando una di queste.<br>Poi ogni pilota avrà i suoi valori."),
         ("Novità: Per pilota", "Sotto *Avanzate*, *Avversari* ora c'è *Per pilota*:"
          "<br>così ogni pilota ha il suo ritmo e la sua taglia."
          "<br><br>Attivalo e scegli un modello sotto *Piloti*."
@@ -107,7 +108,7 @@ TEXTS = {
          "<br>quale variante hai. Divertiti a provare!")),
     "tour_goals": ("Vinci un campionato, poi potrai regolare gli avversari.",
                    "Prossima meta: vinci con un Ritmo più veloce o Avversari migliorati.",
-                   "Prossima meta: cambia Kart del computer o Partenza e vinci.",
+                   "Prossima meta: cambia Kart, Partenza o Scorciatoie e vinci.",
                    "Prossima meta: vinci con Per pilota e un modello.",
                    "Prossima meta: cambia qualcosa negli oggetti e vinci.",
                    "Prossima meta: vinci con Per oggetto e un modello.",
@@ -334,6 +335,10 @@ TEXTS = {
     "vars_info_del": "Elimina questa variante.",
     "vars_info_new": "Un'altra variante con una quota di %d, per il resto come l'ultima.<br>Possono essere cinque.",
     "vars_colors": ("senza colore", "blu", "oro"), "vars_sizes": ("piccola", "normale", "grande"), "vars_look_std": "come nel gioco",
+    "routes_row": "Scorciatoie", "routes_value": "scorciatoie",
+    "routes": ("Solo tu", "Anche avversari"),
+    "routes_info": "Chi prende le scorciatoie?<br>Solo tu: come nel gioco."
+                   "<br>Anche avversari: quelle rischiose più di rado, soprattutto in testa.",
     "startpos_row": "Partenza", "startpos": ("da classifica", "in fondo"),
     "startpos_info": "Da dove parti in un campionato?<br>Da classifica: come nel gioco."
                      "<br>In fondo: dall'ultimo posto in ogni gara.",

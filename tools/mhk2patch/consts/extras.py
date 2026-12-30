@@ -367,6 +367,7 @@ BALL_MAKE, BALL_NONE = 0x00402353, 0x0040247E               # the ball's creatio
 BODY_TAB_MAX, BODY_TAB_BITS = 0x44, 0x58
 BALL_RESERVE = 8
 BALL_VTABLE, BALL_AGE, BALL_GONE_AGE = 0x0059B2BC, 0x48, 1e9
+RIGID_VTABLE = 0x0059B4E4           # RigidBodyElement: a movable thing of the track (boxes, barrels); +10h its place, from the body each frame
 ELEMENTS = 0x44                                             # the world's element vector (begin +4, end +8)
 BODY_SLOTS_SITE, BODY_SLOTS = 0x00468EA6, 127               # push 64h -> push 7Fh (imm8)
 assert 0 < BALL_RESERVE < 0x80 and BODY_SLOTS < 0x80
@@ -853,7 +854,7 @@ assert [key for key, _ in ACHIEVEMENTS[-len(ACH_LISTS):]] == list(ACH_LISTS)
 ACH_MIX = TP_SET + 8
 ACH_MIX_BITS = ACH_MIX + 4
 ACH_MIX_NEW, ACH_MIX_MAGIC = 0x3058494D, 0x3158494D     # "MIX0", "MIX1"
-assert ACH_MIX_BITS + CH_PRESET_MIX // 8 <= DAILY_ENTRY + 0xB4
+assert ACH_MIX_BITS + CH_PRESET_MIX // 8 == ROUTES_VALUE
 assert all(thr[0] in ST_RESET_ACH for _, thr in ACHIEVEMENTS if thr)    # a reset of the stats keeps them
 ACH = {key: k for k, (key, _) in enumerate(ACHIEVEMENTS)}
 # The bits of a save of 1.12 (and of the 1.13 work before 2026-12-02). The conversion (st_init,

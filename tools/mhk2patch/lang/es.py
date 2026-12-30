@@ -50,10 +50,11 @@ TEXTS = {
          "<br><br>Gana con un *Ritmo* más rápido que el normal o con"
          "<br>*Rivales mejorados*. Entonces se abre lo siguiente."
          "<br><br>Prueba también: *Modo de carrera*, *Desafío*"),
-        ("Nuevo: más karts", "En *Avanzado*, *Rivales*, hay dos filas nuevas:"
+        ("Nuevo: más karts", "En *Avanzado*, *Rivales*, hay tres filas nuevas:"
          "<br><br>*Karts de la CPU*: hasta 49 rivales en una carrera"
          "<br>*Puesto de salida*: sal último en el campeonato"
-         "<br><br>Gana un campeonato con una de las dos cambiada.<br>Después, cada piloto tendrá sus propios valores."),
+         "<br>*Atajos*: los karts de la CPU también los toman"
+         "<br><br>Gana un campeonato con una de ellas cambiada.<br>Después, cada piloto tendrá sus propios valores."),
         ("Nuevo: Por piloto", "En *Avanzado*, *Rivales*, está ahora *Por piloto*:"
          "<br>así cada piloto tiene su propio ritmo y su propio tamaño."
          "<br><br>Actívalo y elige una plantilla en *Pilotos*."
@@ -107,7 +108,7 @@ TEXTS = {
          "<br>qué variante tienes. ¡Diviértete probando!")),
     "tour_goals": ("Gana un campeonato y podrás ajustar los rivales.",
                    "Próxima meta: gana con un Ritmo más rápido o con Rivales mejorados.",
-                   "Próxima meta: cambia Karts de la CPU o Puesto de salida y gana.",
+                   "Próxima meta: cambia Karts, Puesto de salida o Atajos y gana.",
                    "Próxima meta: gana con Por piloto y una plantilla.",
                    "Próxima meta: cambia algo en los objetos y gana.",
                    "Próxima meta: gana con Por objeto y una plantilla.",
@@ -335,6 +336,10 @@ TEXTS = {
     "vars_info_del": "Borra esta variante.",
     "vars_info_new": "Otra variante con una cuota de %d, por lo demás como la última.<br>Puede haber cinco.",
     "vars_colors": ("sin color", "azul", "dorado"), "vars_sizes": ("pequeño", "tamaño normal", "grande"), "vars_look_std": "como en el juego",
+    "routes_row": "Atajos", "routes_value": "atajos",
+    "routes": ("Solo tú", "Rivales también"),
+    "routes_info": "¿Quién toma atajos?<br>Solo tú: como en el juego."
+                   "<br>Rivales también: los arriesgados menos veces, sobre todo en cabeza.",
     "startpos_row": "Puesto de salida", "startpos": ("según el puesto", "último"),
     "startpos_info": "¿Desde dónde sales en un campeonato?<br>Según el puesto: como en el juego."
                      "<br>Último: desde el último puesto en cada carrera.",
