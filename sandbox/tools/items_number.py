@@ -6,7 +6,7 @@ usage: items_number.py <build dir> <out dir> step [step ...]     (E2E_PLANNERS: 
            Blaulicht, Schutzschild or Turbodose starts its time anew; the statistics count every use.
   once     the game's items: one use.
   box      a new box while some are left: its item and its number; back to one use.
-  hits     a hit or a fall into the water while some are left takes them, as it takes the item in the game.
+  hits     a hit while some are left takes them, as it takes the item in the game (falls, resets, every item that hits: items_fall.py).
   again    a new race while some are left: none.
   two      two players: each their own number, pictures; hud: one player, pictures of every size and number.
   closed   "Pro Item" off, a time trial, the variants closed in the walkthrough: one use (a preset's numbers count there too).
@@ -19,7 +19,6 @@ The test build's fire_key reads the key from a byte of the controller that the g
 of the key of every kart, and the computer karts use nothing by themselves (not in "ai")."""
 import collections
 import os
-import random
 import struct
 import sys
 import time
@@ -30,7 +29,6 @@ import item_base as B
 import item_log as L
 import prep_fps as patchfile
 import mhk2patch.consts as Q
-import topspeed as TS
 import variants_race as R
 from mhk2patch import model as M
 P, check = B.P, R.check
@@ -185,65 +183,36 @@ def step_box(g):
     g.end()
 
 
-def drops(g):
-    """Points of the drop meshes (as fall_hit_test.places)."""
-    tr, out = g.u32(0x5E8500), []
-    for o in range(g.u32(tr + 0x98), g.u32(tr + 0x9C), 4):
-        geo = g.u32(g.u32(g.u32(o) + 0x40) + 0x18)
-        n, at = g.u32(geo + 0x14), g.u32(g.u32(geo + 0x5C) + 0x14)
-        v = list(struct.iter_unpack("<3f", g.read(at, 12 * n)))
-        out += [tuple(sum(q[i] for q in t) / 3 for i in range(3)) for t in zip(v, v[1:], v[2:])]
-    return out
-
-
 def step_hits(g):
     item = P.PU_FAKE
-    R.race(g, {item: nums(item, 5)}, cells=dict(cells=only(item)), mode=3, track=7)       # (Sumpf has water)
+    R.race(g, {item: nums(item, 5)}, cells=dict(cells=only(item)), mode=3)
     test_key(g)
     me, other = g.cs[:2]
-    water = drops(g)
     g.calm(me)
-    for what in ("hit", "fall"):
-        give(g, me)
-        press(g, me)
-        before = state(g, me)
-        check(before == (item, 1, 3, True), "before the %s: %s" % (what, before), quiet=True)
-        t0 = time.time()
-        if what == "hit":
-            test_key(g, False)                       # (fire presses the game's key)
-            e = g.fire(other, P.PU_XFIELD)
-            test_key(g)
-            while e and g.read(e + 0x44, 1)[0] != 1 and time.time() - t0 < 4:     # (armed)
-                time.sleep(0.01)
-            while e and not g.hit_state(me) and time.time() - t0 < 5:
-                x, y, z = g.vec(me + 0x10)
-                try:
-                    g.place(e, (x, y - 0.265, z))
-                except (KeyError, OSError):           # (it hit and is gone)
-                    g.wait(0.05)
-                    break
-                time.sleep(0.01)
-            check(g.hit_state(me), "the X-Feld hits", quiet=True)
-        else:
-            g.gas(throttle=1.0)                      # (a body at rest would not notice)
-            g.wait(0.5)
-            for at in random.Random(1).sample(water, 8):          # points of the water's drop meshes, until one takes it
-                body = g.u32(g.u32(g.u32(me + 0x44) + 0x10) + 4)
-                g.write(TS.find_pos(g.h, body, g.vec(me + 0x10)), struct.pack("<3f", at[0], at[1] + 1.0, at[2]))
-                g.wait(1.0)
-                if g.anim(me) in (15, 20):
-                    break
-            g.gas()
-            while g.anim(me) != 20 and time.time() - t0 < 25:
-                time.sleep(0.01)
-            check(g.anim(me) == 20, "the kart is set back (%d, %s)" % (g.anim(me), g.vec(me + 0x10)), quiet=True)
-        g.calm(me)
-        g.wait(1)
-        after = state(g, me)
-        check(after[0] == -1, "after a %s: %s (the game takes the item then)" % (what, after))
-        g.log_items.take()
-        press(g, me)
-        check(len(uses(g, me)[0]) == (after[0] >= 0), "... and the key uses %s" % ("nothing" if after[0] < 0 else "the next one"))
+    give(g, me)
+    press(g, me)
+    check(state(g, me) == (item, 1, 3, True), "before the hit: %s" % (state(g, me),), quiet=True)
+    t0 = time.time()
+    test_key(g, False)                               # (fire presses the game's key)
+    e = g.fire(other, P.PU_XFIELD)
+    test_key(g)
+    while e and g.read(e + 0x44, 1)[0] != 1 and time.time() - t0 < 4:     # (armed)
+        time.sleep(0.01)
+    while e and not g.hit_state(me) and time.time() - t0 < 5:
+        x, y, z = g.vec(me + 0x10)
+        try:
+            g.place(e, (x, y - 0.265, z))
+        except (KeyError, OSError):                  # (it hit and is gone)
+            g.wait(0.05)
+            break
+        time.sleep(0.01)
+    check(g.hit_state(me), "the X-Feld hits", quiet=True)
+    g.calm(me)
+    g.wait(1)
+    check(state(g, me)[0] == -1, "after a hit: %s (the game takes the item then)" % (state(g, me),))
+    g.log_items.take()
+    press(g, me)
+    check(not uses(g, me)[0], "... and the key uses nothing")
     check(give(g, me) and state(g, me) == (item, 1, 4, False), "... a new box: all five again")
     g.end()
 
