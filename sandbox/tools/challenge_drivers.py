@@ -1,11 +1,12 @@
 """The best time per driver in the challenges and its line top right (1.14, issue #45, payload/challenge_drivers.py) in a sandbox game.
 No keyboard, focus or mouse.
-usage: challenge_drivers.py <build dir> <out dir> [random] [save] [level] [month] [names] [old:<build dir>]     (German or English build; all without a word)
+usage: challenge_drivers.py <build dir> <out dir> [random] [save] [gone] [level] [month] [names] [old:<build dir>]     (German or English build; all without a word)
 
 random  Zufall: a first driver, a second one slower (the line with that time), faster (no line; the first one's time is the line now), a third without a time; the
         choice of the driver keeps the times, a new draw takes them away; at most one file per driver.
 save    "Speichern" moves times and phantoms into the store; after a restart of the game they are there; "Löschen" takes them away; with a level of the
         same seed and preset they stay.
+gone    driven, saved and deleted in one session: a driver other than Moorhuhn has no time left on Zufall.
 level   a level and both lists of months: the same; a place of a month that is written over takes its drivers' times along.
 names   pictures of the line with each driver, with and without gold.
 old     files of the build before: the best time belongs to who drove it, the others have none; beaten by another driver it stays that one's.
@@ -255,6 +256,20 @@ def save_restart(g, kept):
     check("deleted under Gespeicherte: the level keeps them", consistent("the level's") == before and before)
 
 
+def gone(g):
+    rnd(g)
+    driver(g, 5)
+    go(g)
+    t = drive(g, "gone", 0.5)
+    back(g)
+    press(g, P.CH_ITEM_SAVE, wait=0.8)
+    check("saved", consistent("gone") == {(S.SEED, PRESET, 5): t}, repr(store()))
+    TB.to_tab(g, P.CH_TAB_LIST)
+    delete(g)
+    rnd(g)
+    check("driven, saved and deleted without a restart: Zufall has none of it", times(g) == [0] * 7 and f32(g, P.CH_BEST) == 0, repr(times(g)))
+
+
 def delete(g):
     press(g, P.CHL_ITEM_DELETE, wait=0.6)
     items = C.items(g)
@@ -364,7 +379,7 @@ def main():
         kept_texts.update({**gametexts.install(folder, T.GAME), **kept_texts})      # (what was there first stays)
     use(build)
     runs = []
-    for part in sys.argv[3:] or ("random", "save", "level", "month", "names"):
+    for part in sys.argv[3:] or ("random", "save", "gone", "level", "month", "names"):
         runs += [("save", None), ("save_restart", 1)] if part == "save" else [("old_drive", part[4:]), ("old_new", 1)] if part.startswith("old:") else [(part, None)]
     kept = None
     try:

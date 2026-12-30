@@ -45,8 +45,8 @@ def emit_saved(a):
     near(a, f"sv_record:; mov eax,[ebp+{m(CH_DAY)}]; mov [edx],eax; mov eax,[ebp+{m(CH_SEED0)}]; mov [edx+{F['seed']}],eax; mov eax,[ebp+{m(CH_BEST)}]; mov [edx+{F['best']}],eax", *(f"mov [edx+{F[f]}],0" for f in CHL_UNUSED))
     t_mov(a, "eax", GP_POINTER)
     ins(a, f"mov eax,[eax+0x20]; mov [edx+{F['track']}],eax; call chl_key; or eax,[ebp+{m(CH_BESTCHAR)}]; mov [edx+{F['char']}],eax; ret")
-    # Writes the record edx -> behind the last one: km_svrec = its number, CH_SAVED = its place (one of its own, or that of its seed). Clobbers eax, ecx, edx.
-    near(a, f"sv_append:; push esi; push edi; mov edi,edx; call chl_open; cmp eax,-1; je sv_append_out; mov esi,eax; call chl_count; mov [ebp+{m('km_svrec')}],eax; mov eax,esi; mov edx,edi; call chl_write; mov eax,esi; call chl_close; call sv_read",
+    # Writes the record edx -> behind the last whole one (a damaged file may end in a part of one): km_svrec = its number, CH_SAVED = its place (one of its own, or that of its seed). Clobbers eax, ecx, edx.
+    near(a, f"sv_append:; push esi; push edi; mov edi,edx; call chl_open; cmp eax,-1; je sv_append_out; mov esi,eax; call chl_count; mov [ebp+{m('km_svrec')}],eax; mov ecx,eax; mov eax,esi; call chl_seek; mov eax,esi; mov edx,edi; call chl_write; mov eax,esi; call chl_close; call sv_read",
          f"mov ecx,[ebp+{m('km_svrec')}]; call sv_place; mov [ebp+{m(CH_SAVED)}],eax", "sv_append_out:; pop edi; pop esi; ret")
     # "negative": the challenge drawn can be saved. On Level and its months each preset by itself (its time goes with the month), else one of a saved seed is
     # saved with it. Clobbers eax.

@@ -168,7 +168,7 @@ def emit_save_delete(a):
     a.call("chl_read")
     a.raw("83 3C 24 00", "cmp         dword ptr [esp],0")
     a.jcc_short("jne", "chl_drop_shift")                # a daily phantom stays (the day's best)
-    ins(a, f"mov eax,[esp+4]; mov [ebp+{at(a, 'km_drgone')}],eax; mov eax,[esp+0x1C]; mov [ebp+{at(a, 'km_drgone', 4)}],eax")
+    ins(a, f"mov eax,[esp+4]; mov [ebp+{at(a, 'km_drgone')}],eax; mov eax,[esp+0x1C]; and eax,-256; mov [ebp+{at(a, 'km_drgone', 4)}],eax")     # (as chl_key: without who drove it)
     a.raw("83 EC 40", "sub         esp,40h")
     ins(a, "movzx eax,byte [esp+0x5E]; dec eax; push eax")             # its preset
     a.raw("FF 74 24 48", "push        dword ptr [esp+48h]")     # the seed
