@@ -179,9 +179,10 @@ It also draws the settings that no preset holds. Each value is as likely as the 
 | *Track* | *Track border* (*Streckenrand*), *Reset key* (*Reset-Taste*) | *at once* (*sofort*), 1 s, 2 s, 3 s |
 | *Items* | *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s |
 | *Items* | *Special items* (*Spezial-Items*) | 0 % to 50 % in steps of 10 % |
+| *Items* | *Size* (*Größe*), *Hit* (*Treffer*), *Time* (*Dauer*) | 50, 75, 100, 125, 150 or 200 % |
 
-*Pace*, *Improved opponents*, *Size* and *Special items* are drawn only while *Per driver* or *Per item* is *Off*, because the tab hides
-them otherwise. The class stays as it is.
+*Pace*, *Improved opponents* and *Size* of *Opponents* are drawn only while *Per driver* is *Off*. *Special items*, *Size*, *Hit*
+and *Time* of *Items* are drawn only while *Per item* is *Off*. The tab hides them otherwise. The class stays as it is.
 
 ## Good to know
 

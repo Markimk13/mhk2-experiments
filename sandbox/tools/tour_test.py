@@ -168,9 +168,9 @@ def look_pages(g, step, shot):
         time.sleep(0.6)
         shot("items")
         got = [k for k in shown(g) if k < len(P.ITEMS_ITEM_ROWS)]
-        want = [k for k, r in enumerate(P.ITEMS_ITEM_ROWS) if r != P.ROW_ITEM_PERITEM or step >= 5]
+        want = [k for k, r in enumerate(P.ITEMS_ITEM_ROWS) if step >= (5 if r == P.ROW_ITEM_PERITEM else P.TOUR_EVERYTHING if r in P.ITEMS_ALL_ROWS else 0)]
         if v(g, P.ITEM_PERITEM_VALUE) and step >= 5:
-            want = [k for k in want if P.ITEMS_ITEM_ROWS[k] != P.ROW_ITEM_SPECIAL]
+            want = [k for k in want if P.ITEMS_ITEM_ROWS[k] not in (P.ROW_ITEM_SPECIAL, *P.ITEMS_ALL_ROWS)]
         check("step %d: the rows of Items" % step, got, want)
     if step >= 5:
         on = v(g, P.ITEM_PERITEM_VALUE)

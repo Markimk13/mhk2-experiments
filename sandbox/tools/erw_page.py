@@ -35,7 +35,7 @@ DRAWS = {off: values for off, _, values in P.ERW_DRAWS}      # "Zufall" draws th
 
 # what "Standardwerte" sets on a tab
 STOCK = {P.TAB_OPP: {P.OPP_VALUE: P.OPP_STANDARD, P.NEW_VALUE: 0, P.KARTS_VALUE: 7, P.STARTPOS_VALUE: 0, P.PERCHAR_VALUE: 0, P.ROUTES_VALUE: 0, P.SIZE_ALL_VALUE: 100},
-         P.TAB_ITEMS: {P.ITEM_RESPAWN_VALUE: P.RESPAWN_STD, P.ITEM_SPECIAL_VALUE: 0, P.ITEM_PERITEM_VALUE: 0},
+         P.TAB_ITEMS: {P.ITEM_RESPAWN_VALUE: P.RESPAWN_STD, P.ITEM_SPECIAL_VALUE: 0, P.ITEM_PERITEM_VALUE: 0, **{P.ITEMS_ALL_VALUES + 4 * k: 100 for k in range(3)}},
          P.TAB_RESET: {P.RESET_VALUES + 4 * k: x for k, x in enumerate(P.RESET_DEFAULTS)}}
 STOCK[P.TAB_RESET][P.LAPS_VALUE] = P.LAPS_STD
 
@@ -86,7 +86,8 @@ def entry(g, who, step=P.TOUR_STEPS):
     if step < P.TOUR_ITEMS:
         return []
     return named(g, P.ITML_LAST, len(P.ITEM_PRESETS), P.ITEMS_STD, P.TXT_ITML_NAME0, v(g, P.ITEM_PERITEM_VALUE) == 1 and step >= P.TOUR_PERITEM, v(g, P.ITEM_PRESET_VALUE), P.ITEMS_STD,
-                           (val(P.ITEM_SPECIAL_VALUE, 0, P.TXT_ERW_V_SPECIAL),),
+                           (val(P.ITEM_SPECIAL_VALUE, 0, P.TXT_ERW_V_SPECIAL),
+                            *(val(P.ITEMS_ALL_VALUES + 4 * k, 100, text) if step >= P.TOUR_EVERYTHING else None for k, text in enumerate(P.TXT_ITEMS_ALL_V))),
                            (val(P.ITEM_RESPAWN_VALUE, P.RESPAWN_STD, P.TXT_ERW_V_BOX, secs),))
 
 
@@ -112,7 +113,8 @@ def custom(g, step=P.TOUR_STEPS):
                              many(P.CHAR_SIZE_VALUES, P.CHARS + 1), val(P.ITEM_RESPAWN_VALUE, P.TOUR_ITEMS, P.RESPAWN_STD),
                              val(P.ITEM_SPECIAL_VALUE, P.TOUR_ITEMS, 0), peritem, many(P.ITEM_CELL_VALUES, len(P.ITEM_CELLS)),
                              many(P.RESET_VALUES, 3) if step >= P.TOUR_CHARS else P.RESET_DEFAULTS, block, val(P.LAPS_VALUE, P.TOUR_CHARS, P.LAPS_STD),
-                             P.size_pct(val(P.SIZE_ALL_VALUE, P.TOUR_CHARS, 100))))
+                             P.size_pct(val(P.SIZE_ALL_VALUE, P.TOUR_CHARS, 100)),
+                             model.items_all(many(P.ITEMS_ALL_VALUES, 3), peritem, step >= P.TOUR_EVERYTHING)))
 
 
 def champ_line(g, tune=None, step=P.TOUR_STEPS):
@@ -170,6 +172,7 @@ def stock(g):
     put(g, OPP_VALUE=P.OPP_STANDARD, NEW_VALUE=0, KARTS_VALUE=7, STARTPOS_VALUE=0, ROUTES_VALUE=0, SIZE_ALL_VALUE=100, PERCHAR_VALUE=0, ITEM_RESPAWN_VALUE=30,
         ITEM_SPECIAL_VALUE=0, ITEM_PERITEM_VALUE=0)
     g.write(g.gp + P.RESET_VALUES, struct.pack("<4i", *P.RESET_DEFAULTS, P.LAPS_STD))
+    g.write(g.gp + P.ITEMS_ALL_VALUES, struct.pack("<3i", 100, 100, 100))
 
 
 def test_plain(out):
@@ -328,6 +331,7 @@ def test_draws(out, n=40):
                 shot("erw%d" % k)
         names = {P.KARTS_VALUE: "Karts", P.STARTPOS_VALUE: "Startplatz", P.OPP_VALUE: "Tempo", P.NEW_VALUE: "Verbessert", P.ROUTES_VALUE: "Abkürzungen", P.SIZE_ALL_VALUE: "Größe",
                  P.ITEM_RESPAWN_VALUE: "Neue Box", P.ITEM_SPECIAL_VALUE: "Spezial",
+                 **{P.ITEMS_ALL_VALUES + 4 * k: n for k, n in enumerate(("I-Größe", "I-Treffer", "I-Dauer"))},
                  **{P.RESET_VALUES + 4 * k: n for k, n in enumerate(("Wasser", "Rand", "Taste", "Runden"))}}
         for off, values in DRAWS.items():
             print("  %-10s %s" % (names[off], ", ".join("%d: %d" % (x, counts[off].get(x, 0)) for x in values)))

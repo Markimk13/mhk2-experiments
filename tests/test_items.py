@@ -7,6 +7,7 @@ import struct
 import unittest
 
 import helpers
+from mhk2patch import consts as K
 from mhk2patch import model
 from mhk2patch.consts import (ITEM_FACTOR_COLS, ITEM_COL_SPEED, ITEM_CELLS_36, ITEMS7_OLD, ITEMS8_OLD, ITEMS9_OLD, ITEM_FX, ITEM_HALF, PU_MISSILE, KITEM_KART, ROCKET_REACH, ROCKET_KART, ROCKET_STEP, ROCKET_STEP_SMALL,
                               ROCKET_STEPS_MAX, GS_ROCKET_SPEED, GS_ROCKET_LOCKED, VAR_ITEM, VAR_BLOCK, ITEM_COL_SPECIAL, CHARS_BASE, HOLE_SND_SILENT, GLOW_ALPHA, GLOW_GROW, GLOW_UV, GOLD_ALPHA, HOLE_RADIUS, HOLE_SIZE, HOLE_HIGH, HOLE_SLOPE, HOLE_STEEP, HOLE_GROW, HOLE_FACE, HOLE_ABOVE, VAR_MAX, ICON_SIZES, ICON_LEFT, GLOW_BOX, HS_USED, ITEM_ALLOCS, ITEM_FACTOR, ITEM_GROW, ITEM_MODEL, ITEM_OWNER, MODEL_SCALE, PU_BALL, PU_FAKE, PU_XFIELD,
@@ -49,14 +50,14 @@ class Rows(unittest.TestCase):
         self.assertEqual((ROW_ITEM_RESPAWN, ROW_ITEM_SPECIAL), (ROW_LAST + 1, ROW_LAST + 2))
         self.assertEqual((ROW_ITEM_PERITEM, ROW_ITEM_CELL0), (ROW_ITEM_SPECIAL + 1, ROW_ITEM_SPECIAL + 2))
         self.assertEqual(ROW_ITEM_LAST, ROW_ITEM_CELL0 + len(ITEM_CELLS) - 1)
-        self.assertIn((PAGE_ITEMS, ROW_ITEM_RESPAWN, ROW_ITEM_CELL0), SUB_PAGES)
+        self.assertIn((PAGE_ITEMS, K.ROW_ITEMSX0, K.ROW_ITEMSX0 + 6), SUB_PAGES)
         self.assertIn((PAGE_ITEMD, ROW_ITEM_CELL0, ROW_ITEMD_END), SUB_PAGES)
         self.assertIn((PAGE_ITEMX, ROW_ITEMX0, ROW_ITEMX0 + ITEMX_SLOTS), SUB_PAGES)
         self.assertEqual(len(TXT_INFO), ROW_ROWS)       # (1.14: the resets behind the rows of "Items")
         self.assertEqual(TXT_INFO[ROW_ITEM_RESPAWN - 1:ROW_ITEM_SPECIAL], (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO))
-        # "Neue Box", "Pro Item", "Spezial-Items" (or the button "Items" in its place), "Zurück", then
+        # "Neue Box", "Pro Item", "Spezial-Items" (or the button "Items" in its place), "Größe", "Treffer", "Dauer", "Zurück", then
         # the label of "Am Limit" (empty here)
-        self.assertEqual(ITEMS_ITEM_ROWS, (ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM, ROW_ITEM_SPECIAL))
+        self.assertEqual(ITEMS_ITEM_ROWS, (ROW_ITEM_RESPAWN, ROW_ITEM_PERITEM, ROW_ITEM_SPECIAL) + K.ITEMS_ALL_ROWS)
         self.assertEqual(ITEMS_HIDDEN_ROW, ROW_ITEM_SPECIAL)
         self.assertEqual(ITEMS_ITEM_LIST, len(ITEMS_ITEM_ROWS))
         self.assertEqual(TUNE_LIMIT_ITEM["items"], ITEMS_ITEM_LIST + 2)
@@ -89,6 +90,49 @@ class Rows(unittest.TestCase):
         self.assertEqual(ITEM_OWN_VALUES, 0x234 + 56 * 0xB4)
         self.assertIn(56, HS_USED)
         self.assertLessEqual(ITEM_OWN_VALUES + 4 * ITEM_CELLS_36, ITEMS_BASE)
+
+
+class ItemsAll(unittest.TestCase):
+    """"Größe", "Treffer" and "Dauer" of the page "Items": one strength for all its items while "Pro Item" is off."""
+    def test_storage(self):
+        self.assertEqual((K.ITEMS_ALL_VALUES, K.ITEMS_ALL_MARK), (0xA57C, 0xA588))      # in the save files of the players
+        self.assertEqual([row_offset(r) for r in K.ITEMS_ALL_ROWS], [0xA57C, 0xA580, 0xA584])
+        self.assertEqual(K.ITEMS_ALL_ROW, (0, 400, 25, 100))
+        self.assertEqual(struct.pack("<I", K.ITEMS_ALL_MAGIC), b"ITMC")
+
+    def test_what_counts(self):
+        self.assertEqual(model.items_all((0, 400, 25)), (0, 400, 25))
+        for off in ({"peritem": 1}, {"opened": False}, {"marked": False}):
+            self.assertEqual(model.items_all((0, 400, 25), **off), (100, 100, 100))
+        self.assertEqual(model.items_all((-1, 401, 0x7FFFFFFF)), (100, 100, 100))       # a broken save
+
+    def test_cells(self):
+        std = list(K.item_std_values())
+        self.assertEqual(model.items_all_cells((100, 100, 100)), std)
+        cells = model.items_all_cells((50, 200, 400))
+        for (col, _), was, now in zip(ITEM_CELLS, std, cells):
+            self.assertEqual(now, was * {K.ITEM_COL_SIZE: 50, K.ITEM_COL_HIT: 200, K.ITEM_COL_DUR: 400}.get(col, 100) // 100)
+        # "Spezial-Items": three times as large and as long, a hit as long; inside the cells' range, also at 400 %
+        for item, col, times in ((4, K.ITEM_COL_SIZE, 3), (4, K.ITEM_COL_HIT, 1), (3, K.ITEM_COL_DUR, 3)):
+            k = ITEM_CELLS.index((col, item))
+            (_, _, normal), (_, _, strong) = model.var_default(model.items_all_cells((400, 400, 400)), item, 30)
+            s = K.var_cells(item).index(k)
+            self.assertEqual((normal[s], strong[s]), (4 * std[k], times * 4 * std[k]))
+            self.assertLessEqual(strong[s], item_cell_table(ITEM_CELLS[k])[1])
+
+    def test_own_settings(self):
+        for k in range(3):
+            items = [100] * 3
+            items[k] = 125
+            self.assertTrue(model.opp_custom(items=items))
+            self.assertFalse(model.opp_custom(items=items, peritem=1))                  # hidden
+            self.assertFalse(model.ach_hundred(3, 1, 50, 100, items=items))
+
+    def test_texts(self):
+        t = dict(text_overrides("de"))
+        self.assertEqual([t[K.TXT_ITEMD_FMT0 + c] % 200 for c in K.ITEMS_ALL_COLS], ["Größe: 200 %", "Treffer: 200 %", "Dauer: 200 %"])
+        self.assertEqual([t[n] % 200 for n in K.TXT_ITEMS_ALL_V], ["Größe 200 %", "Treffer 200 %", "Dauer 200 %"])
+        self.assertEqual([K.TXT_INFO[r - 1] for r in K.ITEMS_ALL_ROWS], [234, 235, 236])
 
 
 class Texts(unittest.TestCase):

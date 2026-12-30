@@ -78,6 +78,7 @@ TEXTS = {
              "<br><br>Gewinne eine Meisterschaft mit einer Vorlage<br>bei *Pro Item* (nicht *Standard*)."),
             ("Neu: Items bearbeiten", "Unter *Erweitert*, *Items* öffnet *Bearbeiten* jetzt"
              "<br>alle Werte, und Du kannst eigene Vorlagen speichern."
+             "<br><br>Ist *Pro Item* aus, gelten *Größe*, *Treffer*<br>und *Dauer* für alle Items zusammen."
              "<br><br>Gewinne eine Meisterschaft mit eigenen Werten<br>bei *Pro Item*. Dann bekommt jedes Item Varianten."),
             ("Neu: Tuning", "Die *Tuning-Klasse* ist die sechste Klasse. Hier fährst Du"
              "<br>mit Karts und Welten, die es im Spiel nicht gibt."
@@ -250,11 +251,16 @@ TEXTS = {
         "item_respawn_info": "Wie schnell kommt eine Item-Box wieder,<br>nachdem ein Kart sie genommen hat?"
                              "<br>3 s: wie im Spiel.",
         "item_special_info": "Wie oft ist ein Item ein Spezial-Item, dreimal so stark?"
-                             "<br>Größer: Wurfloch, X-Feld, Fakebox, Glibberkugel."
-                             "<br>Länger: Schutzschild, Turbodose, Blaulicht."
-                             "<br>Weiter: Lenkrakete. Für alle Karts. Dein Item leuchtet golden.",
+                             "<br>Es ist größer, wirkt länger oder fliegt weiter."
+                             "<br>Gilt für alle Karts. Dein Item leuchtet dann golden.",
         "peritem_row": "Pro Item",
-        "peritem_info": "Aus: Spezial-Items gilt für jedes Item, die Items wie im Spiel."
+        "items_all_infos": ("Wie groß sind Glibberkugel, Wurfloch, Fakebox und X-Feld?"
+                            "<br>Große treffen auch weiter.<br>100 %: wie im Spiel.",
+                            "Wie lange hält ein Treffer ein Kart auf? Gilt für Lenkrakete,"
+                            "<br>Glibberkugel, Wurfloch, Fakebox und X-Feld.<br>100 %: wie im Spiel.",
+                            "Wie lange wirken Blaulicht, Schutzschild und Turbodose?"
+                            "<br>100 %: wie im Spiel, 8 s, 15 s und 5 s."),
+        "peritem_info": "Aus: Was darunter steht, gilt für jedes Item."
                         "<br>Sonst: jedes Item hat eigene Werte, nach der gewählten Vorlage."
                         "<br>Enter zeigt alle Vorlagen.",
         "itml_title": "Vorlagen pro Item",
@@ -496,6 +502,7 @@ TEXTS = {
              "<br><br>Win a championship with a preset of<br>*Per item* (not *Standard*)."),
             ("New: edit items", "Under *Advanced*, *Items*, *Edit* now opens all values,"
              "<br>and you can save your own presets."
+             "<br><br>With *Per item* off, *Size*, *Hit* and *Time*<br>count for all items together."
              "<br><br>Win a championship with your own values<br>for *Per item*. Then every item gets variants."),
             ("New: Tuning", "The *tuning class* is the sixth class. Here you drive"
              "<br>karts and worlds that the game does not have."
@@ -666,11 +673,16 @@ TEXTS = {
         "item_respawn_info": "How soon does an item box come back<br>after a kart took it?"
                              "<br>3 s: as in the game.",
         "item_special_info": "How often is an item a special one, three times as strong?"
-                             "<br>Bigger: black hole, X-field, fake box, slime ball."
-                             "<br>Longer: shield, power can, siren."
-                             "<br>Further: homing missile. For all karts. Yours glows gold.",
+                             "<br>It is bigger, lasts longer or flies further."
+                             "<br>Counts for all karts. Yours glows gold then.",
         "peritem_row": "Per item",
-        "peritem_info": "Off: special items applies to every item, the items as in the game."
+        "items_all_infos": ("How big are slime ball, black hole, fake box and X-field?"
+                            "<br>Big ones also hit from further away.<br>100 %: as in the game.",
+                            "How long does a hit stop a kart? Counts for homing missile,"
+                            "<br>slime ball, black hole, fake box and X-field.<br>100 %: as in the game.",
+                            "How long do siren, shield and turbo can last?"
+                            "<br>100 %: as in the game, 8 s, 15 s and 5 s."),
+        "peritem_info": "Off: what stands below counts for every item."
                         "<br>Else: each item has its own values, as the chosen preset says."
                         "<br>Enter shows all presets.",
         "itml_title": "Presets per item",
@@ -1018,6 +1030,8 @@ def text_overrides(lang="de", version=None):
         (TXT_ERW_NONE + k, DESC_GREY % text) for k, text in enumerate(t["erw_last"])] + [
         (TXT_CHAMP_OPP_VALUES, "<scale 0.6>%s</scale>"),
         (TXT_PAUSE_LINES, PAUSE_GAP + "<scale 0.6><br>%s</scale>"),
+        (TXT_CHAMP_OPP_SMALL, "<scale 0.5>%s</scale>"),
+        (TXT_PAUSE_LINES_SMALL, PAUSE_GAP + "<scale 0.45><br>%s</scale>"),
         (271, "<scale 0.6>%s</scale>" % t["empty"]),
         (TXT_PAUSE_CLASS, "<scale 0.6>%s %%s</scale>" % (TXT_GROUP % (t["class"] + ":"))), (TXT_PAUSE_PRESET, "<scale 0.6>%s %%s</scale>" % (TXT_GROUP % (t["preset"] + ":"))),
         (TXT_PAUSE_PHYS, "<scale 0.6>, %s %s</scale>" % (TXT_GROUP % (t["phys"] + ":"), t["off"])),
@@ -1265,6 +1279,7 @@ def text_overrides(lang="de", version=None):
         *((TXT_ROUTES_ROW + k, "%s: %s" % (t["routes_row"], value)) for k, value in enumerate(t["routes"])),
         (TXT_ROUTES_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["routes_info"])), (TXT_ERW_V_ROUTES, t["routes_value"]),
         (TXT_SIZE_ALL_ROW, t["chars_head_size"] + ": %d %%"), (TXT_ERW_V_SIZE, t["size_all_value"]),
+        *((TXT_ITEMS_ALL_INFO0 + k, "<scale 0.6>%s</scale>" % (DESC_GREY % s)) for k, s in enumerate(t["items_all_infos"])),
         (TXT_SIZE_ALL_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["size_all_info"])),
         (TXT_PERCHAR_ROW, "%s: %s" % (t["perchar_row"], t["off"])),
         (TXT_PERCHAR_ROW + 1, "%s: %%s" % t["perchar_row"]),       # (the preset's name)

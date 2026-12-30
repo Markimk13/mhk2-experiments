@@ -3,6 +3,8 @@ usage: variants_race.py <build dir> <out dir> step [step ...]     (E2E_PLANNERS:
 
   fx       every value the race start computes, for random variants of all items (km_var, the copies of the game's
            settings km_gsv, the factors per variant) against the model; "Pro Item" off with "Spezial-Items" 30 %; a time trial.
+  all      "Größe", "Treffer" and "Dauer" of the page "Items" (every item, "Pro Item" off): the values of the race, a normal and
+           a special Fakebox, Wurfloch and Turbodose in it; "Pro Item" on, a time trial and a save without the marker: no effect.
   draw     50 karts, only Fakeboxes, their variants with the shares 70/50/40/30/10 (draw2: 5/100/0/55/20), "Neue Box" 1 s (DRAW_BOX, 1: 0.1 s): DRAW_S (50) s: the variants the karts got.
   fake, xfield, hole   the placed items with five variants each: dropped by player 1: the size drawn, how far it hits
            kart 1 (it does just inside of model.item_reach, not just outside), how long the hit lasts.
@@ -124,6 +126,76 @@ def step_fx(g):
     race(g, {4: rand_vars(rnd, 4, 3)}, mode=0)
     print("  time trial: %d values, the game's" % check_fx(g, None, on=False))
     g.end()
+
+
+def set_all(g, values, mark=Q.ITEMS_ALL_MAGIC):
+    g.write(g.gp + Q.ITEMS_ALL_VALUES, struct.pack("<3iI", *values, mark))
+
+
+def step_all(g):
+    std = Q.item_std_values()
+    for values in ((200, 50, 300), (0, 400, 25), (400, 0, 400), (75, 125, 0), (100, 100, 100)):
+        for special in (0, 30):
+            set_all(g, values)
+            race(g, {}, peritem=0, special=special)
+            n = check_fx(g, [M.var_default(M.items_all_cells(values), i, special=special) for i in range(Q.ITEMS_N)])
+            print("  %s, Spezial-Items %d %%: %d values" % (values, special, n), flush=True)
+            g.end()
+    for what, args, mark in (("Pro Item on", dict(peritem=1), Q.ITEMS_ALL_MAGIC), ("no marker", dict(peritem=0), 0)):
+        set_all(g, (200, 50, 300), mark)
+        race(g, {}, **args)
+        print("  %s: %d values, the game's" % (what, check_fx(g, [M.var_default(std, i) for i in range(Q.ITEMS_N)])), flush=True)
+        g.end()
+    set_all(g, (200, 50, 300))
+    race(g, {}, peritem=0, mode=0)
+    print("  time trial: %d values, the game's" % check_fx(g, None, on=False), flush=True)
+    g.end()
+    # what it does: the size drawn, how long a hit and the Turbodose last
+    for size, hit, dur in ((200, 50, 200), (50, 200, 50)):
+        for k in (0, 1):
+            missed = None
+            for kind, y in ((P.PU_FAKE, 0.80), (P.PU_HOLE, 0.70), (P.PU_HOLE, 0.70), (P.PU_HOLE, 0.70)):
+                if kind == P.PU_HOLE and missed is False:            # (a Wurfloch put under a kart misses it now and then, own variants too)
+                    continue
+                set_all(g, (size, hit, dur))
+                race(g, {}, peritem=0, special=50, mode=3)
+                me, other = g.cs[0], g.cs[1]
+                g.calm(me)
+                e = g.fire(me, kind, special=k, rear=1)
+                t0 = time.time()
+                while g.read(e + 0x44, 1)[0] != 1 and time.time() - t0 < 4:
+                    time.sleep(0.01)
+                g.place(e, tuple(a + b for a, b in zip(g.vec(e + 0x10), (0, 60, 0))))
+                g.ghosts([me])
+                g.wait(1.5)
+                scale = g.f(e + 0x5C) / 2.5 if kind == P.PU_HOLE else g.f(g.u32(e + P.ITEM_MODEL[kind]) + P.MODEL_SCALE)
+                want = size / 100 * (3 if k else 1)
+                g.calm(other)
+                t0 = time.time()
+                while not g.hit_state(other) and time.time() - t0 < 2:
+                    c = g.vec(other + 0x10)
+                    g.place(e, (c[0], c[1] - 0.285 + y, c[2]))
+                    time.sleep(0.005)
+                if kind == P.PU_HOLE:
+                    tries, missed = (tries if missed else 0) + 1, not g.hit_state(other)
+                    if missed and tries < 3:
+                        print("  the Wurfloch missed: again")
+                        g.end()
+                        continue
+                t1 = g.race_time()
+                while g.hit_state(other) and g.race_time() - t1 < 20:
+                    time.sleep(0.005)
+                held, model = g.race_time() - t1, M.hit_seconds(kind, hit / 100, g.i32(other + 0x330))
+                check(near(scale, want, 0.02) and abs(held - model) < 0.12, "%s %s, Größe %d %%, Treffer %d %%: drawn %.2f (%.2f), hit %.2f s (%.2f)" % (
+                    B.NAMES[kind], "special" if k else "normal", size, hit, scale, want, held, model))
+                g.end()
+            set_all(g, (size, hit, dur))
+            race(g, {}, peritem=0, special=50)
+            g.fire(g.cs[0], P.PU_TURBO, special=k)
+            time.sleep(0.05)
+            left, want = g.f(g.cs[0] + 0x278), 5 * dur / 100 * (3 if k else 1)
+            check(want - 0.25 <= left <= want, "Turbodose %s, Dauer %d %%: %.2f s on the clock (%.1f)" % ("special" if k else "normal", dur, left, want))
+            g.end()
 
 
 def step_draw2(g):

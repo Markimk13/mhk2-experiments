@@ -417,7 +417,8 @@ and data in a new section, `.mod200`.
   it into the class's block, so it uses free entries of the championship tables. The highscore
   browser shows these lists as classes 22 to 27.
 - **Hidden rows have no effect** (1.14, issue #41). `opp_hidden` says which rows a tab hides: *Tempo*, *Verbesserte
-  Gegner* and *Größe* while *Pro Fahrer* is on, *Spezial-Items* while *Pro Item* is on, and what the walkthrough has not opened. Each
+  Gegner* and *Größe* while *Pro Fahrer* is on, *Spezial-Items*, *Größe*, *Treffer*
+  and *Dauer* while *Pro Item* is on, and what the walkthrough has not opened. Each
   reader of a row asks the same questions first (`opp_perchar`, `items_peritem`, `vars_on`, `tour_open`): the race, `ch_custom`,
   `ch_opp_stock`, `tour_win` and the lines. The cell *Spezial* of an item with own variants does not count either
   (`items_custom`). `erw_std` and `erw_random` leave the hidden rows alone. The values stay in the save.
@@ -456,12 +457,18 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   expands the variants of all items into `km_var`. The built-in presets with variants have them in a table of
   the payload (`item_preset_vars`), in the same form as an own preset in `settings.dat`. An item that the player did not change has two,
   derived from its cells: *Normal*, and *Spezial* with *Größe*, *Dauer* and the *Reichweite* of the
-  Lenkrakete × 3. With *Pro Item* off, *Spezial* has the percentage of *Spezial-Items*. `items_fx` then
+  Lenkrakete × 3. With *Pro Item* off, *Spezial* has the percentage of *Spezial-Items*, and the cells are the game's, times the
+  rows of the next point. `items_fx` then
   computes every strength for each variant: a copy of [PowerUpInfo] per variant (`km_gsv`) and one float
   per variant and item (`km_hit`, `km_hitadd`, `km_lenx`, `km_look`, `km_throw`, `km_life`). The hit
   messages first call `hit_var`, which writes down the variant for the kart that is hit (`km_hitv`).
   `model.py` has the same rules: `var_load`, `var_save`, `var_draw`, `var_pct`, `var_share_step`, `var_add` and
   `var_delete`.
+- **Größe, Treffer and Dauer of Items** (1.14, issue #43). One strength in % for every item that has the column, while *Pro
+  Item* is off. `items_all` returns it. It returns 100 while *Pro Item* is on, while the walkthrough has the rows closed (they
+  open with *Bearbeiten*), without the marker `ITMC` and for a value out of range. `var_load` multiplies the cells with it when
+  `items_on` found a championship (`km_varstd` 2), before *Spezial* takes its × 3. `ch_custom` and `erw_items` ask it too. The
+  Python mirror is `model.items_all`.
 - **How many times** (*Anzahl*). `item_got` puts the uses behind the first one into `km_more`, a byte per kart. The game takes the
   item after its use (0x433129), and `item_gone` leaves it while `km_more` has uses left. `item_act` counts down and sets bit 7: one of
   several uses is done. `fire_key` (in place of the read of the key, 0x433113) needs the key up once between two uses of one item.
@@ -618,8 +625,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   its owner from at most the game's reach in the first 1.5 s.
   With *Reichweite* below 100 %, a normal Glibberkugel or Wurfloch has the 1.5 s too: it is thrown slower
   than in the game, and the kart drove into it 0.05 s after the throw.
-- **Highscores.** `ch_custom` counts *Neue Box* other than 3 s and *Spezial-Items* other than
-  0 %, or with *Pro Item* on any cell other than *Standard*, as own settings. So does a changed variant with
+- **Highscores.** `ch_custom` counts *Neue Box* other than 3 s, *Spezial-Items* other than
+  0 % and *Größe*, *Treffer* or *Dauer* other than 100 %, or with *Pro Item* on any cell other than *Standard*, as own settings. So does a changed variant with
   a share above 0 (`vars_custom`).
 
 ## Walkthrough
@@ -1544,7 +1551,8 @@ patch keeps its records.
   eight slots of *Fahrer*, then eight of *Items* at 0x26C0, 90 bytes each: the values as 36 words (*Fahrer*
   uses 29), the name (16 bytes, empty: *Eigene N*) and a word that is 1 in a filled slot.
   The 37th value of *Items*, *Tempo* of the Lenkrakete, is apart: a word per slot at 0xA568, behind the names of the first variants, stored
-  XOR 100. In entry 56:
+  XOR 100. Behind these words are *Größe*, *Treffer* and *Dauer* of the page *Items*, a dword each in %, at 0xA57C, with the marker
+  `ITMC` at 0xA588 (without it: 100). In entry 56:
 
   | Offset | Content |
   | --- | --- |

@@ -47,12 +47,13 @@ def i32w(g, off, v):
     g.write(g.gp + off, struct.pack("<i", v))
 
 
-def set_items(g, respawn, special=0, entry=None, base=0):
-    """"Items"; entry: "Pro Item" on with this entry of the list; base: where the values of "Geändert" come from (0: unknown)."""
+def set_items(g, respawn, special=0, entry=None, base=0, all_=(100, 100, 100)):
+    """"Items"; all_: "Größe", "Treffer", "Dauer"; entry: "Pro Item" on with this entry of the list; base: where the values of "Geändert" come from (0: unknown)."""
     i32w(g, P.ITML_LAST, base)
     i32w(g, P.ITEM_RESPAWN_VALUE, respawn)
     i32w(g, P.ITEM_SPECIAL_VALUE, special)
     i32w(g, P.ITEM_PERITEM_VALUE, int(entry is not None))
+    g.write(g.gp + P.ITEMS_ALL_VALUES, struct.pack("<3iI", *all_, P.ITEMS_ALL_MAGIC))
     i32w(g, P.ITEM_PRESET_VALUE, entry or 0)
     for k, value in enumerate(P.item_std_values()):
         i32w(g, P.ITEM_CELL_VALUES + 4 * k, value)
@@ -98,11 +99,13 @@ def cases(t, humans=1):
     special, back = t[P.TXT_ERW_V_SPECIAL] % 100, t[P.TXT_ERW_V_START]
     reset = t[P.TXT_ERW_V_LAPS] % 5 + ", " + ", ".join(t[P.TXT_ERW_V_RESET0 + k] % secs(t, 95) for k in range(3))
     wide = ", ".join((t[P.TXT_ERW_V_TEMPO] % -100, t[P.TXT_ERW_V_NEW] % 6, karts(50), back))
+    strong = ", ".join(t[n] % x for n, x in zip(P.TXT_ITEMS_ALL_V, (400, 375, 350)))
     out = dict(resets=(95,) * 3, laps=5)
     return (("none", (30,), {}, "", "", ""),
-            ("none_on", (30, 100, P.ITEMS_STD), dict(entry=P.CHARS_STD, tempo=50, improved=6), "", "", ""),        # on, but "Standard"; the hidden rows are set
+            ("none_on", (30, 100, P.ITEMS_STD, 0, (200, 50, 25)), dict(entry=P.CHARS_STD, tempo=50, improved=6), "", "", ""),        # on, but "Standard"; the hidden rows are set
             ("opp", (30,), dict(karts=20), karts(20), "", ""),
             ("items", (45, 100), {}, "", special + ", " + box(45), ""),
+            ("strength", (30, 0, None, 0, (100, 200, 100)), {}, "", t[P.TXT_ITEMS_ALL_V[1]] % 200, ""),
             ("reset", (30,), dict(resets=(P.RESET_DEFAULTS[0], 10, 0)), "", "", t[P.TXT_ERW_V_RESET0 + 1] % secs(t, 10)),
             ("laps", (30,), dict(laps=2), "", "", t[P.TXT_ERW_V_LAPS] % 2),
             ("opp_items", (10, 0, P.ITEMS_CHANGED), dict(entry=fig), figs[fig], box(10) + ", " + names[0], ""),
@@ -112,7 +115,7 @@ def cases(t, humans=1):
             ("items_reset", (10,), out, "", box(10), reset),
             ("all", (45, 100, long), dict(karts=50, back=1, entry=fig, **out),
              ", ".join((karts(50), back, figs[fig])), box(45) + ", " + names[long], reset),
-            ("all_off", (45, 100), dict(WIDE, **out), wide, special + ", " + box(45), reset))
+            ("all_off", (45, 100, None, 0, (400, 375, 350)), dict(WIDE, **out), wide, ", ".join((special, strong, box(45))), reset))
 
 
 CAPTIONS = P.TXT_ERW_PART0 + 1, P.TXT_ERW_PART0 + 2, P.TXT_ERW_PART_RESET
@@ -167,6 +170,12 @@ def pause_page(g, t, out, step):
         pause_check(g, t, out, "%s_%s" % (step, name), menu, page, lines(t, *parts))
 
 
+def closed(t, items):
+    """The values of "Items" without "Größe", "Treffer", "Dauer", which the walkthrough opens last."""
+    heads = tuple(t[n].split("%")[0] for n in P.TXT_ITEMS_ALL_V)
+    return ", ".join(x for x in items.split(", ") if not x.startswith(heads))
+
+
 def locked(g, t, out):
     menu, page = PL.pause(g)
     name, args, opp, *parts = cases(t)[-1]
@@ -176,7 +185,7 @@ def locked(g, t, out):
         set_tour(g, step)
         first = ", ".join(parts[0].split(", ")[:2])          # tempo, improved: before "Karts" is open
         want = ("" if step < P.TOUR_OPP else parts[0] if step >= P.TOUR_KARTS else first,
-                parts[1] if step >= P.TOUR_ITEMS else "", parts[2] if step >= P.TOUR_CHARS else "")
+                parts[1] if step >= P.TOUR_EVERYTHING else closed(t, parts[1]) if step >= P.TOUR_ITEMS else "", parts[2] if step >= P.TOUR_CHARS else "")
         pause_check(g, t, out, "locked_%d" % step, menu, page, lines(t, *want))
 
 
@@ -187,6 +196,8 @@ def champ_page(g, t, out):
         for name, args, opp, *parts in cases(t) + stock_cases(t):
             if tour is not None and name not in ("none", "opp", "opp_items", "all_off", "back", "back_look"):
                 continue
+            if tour is not None:
+                parts = parts[0], closed(t, parts[1]), parts[2]
             g.page(0)
             set_items(g, *args)
             set_opp(g, **opp)

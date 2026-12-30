@@ -421,9 +421,10 @@ ITEM_CELLS, ITEM_PRESETS, pages 29h / 2Ah, layout), `consts/presets.py` (storage
 `consts/extras.py` (ITEM_FX, ITEM_HIT_SITES, GS_READ_END), `consts/menu.py` (texts 930..992).
 Model: `model.items_choose`, `items_edit`, `item_draw`, `item_fx`, `opp_custom(peritem, cells)`.
 
-- **Rows and pages:** *Items* (28h) has *Neue Box* (43), *Pro Item* (45, Aus/An) and
-  *Spezial-Items* (44) in that order (ITEMS_ITEM_ROWS); with *Pro Item* on, row 44 is hidden
-  (`opp_hidden`) and the button *Items: <entry>* (ITEMS_ITEM_LIST 3) sits in its place. A change
+- **Rows and pages:** *Items* (28h) has *Neue Box* (43), *Pro Item* (45, Aus/An),
+  *Spezial-Items* (44), and since 2026-12-30 *Größe*, *Treffer*, *Dauer* (ITEMS_ALL_ROWS, see the last section) in that order
+  (ITEMS_ITEM_ROWS); with *Pro Item* on, all but the first two are hidden
+  (`opp_hidden`) and the button *Items: <entry>* (ITEMS_ITEM_LIST 6) sits in the place of *Spezial-Items*. A change
   of *Pro Item* builds the page anew with the cursor on it. The button opens the list (29h, the
   *Fahrer* list's code with ITML_LIST: *Eigene* | *Standard*, *Alle gleich*, *Nur Angriff*, *Nur
   Tempo* | *Starke Items*, *Schwache Items*, *Chaos* | since 1.14-pre139 *Große Fallen*, *Lang gestoppt*,
@@ -1408,3 +1409,23 @@ The user: "langsamere raketen sind langsamer als die karts selbst, das macht kei
   `model.rocket_speed` is the same in Python.
 - **Measured** (`rocket_race.py`, units/s without / with a target, *Tempo* 50, 100, 200 %; in brackets the karts' 95 %): 150 cc 50/50, 70/90, 140/180 (49);
   250 cc 61/61, 86/110, 171/220 (60); 300 cc 67/67, 88/113, 176/226 (69); 160/200 (the user's race) 63/63, 88/113, 176/226 (61); Rakete 91/91, 126/163, 253/325 (87).
+
+## Built: *Größe*, *Treffer*, *Dauer* for all items on the page *Items* (1.14-pre426, 0b32707, 2026-12-30)
+
+The user: "ohne item varianten würden glaub doch grösse und treffer sinn machen", "ok, passt dann die 3 neuen zeilen für die items".
+
+- **Rows** 96..98 (`ITEMS_ALL_ROWS`), 0..400 % step 25, only while *Pro Item* is off. *Größe*: Glibberkugel, Wurfloch, Fakebox, X-Feld. *Treffer*:
+  the five attack items. *Dauer* in %: Blaulicht, Schutzschild, Turbodose. *Spezial* is on top: × 3 for *Größe* and *Dauer*, not for *Treffer*.
+- **Sub rows:** the items of the page are `ROW_ITEMSX0` + n now, because the rows are not one behind the other. `items_item_rows` must stand
+  right before `opp_item_rows` (`opp_item_map` reads both as one table). `ROW_CHARSX0` is 127: the next row has no room below 80h, so `ROW_CHARSX0`
+  has to stay the last one and compared as imm32.
+- **Saved** at GP+A57Ch (3 dwords, marker `ITMC` at GP+A588h), behind `ITML_MORE` in the last run of `VAR_RUNS`. 24 bytes are free there.
+- **Race:** `items_on` sets `km_varstd` 2 in a championship without *Pro Item*, and `var_load` multiplies the game's cells with `items_all`
+  (1: the game's cells, 0: the own ones). No new `km_` field: `KART_MEM` is full. `model.items_all`, `model.items_all_cells`.
+- **Walkthrough:** they open with *Bearbeiten* (`TOUR_EVERYTHING`). `items_all_custom` is for `ch_custom`, so *Hundert gegen 49* too.
+- **Zufall** and *R* draw 50 to 200 %.
+- **Too wide lines:** `erw_wide` (tags do not count) chooses the smaller texts `TXT_CHAMP_OPP_SMALL` (0.5, above 74 characters) and
+  `TXT_PAUSE_LINES_SMALL` (0.45, above 62).
+- **Tests:** `variants_race.py all` (every value of the race against the model, the drawn size, a hit, the Turbodose, no effect with *Pro Item* on, in a
+  time trial and without the marker), `items_page_look.py`, `hidden_rows.py`. A Wurfloch that a test puts under a kart misses it now and then
+  (2 of 10 with own variants, 0 of 10 with the rows, once in the first run): the test's placing, so `all` tries up to three times.

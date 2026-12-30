@@ -73,6 +73,7 @@ TEXTS = {
          "<br><br>Gana un campeonato con una plantilla de<br>*Por objeto* (no *Estándar*)."),
         ("Nuevo: editar objetos", "En *Avanzado*, *Objetos*, *Editar* abre ahora"
          "<br>todos los valores y puedes guardar tus plantillas."
+         "<br><br>Con *Por objeto* en No, *Tamaño*, *Impacto* y *Duración*<br>valen para todos los objetos."
          "<br><br>Gana un campeonato con tus propios valores<br>en *Por objeto*. Después, cada objeto tendrá variantes."),
         ("Nuevo: Tuning", "La *clase Tuning* es la sexta clase. Aquí conduces"
          "<br>karts y mundos que no existen en el juego."
@@ -245,11 +246,16 @@ TEXTS = {
     "items": "Objetos", "item_respawn": "Nueva caja", "item_special": "Objetos especiales",
     "item_respawn_info": "¿Cuánto tarda en volver una caja<br>después de que un kart la coja?<br>3 s: como en el juego.",
     "item_special_info": "¿Cada cuánto es especial un objeto, tres veces más fuerte?"
-                         "<br>Más grande: agujero negro, campo X, caja falsa, bola viscosa."
-                         "<br>Más tiempo: escudo, lata turbo, sirena."
-                         "<br>Más lejos: misil guiado. Para todos los karts. El tuyo brilla en dorado.",
+                         "<br>Es más grande, dura más o llega más lejos."
+                         "<br>Vale para todos los karts. El tuyo brilla entonces en dorado.",
     "peritem_row": "Por objeto",
-    "peritem_info": "No: Objetos especiales vale para todos, como en el juego."
+    "items_all_infos": ("¿Qué tamaño tienen bola viscosa, agujero negro, caja falsa y campo X?"
+                        "<br>Los grandes también alcanzan más lejos.<br>100 %: como en el juego.",
+                        "¿Cuánto tiempo detiene un impacto a un kart? Vale para misil guiado,"
+                        "<br>bola viscosa, agujero negro, caja falsa y campo X.<br>100 %: como en el juego.",
+                        "¿Cuánto duran sirena, escudo y lata turbo?"
+                        "<br>100 %: como en el juego, 8 s, 15 s y 5 s."),
+    "peritem_info": "No: lo que está debajo vale para todos los objetos."
                     "<br>Con plantilla: cada objeto tiene los valores de la plantilla elegida."
                     "<br>Intro muestra todas las plantillas.",
     "itml_title": "Plantillas por objeto",

@@ -138,7 +138,7 @@ def emit_var_load(a):
     std, top = "0x%08X" % cell_std(a), "0x%08X" % (cell_std(a) - 4)
     cells, mult, steps = at(a, "var_cells"), at(a, "var_mult"), at(a, "item_steps")
     # eax = the item, edi = VAR_W bytes for it. While the variants are not open, and for an item whose block is empty,
-    # the two of model.var_default; with km_varstd from the game's strengths and km_special. Keeps every register.
+    # the two of model.var_default; with km_varstd from the game's strengths and km_special (2: with items_all on them). Keeps every register.
     # (std: the game's values of the cells in tune_rows, top: the largest ones)
     ins(a, "var_load:; pushad; call tune_base; mov esi,eax")
     t_mov(a, "ebx", GP_POINTER)
@@ -146,7 +146,14 @@ def emit_var_load(a):
         "xor ecx,ecx",                                                   # the strengths of "Normal" and "Spezial"
         "var_load_str:; lea eax,[ecx+esi*4]", f"movzx eax,byte [ebp+eax+{cells}]; cmp eax,{len(ITEM_CELLS)}; jae. var_load_str_next",
         f"mov edx,[ebx+eax*4+{CELLS}]; cmp [ebp+{at(a, 'km_varstd')}],0; je var_load_own",
-        f"movsx edx,word [ebp+eax*8+{std}]", "var_load_own:")
+        f"movsx edx,word [ebp+eax*8+{std}]; cmp [ebp+{at(a, 'km_varstd')}],2; jne var_load_own")
+    # a championship without "Pro Item": times "Größe", "Treffer" or "Dauer" of "Items"
+    ins(a, "push eax; push ecx")
+    for k, col in enumerate(ITEMS_ALL_COLS):
+        first = ITEM_CELLS.index((col, ITEM_COL_ITEMS[col][0]))
+        ins(a, f"mov ecx,{k}; cmp eax,{first}; jb var_load_all{k}; cmp eax,{first + len(ITEM_COL_ITEMS[col])}; jb var_load_all; var_load_all{k}:")
+    ins(a, "jmp var_load_all_none", f"var_load_all:; mov eax,ebx; call items_all; imul ecx,edx; mov eax,ecx; xor edx,edx; mov ecx,{ITEMS_ALL_ROW[3]}; div ecx; mov edx,eax",
+        "var_load_all_none:; pop ecx; pop eax", "var_load_own:")
     t_tour(a, TOUR_VARS)
     ins(a, "jae var_load_open; push ebx", f"movzx ebx,word [ebp+eax*4+{steps}]; test ebx,ebx; je var_load_low",
         "cmp edx,ebx; jle var_load_low; mov edx,ebx", "var_load_low:; pop ebx", "var_load_open:",
@@ -216,10 +223,9 @@ def emit_var_load(a):
 
 def emit_vars_race(a):
     """The variants of this race (vars_race)."""
-    # From items_on (ebp = tune_T; km_peritem and km_special are set): every item's variants into km_var, "Liegezeit"
+    # From items_on (ebp = tune_T; km_varstd and km_special are set): every item's variants into km_var, "Liegezeit"
     # of each in s into km_life. Clobbers eax, ecx, edx, edi.
-    ins(a, "vars_race:", f"mov eax,[ebp+{at(a, 'km_peritem')}]; xor eax,1; mov [ebp+{at(a, 'km_varstd')}],eax",
-        f"xor eax,eax; lea edi,[ebp+{at(a, 'km_var')}]",
+    ins(a, "vars_race:", f"xor eax,eax; lea edi,[ebp+{at(a, 'km_var')}]",
         "vars_race_item:; call var_load", f"add edi,{VAR_W}; inc eax; cmp eax,{ITEMS_N}; jb vars_race_item",
         f"mov [ebp+{at(a, 'km_varstd')}],0",
         "xor ecx,ecx; xor edx,edx", "vars_race_life:")

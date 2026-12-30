@@ -412,8 +412,11 @@ def emit_edit_page(a):
     a.label("sub_build_limit")
     limit_label(a, "57", "push        edi", "8B C3", "mov         eax,ebx")   # behind the buttons
     # the explanation of the selected row: empty here, page_update fills it in
-    for name, page in (("kart", PAGE_KART), ("erw", PAGE_ERW), ("items", PAGE_ITEMS), ("reset", PAGE_RESET)):
-        ins(a, f"mov edi,{TUNE_Y_INFO[name]}; cmp ebx,{page}; je sub_build_info")
+    for name, page in (("kart", PAGE_KART), ("erw", PAGE_ERW), ("reset", PAGE_RESET)):
+        ins(a, f"mov edi,{TUNE_Y_INFO[name]}; cmp ebx,{page}; je. sub_build_info")
+    ins(a, f"cmp ebx,{PAGE_ITEMS}; jne sub_build_info_opp; mov edi,{TUNE_Y_INFO['items']}")
+    t_mov(a, "eax", GP_POINTER)
+    ins(a, f"call items_peritem; je. sub_build_info; push {TOUR_EVERYTHING}; call tour_open; jb. sub_build_info; mov edi,{ITEMS_Y_INFO_ALL}; jmp. sub_build_info; sub_build_info_opp:")
     a.raw("BF " + _le(TUNE_Y_INFO["opp"]), "mov         edi,%s" % _imm(TUNE_Y_INFO["opp"]))
     t_mov(a, "eax", GP_POINTER)
     ins(a, f"call opp_perchar; jne sub_build_info_off; mov edi,{OPP_Y_INFO_ON}; jmp sub_build_info; sub_build_info_off:; push {TOUR_CHARS}; call tour_open; jae sub_build_info; mov edi,{OPP_Y_INFO_TOUR}")
