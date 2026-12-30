@@ -180,18 +180,17 @@ def main():
         if a.chars_preset is not None:
             r.write(r.gp + P.CHARS_PRESET_VALUE, struct.pack("<i", a.chars_preset))
             print("chars preset %d" % a.chars_preset, flush=True)
-    if a.size is not None:                             # "Größe" of the 7 characters and "Du" in percent (one value or 8), needs --chars-on
-        import patch_200cc as P
-        sizes = ([int(x) for x in a.size.split(",")] * 8)[:8]
-        assert a.chars_on not in (None, "off"), "--size needs --chars-on 1111111"
-        r.write(r.gp + P.CHAR_SIZE_VALUES, struct.pack("<8i", *map(P.size_code, sizes)))
-        r.write(r.gp + P.CHARS_SIZE_MARK, struct.pack("<I", P.CHARS_SIZE_MAGIC))
+    # The game saves its settings: without these two, a race would have the size and the laps of the run before.
+    import patch_200cc as P
+    sizes = ([int(x) for x in (a.size or "100").split(",")] * 8)[:8]    # "Größe" of the 7 characters and "Du" in percent (one value or 8)
+    assert a.size is None or a.chars_on not in (None, "off"), "--size needs --chars-on 1111111"
+    r.write(r.gp + P.CHAR_SIZE_VALUES, struct.pack("<8i", *map(P.size_code, sizes)))
+    r.write(r.gp + P.CHARS_SIZE_MARK, struct.pack("<I", P.CHARS_SIZE_MAGIC))
+    if a.size is not None:
         print("sizes %s" % sizes, flush=True)
-    if a.laps is not None:                             # "Runden" of "Strecke", the resets as in the game
-        import patch_200cc as P
-        r.write(r.gp + P.RESET_VALUES, struct.pack("<3i", P.RESET_STD, 0, 0))
-        r.write(r.gp + P.LAPS_VALUE, struct.pack("<i", a.laps))
-        r.write(r.gp + P.RESET_MARK, struct.pack("<I", P.RESET_MAGIC))
+    r.write(r.gp + P.RESET_VALUES, struct.pack("<3i", P.RESET_STD, 0, 0))                     # "Runden" of "Strecke", the resets as in the game
+    r.write(r.gp + P.LAPS_VALUE, struct.pack("<i", 3 if a.laps is None else a.laps))
+    r.write(r.gp + P.RESET_MARK, struct.pack("<I", P.RESET_MAGIC))
     if a.geo_tables:                                   # a table per kart number for this race (7 * 512 bytes)
         import geo_params as G
         blob = open(a.geo_tables, "rb").read()

@@ -196,23 +196,27 @@ and data in a new section, `.mod200`.
   orange arrows, an arrow item for the mouse only. `kres_update` turns the pages with *left* and *right* or a click on an arrow, and gives
   the selection back to the button that had it (`km_resbtn`) after each frame's input. The mouse on the number is noted in `km_reshover`.
 - **Shortcuts** (1.14). `sandbox/tools/geo_driver.asm`, "Routes", holds the code and the format. The
-  ways are a table in the code section (`geo_routes.inc`, about 3.9 KB): points every 5 units with an
+  ways are a table in the code section (`geo_routes.inc`, about 5 KB): points every 5 units with an
   absolute place and a speed. Path progress and lateral are of no use beside the road.
   - Both drivers, the game's and the learned one, steer along the planner's ten nodes. The hook at
     0x439F08 puts the nodes of a kart on a shortcut onto the points of the table. The speed limit
     of the kart (car+33Ch) becomes the speed of the table.
   - A kart decides once for each pass, when its progress crosses the entry. It must be within 14
     units of the first point and between the least and the highest entry speed. The chance is
-    c + c · r · (1 − 2 · P / P1), with the chance c and the risk r of the shortcut (`route_chance` in
+    c · (1 − w · v · P / P1), with the chance c and the caution v of the shortcut (`route_chance` in
     `model.py`). P are the championship points of the kart's place in a race of that many karts, P1 those of the
-    first place. So all places without points have c · (1 + r). The one in *Fabrik* has a second pair of values for
-    a free way: at most two movable things within 1.5 units of the line.
+    first place. The weight w is 1 in the kart's last lap, 0.5 in the lap before it and 0 earlier. So a race of one
+    lap has the full weight. The one in *Fabrik* has a second pair of values for a free way: at most two movable
+    things within 1.5 units of the line.
+  - Two more values of a shortcut can keep a kart from it (`route_fits`). The first is the smallest
+    and the largest kart size. The second is a mark that the first third of the karts stays on the road, in every lap. Only the long shortcut in
+    *Bergwerk* has this mark.
     The least entry speed in *Fabrik* holds only while things stand in the way, because a slow kart cannot push
     the barrels away.
   - A point can hold a check: the kart must have at least, or at most, a certain speed there. If
     not, it goes on along the road. The checks stand 5 to 15 units after the entry, where the way still runs on
-    the road. At the big jump in *Bergwerk* it is 5 units, because the road has a hairpin there and a later kart cannot
-    brake in time. A kart that loses its speed in a crowd after the check can still fall.
+    the road. At the big jump in *Bergwerk*, the way starts 25 units earlier, on the road, so that the karts are
+    already on the line at the check. The road has a hairpin there, and a later kart cannot brake in time. A kart that loses its speed in a crowd after the check can still fall.
   - Before the three jumps (two in *Bergwerk*, one in *Sumpf*), the check is a computed flight (`rt_fly`, mirror:
     `route_jump` in `model.py`). It uses the kart's present speed, its mass, its downforce and the gravity. In
     the air, these give a constant acceleration, so the flight is a parabola. The kart must be high enough at the
