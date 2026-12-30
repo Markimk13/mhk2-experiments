@@ -9,15 +9,8 @@ An entry says: tool and check, what it saw, how often, the suspected cause.
 
 ## Flaky (fails now and then)
 
-- `challenge_next.py level pause_saved saving`, "level 1, no medal: finished" (2026-12-28, once, with six test games at a time; the same part alone
-  was fine right after): the race never started, the game stood in the main menu, and every check after it failed. `challenge_levels.start` tells by its
-  return value whether the race runs, but nobody looks at it. Suspected: the press on *Weiter* was lost. To do: stop there with a clear message, find the lost press.
-
-- `challenge_levels.py race`, "slower than bronze: finished" (2026-12-29, once in the whole row, green in the four runs after it): the kart stood at 0 km/h with 7 m to go
-  for the 40 s that the test holds the throttle, and the checks after it failed too. The picture `race_nomedal.png` shows it. Cause not known.
-
 **Watch:** a test game that ends without a test stopping it ("game did not reach the menu" after about 3 s, "the process was gone").
-Seen a few times until 2026-12-28 and never again since the exit log exists (242 starts). Two faults of the tools that could do
+Seen a few times until 2026-12-28 and never again since the exit log exists (242 starts; none in the 508 of the whole row on 2026-12-30, where only challenge_two.py closed six games on purpose). Two faults of the tools that could do
 it are repaired (below), but none was caught in the act. If it comes back, `sandbox/gameexits.log` says how the game ended: stopped by
 a test (7E57), by itself, or a crash with its address. Look there first, before a retry.
 
@@ -62,3 +55,16 @@ None known since 2026-12-28 (`jobs.py classtest`: 19 scenarios, 0 failed).
   patch set the defaults once and the second file differed. The lists are in use: they hold the names (`VNAME_SPANS`).
 
 - In Japanese (`MHK2_LANG=ja`), checks that compare a text of the page with `text-ja.csv` fail: the game's memory has the packed bytes (`kana_pack`). The pictures are right.
+- **A kart "held" on a slope rolled away** (`challenge_levels.hold`, `challenge_next.over`; "level 1, no medal: finished", 2026-12-28 to 30): the
+  test wrote 0 into the car's velocity (+2B4h), which is only a copy, so the kart rolled freely: on level 1 37 m back and to and fro for 30 s, 5 m to
+  the side. Now and then it stood off the road at the end and never reached the finish. `hold` now stops the body in the physics (`topspeed.find_pos`,
+  `find_vel`). The way after the wait is steady now (level 1: 1.9 s, before 3 to 5.5 s).
+- **A daily challenge with something in the way** (`challenge_times.py saved`, red on 2026-12-30 with every build): the test does not steer and drove
+  into a rock on that day's stretch. It now sets the day to 2026-12-29. A test that drives today's challenge can turn red with the date alone.
+- **An item placed on a driving kart is one frame behind** (`items_fall.py hits`): the Lenkrakete and the Glibberkugel nearly always missed, or hit
+  another kart. `aim` keeps the other karts from being hit, `reach` lets the two hit from 20 further away.
+- **The phantom of a time trial has no controller** (`items_number.py closed`): the test wrote its key through a null pointer.
+- **`items_number.py ai` counted too few uses** (34 gaps in 60 s, more than 40 wanted; every gap was within 1.95 to 4.3 s): it runs until it has enough, 200 s at most.
+- **An element that lies on the road takes the item of the test's own kart** (`items_number.py box`, `each`; now and then): the test repeats that box.
+
+Still not a pass or fail test: `items_fall.py hitsfall` and `hitsown` often miss cases (before and after this repair), "wrong" is what counts there.

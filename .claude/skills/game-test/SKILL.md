@@ -100,6 +100,7 @@ By module of `tools/mhk2patch/payload/` (2026-12-30), when the change is inside 
 changed (`common.py`, `menu_input.py`, `tabs.py`, `race_state.py`, the save files).
 **How long:** 1 h 40 min with six test games and the user's game closed (2026-12-29, 1.14-pre355): 81 min for the 68 script groups through
 `repeat_test.py`, 15 min for `jobs.py`, 3 min for `classtest.py v11`. The longest groups: `hotkeys_test.py` 26 min, `challenge_traps.py start ... full` 22, `erw_page.py` 17.
+2026-12-30 (1.14-pre415, 76 groups): 1 h 43 min; memory stayed flat (at least 14 GB free, committed at most 24 GB, nonpaged pool 1,447 to 1,484 MB).
 
 The scripts also run on their own, one game at a time:
 
