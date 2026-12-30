@@ -75,7 +75,7 @@ Fix (patch 1.9, `ai_item_chance`, always on): rand(800 / 60 / frame time), the f
 - Learned driver, first races (2026-11-24, `runs\geo\b6`, 250 cc, 200 FPS + switch, all 8 tracks, 48 races; tables from one time trial recording per track, tracks 4..7 recorded with the game's own `lat`). Checks first: the lateral estimate matches car+22Ch (r 0.96..0.996, slope 1, median error 0.01..0.02), so the sign is right. **car+220h is not always laps + car+224h: on Sumpf (track 7) it is half a lap ahead** (start 0.49); the other seven tracks agree. The tables are keyed by car+224h (`learn_tables.py` SHIFT; `race_recorder.py` and `ai_race.py` now write `pathprog`). `geo_summary.py` now counts laps driven (end minus start progress); before, the start offset (about 0.97 on most tracks) diluted every gain, so b5 reads: RW 0 +5.1 %, RW -8 +1.5 %, base +0.3 %. Result b6 against stock: PF 1.0 + PT 0.2 + PL 0.5 +0.5 %, line only (PL 0.5) +0.7 %, speed only -2.5 %, PF 0.9 -2.1 %, geometric base -1.1 %: no gain yet (noise about 1.5 %). What works: the karts follow the user's line (their lateral is within about 0.1 of the table), resets 0.98 against 1.12, time below 15 units/s lower than stock on tracks 0, 1, 2, 4, 7 (e.g. Insel 2.8 s against 6.3 s per kart and race), the stock crash spot Moorhuhn X 0.86..0.95 is gone. What does not: the speed table rarely binds (the karts are more than 10 % below the user's speed in 38..55 % of the frames, at full throttle: they leave the corners slower, on straights 54..56 against the user's 58..60); many of the worst places are the no-data places of the shortcuts, where the geometric rule drives, and the place before a shortcut, where the user's line leads off the road (Moorhuhn X 0.53: lateral 1.07, speed 23); Burg is worse than stock (6.0 s against 2.9 s slow). The user (250 cc): 37.4 s laps on Moorhuhn X against about 45 s for the computer karts. Shortcuts seen: Sumpf lap 1 at 0.73 is 0.9 s faster than the road (9.9 s against 10.8 s over 0.66..0.92); Burg lap 0.048 jumps the progress to 0.530. Ideas: recordings without shortcuts to fill the gaps, cut the line earlier before a shortcut, merge several recordings per track (the tool does).
 - Second recordings (2026-11-24): the user drove tracks 0..3 again without shortcuts (`runs\user\20261124_00*_c4_t0..3.csv`, with `lat` and `pathprog`); "the 2 small skips on Ägypten are fine, maybe the computer karts can do that too" (lap 0.038 and 0.163, 13..21 units from the centre; also 0.375). `learn_tables.py` now merges recordings per pass: a pass is left out MARGIN = 8 places around where it is more than EDGE = 16 units beyond the road edge (a real shortcut), small skips stay in the line, gaps of up to 5 places that no pass touched (a skip makes the progress jump) are filled in. Tracks 0..3 now have all 256 places; 4..7 still 207..231. Line byte is now 1 + 63.5 * (lateral + 1.5) (-1.5..2.5; the skips reach lateral 1.9). New set slot 20 LC (NP = 21): the learned line is kept within -LC..1 + LC, default 0.25, so one race can compare "on the road" with "skips allowed" (LC 1.5). Built, 0 mismatches, **not raced** (the user's game was running); plan `runs\geo\b7\plan.json`.
 - Learned driver with complete tables, confirmed (2026-11-24, `runs/geo/b7..b9`, each 48 races of 60 s, 250 cc, 200 FPS + switch, all 8 tracks; the user recorded every track a second time on the road, some three times). Against stock: PF 1.0, PT 0.2, PL 0.5 with skips +4.6 % (b7), +3.0 % (b8 without Bergwerk), +3.6 % (b9); PF 1.1 +4.7 % (b8) and +7.3 % (b9), the best in both; PL 0.8 +4.0 %; line only (PL 0.8) +2.0 %, +4.6 %, +3.0 %; resets while moving about 0.5..0.6 against 0.7..1.1 per kart and race. Noise about 1.5..2 %, so "learned beats stock by 3..5 %" is safe, the order of the variants is not.
-  - Rules found on the way: (1) the game sets a computer kart back when its lateral leaves -1..2 (car+24Ch), so a line beyond that is no use: the Bergwerk start cut (lateral 2.2..2.7, the user: "a real shortcut, maybe easier than the original path") gave 13..16 resets per race in b8 when the table held it (EDGE 22); EDGE is 16 units again and the driver keeps the line within -LC..1 + LC, LC 0.75 (LC 1.5 was as good in b9, +4.1 %, but only safe while the tables stay inside). (2) The lateral is no good as the shortcut rule: where the road edges pinch (Burg 0.10..0.12, road width under 2 units) car+22Ch reaches 5 with the kart 1 unit from the centre. (3) A landing after a drop looks like a hit (Burg 0.94..0.953, two drops of about 10 units, speed 46 -> 32): a speed loss right after falling faster than 12 units/s is not a hit. (4) Keeping the line near the road (LC 0.25) where the user's line goes outside is bad (Bergwerk in b7: 12.3 s nearly standing against 3.8 s).
+  - Rules found on the way: (1) [the reason is wrong, see "Shortcuts": no code sets a kart back for its lateral; outside -1..2 the game only stops updating the last good place] the game sets a computer kart back when its lateral leaves -1..2 (car+24Ch), so a line beyond that is no use: the Bergwerk start cut (lateral 2.2..2.7, the user: "a real shortcut, maybe easier than the original path") gave 13..16 resets per race in b8 when the table held it (EDGE 22); EDGE is 16 units again and the driver keeps the line within -LC..1 + LC, LC 0.75 (LC 1.5 was as good in b9, +4.1 %, but only safe while the tables stay inside). (2) The lateral is no good as the shortcut rule: where the road edges pinch (Burg 0.10..0.12, road width under 2 units) car+22Ch reaches 5 with the kart 1 unit from the centre. (3) A landing after a drop looks like a hit (Burg 0.94..0.953, two drops of about 10 units, speed 46 -> 32): a speed loss right after falling faster than 12 units/s is not a hit. (4) Keeping the line near the road (LC 0.25) where the user's line goes outside is bad (Bergwerk in b7: 12.3 s nearly standing against 3.8 s).
   - Tables now: all 256 places on seven tracks, Bergwerk 244 (the start cut is left out, the curve formula drives there).
   - Do not edit the patcher (`tools/patch_200cc.py`, `tools/mhk2patch/`) or the geo tools while a batch runs: `geo_params.py` imports the patcher at every race start; a half-edited patcher made about ten races of b9 fail to start (they were rerun; `geo_batch.py` resumes).
   - The sandbox games showed "1.8.26": their `text-20.csv` was an old copy; `geo_build.py` now copies the build's text file too.
@@ -131,6 +131,73 @@ Fix (patch 1.9, `ai_item_chance`, always on): rand(800 / 60 / frame time), the f
 - **Measured (runs/gleich, char_pace, 8 karts, 90 s, all 8 tracks):** Formel 1 16 races each (`km_eqt: 101 101 102 101 100 105 101` in every eq log): p95 speed spread old 10.5 % (Kröt 87.4 first) → new 8.3 % (Kröt 78.7, Schneemann 82.9 first); lap shares old 0.964..1.047 (Kröt first, Moorhuhn 1.040) → new 0.954..1.043 (Moorhuhn 1.043 first, Kröt 0.977; ± 0.016..0.04: Formel 1 races are full of crashes, Lesshuhn and Kröt each lost a race on track 2, 0.68 / 0.72). 250 cc new, 16 races: laps Moorhuhn 1.031, Kröt 1.017, Lesshuhn 1.011, Pumpkin 0.992, Schneemann 0.991, Hank 0.984, Moorfrosch 0.974 (old 0.956..1.042). 150 cc new, 8 races: p95 spread 4.2 % (old 7.1 %), laps 0.957..1.080 with Kröt 1.080 on every track: at 175 % its pull × 1.75 also gives acceleration, which a rule on the top speed does not count (a fit on measured pace per class would be the next step, but the tuning values have no table to measure).
 - *Umgekehrt* 50/70/170/140/100/200/120: 150 cc laps Kröt 1.087 > Pumpkin 1.040 > Moorfrosch 1.025 > Hank 0.993 > Schneemann 0.974 > Lesshuhn 0.947 > Moorhuhn 0.934, the exact reverse of the top speed order; 250 cc Pumpkin 1.042 > Moorfrosch 1.040 > Kröt 0.994 > Hank 0.993 > Lesshuhn 0.990 > Schneemann 0.978 > Moorhuhn 0.962 (Moorhuhn from first to last).
 - At *Tempo* >= 100 % the throttle is full all the time (t + (1 - t) g >= 1, capped), so the rubber band and the strength per kart do nothing there (the preset *Profis*, 150 %).
+
+### Shortcuts (1.14, #47, row *Abkürzungen* of *Gegner*)
+
+**What it is.** *Nur Du* (default): as before. *Auch Gegner*: the computer karts take 12 shortcuts on all eight tracks, each with its own chance. The user's goal (2026-12-28): "each shortcut gets a certain probability to use it that works best for it as not every shortcut is narrow of wide"; slightly slower ones are fine. Decided by the user: one switch for all karts, no start-time rule, speed limits at the entry, no compensation for a kart at the wrong speed, the chance follows the points of the place.
+
+**In the game.**
+- No code resets a kart for its lateral. 0x43307D..0x4330AF: while car+22Ch is within -1..2 the game stores car+238h = progress and the byte car+24Ch = 1. A reset puts the kart 15 units before car+238h, in the middle of the road. What does reset: the border mesh (contact kind 4), the drop mesh (kind 3, state 15), level boxes, 0x438560 (outside +-10000, upside down > 1.5 s, byte [car+5Ch]+8), the game's stuck check and the patch's watch (5 s without progress; with shortcuts on in every class).
+- Progress car+224h = the nearest point of the centre line in 3D (0x443D00): it jumps by itself across a shortcut. The laps stay right unless a shortcut crosses 0.
+- Both drivers steer along the planner's ten nodes (0x439EF0; planner+20h, 2Ch bytes each, 5 units apart). The hook at 0x439F08 replaces them, so one table serves both. car+33Ch (speed limit, 999 again each frame) becomes the way's speed.
+- The game makes controllers at two places: 0x40976D at the start and 0x406CD7 for a human kart at the finish. Both ask for 0E0h bytes now; the state of a route is 0CCh..0DCh.
+- Flight: in the air a kart falls with the gravity (y component at [[[5E84FCh]+4]+4]+50h, Schwerkraft included) plus 180h * v^2 / mass(60h) along its own down axis, v at most 75 units/s. Computed against recorded: 0.1 units (Bergwerk 0.08, Sumpf), 1.0 (Bergwerk 0.13, always the same way). In the tuning class the downforce has a cap and ends when tilted > 60 degrees.
+
+**The code.** `sandbox/tools/geo_driver.asm`, "Routes" (marker `GEO4`); `payload/routes.py` (switch, points of the place, gravity, the list of movable things); mirror `route_chance`, `route_jump` in `model.py`; `tests/test_routes.py`. `rt_on` 0 off, 1 on (tests), 2 as the menu says; `rt_kart`: chance per kart number for tests, 255 = the way's own.
+- Table `geo_routes.inc` (`route_build.py`: `decode`, `write_inc(..., exact=True)`; without exact it smooths and cuts bends). Header 20 bytes: track, points, chance/256, least entry speed; floats entry progress, longest time, end; highest entry speed, risk/256, chance and risk with a free way (0: the same). Then 8 bytes per point, every 5 units: x y z in 1/32 unit, 2 * speed, check. Check: 0 none, 1..119 least speed, 128 + v highest, 120 + k the jump in row k of `geo_jumps.inc`; at the first point: the least entry speed while the way is free (Fabrik: 1).
+- Chance: c + c * r * (1 - 2 * P / P1), P = championship points of the place, P1 of the first place; so all places without points have the same, highest chance.
+- Free way: at most two movable things within 1.5 units of the line. Only Fabrik uses it.
+- Giving up: set back, fallen, 14 units beside the way, too long, or stuck (3.5 s + 1 s per 20 units). Then no way for 0.1 lap.
+
+**Chances now** (first / middle / last of 7; of 50 all places without points = the last column):
+
+| Shortcut (progress) | From the grid | Entry speed | Base | First | Middle | Last |
+| --- | --- | --- | --- | --- | --- | --- |
+| Moorhuhn X 0.52 | 54 % of a lap | any | 25 % | 12 % | 27 % | 38 % |
+| Winter 0.07 | 7 % | 20- | 50 % | 35 % | 53 % | 65 % |
+| Insel 0.02 | 12 % | 25-58 | 50 % | 38 % | 52 % | 62 % |
+| Insel 0.90 | right behind the grid | 25-70 | 20 % | 3 % | 23 % | 37 % |
+| Aegypten 0.15 | 14 % | 15- | 50 % | 44 % | 51 % | 56 % |
+| Aegypten 0.23 | 22 % | up to 60 | 33 % | 10 % | 38 % | 56 % |
+| Fabrik 0.14 | 15 % | 50-80 | 15 % | 0 % | 18 % | 29 % |
+| Fabrik, free way | | up to 80 | 50 % | 38 % | 52 % | 62 % |
+| Bergwerk 0.08 | 1 % | 40-100 + jump | 50 % | 43 % | 51 % | 57 % |
+| Bergwerk 0.13 | 6 % | 28- + jump | 50 % | 35 % | 53 % | 65 % |
+| Burg 0.57 | 62 % | 15-75 | 50 % | 38 % | 52 % | 62 % |
+| Sumpf 0.55 | 5 % | 25-75, 54 at 10 units, + jump | 33 % | 24 % | 35 % | 42 % |
+| Sumpf 0.21 | 72 % | 20- | 50 % | 37 % | 52 % | 63 % |
+
+**Results, 250 cc** (through / tries, average gain with the failed tries against the mean on the road of the same race; `runs/ch9/final2.py`). Bergwerk 0.13 without the karts that the check sent back:
+
+| Shortcut | 7 karts | 50 karts |
+| --- | --- | --- |
+| Moorhuhn X 0.52 | 20 / 22, +1.1 s | 68 / 82, +0.3 s |
+| Winter 0.07 | 40 / 46, +1.1 s | 127 / 140, +1.3 s |
+| Insel 0.02 | 31 / 36, +1.7 s | 77 / 86, +1.7 s |
+| Insel 0.90 | 2 / 2 | 15 / 24, +0.8 s |
+| Aegypten 0.15 | 28 / 29, +0.3 s | 174 / 198, +0.8 s |
+| Aegypten 0.23 | 19 / 19, +1.5 s | 135 / 174, +2.3 s |
+| Fabrik 0.14 | 9 / 13, +2.0 s | 147 / 244, +1.2 s |
+| Bergwerk 0.08 | 18 / 18, +1.7 s | 219 / 238, +1.6 s |
+| Bergwerk 0.13 | 6 / 9, +1.6 s | 82 / 114, +2.2 s |
+| Burg 0.57 | 39 / 40, +2.1 s | 200 / 225, +1.9 s |
+| Sumpf 0.55 | 10 / 10, +1.0 s | 209 / 241, +0.1 s |
+| Sumpf 0.21 | 14 / 15, +1.2 s | 418 / 474, +1.0 s |
+
+- The mean on the road holds resets and jams of the road. Against the median the gain is smaller (50 karts: Moorhuhn X -0.7 s, Sumpf 0.55 -0.5 s, Insel 0.90 -0.2 s).
+- Moorhuhn X, Winter and Insel with 50 karts were raced with the older place rule (same first and last chance).
+- **Where the check of a jump stands decides.** Bergwerk 0.13, 50 karts, gain per try: at the entry alone 1.2 s (the entry speed says nothing about the speed at the ramp, karts lose it in the crowd), entry and 25 units 1.3 s, 15 units 0.6 s, 5 units 1.3 s with a third of the falls. At 15 units a kart is too fast for the hairpin of the road that follows. 50..75 % of the karts of a 50-kart field are set back at that hairpin on the normal road too.
+- Extreme values: Mondfahrt gets over all jumps; Jupiter, Wahnsinn, Mondrakete, Rakete mostly stay on the road at Bergwerk 0.08 (too careful for Rakete: 9 / 9 before the check). 300 cc is too fast for Sumpf 0.55 (1 / 7), so the limit of 54.
+- Fabrik: things in the way decide. Up to two: slow (< 50) 12 / 16; three or more: slow 2 / 15. With 7 karts there are nearly always three or more, so karts of 50 cc and *Schnecke* never took it (0 tries in 4 races).
+- Burg: the exit is a hole in the wall; the old line ran along its right edge. A kart stopped there is set back onto the road behind the shortcut, but only after several seconds (3.6 s lost), a kart in the bend to the start of the shortcut (7.4 s). Not the movable things.
+- Aegypten 0.15: the improved karts' normal line runs within 4.4 units of it, so only stock karts gain (about 0.7 s).
+- Frame time with 50 karts: no loss (Winter 191 / 192 / 192 FPS for `main` / off / on, Bergwerk 199 / 196 / 199). *Nur Du* against `main`: no difference beyond the scatter (8 tracks -1.1 % +- 5.4 %; Sumpf six races each 1.79 / 1.75 laps).
+
+**Saved** at gp+0x2BF8 (value) and 0x2BFC (`ROUT`), like the other marked fields; a save without the mark is *Nur Du*. A championship with shortcuts goes into the normal highscore list (as *Startplatz* and *Verbesserte Gegner*). The row opens with the walkthrough step of *Computer-Karts* / *Startplatz*, and a win with it counts for that step. Challenges never use it.
+
+**Tools.** `route_champ.py` (championships to the end), `route_where.py`, `route_report.py`, `route_map.py`, `route_find.py` (finds ways from the track files, no flights), `route_learn.py`, `route_noise.py`, `prep_nocontact.py`; `ai_race.py --routes`, `--routes-file`.
+
+**Left out / later (2.0):** Bergwerk's main shortcut (0.2 to 0.5): 16 / 35, needs more speed on the middle part. Finding ways on new tracks. A kart that stands at a wall could be reset sooner. Not checked: items thrown at karts on a shortcut, V1.0 track files, 50 cc and 100 cc beyond Fabrik.
 
 **Why:** the user wants to experiment with the opponents as part of the physics project.
 **How to apply:** start here for any AI change; measure with `ai_race.py` / `ai_progress.py` (see [[mhk2-engine-classes]]) before and after. Related: [[mhk2-tuning-class]], [[mhk2-fps-physics-root-cause]] (the controller runs every other frame at 200 FPS).

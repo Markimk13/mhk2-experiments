@@ -16,7 +16,7 @@ code in `docs/how-it-works.md` (Walkthrough).
 
 ## The order (user, 2026-12-20: "first all Gegner, then Items, so editing Gegner also unlocks one step earlier")
 
-1 *Tempo*, *Verbesserte Gegner*; 2 *Computer-Karts*, *Startplatz*; 3 *Pro Fahrer*; 4 *Items* and
+1 *Tempo*, *Verbesserte Gegner*; 2 *Computer-Karts*, *Startplatz*, *Abkürzungen*; 3 *Pro Fahrer*; 4 *Items* and
 *Bearbeiten* of *Fahrer* (`TOUR_CHARS_EDIT`); 5 *Pro Item*; 6 *Bearbeiten* of *Items*; then the variants of the items
 (`TOUR_VARS`, 12: a bit of `TOUR_DONE`, `TOUR_STEP` stays 6), by a win with *Pro Item* and own values (no built-in preset, `tour_win_vars`).
 A save of up to 1.14-pre140 ("TOU2") gets them with their page when step 6 and the whole tuning page were open (`tour_convert2`).

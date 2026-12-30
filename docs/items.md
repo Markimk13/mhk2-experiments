@@ -177,7 +177,7 @@ With a *Number* above 1, you get the item several times from one box.
 - Each press of the key uses one. Release the key before you use the next one.
 - The icon in the race shows how many you still have. At 1, it shows no number, as in the game.
 - All of them belong to the same variant, so they have the same strengths and the same icon.
-- A new item box replaces what is left. A hit or a fall into the water also takes the rest, as it takes the item in the game.
+- A new item box replaces what is left. A hit also takes the rest. After a fall into the water or a reset, you still have them.
 - The siren, the shield and the power can start their time again with each use. The time does not add up.
 - The computer karts use the first one as always, and the others 2 s to 4 s after each other.
 

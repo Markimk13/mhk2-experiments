@@ -1343,8 +1343,13 @@ anzahl erscheinen"; the column "lieber nach dem anteil"; a new box replaces what
 - **In the race:** `item_got` sets `km_more` (per kart: the uses behind the next one), `item_act` counts it down and sets `MORE_USED` once one of several
   is done, `item_gone` (in place of the store that takes the item, 0x433129) leaves the item while it is set. `fire_key` (0x433113): the key must be
   up once between two uses of one item (`km_fkey`), else a held key fires all in five frames. The statistics count every use (`st_frame`, `RT_MORE`).
-- **A hit and a fall into the water take the held item in the game** (0x42CEB0 and the store behind it), so what is left goes too. `km_more` keeps its
-  value then; nobody reads it without a held item, and the next box sets it anew.
+- **Only a hit takes the held item** (the stores of -1 to car+270h: the five hits 0x43117A, 0x4313AA, 0x4315CE, 0x431739, 0x43182C), and what is left of
+  it goes too. **A fall into the water, the border and the reset key leave item, variant and number** as they were, with the game's times and with
+  own ones, for the player and the computer karts (the user 2026-12-29: "beim reset / ins wasser fallen, bleiben die items aber da. nur bei treffer
+  sind sie weg. war zumindets im original so und sollte so bleiben"). A hit during a fall takes them. Checked in the game 2026-12-30
+  (not seen there: Lenkrakete and Glibberkugel on the player's falling kart; on computer karts they do). After a hit
+  `km_more` keeps its value; nobody reads it without a held item, and the next box sets it anew. (An earlier version of this note said that a fall takes
+  them: in that test the kart had probably driven into a Fakebox, its own.)
 - **Computer karts:** the first use as ever, then 2 to 4 s after each other (`AI_NEXT`, `km_next`, `ai_item_chance`).
 - **HUD:** `glow_icon` notes the number and the icon's rectangle, `hud_num` (0x41907E, the first text of the HUD: font and scale are set) draws it
   at the lower right of the black box (`NUM_AT`).
