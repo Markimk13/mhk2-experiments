@@ -134,14 +134,14 @@ Fix (patch 1.9, `ai_item_chance`, always on): rand(800 / 60 / frame time), the f
 
 ### Shortcuts (1.14, #47, row *Abkürzungen* of *Gegner*)
 
-Karts of 400 % take them too without a limit by size (2026-12-30, 2 x 8 tracks with and without shortcuts: laps and resets alike).
+Each shortcut has the kart sizes that take it, see "Sizes" below (the first check of 400 % had compared laps and resets only).
 
 **The timber gates of Bergwerk above 200 % (2026-12-30).** Two gates at (211, 1.2, 120) and (216, 124.5) leave about 6.3 units, a 400 % kart is 4.4 wide and 5 long. The learned line passes at
 lateral 0.12 beside the inner post, the middle is 0.43..0.55, and the watch puts a stuck kart back 15 units before the same gate. `box_aim`: level 6, size above 200 %, node progress
 0.828..0.860 -> lateral 0.49, no box aiming there. 250 cc, 50 karts, 200 s, 3 races each: time at the gates 63 / 78 / 71 -> 27 / 14 / 9 s, longest hang 128 / 136 / 121 -> 39 / 13 / 9 s, laps about 1.6 -> 2.1.
 
 
-**What it is.** *Nur Du* (default): as before. *Auch Gegner*: the computer karts take 12 shortcuts on all eight tracks, each with its own chance. The user's goal (2026-12-28): "each shortcut gets a certain probability to use it that works best for it as not every shortcut is narrow of wide"; slightly slower ones are fine. Decided by the user: one switch for all karts, no start-time rule, speed limits at the entry, no compensation for a kart at the wrong speed, the chance follows the points of the place.
+**What it is.** *Nur Du* (default): as before. *Auch Gegner*: the computer karts take 13 shortcuts on all eight tracks, each with its own chance. The user's goal (2026-12-28): "each shortcut gets a certain probability to use it that works best for it as not every shortcut is narrow of wide"; slightly slower ones are fine. Decided by the user: one switch for all karts, no start-time rule, speed limits at the entry, no compensation for a kart at the wrong speed, the chance follows the points of the place, in the last lap in full, in the lap before by half, earlier not at all (user, 2026-12-30: "der aktuelle platz sollte für die computer karts am anfang des rennens für die abkürzungen noch keine rolle spielen. erst in der letzten runde voll, und evtl. in der vorletzten runde halb").
 
 **In the game.**
 - No code resets a kart for its lateral. 0x43307D..0x4330AF: while car+22Ch is within -1..2 the game stores car+238h = progress and the byte car+24Ch = 1. A reset puts the kart 15 units before car+238h, in the middle of the road. What does reset: the border mesh (contact kind 4), the drop mesh (kind 3, state 15), level boxes, 0x438560 (outside +-10000, upside down > 1.5 s, byte [car+5Ch]+8), the game's stuck check and the patch's watch (5 s without progress; with shortcuts on in every class).
@@ -151,28 +151,29 @@ lateral 0.12 beside the inner post, the middle is 0.43..0.55, and the watch puts
 - Flight: in the air a kart falls with the gravity (y component at [[[5E84FCh]+4]+4]+50h, Schwerkraft included) plus 180h * v^2 / mass(60h) along its own down axis, v at most 75 units/s. Computed against recorded: 0.1 units (Bergwerk 0.08, Sumpf), 1.0 (Bergwerk 0.13, always the same way). In the tuning class the downforce has a cap and ends when tilted > 60 degrees.
 
 **The code.** `sandbox/tools/geo_driver.asm`, "Routes" (marker `GEO4`); `payload/routes.py` (switch, points of the place, gravity, the list of movable things); mirror `route_chance`, `route_jump` in `model.py`; `tests/test_routes.py`. `rt_on` 0 off, 1 on (tests), 2 as the menu says; `rt_kart`: chance per kart number for tests, 255 = the way's own.
-- Table `geo_routes.inc` (`route_build.py`: `decode`, `write_inc(..., exact=True)`; without exact it smooths and cuts bends). Header 20 bytes: track, points, chance/256, least entry speed; floats entry progress, longest time, end; highest entry speed, risk/256, chance and risk with a free way (0: the same). Then 8 bytes per point, every 5 units: x y z in 1/32 unit, 2 * speed, check. Check: 0 none, 1..119 least speed, 128 + v highest, 120 + k the jump in row k of `geo_jumps.inc`; at the first point: the least entry speed while the way is free (Fabrik: 1).
-- Chance: c + c * r * (1 - 2 * P / P1), P = championship points of the place, P1 of the first place; so all places without points have the same, highest chance.
+- Table `geo_routes.inc` (`route_build.py`: `decode`, `write_inc(..., exact=True)`; without exact it smooths and cuts bends). Header 24 bytes (`<4B3f8B`): track, points, chance/256, least entry speed; floats entry progress, longest time, end; highest entry speed, caution/256, chance and caution with a free way (0: the same), largest and smallest size as codes of km_size (0: any), two bytes 0. Then 8 bytes per point, every 5 units: x y z in 1/32 unit, 2 * speed, check. Check: 0 none, 1..119 least speed, 128 + v highest, 120 + k the jump in row k of `geo_jumps.inc`; at the first point: the least entry speed while the way is free (Fabrik: 1).
+- Chance: c * (1 - w * caution * P / P1), P = championship points of the place, P1 of the first place, w = 1 in the kart's last lap (CAR_LAPS = 2: it runs up to 3 in a race of any number of laps, so one lap = full weight), 1/2 in the lap before, else 0 (`route_place`, `route_chance`). The old values were converted so that the last lap has the old table; Moorhuhn X was raised (0.38 -> 0.50, first place in the last lap still 12 %). Checked in 36 races, passes that nothing kept from it, real (meant): front 15 % of the field 58 (56) % with three laps left, 45 (45) % with two, 36 (36) % in the last lap; back half 54, 57, 52 %.
+- `route_fits`: the size, asked at the entry.
 - Free way: at most two movable things within 1.5 units of the line. Only Fabrik uses it.
 - Giving up: set back, fallen, 14 units beside the way, too long, or stuck (3.5 s + 1 s per 20 units). Then no way for 0.1 lap.
 
-**Chances now** (first / middle / last of 7; of 50 all places without points = the last column):
+**Chances now** (early in the race; the caution is the part of it that the first place loses in the last lap). Entry speeds as before: Winter 20-, Insel 0.02 25-58, Insel 0.90 25-70, Aegypten 0.15 15-, 0.23 up to 60, Fabrik 50-80 (free way up to 80), Bergwerk 0.08 40-100, Burg 15-75, Sumpf 0.55 25-75, 0.21 20-, the others any; computed jumps at Bergwerk 0.08 and 0.117 and Sumpf 0.55.
 
-| Shortcut (progress) | From the grid | Entry speed | Base | First | Middle | Last |
-| --- | --- | --- | --- | --- | --- | --- |
-| Moorhuhn X 0.52 | 54 % of a lap | any | 25 % | 12 % | 27 % | 38 % |
-| Winter 0.07 | 7 % | 20- | 50 % | 35 % | 53 % | 65 % |
-| Insel 0.02 | 12 % | 25-58 | 50 % | 38 % | 52 % | 62 % |
-| Insel 0.90 | right behind the grid | 25-70 | 20 % | 3 % | 23 % | 37 % |
-| Aegypten 0.15 | 14 % | 15- | 50 % | 44 % | 51 % | 56 % |
-| Aegypten 0.23 | 22 % | up to 60 | 33 % | 10 % | 38 % | 56 % |
-| Fabrik 0.14 | 15 % | 50-80 | 15 % | 0 % | 18 % | 29 % |
-| Fabrik, free way | | up to 80 | 50 % | 38 % | 52 % | 62 % |
-| Bergwerk 0.08 | 1 % | 40-100 + jump | 50 % | 43 % | 51 % | 57 % |
-| Bergwerk 0.13 | 6 % | 28- + jump | 50 % | 35 % | 53 % | 65 % |
-| Burg 0.57 | 62 % | 15-75 | 50 % | 38 % | 52 % | 62 % |
-| Sumpf 0.55 | 5 % | 25-75, 54 at 10 units, + jump | 33 % | 24 % | 35 % | 42 % |
-| Sumpf 0.21 | 72 % | 20- | 50 % | 37 % | 52 % | 63 % |
+| Shortcut | Chance | Caution | Sizes |
+| --- | --- | --- | --- |
+| Moorhuhn X 0.52 | 0.50 | 0.75 | to 130 % |
+| Winter 0.07 | 0.65 | 0.46 | to 250 % |
+| Insel 0.02 | 0.62 | 0.40 | to 130 % |
+| Insel 0.90 | 0.37 | 0.92 | to 200 % |
+| Aegypten 0.15 | 0.56 | 0.23 | all |
+| Aegypten 0.23 | 0.56 | 0.82 | to 160 % |
+| Fabrik 0.14 (free way) | 0.30 (0.62) | 1.00 (0.40) | to 100 % |
+| Bergwerk 0.08 | 0.57 | 0.26 | all |
+| Bergwerk 0.117 (was 0.128) | 0.65 | 0.46 | 50 to 200 % |
+| Bergwerk 0.185, long | 0.50 | 0.75 | to 150 % |
+| Burg 0.57 | 0.62 | 0.40 | 50 to 130 % |
+| Sumpf 0.55 | 0.43 | 0.44 | all |
+| Sumpf 0.21 | 0.63 | 0.43 | all |
 
 **Results, 250 cc** (through / tries, average gain with the failed tries against the mean on the road of the same race; `runs/ch9/final2.py`). Bergwerk 0.13 without the karts that the check sent back:
 
@@ -200,11 +201,49 @@ lateral 0.12 beside the inner post, the middle is 0.43..0.55, and the watch puts
 - Aegypten 0.15: the improved karts' normal line runs within 4.4 units of it, so only stock karts gain (about 0.7 s).
 - Frame time with 50 karts: no loss (Winter 191 / 192 / 192 FPS for `main` / off / on, Bergwerk 199 / 196 / 199). *Nur Du* against `main`: no difference beyond the scatter (8 tracks -1.1 % +- 5.4 %; Sumpf six races each 1.79 / 1.75 laps).
 
+**Meant against real** (2026-12-30, `route_shares.py`): the table is in `docs/opponents.md`, "Shortcuts of the computer karts". Where nothing keeps a kart from it, the real share is the meant one.
+
+**Sizes** (through / tries, average gain; 50 karts without contact, 250 cc, everybody tries; `runs/ch9/sizes.py`):
+
+| Shortcut | 25 % | 50 % | 70 % | 100 % | 130 % | 160 % | 200 % | 250 % | 300 % | 400 % |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Moorhuhn X 0.52 | 83/93 +0.8 | 80/91 -0.3 | 77/94 -0.5 | 69/84 -0.1 | 75/86 -0.1 | 55/85 -2.2 | 43/89 -3.1 | - | 5/86 -4.6 | 0/86 -3.4 |
+| Winter 0.07 | 93/100 +0.6 | 110/115 +1.3 | 118/121 +1.7 | 113/115 +1.2 | - | - | 90/96 +2.0 | 91/100 +0.8 | 40/88 -3.4 | 1/51 -5.5 |
+| Insel 0.02 | 85/92 +1.0 | 76/82 +2.1 | 71/81 +0.9 | 76/88 +0.9 | 48/84 -1.7 | 44/80 -3.6 | 19/70 -4.7 | - | 10/47 -5.3 | 0/24 -5.1 |
+| Insel 0.90 | 53/83 -0.9 | 40/79 -1.6 | 53/78 -0.4 | 50/69 -0.5 | 55/75 +0.3 | 50/76 -1.0 | 45/84 -1.8 | - | 29/75 -1.4 | 19/66 -1.7 |
+| Aegypten 0.15 | 69/75 +0.9 | 67/74 +0.5 | 69/73 +0.5 | 65/70 +0.3 | 62/73 +0.4 | 69/73 +3.1 | 52/65 +0.9 | - | 49/51 +0.6 | 21/23 +0.3 |
+| Aegypten 0.23 | 43/46 +0.5 | 32/39 -1.4 | 46/49 +0.1 | 41/54 -0.7 | 22/43 -1.4 | 26/48 -1.4 | 15/35 -0.5 | - | 1/42 -5.8 | 0/19 -4.1 |
+| Fabrik 0.14 | 117/138 +3.0 | 101/114 +4.2 | 92/120 +1.7 | 56/105 -1.0 | 53/107 -2.8 | 9/78 -4.1 | 0/38 -7.7 | - | 0/40 -5.2 | 0/15 -8.0 |
+| Bergwerk 0.08 | 88/90 +1.3 | 70/72 +2.1 | 73/79 | 81/81 +4.0 | 73/81 | 64/67 +2.8 | 81/86 +3.0 | - | 52/52 | 44/45 +3.5 |
+| Bergwerk 0.12 | 16/92 -0.9 | 23/85 +0.5 | 41/84 +1.4 | 42/86 +0.3 | 34/88 +0.5 | 42/92 +1.6 | 23/83 +0.7 | - | 3/54 +0.5 | 2/49 -0.3 |
+| Bergwerk 0.19 | 7/10 -5.0 | 6/11 -3.6 | 19/23 -1.7 | 17/22 -1.0 | 10/14 -2.3 | 5/14 -4.4 | 1/10 -4.5 | - | 0/4 -7.7 | 0/1 -14.3 |
+| Burg 0.57 | 28/50 -3.8 | 60/67 +0.8 | 68/74 +1.2 | 59/65 +1.3 | 58/68 +0.5 | 5/42 -6.9 | 0/43 -6.9 | - | 0/45 -4.5 | 0/43 -5.7 |
+| Sumpf 0.55 | 59/84 +1.0 | 81/86 +0.0 | 76/84 +0.1 | 78/88 +0.1 | - | - | 70/78 -0.4 | - | 63/65 +0.6 | 25/27 +6.5 |
+| Sumpf 0.21 | 52/88 +1.6 | 77/90 +1.3 | 92/96 +1.1 | 87/96 +1.4 | - | - | 77/92 +1.0 | - | 84/88 +1.9 | 47/51 +0.9 |
+
+Rule: at least half through and at most 2 s lost on average; Bergwerk 0.12 (half at 100 % too): a gain on average. Only the sizes listed were raced.
+
+**Bergwerk 0.12:** the old entry stood in the hairpin, karts crossed it up to 4 units beside and slow, and the check sent 20 % of all passes back. The way now starts 25 units earlier on the road (check at point 6): through 22 % -> 44 % of the passes with 50 karts. The least entry speed 28 is gone, the computed jump does it better. Most failures left: fallen at the landing (75 to 78 of 80 units).
+
+**Bergwerk 0.185 to 0.56, the long one.** First about 20 % without the leaders; then a normal one (user, 2026-12-30: "oh, sehe grad, dass ja viele karts gut durch die grosse abkürzung kamen. wenn das sich bestätigt, könnten wir sie auch normal dazunehmen (also ggf. mehr als 20%), wobei sie sicher eine maximalgrösse braucht"). 560 units, joins the road again. Line learned from the karts' own error (`runs/ch9/ilc.py`: shift each point by about half the mean offset there, three rounds). Narrowest place: a gap about 5 units wide at 101 to 108 behind the sharp left bend; most failures at 60 to 70 (the bend, in a crowd) and 150 to 180. Final (chance 0.50, caution 0.75):
+
+| Karts | Races | Passes | Turned in | Through | Gain per try, failed ones too, against the mean / median of the road |
+| --- | --- | --- | --- | --- | --- |
+| 50 | 2 | 288 | 33 % | 19 % (54 of 73 tries) | -1.8 / -3.4 s |
+| 7 | 6 | 108 | 37 % | 31 % (32 of 36) | -2.0 / -2.8 s |
+
+Leaders get through as often as the others. No kart hung. Sizes, everybody tries, no contact: 25 % 68/84, 50 % 72/86, 100 % 72/89, 125 % 78/88, 150 % 50/76, 175 % 44/70, 200 % 27/60, 250, 300, 350, 400 % 0 of 48 or 49 each. With contact: 130 % 28/52, 150 % 41/69, 170 % 22/49. So the limit is 150 % (160 %: 0 tries in the game).
+Karts of 400 % jam on the normal road at 0.26 of the lap with *Nur Du* too (11 karts stood 13 to 24 s in a race of 110 s): not from the shortcuts.
+
+**Checked on the merged build** (1.14-pre428, again short on pre435 with main 68fd0e2): *Größe* of *Gegner* at 300 %: nobody tries Moorhuhn X, Burg, Bergwerk 0.12 and 0.19; Bergwerk 0.08 and both of Sumpf are still taken. *Nur Du*: 0 tries in 274 passes. Frame time with 50 karts on Winter: median 6.8 / 6.1 ms off, 6.4 / 5.8 ms on. On the merged build (pre435): Bergwerk 50 karts, long one 25 % turned in, 18 % through; Sumpf 45 / 57 % turned in; 300 %: 0.12 and 0.19 nobody, 0.08 32 %; *Nur Du* 0 tries in 198 passes; championship Winter, Insel, Aegypten, Bergwerk with *Größe* 200, *Treffer* 150, *Dauer* 50 to the end, 0 problems; the 64 item values of a championship race as in the model with shortcuts on. Whole championships (Fabrik, Bergwerk, Burg, Sumpf) with one and two players to the trophy page; one message each, "grid [1, 6, ...], expected [6, 1, ...]" in race 4: km_order is right, the test reads the places 0.2 s after the start (known from the first part).
+
+**Tool trap:** `ai_race.py --size` / `--laps` stayed in the settings of the test game, so the races after it ran with large karts. The tool now writes both in every run (100 %, 3 laps). `route_champ.py` / `karts_champ.py`: the last argument is the address of `.mod200d` in the build (8FE000 in 1.14-pre435; it moves when the code grows), a wrong one shows as nonsense in km_order.
+
 **Saved** at gp+0x2BF8 (value) and 0x2BFC (`ROUT`), like the other marked fields; a save without the mark is *Nur Du*. A championship with shortcuts goes into the normal highscore list (as *Startplatz* and *Verbesserte Gegner*). The row opens with the walkthrough step of *Computer-Karts* / *Startplatz*, and a win with it counts for that step. Challenges never use it.
 
-**Tools.** `route_champ.py` (championships to the end), `route_where.py`, `route_report.py`, `route_map.py`, `route_find.py` (finds ways from the track files, no flights), `route_learn.py`, `route_noise.py`, `prep_nocontact.py`; `ai_race.py --routes`, `--routes-file`.
+**Tools.** `route_champ.py` (championships to the end), `route_where.py`, `route_report.py`, `route_shares.py` (chance meant against what the karts did, also for recordings), `route_map.py`, `route_find.py` (finds ways from the track files, no flights), `route_learn.py`, `route_noise.py`, `prep_nocontact.py`; `ai_race.py --routes`, `--routes-file`.
 
-**Left out / later (2.0):** Bergwerk's main shortcut (0.2 to 0.5): 16 / 35, needs more speed on the middle part. Finding ways on new tracks. A kart that stands at a wall could be reset sooner. Not checked: items thrown at karts on a shortcut, V1.0 track files, 50 cc and 100 cc beyond Fabrik.
+**Left out / later (2.0):** Finding ways on new tracks. A kart that stands at a wall could be reset sooner. Not checked: items thrown at karts on a shortcut, V1.0 track files, 50 cc and 100 cc beyond Fabrik.
 
 **Why:** the user wants to experiment with the opponents as part of the physics project.
 **How to apply:** start here for any AI change; measure with `ai_race.py` / `ai_progress.py` (see [[mhk2-engine-classes]]) before and after. Related: [[mhk2-tuning-class]], [[mhk2-fps-physics-root-cause]] (the controller runs every other frame at 200 FPS).
