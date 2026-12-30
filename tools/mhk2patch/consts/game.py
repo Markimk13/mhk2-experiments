@@ -30,6 +30,10 @@ CAR_AIR = 0x2B0
 # at car+268h is over then, since their animations are longer.
 BACK_END_SITE, BACK_END_ORIG = 0x00431046, "C7 86 70 02 00 00 14 00 00 00"   # mov dword [esi+270h],14h
 CAR_HIT_T, CAR_XFIELD_FLAG = 0x268, 0x26C
+# A small kart can slip through the road and the water of Sumpf, whose planes have no thickness, and fell without end.
+# fall_tick ends the fall: a kart that falls faster than FALL_SPEED (70 units deep) gets the end of an X-Feld's brake, so the
+# game posts "reset car" itself.
+FALL_SPEED = 90.0
 # The power-ups multiply the drive force by the vehicle's +268h (the Turbodose 5.0, the Blaulicht 2.5, x the
 # factor of *Schub* above 100 %: 17.0 at 400 %). The force acts at the driven wheels below the centre of mass and
 # along the kart's forward axis, so it also turns the nose up. A *Formel 1* kart already drives with its nose up,
@@ -115,6 +119,13 @@ KSIZE_SCALED = ((0x60, 1, (KSIZE_M,)),     # mass
 # off the box's half height: then all three reach 63.5.
 KSIZE_MARGIN = 0.01
 KSIZE_HALF_Y = 0x68            # the box's half height (y of the chassis size)
+# Every bump of the road is large for a kart below KSIZE_LIGHT percent, so it turned over often. It gets more of the game's
+# torque that keeps a kart upright, (KSIZE_LIGHT / size)^3 times as much (upright_roll, behind the force function's own torques),
+# but only round its long axis: round the other one it held the nose down, and the kart started faster than one of 100 %.
+KSIZE_LIGHT = 50
+UPRIGHT_SITE = 0x0043F945      # "mov [edx+8],eax; fstp st(0)" (edi = the vehicle, esi = its values, edx = the body's torque)
+UPRIGHT_BYTES = "89 42 08 DD D8"
+VEH_UPRIGHT, VEH_FRAME = 0x1E4, 0x30    # in the values: the upright torque factor (from the car's +1B0h); in the vehicle: its RwFrame
 # Not the chassis display offset (+1F8h, the model's origin 0.28 under the body): it lies inside
 # the root frame that kart_frame / kart_lod scale, so it grows with the model already (scaled here
 # too, the wheels sank half their height into the road).
@@ -125,6 +136,13 @@ KSIZE_HALF_Y = 0x68            # the box's half height (y of the chassis size)
 # standstill, a 200 % kart in "Formel 1" turned half as far per key press.)
 KSTEER_SITE = 0x0043EEBE
 KSTEER_BYTES = "D9 F2 DD D8 D9 C0"      # fptan; fstp st(0); fld st(0)
+# The grid (fn 0x4061E0): place p stands GRID_GAP x p behind the first, left and right in turn. Two large karts beside
+# each other stood in each other, so two neighbours are at least GRID_ROOM x their mean size apart (kart_grid_len, in place
+# of the call for the track's length L that turns the way into a share of the lap; ebx = the place, esi = its car).
+GRID_LEN_SITE = 0x004065B9     # "call 0x4437F0" (ecx = the track's path)
+TRACK_LEN = 0x004437F0         # its length -> st0
+GRID_GAP = 3.0
+GRID_ROOM = 2.2                # a kart is 1.5 long, its wheels included; on Sumpf the first two stand 2 nearer than they should
 BODY_INERTIA = 0x14            # rigid body: the inertia's diagonal (3 floats, mass included)
 # The force function (fn 0x43F700, edi = the vehicle, car+44h) drags the kart by
 # (drag factor x drag coefficient + X) x |v|^2, X the track surface's "material resistance" under
@@ -148,6 +166,16 @@ LEVEL_NUMBER = 0x005E84A4      # the number of the level that loads or runs (lev
 LEVEL_SUMPF = 8
 LEVEL_EGYPT = 4                # its collision_drop: 16 triangles over the pits, 0.27 under the road at (-25..30, -1.43, 293)
 WATER_LOW = 0.25
+# At 300 or 400 % the wheels reach deeper than that: karts were put back on the low bridge of Sumpf again and again. So the
+# lists of what a kart touches (fn 0x43F2D0: esi = its vehicle, ebp = the contacts of one pair, [esp+10h] = what it touches) leave out the
+# water and the border (kind WATER_KIND and above) while the middle of a kart above SIZE_FINE percent is more than DEEP_ROOM x
+# its size above the contact (contact_deep). On the road the middle is at least 0.23 x the size above the deck, in the water less.
+CONTACT_SITES = (0x0043F351, 0x0043F50F)   # "mov eax,[esi+2BCh]" = how many the list has
+CONTACT_BYTES = "8B 86 BC 02 00 00"
+CONTACT_MAX = 10
+MESH_KIND, TRACK_OBJECT, WATER_KIND = 0x00441150, 0x00401470, 3
+CONTACT_Y = 0x10               # y of the first contact point of a pair
+DEEP_ROOM = 0.29
 PLANE_Y = 0x3F4CCCCD           # 0.8, the height of every vertex of the plane (float bits)
 PLANE_X, PLANE_Z = (-390.0, -320.0), (-85.0, 25.0)     # its corners round the bridge: x -384.9, -324.0, z -79.2, -29.9, 19.3
 # The player's camera (class DriverCameraControl, vtable 0x597BFC; its update fn 0x42A450, esi =
@@ -167,6 +195,11 @@ KCAM_BALL_SITE = 0x0042A86D    # "call 0x42A330" (esi = ecx = the camera; three 
 CAM_BALL = 0x0042A330
 KCAM_GROW_SITE = 0x0042A4CD    # "fadd [esi+ACh]": st(0) = the way back of this frame
 KCAM_GROW_BYTES = "D8 86 AC 00 00 00"
+# Those 0.5 lie inside the model of a big kart, and its driver's head filled the picture (in the tunnel of Fabrik for
+# seconds): cam_near takes 0.5 x the size there, in place of the game's own comparison.
+KCAM_NEAR_SITE = 0x0042A94A    # "fld [esi+ACh]", before the comparison with 0.5
+KCAM_NEAR_BYTES = "D9 86 AC 00 00 00"
+KCAM_NEAR_NEXT = 0x0042A971    # after it
 VEC_ADD, VEC_COPY, VEC_LENGTH = 0x0050A470, 0x0050A450, 0x0050A660
 CAR_VTABLE = 0x0059809C        # class Car
 # Items and the kart's size (kart_size.py, #41 point 4): every test of an item or an item box
@@ -192,6 +225,9 @@ KITEM_SCALE_SITE = 0x0043370F
 KITEM_LIGHT_SITE = 0x00436D1A      # mov [esi+314h],eax (6 bytes) at the Car load
 KITEM_LIGHT_BYTES = "89 86 14 03 00 00"
 CAR_LIGHT = 0x314
+# A kart below SIZE_BOX_MIN percent takes an item box as far away as one of that size: the box hangs so high that a kart of 25 %
+# would have to pass it within 0.28 to the side.
+SIZE_BOX_MIN = 50
 # The shadow: the car update gives the projected shadow (car +1DCh) the model's bounding sphere;
 # its radius, at [esp+5Ch] (x 1.2, or x 3.5 while the kart respawns), was not scaled.
 KSHADOW_SITE = 0x00433A35

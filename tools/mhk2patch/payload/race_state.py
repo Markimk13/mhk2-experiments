@@ -41,12 +41,24 @@ def emit_views(a):
     a.jmp(REAR_PLAYER_BACK)
 
 
+def emit_fall_tick(a):
+    # race_tick, in a race where the sizes count: a kart that falls faster than FALL_SPEED (the bits of a negative float grow with
+    # its amount) and is not set back already is. Clobbers eax, ebx, ecx, edx.
+    ins(a, f"fall_tick:; cmp [ebp+{at(a, 'km_szon')}],0; je fall_tick_out")
+    t_mov(a, "eax", CAR_MANAGER)
+    ins(a, "test eax,eax; je fall_tick_out; mov ebx,[eax+0x10]; mov ecx,[eax+0x14]",
+        f"fall_tick_next:; cmp ebx,ecx; jae fall_tick_out; mov eax,[ebx]; add ebx,4; cmp [eax+{CAR_VELOCITY + 4}],{f32(-FALL_SPEED)}; jbe fall_tick_next",
+        f"cmp [eax+{CAR_ANIM}],{ANIM_BACK}; je fall_tick_next; mov byte [eax+{CAR_XFIELD_FLAG}],1; mov [eax+{CAR_HIT_T}],0; jmp fall_tick_next",
+        "fall_tick_out:; ret")
+
+
 def emit_race_tick(a):
     m = lambda name, off=0: at(a, name, off)
     # Every frame of the race state but the paused ones (RACE_TICK_HOOK; edi = the state, ebp = 2, [esp+0D4h] = the frame time).
     near(a, f"race_tick:; pushad; call tune_base; cmp [edi+{RACE_PHASE}],1; jne race_tick_ch; push [esp+{FRAME_TIME}]; mov ecx,edi")
     a.call(REAR_POLL)
     a.label("race_tick_ch")
+    a.call("fall_tick")
     t_active(a)
     near(a, f"je race_tick_out; mov [ebp+{m('km_tprace')}],edi; mov eax,[edi+{RACE_PHASE}]; cmp [ebp+{m('km_tp')}],0; jne race_tick_two; cmp eax,4; jne race_tick_out; call race_pick; call race_press; jne race_tick_out; cmp [ebp+{m('km_racesel')}],0; je race_tick_again",
          # "Nächstes Level", as on the result page: the way out of the race, the challenge page starts it

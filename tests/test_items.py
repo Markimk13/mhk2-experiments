@@ -490,6 +490,9 @@ class Special(unittest.TestCase):
         self.assertTrue(0.5 <= OWNER_GRACE <= 3.0)
         # a Wurfloch: at least its disc's radius + the gap back; the game's 3 for the normal one
         # (radius 2.375 + 0.6 > 3 only above "Größe" 100 %), 10 for a special one up to 130 %
+        for size in (50, 100, 200, 225, 300, 400):              # thrown forward: outside of the thrower's own reach
+            self.assertGreater(model.ball_ahead(size), 1.3 + 0.6 * max(0, size / 100 - 1) + 0.6)
+        self.assertEqual(model.ball_ahead(200), 3.0)
         drop = model.drop_distance
         self.assertEqual(drop(PU_HOLE, 1.0), 3.0)
         self.assertEqual(drop(PU_HOLE, 1.0, True), 10.0)
@@ -498,7 +501,7 @@ class Special(unittest.TestCase):
             self.assertEqual(drop(kind, 1.0), -stock)           # 100 %: as before
             self.assertEqual(drop(kind, 1.0, True), -special)
             for f in (0.0, 0.33, 1.0, 2.0, 4.0):
-                for size in (50, 100, 200):
+                for size in (25, 50, 100, 200, 400):
                     for spec in (False, True):                  # a standing owner is outside of its reach
                         if kind == PU_HOLE:
                             reach = HOLE_RADIUS * 2.5 * f * (SPECIAL_K if spec else 1) + 0.6 * max(0, size / 100 - 1)

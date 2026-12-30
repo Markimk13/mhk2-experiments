@@ -364,8 +364,8 @@ TEXTS = {
         "cp_rival": "Muñeco va al 200 %,<br>los demás al ritmo del juego.",
         "cp_reverse": "Los lentos, rápidos, y los rápidos, lentos:<br>ritmo de 50 a 200 %.",
         "cp_pros": "Todos los pilotos al 150 % y mejorados.<br>Para el logro Expertos.",
-        "cp_giants": "Karts de la CPU con tamaño 150 %,<br>tu kart como siempre.",
-        "cp_dwarfs": "Karts de la CPU con tamaño 50 %,<br>tu kart como siempre.",
+        "cp_giants": "Karts de la CPU con tamaño 400 %,<br>tu kart como siempre.",
+        "cp_dwarfs": "Karts de la CPU con tamaño 25 %,<br>tu kart como siempre.",
         "cp_david": "Karts de la CPU con tamaño 200 %%,<br>tu kart 50 %%. Para el logro"
                     "<br>David y Goliat con %d karts de la CPU o más." % DAVID_MIN,
         "cp_snowmen": "Solo Muñeco está activo:<br>todos los karts de la CPU son muñecos de nieve.",

@@ -363,8 +363,8 @@ TEXTS = {
         "cp_rival": "Snögubbe kör med 200 %,<br>de andra i spelets tempo.",
         "cp_reverse": "De långsamma snabbt, de snabba långsamt:<br>tempo 50 till 200 %.",
         "cp_pros": "Alla förare med 150 % och förbättrade.<br>För prestationen Proffs.",
-        "cp_giants": "Datorkartar i storlek 150 %,<br>din kart som vanligt.",
-        "cp_dwarfs": "Datorkartar i storlek 50 %,<br>din kart som vanligt.",
+        "cp_giants": "Datorkartar i storlek 400 %,<br>din kart som vanligt.",
+        "cp_dwarfs": "Datorkartar i storlek 25 %,<br>din kart som vanligt.",
         "cp_david": "Datorkartar i storlek 200 %%,<br>din kart 50 %%. För prestationen"
                     "<br>David och Goljat med minst %d datorkartar." % DAVID_MIN,
         "cp_snowmen": "Bara Snögubbe är på:<br>alla datorkartar är snögubbar.",

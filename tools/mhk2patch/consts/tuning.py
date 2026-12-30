@@ -108,7 +108,7 @@ PERCHAR_ROW = (PERCHAR_OFF, PERCHAR_ON, 1, PERCHAR_OFF)
 ON_ROW = (0, 1, 1, 1)
 # "Größe" of each character (rows 35..41) and of the human players' karts, the row "Du" (42)
 # (#41 point 4, a first step of #19; user 2026-12-13: "only the look and the collision box"): the
-# drawn model and the chassis box of the kart in percent, 50 to 200 in steps of 10. Mass, wheels,
+# drawn model and the chassis box of the kart in percent, SIZE_STEPS (50 to 200 until 1.14-pre399). Mass, wheels,
 # suspension and handling stay. They count only with "Pro Fahrer" on and in races with computer
 # karts (championship, single race), never in a time trial or a challenge, so records and
 # phantoms stay clean (kart_size_on). Since the rework of 2026-12-13 the presets set them too.
@@ -116,7 +116,26 @@ ON_ROW = (0, 1, 1, 1)
 ROW_CHAR_SIZE = ROW_CHAR_ON + CHARS
 ROW_SIZE_DU = ROW_CHAR_SIZE + CHARS
 SIZE_STD = 100
-SIZE_ROW = (50, 200, 10, SIZE_STD)
+# The percents of "Größe" and "Stärke" (user 2026-12-29: "ist es möglich die gegner grösse (und meine) auf 25-400 zu
+# erweitern?"): steps of 10 up to 200 as before, above it of 25. One byte holds a value: as a code, the percent itself up
+# to SIZE_FINE, above it one code per SIZE_COARSE (201: 225 %). So every value of an older save means what it meant.
+SIZE_FINE, SIZE_COARSE = 200, 25
+SIZE_STEPS = (25, 30) + tuple(range(40, SIZE_FINE + 1, 10)) + tuple(range(SIZE_FINE + SIZE_COARSE, 401, SIZE_COARSE))
+
+
+def size_code(percent):
+    """The byte that stands for a percent of SIZE_STEPS (or any whole one up to SIZE_FINE)."""
+    return percent if percent <= SIZE_FINE else SIZE_FINE + (percent - SIZE_FINE) // SIZE_COARSE
+
+
+def size_pct(code):
+    """The percent that a code stands for (size_pct in payload/kart_size.py)."""
+    return code if code <= SIZE_FINE else SIZE_FINE + (code - SIZE_FINE) * SIZE_COARSE
+
+
+SIZE_CODES = tuple(map(size_code, SIZE_STEPS))
+SIZE_ROW = (SIZE_CODES[0], SIZE_CODES[-1], 10, SIZE_STD)      # as codes; the steps come from SIZE_CODES (tempo_add)
+assert tuple(map(size_pct, SIZE_CODES)) == SIZE_STEPS == tuple(sorted(SIZE_STEPS)) and SIZE_CODES[-1] < 256
 ROW_LAST = ROW_SIZE_DU
 # The page "Items" (issue #43, PAGE_ITEMS, opened by a button of the championship page under
 # "Gegner"): rows 43.. behind the rows of "Fahrer", in a highscore entry of their own (ITEMS_BASE).
@@ -225,26 +244,28 @@ ROUTES_ROW = (0, 1, 1, 0)
 # and torque that goes with the mass is scaled with it, so alone on the track it drives the same (kart_scale).
 # STR_FOLLOW, the default: "wie Größe", as heavy as its size, as before this setting. The eight rows (ROW_CHAR_STR ..
 # ROW_STR_DU) have no dword of their own: the value sits in the second byte of the "Größe" of the same character
-# (char_size_pack), as steps, 0 for STR_FOLLOW, n for (n + 4) x 10 %. So a save, an own slot and a preset from
-# before hold "wie Größe", and whatever compares or copies the 29 values handles both.
+# (char_size_pack), as its place in STR_CODES: 0 for STR_FOLLOW, 1..16 for 50..200 % as before the wider range, then
+# what is above and below. So a save, an own slot and a preset from before hold "wie Größe", and whatever compares or
+# copies the 29 values handles both. Below 80h: the own slots and the presets keep signed words.
 ROW_CHAR_STR = ROW_ROUTES + 1
 ROW_STR_DU = ROW_CHAR_STR + CHARS
 STR_FOLLOW = 0
-STR_BASE, STR_STEP = 4, SIZE_ROW[2]
-STR_ROW = (STR_FOLLOW, SIZE_ROW[1] // STR_STEP - STR_BASE, 1, STR_FOLLOW)      # in steps
-assert (1 + STR_BASE) * STR_STEP == SIZE_ROW[0]
+STR_CODES = (STR_FOLLOW,) + tuple(c for c in SIZE_CODES if c >= 50) + tuple(c for c in SIZE_CODES if c < 50)    # as codes of "Größe"
+STR_ROW = (STR_FOLLOW, len(STR_CODES) - 1, 1, STR_FOLLOW)      # places in STR_CODES; the steps go by the percent
+assert STR_CODES[1:17] == tuple(range(50, 201, 10)) and len(STR_CODES) == len(SIZE_CODES) + 1 <= 0x80
 ROW_ROWS = ROW_STR_DU           # the rows with a value (tune_rows, TXT_INFO): 1..ROW_ROWS
 
 
 def char_size_pack(size, strength=STR_FOLLOW):
-    """The stored value of "Größe" with "Stärke" (percent, or STR_FOLLOW) in its second byte."""
-    return size | (strength // STR_STEP - STR_BASE if strength else 0) << 8
+    """The stored value of "Größe" (percent) with "Stärke" (percent, or STR_FOLLOW) in its second byte."""
+    return size_code(size) | STR_CODES.index(size_code(strength)) << 8
 
 
 def char_size_split(value):
-    """A stored value of "Größe" -> (size, strength), in percent; strength STR_FOLLOW: as the size (str_pct)."""
+    """A stored value of "Größe" -> (size, strength), in percent; strength STR_FOLLOW: as the size (str_code, also for a
+    place behind the end of STR_CODES)."""
     n = (value & 0xFFFFFFFF) >> 8
-    return value & 0xFF, (n + STR_BASE) * STR_STEP if n else STR_FOLLOW
+    return size_pct(value & 0xFF), size_pct(STR_CODES[n]) if n < len(STR_CODES) else STR_FOLLOW
 
 
 ROW_ITEMX0 = ROW_ROWS + 1
@@ -569,7 +590,7 @@ assert all(0 <= p <= FACTOR_ROW[1] and p % FACTOR_ROW[2] == 0 and item_from_pct(
 # strength per kart have nothing left to hold back; the achievement "Profis" asks for this preset).
 # The rework added presets that use the other columns (user: "Eigene, Tempo, Größe, Kombinationen
 # und wo nur 1 Figur an ist; z.B. auch David gegen Goliath als Preset"): "Riesen" and "Zwerge" (the
-# computer karts at 150 % / 50 %, your kart as it is), "David gegen Goliath" (every computer kart
+# computer karts at 400 % / 25 %, your kart as it is; until the wider range 150 % / 50 %), "David gegen Goliath" (every computer kart
 # 200 %, your kart 50 %: what the achievement asks for, DAVID_DU / DAVID_OPP), "Schneemänner" (only
 # Schneemann on: every computer kart is one) and "Chaos" (each character another size and tempo).
 # The last five (user 2026-12-28): "Goliath" (you large, the others small), "Rempler" (small, strong computer karts against your
@@ -587,8 +608,8 @@ CHAR_PRESETS = (
     ("cp_rival", 1, (_S, _S, _S, _S, 200, _S, _S), _ALL, _ALL, _STD7, 100, _STR8),
     ("cp_reverse", 1, (50, 70, 170, 140, 100, 200, 120), _ALL, _ALL, _STD7, 100, _STR8),
     ("cp_pros", 1, (150,) * 7, _ALL, _ALL, _STD7, 100, _STR8),
-    ("cp_giants", 2, (_S,) * 7, _ALL, _ALL, (150,) * 7, 100, _STR8),
-    ("cp_dwarfs", 2, (_S,) * 7, _ALL, _ALL, (50,) * 7, 100, _STR8),
+    ("cp_giants", 2, (_S,) * 7, _ALL, _ALL, (400,) * 7, 100, _STR8),
+    ("cp_dwarfs", 2, (_S,) * 7, _ALL, _ALL, (25,) * 7, 100, _STR8),
     ("cp_david", 2, (_S,) * 7, _ALL, _ALL, (200,) * 7, 50, _STR8),
     ("cp_snowmen", 3, (_S,) * 7, _ALL, (0, 0, 0, 0, 1, 0, 0), _STD7, 100, _STR8),
     ("cp_chaos", 3, (150, 60, 120, 80, 100, 130, 70), _ALL, _ALL, (50, 200, 80, 170, 120, 60, 150), 100, _STR8),
@@ -645,9 +666,9 @@ assert OPP_STANDARD == TUNE_ROWS[ROW_OPP - 1][3] == -125 and -128 <= OPP_STANDAR
 TEMPO_STEPS = (OPP_STANDARD,) + tuple(range(-50, 201, 10))     # 10 % steps (user 2026-12-12), up to 200 % again
 assert _S == OPP_STANDARD and all(t in TEMPO_STEPS and len(tempos) == len(smart) == len(on) == len(sizes) == CHARS
                                   and set(smart) <= {0, 1} and set(on) <= {0, 1} and 1 in on
-                                  and all(SIZE_ROW[0] <= v <= SIZE_ROW[1] and v % SIZE_ROW[2] == 0 for v in sizes + (du,))
+                                  and all(v in SIZE_STEPS for v in sizes + (du,))
                                   and len(strengths) == CHARS + 1
-                                  and all(v == STR_FOLLOW or SIZE_ROW[0] <= v <= SIZE_ROW[1] and v % STR_STEP == 0 for v in strengths)
+                                  and all(v == STR_FOLLOW or v in SIZE_STEPS for v in strengths)
                                   for _, _, tempos, smart, on, sizes, du, strengths in CHAR_PRESETS for t in tempos)
 TEMPO_MAX = TEMPO_STEPS[-1]     # the achievement "Kopf an Kopf" (rival200; before 1.14 "Tempo 200 %", tempo200)
 assert TEMPO_STEPS == tuple(sorted(TEMPO_STEPS)) and TEMPO_MAX == TUNE_ROWS[ROW_OPP - 1][1]

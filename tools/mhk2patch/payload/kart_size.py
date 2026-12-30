@@ -1,11 +1,11 @@
 """The size of a kart (issue #41 point 4, a first step of #19): "Größe" of "Fahrer" per character
-and the row "Du" for the human players' karts, 50 to 200 %, and "Stärke" beside it, the kart's mass. It changes the drawn model (kart and
+and the row "Du" for the human players' karts, 25 to 400 %, and "Stärke" beside it, the kart's mass. It changes the drawn model (kart and
 driver), the kart's physics (its geometry, wheels, mass and drive: KSIZE_SCALED) and the player's
 camera, so a kart of any size stands on its wheels and is as quick as at 100 %. The sizes count only with "Pro Fahrer" on and in races with computer karts
 (kart_size_on), so time trials, challenges and their phantoms stay as they were.
 
 At the race start kart_size_pick writes each kart's size into km_size and its mass into km_str
-(model.kart_size, model.kart_strength). Before
+(model.kart_size, model.kart_strength), both as codes (consts/tuning.py, SIZE_CODES). Before
 the Car load builds the physics objects, kart_scale multiplies the kart's values
 (model.kart_scaled); after the body got its mass and inertia, kart_box sets the inertia to the stock
 one times the size (model.kart_inertia). kart_frame and kart_lod scale the models' root frames
@@ -17,6 +17,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import at, ins
 
 
 def _f32_bits(x):
@@ -73,7 +74,7 @@ def emit_kart_size(a):
     # character (kart_pick), ebp = tune_T. Into km_size: SIZE_STD unless km_szon; then a human
     # player's kart the row "Du", a computer kart the "Größe" of its character; a value outside
     # SIZE_ROW counts as SIZE_STD. "Stärke" from the same dword into km_str (model.kart_strength):
-    # its percent, or the size while it says "wie Größe". Keeps every register.
+    # its value, or the size while it says "wie Größe". Both as codes. Keeps every register.
     a.label("kart_size_pick")
     a.raw("50", "push        eax")
     a.raw("51", "push        ecx")
@@ -97,7 +98,7 @@ def emit_kart_size(a):
     a.raw("8B 88 " + _le(SIZE_DU_VALUE), "mov         ecx,dword ptr [eax+%08Xh]" % SIZE_DU_VALUE)
     a.label("kart_size_pick_check")
     a.raw("8B C1", "mov         eax,ecx")
-    a.call("str_pct")                                      # eax = the strength, 0 as the size
+    a.call("str_code")                                     # eax = the strength, 0 as the size
     a.raw("0F B6 C9", "movzx       ecx,cl")
     a.raw("83 F9 %02X" % SIZE_ROW[0], "cmp         ecx,%s" % _imm(SIZE_ROW[0]))
     a.jcc_short("jl", "kart_size_pick_std")
@@ -108,8 +109,7 @@ def emit_kart_size(a):
     a.label("kart_size_pick_str")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "kart_size_pick_follow")
-    a.raw("3D " + _le(SIZE_ROW[1]), "cmp         eax,%s" % _imm(SIZE_ROW[1]))
-    a.jcc_short("jbe", "kart_size_pick_store")
+    a.jmp_short("kart_size_pick_store")
     a.label("kart_size_pick_follow")
     a.raw("8B C1", "mov         eax,ecx")
     a.label("kart_size_pick_store")
@@ -123,15 +123,15 @@ def emit_kart_size(a):
     a.raw("58", "pop         eax")
     a.raw("C3", "ret")
 
-    # The strength in a stored value of "Größe" (char_size_split): eax = the value -> eax = percent, or
-    # STR_FOLLOW (0) for "wie Größe". Keeps the others.
+    # The strength in a stored value of "Größe" (char_size_split): eax = the value, ebp = tune_T -> eax = its code
+    # (str_code) or percent (str_pct), or STR_FOLLOW (0) for "wie Größe". Keeps the others.
+    ins(a, f"str_code:; shr eax,8; cmp eax,{len(STR_CODES)}; jb str_code_take; xor eax,eax",
+        f"str_code_take:; movzx eax,byte [ebp+eax+{at(a, 'str_codes')}]; ret")
     a.label("str_pct")
-    a.raw("C1 E8 08", "shr         eax,8")
-    a.jcc_short("je", "str_pct_done")
-    a.raw("83 C0 %02X" % STR_BASE, "add         eax,%s" % _imm(STR_BASE))
-    a.raw("6B C0 %02X" % STR_STEP, "imul        eax,eax,%s" % _imm(STR_STEP))
-    a.label("str_pct_done")
-    a.raw("C3", "ret")
+    a.call("str_code")
+    # The percent of the code eax (model: size_pct) -> eax. Keeps the others.
+    ins(a, f"size_pct:; cmp eax,{SIZE_FINE}; jbe size_pct_done; sub eax,{SIZE_FINE}; imul eax,eax,{SIZE_COARSE}; add eax,{SIZE_FINE}",
+        "size_pct_done:; ret")
 
     # The size and the mass ("Stärke") of a car in percent: eax = car -> eax = km_size, km_str of its kart
     # number (SIZE_STD for a car that is no kart of the race, or one the race start did not reach). Keeps the
@@ -146,12 +146,28 @@ def emit_kart_size(a):
         disp = tdisp(a, table)
         a.raw("0F B6 84 05 " + _le(disp), "movzx       eax,byte ptr [ebp+eax+%08Xh]" % disp)
         a.raw("85 C0", "test        eax,eax")
-        a.jcc_short("jne", lab + "_done")
+        a.jcc_short("jne", lab + "_pct")
         a.label(lab + "_std")
         a.raw("B8 " + _le(SIZE_STD), "mov         eax,%s" % _imm(SIZE_STD))
-        a.label(lab + "_done")
         a.raw("5D", "pop         ebp")
         a.raw("C3", "ret")
+        a.label(lab + "_pct")
+        a.raw("5D", "pop         ebp")
+        a.jmp("size_pct")
+
+    # The start grid (GRID_LEN_SITE; ebx = the place, from 0 on in turn, esi = its car, ecx = the track's path): st0 = the
+    # length L that puts the car where it belongs. The game puts it GRID_GAP x ebx / L of a lap behind the first; for a way D
+    # (model.grid_ways) L x GRID_GAP x ebx / D does it. While D is the game's, L stays as it is.
+    a.label("kart_grid_len")
+    a.call(TRACK_LEN)
+    ins(a, "pushad; call tune_base; mov eax,esi; call kart_size_of; mov ecx,eax",
+        f"xor edx,edx; test ebx,ebx; je kart_grid_len_store; add eax,[ebp+{at(a, 'km_grids')}]; imul eax,eax,{round(50 * GRID_ROOM)}; xor edx,edx; mov edi,100; div edi",
+        f"cmp eax,{round(100 * GRID_GAP)}; jae kart_grid_len_gap; mov eax,{round(100 * GRID_GAP)}",
+        f"kart_grid_len_gap:; mov edx,eax; add edx,[ebp+{at(a, 'km_gridd')}]",
+        f"kart_grid_len_store:; mov [ebp+{at(a, 'km_grids')}],ecx; mov [ebp+{at(a, 'km_gridd')}],edx",
+        f"imul eax,ebx,{round(100 * GRID_GAP)}; cmp eax,edx; je kart_grid_len_done; push eax")
+    a.raw("DA 0C 24", "fimul       dword ptr [esp]")
+    ins(a, f"pop eax; fidiv [ebp+{at(a, 'km_gridd')}]", "kart_grid_len_done:; popad; ret")
 
     # The car update places the models' root frames (KSIZE_FRAME_SITES, KSIZE_LOD_SITE; esi = car):
     # each of these calls is made, then the frame it placed ([esp+4]) is scaled to the kart's size.
@@ -494,10 +510,12 @@ def emit_kart_camera(a):
     a.raw("8B 04 A8", "mov         eax,dword ptr [eax+ebp*4]")
     a.raw("5A", "pop         edx")
     a.raw("59", "pop         ecx")
+    ins(a, f"test eax,eax; je item_len_std; call kart_size_of; cmp eax,{SIZE_BOX_MIN}; jae item_len_pct; mov eax,{SIZE_BOX_MIN}; jmp item_len_pct")
     a.label("item_len_sized")                               # eax = the car, [esp] = h f
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "item_len_std")
     a.call("kart_size_of")
+    a.label("item_len_pct")
     a.raw("3D " + _le(SIZE_STD), "cmp         eax,%s" % _imm(SIZE_STD))
     a.jcc_short("je", "item_len_std")
     a.raw("50", "push        eax")
@@ -562,6 +580,24 @@ def emit_kart_camera(a):
     a.raw("D8 86 AC 00 00 00", "fadd        dword ptr [esi+000000ACh]")
     a.raw("C3", "ret")
 
+    # A wall pulled the camera in (KCAM_NEAR_SITE): the distance +ACh is at most 0.5, times the size of a big kart.
+    a.label("cam_near")
+    a.call("cam_size")
+    a.raw("3D " + _le(SIZE_STD), "cmp         eax,%s" % _imm(SIZE_STD))
+    a.jcc_short("jae", "cam_near_big")
+    a.raw("B8 " + _le(SIZE_STD), "mov         eax,%s" % _imm(SIZE_STD))
+    a.label("cam_near_big")
+    a.raw("D1 E8", "shr         eax,1")
+    emit_size_factor(a)
+    a.raw("D8 96 AC 00 00 00", "fcom        dword ptr [esi+000000ACh]")
+    a.raw("DF E0", "fnstsw      ax")
+    a.raw("F6 C4 01", "test        ah,1")
+    a.jcc_short("je", "cam_near_keep")
+    a.raw("D9 96 AC 00 00 00", "fst         dword ptr [esi+000000ACh]")
+    a.label("cam_near_keep")
+    a.raw("DD D8", "fstp        st(0)")
+    a.jmp(KCAM_NEAR_NEXT)
+
     # The surface's drag (KSIZE_DRAG_SITE, edi = the vehicle): |v|^2 x X as the 12 bytes it
     # replaces, times the strength (mass) of the car whose vehicle it is (CAR_MANAGER's list). Clobbers eax,
     # ecx, edx (the code after the site loads them again).
@@ -601,6 +637,42 @@ def emit_kart_camera(a):
     a.raw("58", "pop         eax")
     a.raw("D9 C0", "fld         st(0)")
     a.raw("C3", "ret")
+
+    # A tiny kart (UPRIGHT_SITE): more of the upright torque F x (-up.z, 0, up.x) round its forward axis f (model.upright_roll):
+    # the torque edx += f x (f . that) x ((KSIZE_LIGHT / size)^3 - 1). Clobbers eax, ecx, edx, which the game loads again.
+    a.label("upright_roll")
+    ins(a, "mov [edx+8],eax; fstp st(0); push edx; mov eax,edi; call kart_of_vehicle; je upright_roll_out; call kart_size_of",
+        f"cmp eax,{KSIZE_LIGHT}; jae upright_roll_out; push eax; push {KSIZE_LIGHT}")
+    a.raw("DB 04 24", "fild        dword ptr [esp]")
+    ins(a, "pop ecx; fidiv [esp]; pop eax")
+    a.raw("D9 C0", "fld         st(0)")
+    a.raw("D8 C9", "fmul        st,st(1)")
+    a.raw("DE C9", "fmulp       st(1),st")
+    ins(a, "fld1")
+    a.raw("DE E9", "fsubp       st(1),st")
+    ins(a, f"fmul [esi+{VEH_UPRIGHT}]; mov ecx,[edi+{VEH_FRAME}]; mov edx,[esp]")
+    ins(a, "fld [ecx+0x20]; fmul [ecx+0x18]; fld [ecx+0x28]; fmul [ecx+0x10]")
+    a.raw("DE E9", "fsubp       st(1),st")
+    a.raw("DE C9", "fmulp       st(1),st")
+    for k in (0, 4, 8):
+        ins(a, f"fld st(0); fmul [ecx+{0x10 + k}]; fadd [edx+{k}]; fstp [edx+{k}]")
+    ins(a, "fstp st(0); upright_roll_out:; pop edx; ret")
+
+    # What the vehicle esi touches (CONTACT_SITES; ebp = the contacts, [esp+14h] here = the shape): eax = the length of its list, or
+    # CONTACT_MAX (no more goes into it) for water or a border far below a big kart (model.contact_deep). Clobbers ecx, edx.
+    a.label("contact_deep")
+    ins(a, "mov eax,esi; call kart_of_vehicle; je contact_deep_list; call kart_size_of",
+        f"cmp eax,{SIZE_FINE}; jbe contact_deep_list; push eax; push [esp+24]")
+    a.call(TRACK_OBJECT)
+    ins(a, "mov ecx,eax")
+    a.call(MESH_KIND)
+    ins(a, f"cmp eax,{WATER_KIND}; pop eax; jb contact_deep_list")
+    emit_size_factor(a)
+    ins(a, "push ebp; call tune_base")
+    a.raw("D8 8D " + _le(tdisp(a, "deep_room")), "fmul        dword ptr [ebp+%08Xh]" % tdisp(a, "deep_room"))
+    ins(a, f"pop ebp; mov ecx,[esi+0x10]; mov ecx,[ecx+8]; fadd [ebp+{CONTACT_Y}]; fsub [ecx+0x34]")
+    ins(a, "push eax; fstp [esp]; pop ecx; test ecx,ecx; js contact_deep_far", "contact_deep_list:; mov eax,[esi+0x2BC]; ret",
+        f"contact_deep_far:; mov eax,{CONTACT_MAX}; ret")
 
     # eax = a vehicle -> eax = its car, or 0 (the vehicle has no pointer to it: the car list of
     # CarManager is searched), also when no sizes count in this race. Flags: ZF = none. Clobbers ecx, edx.

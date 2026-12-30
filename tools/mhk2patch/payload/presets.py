@@ -707,7 +707,11 @@ def emit_value_texts(a):
     a.raw("83 FF %02X" % ROW_CHAR_SIZE, "cmp         edi,%s" % _imm(ROW_CHAR_SIZE))
     a.jcc_short("jb", "tune_text_char_smart")
     a.raw("B8 " + _le(TXT_CHAR_SIZE), "mov         eax,%s" % _imm(TXT_CHAR_SIZE))   # "Größe", "Du": the number
-    a.raw("0F B6 C9", "movzx       ecx,cl")
+    a.raw("50", "push        eax")
+    a.raw("0F B6 C1", "movzx       eax,cl")
+    a.call("size_pct")
+    a.raw("8B C8", "mov         ecx,eax")
+    a.raw("58", "pop         eax")
     a.jmp_short("tune_text_char_print")
     a.label("tune_text_char_smart")
     a.raw("B8 " + _le(TXT_CHAR_SMART), "mov         eax,%s" % _imm(TXT_CHAR_SMART))   # "Verbessert", "An": one text per value

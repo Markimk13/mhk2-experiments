@@ -110,7 +110,7 @@ def buffer_faults(texts):
     fits(0x20, *map(len, chars))
     name = max(chars, key=len)
     fits(0x40, len(t[TXT_CHAR_TEMPO] % (name, -100)))
-    fits(0x40, len(t[TXT_CHAR_SIZE] % (name, SIZE_ROW[1])))
+    fits(0x40, len(t[TXT_CHAR_SIZE] % (name, SIZE_STEPS[-1])))
     fits(0x20, len(t[TXT_SIZE_DU_NAME]))
     fits(0x40, *(len(t[n] % name) for n in (TXT_CHAR_TEMPO_STD, TXT_CHAR_TEMPO_AUTO, TXT_CHAR_SMART, TXT_CHAR_SMART + 1, TXT_CHAR_STR_SAME)))
     # the lists of tuning values (values_text_id), all eight in one

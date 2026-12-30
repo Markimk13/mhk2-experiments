@@ -172,7 +172,7 @@ class KartStrength(unittest.TestCase):
 
     def test_storage(self):
         from mhk2patch.consts import (CHAR_SIZE_VALUES, CHARS_COL_ITEMS, CHARS_COLS, CHARS_ITEM_DU, CHARS_ITEM_ROWS,
-                                      CHARS_ITEM_STR, CHARS_ITEM_STR_DU, CHARS_PRESET_ROWS, PAGE_CHARS, ROW_CHAR_STR,
+                                      CHARS_ITEM_STR, CHARS_ITEM_STR_DU, CHARS_PRESET_ROWS, PAGE_CHARS, ROW_CHAR_STR, SIZE_STEPS,
                                       ROW_CHARSX0, ROW_FALL, ROW_ROWS, ROW_STR_DU, SIZE_DU_VALUE, STR_FOLLOW, STR_ROW,
                                       SUB_PAGES, TXT_CHAR_STR_INFO, TXT_INFO, TXT_STR_DU_INFO, char_size_pack,
                                       char_size_split)
@@ -181,12 +181,12 @@ class KartStrength(unittest.TestCase):
             self.assertEqual(row_offset(ROW_CHAR_STR + c), CHAR_SIZE_VALUES + 4 * c)
         self.assertEqual(row_offset(ROW_STR_DU), SIZE_DU_VALUE)
         self.assertEqual(CHARS_PRESET_ROWS, 29)
-        self.assertEqual(STR_ROW, (0, 16, 1, 0))
+        self.assertEqual(STR_ROW, (0, 27, 1, 0))
         self.assertEqual(char_size_split(100), (100, STR_FOLLOW))       # what an old save, slot or preset has
         seen = set()
-        for size in range(50, 201, 10):
+        for size in range(50, 201, 10):                                 # the range until 1.14-pre399: every value as it was
             self.assertEqual(char_size_pack(size), size)
-            for n in range(1, STR_ROW[1] + 1):
+            for n in range(1, 17):
                 v = char_size_pack(size, 40 + 10 * n)
                 self.assertEqual((v & 0xFF, v >> 8), (size, n))
                 self.assertEqual(char_size_split(v), (size, 40 + 10 * n))
@@ -194,6 +194,17 @@ class KartStrength(unittest.TestCase):
                 seen.add(v)
         self.assertEqual(len(seen), 16 * 16)
         self.assertEqual(char_size_split(char_size_pack(200, 200)), (200, 200))
+        for size in SIZE_STEPS:                                         # all of today's: each its own word, below 8000h
+            for strength in (STR_FOLLOW,) + SIZE_STEPS:
+                v = char_size_pack(size, strength)
+                self.assertEqual(char_size_split(v), (size, strength))
+                self.assertLess(v, 0x8000)
+                seen.add(v)
+        self.assertEqual(len(seen), len(SIZE_STEPS) * (len(SIZE_STEPS) + 1))
+        self.assertEqual(char_size_pack(400, 25), 208 | 25 << 8)        # as they are in saves
+        self.assertEqual(char_size_pack(25, 400), 25 | 24 << 8)
+        for lost in (28, 0x7F, 0xFFFFFF):                               # a broken save: "wie Größe"
+            self.assertEqual(char_size_split(100 | lost << 8), (100, STR_FOLLOW))
         self.assertEqual(CHARS_COLS[-1], ROW_CHAR_STR)
         self.assertEqual(CHARS_COL_ITEMS, (0, 7, 14, 21, 29))
         self.assertEqual((CHARS_ITEM_DU, CHARS_ITEM_STR, CHARS_ITEM_STR_DU), (28, 29, 36))
@@ -203,11 +214,13 @@ class KartStrength(unittest.TestCase):
 
     def test_presets(self):
         """Up to "Standard" no built-in preset has a "Stärke": their values are those from before it. Then "Rempler" and "Halb und halb"."""
-        from mhk2patch.consts import CHARS_STD, STR_FOLLOW, char_preset_values, char_size_split
+        from mhk2patch.consts import CHARS_STD, STR_FOLLOW, char_preset_values, char_size_split, size_pct
         got = {p[0]: [char_size_split(v) for v in char_preset_values(k)[3 * CHARS:]] for k, p in enumerate(CHAR_PRESETS, 1)}
         for k, p in enumerate(CHAR_PRESETS, 1):
             if k <= CHARS_STD:
-                self.assertEqual([(v, STR_FOLLOW) for v in char_preset_values(k)[3 * CHARS:]], got[p[0]])
+                self.assertEqual([(size_pct(v), STR_FOLLOW) for v in char_preset_values(k)[3 * CHARS:]], got[p[0]])
+        self.assertEqual(got["cp_giants"], [(400, 0)] * CHARS + [(100, 0)])
+        self.assertEqual(got["cp_dwarfs"], [(25, 0)] * CHARS + [(100, 0)])
         self.assertEqual(got["cp_bullies"], [(50, 200)] * CHARS + [(100, 50)])
         self.assertEqual(got["cp_half"], [(120, 100), (100, 0)] * 3 + [(120, 100), (100, 0)])
         self.assertEqual(got["cp_goliath"], [(50, 0)] * CHARS + [(200, 0)])
@@ -275,7 +288,7 @@ class FiguresList(unittest.TestCase):
 
     def test_row_and_storage(self):
         from mhk2patch.consts import (CHARS_OWN2, CHARS_OWN2_N, CHARS_OWN_N, CHARS_OWN_VALUES, CHARS_ON_MARK,
-                                      CHARS_PRESET_ROWS, CHARS_PRESET_VALUE, CHARS_SIZE_MARK, PERCHAR_ROW, SIZE_ROW, STR_FOLLOW, char_size_split,
+                                      CHARS_PRESET_ROWS, CHARS_PRESET_VALUE, CHARS_SIZE_MARK, PERCHAR_ROW, SIZE_STEPS, STR_FOLLOW, char_size_split,
                                       TEMPO_STEPS, char_preset_values)
         self.assertEqual((PERCHAR_OFF, PERCHAR_ON), (0, 1))       # a save's 1 of 1.14-pre6..pre23 ("An") stays "An"
         self.assertEqual(PERCHAR_ROW, (0, 1, 1, 0))
@@ -291,8 +304,8 @@ class FiguresList(unittest.TestCase):
             self.assertIn(1, v[2 * CHARS:3 * CHARS])                   # at least one character on
             for x in v[3 * CHARS:]:                                    # "Größe", with "Stärke" in the second byte
                 size, strength = char_size_split(x)
-                self.assertTrue(SIZE_ROW[0] <= size <= SIZE_ROW[1])
-                self.assertTrue(strength == STR_FOLLOW or SIZE_ROW[0] <= strength <= SIZE_ROW[1])
+                self.assertIn(size, SIZE_STEPS)
+                self.assertIn(strength, (STR_FOLLOW,) + SIZE_STEPS)
                 self.assertLess(x, 0x8000)                             # (a signed word in the table)
 
     def test_presets(self):
@@ -507,7 +520,7 @@ class KartSize(unittest.TestCase):
                                       CHARS_SIZE_MARK, CHARS_X_COLS, ROW_CHAR_ON, ROW_CHAR_SIZE, ROW_SIZE_DU,
                                       SIZE_DU_VALUE, SIZE_ROW, SIZE_STD, TXT_CHAR_SIZE_INFO, TXT_CHARS_HEADS,
                                       TXT_INFO, TXT_SIZE_DU_INFO)
-        self.assertEqual(SIZE_ROW, (50, 200, 10, SIZE_STD))
+        self.assertEqual(SIZE_ROW, (25, 208, 10, SIZE_STD))
         self.assertEqual(SIZE_STD, 100)
         self.assertEqual((ROW_CHAR_SIZE, ROW_SIZE_DU, ROW_LAST), (35, 42, 42))
         for c in range(CHARS):
@@ -533,8 +546,26 @@ class KartSize(unittest.TestCase):
         # not counting (Pro Fahrer off, a time trial, a challenge): every kart 100 %
         self.assertEqual({model.kart_size(k, 1, chars, sizes, 130, counts=False) for k in range(9)}, {100})
         # a broken save
-        self.assertEqual(model.kart_size(0, 1, chars, sizes, 300), 100)
-        self.assertEqual(model.kart_size(1, 1, chars, [40] * CHARS, 100), 100)
+        self.assertEqual(model.kart_size(0, 1, chars, sizes, 220), 100)
+        self.assertEqual(model.kart_size(1, 1, chars, [20] * CHARS, 100), 100)
+
+    def test_steps(self):
+        """Left / right on "Größe" and "Stärke": tens up to 200 %, then 25, the ends stop."""
+        from mhk2patch.consts import SIZE_STEPS, STR_FOLLOW
+        self.assertEqual(SIZE_STEPS[:4] + SIZE_STEPS[-9:], (25, 30, 40, 50, 200, 225, 250, 275, 300, 325, 350, 375, 400))
+        for s in (50, 100, 150, 200, 300, 400):
+            self.assertIn(s, SIZE_STEPS)
+        self.assertEqual([model.size_step(v, 1) for v in (25, 100, 200, 375, 400)], [30, 110, 225, 400, 400])
+        self.assertEqual([model.size_step(v, -1) for v in (25, 30, 100, 225)], [25, 25, 90, 200])
+        self.assertEqual(model.size_step(25, -1, strength=True), STR_FOLLOW)
+        self.assertEqual(model.size_step(STR_FOLLOW, 1, strength=True), 25)
+
+    def test_grid(self):
+        """The start grid: the game's 3 units a place up to 150 %, more for larger neighbours."""
+        self.assertEqual(model.grid_ways([100] * 4), [0, 3, 6, 9])
+        self.assertEqual(model.grid_ways([25, 150, 50, 200, 100]), [0, 3, 6, 9, 12.3])
+        self.assertEqual(model.grid_ways([400] * 3), [0, 8.8, 17.6])
+        self.assertAlmostEqual(model.grid_ways([400, 25, 400])[-1], 9.34)
 
     def test_finish_times(self):
         # the user's race of 2026-12-20 (Sumpf): 1.58 laps back, 210.05 s -> not 0.06 s behind
@@ -622,12 +653,27 @@ class KartSize(unittest.TestCase):
         self.assertAlmostEqual(far, 0.71 * math.hypot(0.5, 3.5), places=5)
         self.assertAlmostEqual(model.kart_camera(70, (0.0, 0.0, -1.0), (0.0, 0.0, 0.0))[2], 0.84)
 
+    def test_upright_roll(self):
+        ahead, side = (1.0, 0.0, 0.0), (0.0, 0.6, 0.8)
+        self.assertEqual(model.upright_roll(50, 6.25, ahead, side), (0, 0, 0))
+        for got, want in zip(model.upright_roll(25, 6.25, ahead, side), (-7 * 6.25 * 0.8, 0, 0)):  # as the game's own, -up.z
+            self.assertAlmostEqual(got, want)
+        self.assertEqual(model.upright_roll(25, 6.25, ahead, (-0.6, 0.8, 0.0))[0], 0)               # nose up: nothing
+
+    def test_contact_deep(self):
+        self.assertFalse(model.contact_deep(200, 5))
+        for size in (225, 300, 400):
+            deck = 0.23 * size / 100                                # the middle over the road, the springs pressed in
+            self.assertTrue(model.contact_deep(size, deck + 0.18 + model.WATER_LOW))    # the plane under the bridge of Sumpf
+            self.assertFalse(model.contact_deep(size, 0.285 * size / 100))              # standing on it
+
     def test_kart_camera_back(self):
-        self.assertEqual(model.kart_camera_back(100), (0.6, 4.0))             # as in the game
-        ball, speed = model.kart_camera_back(50)
+        self.assertEqual(model.kart_camera_back(100), (0.6, 4.0, 0.5))             # as in the game
+        ball, speed, near = model.kart_camera_back(50)
         self.assertAlmostEqual(ball, 0.6 * 0.71)
-        self.assertEqual(speed, 4.0)
-        self.assertEqual(model.kart_camera_back(200), (0.6, 8.0))
+        self.assertEqual((speed, near), (4.0, 0.5))
+        self.assertEqual(model.kart_camera_back(200), (0.6, 8.0, 1.0))
+        self.assertEqual(model.kart_camera_back(400), (0.6, 16.0, 2.0))
         for size in (50, 60, 70, 85, 100, 150, 200):    # over flat road the ball stays clear of it
             s = size / 100.0
             height = 0.285 * s + model.kart_camera(size, (0.0, 0.5, -3.5), (0.0, 0.6, 0.0))[1][1]

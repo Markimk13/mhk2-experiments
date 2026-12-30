@@ -181,8 +181,10 @@ The page has one row for each driver and five columns:
 | *On* (*An*) | *Yes* (*Ja*), *No* (*Nein*) | *Yes* | Whether this driver races as a computer kart. One driver always stays on. |
 | *Pace* (*Tempo*) | as *Pace* above | *default* | How fast this driver is |
 | *Improved* (*Verbessert*) | *Yes*, *No* | *No* | Whether this driver uses the better line of *Improved opponents* |
-| *Size* (*Größe*) | 50 to 200 (percent), in steps of 10 | 100 | How big the kart of this driver is |
-| *Strength* (*Stärke*) | *as Size* (*wie Größe*), 50 to 200 (percent), in steps of 10 | *as Size* | How heavy this driver's kart is in a crash |
+| *Size* (*Größe*) | 25 to 400 (percent) | 100 | How big the kart of this driver is |
+| *Strength* (*Stärke*) | *as Size* (*wie Größe*), 25 to 400 (percent) | *as Size* | How heavy this driver's kart is in a crash |
+
+*Size* and *Strength* go in steps of 10 from 30 to 200 %, and in steps of 25 above it.
 
 To change a value:
 
@@ -218,8 +220,8 @@ driver also joins, as *Moorhuhn 2*.
 | *Rival* (*Rivale*) | *Snowman* drives at 200 %, the others at *default* |
 | *Reversed* (*Umgekehrt*) | The slow drivers are fast, the fast ones slow: *Kröt* at 200 %, down to *Moorhuhn* at 50 % |
 | *Pros* (*Profis*) | All drivers are at 150 %. This preset is a condition of the achievement *Pros*. |
-| *Giants* (*Riesen*) | All computer karts at size 150 %. Your kart stays at 100 %. |
-| *Dwarfs* (*Zwerge*) | All computer karts at size 50 %. Your kart stays at 100 %. |
+| *Giants* (*Riesen*) | All computer karts at size 400 %. Your kart stays at 100 %. |
+| *Dwarfs* (*Zwerge*) | All computer karts at size 25 %. Your kart stays at 100 %. |
 | *David and Goliath* (*David gegen Goliath*) | All computer karts at size 200 %, your kart at 50 %: the sizes of the achievement of the same name |
 | *Snowmen* (*Schneemänner*) | Only *Snowman* is on. All computer karts are snowmen. |
 | *Chaos* | Each driver has its own size and *Pace*. |
@@ -266,6 +268,7 @@ item's own part of that distance stays, the kart's part changes with the size. A
 size can take every item box and is hit by every item, and a big kart is not hit by the items
 it drops itself. The shield and the siren's light on a kart
 and its shadow have its size too. Computer karts steer round a big kart from farther away.
+At the start of a race, big karts stand farther apart, so that they do not stand in each other.
 On *Sumpf*, the water lies close under the road at the low bridge, in the shortcut and near the
 start, and on *Ägypten* under one piece of road. The patch makes it count as a little deeper on
 both tracks, in every mode and class. So karts
@@ -338,6 +341,8 @@ settings* (*250 cc, eigene Einstellungen*).
 - **Old saves:** a save from patch 1.9 or older starts with *default* and 0.
 - **Small karts roll over more.** In 250 cc, 7 karts all at 50 % rolled over 20 times in four
   races of a minute, against 4 at 100 %: a small kart feels the bumps of the road more.
+- **Very small and very big karts are slower with *Formula 1*.** That tuning drives on its rear wheels, and
+  karts of 25 % and 400 % keep their nose lower. In 250 cc, they are as fast as a kart of 100 %.
 
 ## Details
 
@@ -462,6 +467,15 @@ A kart that rides on its rear wheels is the exception: how long a wheelie lasts 
 the size, and on chance. So standing starts with *Formula 1* can differ. A big kart is also wider:
 computer karts at 200 % hit the walls in narrow bends more often. In *300 cc* on Egypt that cost
 them about a fifth of their laps, although they drove as fast in between.
+
+The sizes from 25 to 400 % came later (1.14). Speeds after a standing start on Egypt, 1.5 and 2.5
+seconds after the start in 250 cc, and 60 units after the start with *Formula 1* (units/s):
+
+| | 25 % | 100 % | 300 % | 400 % |
+| --- | --- | --- | --- | --- |
+| *250 cc*, after 1.5 s | 35.1 | 36.5 | 37.5 | 34.6 |
+| *250 cc*, after 2.5 s | 63.5 | 64.0 | 64.1 | 63.2 |
+| *Formula 1*, after 60 units | 75.5 | 88.1 | 89.9 | 76.4 |
 
 The steering, measured on the start of Moorhuhn X with the tuning *Formula 1* at 45 units/s: how
 far the kart turned after a short press of the key, and 0.5 seconds into a long one (degrees).

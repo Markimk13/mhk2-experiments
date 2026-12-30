@@ -617,6 +617,12 @@ def emit_items_special(a):
 
     for va, kind, stock, special in SPEC_DROP:
         emit_drop(a, va, kind, stock, special)
+    # In place of the push of BALL_AHEAD (esi = the car): model.ball_ahead. Keeps every register.
+    ins(a, f"ball_ahead:; push {_f32(BALL_AHEAD)}; pushad; call tune_base; mov eax,esi; call kart_size_of; sub eax,{SIZE_FINE}; jbe ball_ahead_out",
+        "push eax; fild [esp]; pop eax")
+    t_mem(a, "D8", 1, "drop_kart", "fmul        dword ptr %s")
+    ins(a, "fadd [esp+32]; fstp [esp+32]; ball_ahead_out:; popad")
+    a.jmp(BALL_AHEAD_SITE + 5)
 
 
 def emit_hole_look(a):

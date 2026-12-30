@@ -363,8 +363,8 @@ TEXTS = {
         "cp_rival": "Pupazzo va al 200 %,<br>gli altri al ritmo del gioco.",
         "cp_reverse": "I lenti veloci, i veloci lenti:<br>ritmo da 50 a 200 %.",
         "cp_pros": "Tutti i piloti al 150 % e migliorati.<br>Per l'obiettivo Pro.",
-        "cp_giants": "Kart del computer con taglia 150 %,<br>il tuo kart come sempre.",
-        "cp_dwarfs": "Kart del computer con taglia 50 %,<br>il tuo kart come sempre.",
+        "cp_giants": "Kart del computer con taglia 400 %,<br>il tuo kart come sempre.",
+        "cp_dwarfs": "Kart del computer con taglia 25 %,<br>il tuo kart come sempre.",
         "cp_david": "Kart del computer con taglia 200 %%,<br>il tuo kart 50 %%. Per l'obiettivo"
                     "<br>Davide e Golia da %d kart del computer in su." % DAVID_MIN,
         "cp_snowmen": "Solo Pupazzo è attivo:<br>tutti i kart del computer sono pupazzi di neve.",

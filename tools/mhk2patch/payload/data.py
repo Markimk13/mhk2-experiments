@@ -431,6 +431,10 @@ def emit_menu_data(a, version, hsv_all):
     a.data(struct.pack("<%df" % len(ICON_SIZES), *((k - 1) * ICON_LEFT for k in ICON_SIZES)), "HUD: ... how far it goes to the left and up")
     a.label("tempo_steps")
     a.data(struct.pack("<%dh" % len(TEMPO_STEPS), *TEMPO_STEPS), "the steps of Tempo (tempo_add): " + ", ".join(map(str, TEMPO_STEPS)))
+    a.label("size_steps")
+    a.data(bytes((STR_FOLLOW,) + SIZE_CODES), "the steps of Stärke as codes, from the second on those of Größe (tempo_add_size)")
+    a.label("str_codes")
+    a.data(bytes(STR_CODES), "Stärke: the code of each stored value (str_code)")
     a.label("opp_item_rows")
     a.data(bytes(OPP_ITEM_ROWS), "the rows of the items of Gegner (opp_item_map)")
     a.label("items_item_rows")
@@ -484,7 +488,7 @@ def emit_menu_data(a, version, hsv_all):
                          ("glow_y0", GLOW_BOX[1] - GLOW_GROW), ("glow_yw", GLOW_BOX[3] - GLOW_BOX[1] + 2 * GLOW_GROW),
                          ("hole_r", HOLE_RADIUS), ("hole_reach", SPEC_LEN[PU_HOLE][2]), ("hole_high", HOLE_HIGH), ("hole_slope", HOLE_SLOPE), ("hole_gap", HOLE_DROP_GAP),
                          ("drop_kart", CUBE_KART / SIZE_STD), ("item_never", ITEM_NEVER),
-                         ("item_pct", 0.01), ("spin_burned", SPIN_BURNED), ("hole_rate", HOLE_ANIM_RATE), ("item_one", 1.0),
+                         ("item_pct", 0.01), ("spin_burned", SPIN_BURNED), ("hole_rate", HOLE_ANIM_RATE), ("item_one", 1.0), ("deep_room", DEEP_ROOM),
                          ("owner_grace", OWNER_GRACE), ("owner_far", OWNER_FAR),
                          ("pic_size", PIC_SIZE), ("pic_mid", 400.0), ("pic_down", PIC_DOWN),
                          ("cube_kart", CUBE_KART), ("cube_h", KITEM_CENTRE_H), ("back_gap", BACK_GAP),

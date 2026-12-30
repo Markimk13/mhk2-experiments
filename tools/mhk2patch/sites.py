@@ -292,6 +292,8 @@ def site_patches(labels):
     for va, kind, stock, special in SPEC_DROP:          # #43: a special item put farther back
         jump(va, "68 " + struct.pack("<f", stock).hex(" ").upper(), "spec_drop_%X" % va,
              "the drop of item %d: a special one farther back (Items)" % kind)
+    jump(BALL_AHEAD_SITE, "68 " + struct.pack("<f", BALL_AHEAD).hex(" ").upper(), "ball_ahead",
+         "a Glibberkugel thrown forward: farther before a big kart (Fahrer, Größe)")
     call(HOLE_GROW, HOLE_GROW_ORIG, "hole_box", "Wurfloch: the box of its drawing grows with it")
     call(HOLE_FACE, HOLE_FACE_ORIG, "hole_face", "Wurfloch: no walls in its drawing")
     call(HOLE_ABOVE, HOLE_ABOVE_ORIG, "hole_above", "Wurfloch: its drawing goes uphill too")
@@ -370,6 +372,8 @@ def site_patches(labels):
 
 def kart_size_sites(L, P, rel):
     """The size of a kart (#41 point 4, "Größe" of "Fahrer"; payload/kart_size.py)."""
+    P.append((GRID_LEN_SITE, rel(0xE8, GRID_LEN_SITE, TRACK_LEN), rel(0xE8, GRID_LEN_SITE, L["kart_grid_len"]),
+              "start grid: more room for large karts (kart_grid_len)"))
     for va in KSIZE_FRAME_SITES:
         P.append((va, rel(0xE8, va, RW_FRAME_ROTATE), rel(0xE8, va, L["kart_frame"]),
                   "car update: the model's root frame turned, then scaled to the kart's size (kart_frame)"))
@@ -391,6 +395,12 @@ def kart_size_sites(L, P, rel):
               "driver camera: the ball that keeps it near, smaller for a small kart (cam_ball)"))
     P.append((KCAM_GROW_SITE, bytes.fromhex(KCAM_GROW_BYTES), rel(0xE8, KCAM_GROW_SITE, L["cam_grow"]) + b"\x90",
               "driver camera: the way back after a wall times the size of a big kart (cam_grow)"))
+    P.append((KCAM_NEAR_SITE, bytes.fromhex(KCAM_NEAR_BYTES), rel(0xE9, KCAM_NEAR_SITE, L["cam_near"]) + b"\x90",
+              "driver camera: how near a wall brings it, times the size of a big kart (cam_near)"))
+    P.append((UPRIGHT_SITE, bytes.fromhex(UPRIGHT_BYTES), rel(0xE8, UPRIGHT_SITE, L["upright_roll"]), "a kart below 50 %: more torque against rolling over (upright_roll)"))
+    for va in CONTACT_SITES:
+        P.append((va, bytes.fromhex(CONTACT_BYTES), rel(0xE8, va, L["contact_deep"]) + b"\x90",
+                  "contacts of a kart: no water far below a big kart (contact_deep)"))
     P.append((WATER_SITE, rel(0xE8, WATER_SITE, EDGE_FLAGS), rel(0xE8, WATER_SITE, L["water_low"]),
               "track load: the invisible water of Sumpf and Ägypten lower (water_low)"))
     P.append((FINISH_SITE, rel(0xE8, FINISH_SITE, FINISH_TIMES), rel(0xE8, FINISH_SITE, L["finish_times"]),

@@ -450,18 +450,20 @@ def emit_rows_refresh(a):
     a.raw("5B", "pop         ebx")
     a.raw("C3", "ret")
 
-    # "Größe" and "Stärke" share a dword (char_size_pack): each steps its own byte ...
-    a.label("tempo_add_size")
-    a.raw("51", "push        ecx")
-    a.raw("0F B6 0A", "movzx       ecx,byte ptr [edx]")
-    a.jmp_short("tempo_add_part")
-    a.label("tempo_add_str")
-    a.raw("51", "push        ecx")
-    a.raw("0F B6 4A 01", "movzx       ecx,byte ptr [edx+1]")
-    a.label("tempo_add_part")
-    a.raw("03 C1", "add         eax,ecx")
-    a.raw("59", "pop         ecx")
-    a.raw("C3", "ret")
+    # "Größe" and "Stärke" share a dword (char_size_pack): each goes to the next of SIZE_CODES in eax's direction
+    # (model.size_step; "Stärke" with "wie Größe" in front of the first) and returns its own byte ...
+    n = len(SIZE_CODES)
+    ins(a, f"tempo_add_size:; push ecx; movzx ecx,byte [edx]; push esi; lea esi,[ebp+{at(a, 'size_steps', 1)}]; push {n - 1}; call size_next; pop esi; pop ecx; ret",
+        f"tempo_add_str:; push ecx; push eax; mov eax,[edx]; call str_code; mov ecx,eax; pop eax; push esi; lea esi,[ebp+{at(a, 'size_steps')}]; push {n}; call size_next; pop esi",
+        f"xor ecx,ecx; tempo_add_str_find:; cmp byte [ebp+ecx+{at(a, 'str_codes')}],al; je tempo_add_str_done; inc ecx; jmp tempo_add_str_find",
+        "tempo_add_str_done:; mov eax,ecx; pop ecx; ret")
+    # (esi = the steps, [esp+4] the last one's place, ecx = the value now, the sign of eax the direction -> eax: the first
+    # step above, else the last; the last one below, else the first. Clobbers ecx, takes its argument.)
+    ins(a, "size_next:; push edx; push ebx; mov ebx,ecx; test eax,eax; js size_next_down; xor edx,edx",
+        "size_next_up:; movzx eax,byte [esi+edx]; cmp eax,ebx; ja size_next_done; inc edx; cmp edx,[esp+12]; jbe size_next_up; jmp size_next_done",
+        "size_next_down:; mov edx,[esp+12]",
+        "size_next_below:; movzx eax,byte [esi+edx]; cmp eax,ebx; jb size_next_done; dec edx; jns size_next_below",
+        "size_next_done:; pop ebx; pop edx; ret 4")
     # ... and gets the other one back: eax = the new value of row edi, edx = the dword's address. Returns
     # eax = the dword (any other row: as it was). Keeps the other registers.
     a.label("size_join")

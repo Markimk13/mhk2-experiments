@@ -364,8 +364,8 @@ TEXTS = {
         "cp_rival": "Bonhomme roule à 200 %,<br>les autres à l'allure du jeu.",
         "cp_reverse": "Les lents rapides, les rapides lents :<br>allure de 50 à 200 %.",
         "cp_pros": "Tous les pilotes à 150 % et améliorés.<br>Pour le succès Pros.",
-        "cp_giants": "Karts de l'ordinateur en taille 150 %,<br>ton kart comme d'habitude.",
-        "cp_dwarfs": "Karts de l'ordinateur en taille 50 %,<br>ton kart comme d'habitude.",
+        "cp_giants": "Karts de l'ordinateur en taille 400 %,<br>ton kart comme d'habitude.",
+        "cp_dwarfs": "Karts de l'ordinateur en taille 25 %,<br>ton kart comme d'habitude.",
         "cp_david": "Karts de l'ordinateur en taille 200 %%,<br>ton kart à 50 %%. Pour le succès"
                     "<br>David et Goliath dès %d karts de l'ordinateur." % DAVID_MIN,
         "cp_snowmen": "Seul Bonhomme participe :<br>tous les karts de l'ordinateur sont<br>des bonshommes de neige.",

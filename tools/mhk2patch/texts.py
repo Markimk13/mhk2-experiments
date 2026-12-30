@@ -373,8 +373,8 @@ TEXTS = {
             "cp_rival": "Schneemann fährt mit 200 %,<br>die anderen im Tempo des Spiels.",
             "cp_reverse": "Die Langsamen schnell, die Schnellen langsam:<br>Tempo 50 bis 200 %.",
             "cp_pros": "Alle Fahrer mit 150 % und verbessert.<br>Für den Erfolg Profis.",
-            "cp_giants": "Computer-Karts 150 % groß,<br>dein Kart wie immer.",
-            "cp_dwarfs": "Computer-Karts 50 % groß,<br>dein Kart wie immer.",
+            "cp_giants": "Computer-Karts 400 % groß,<br>dein Kart wie immer.",
+            "cp_dwarfs": "Computer-Karts 25 % groß,<br>dein Kart wie immer.",
             "cp_david": "Computer-Karts 200 %% groß,<br>dein Kart 50 %%. Für den Erfolg"
                         "<br>David gegen Goliath ab %d Computer-Karts." % DAVID_MIN,
             "cp_snowmen": "Nur Schneemann ist an:<br>alle Computer-Karts sind Schneemänner.",
@@ -783,8 +783,8 @@ TEXTS = {
             "cp_rival": "Snowman drives at 200 %,<br>the others at the game's pace.",
             "cp_reverse": "The slow ones fast, the fast ones slow:<br>pace 50 to 200 %.",
             "cp_pros": "All drivers at 150 % and improved.<br>For the achievement Pros.",
-            "cp_giants": "Computer karts at size 150 %,<br>your kart as always.",
-            "cp_dwarfs": "Computer karts at size 50 %,<br>your kart as always.",
+            "cp_giants": "Computer karts at size 400 %,<br>your kart as always.",
+            "cp_dwarfs": "Computer karts at size 25 %,<br>your kart as always.",
             "cp_david": "Computer karts at size 200 %%,<br>your kart at 50 %%. For the achievement"
                         "<br>David and Goliath with %d computer karts or more." % DAVID_MIN,
             "cp_snowmen": "Only Snowman is on:<br>every computer kart is a snowman.",

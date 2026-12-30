@@ -494,6 +494,9 @@ SPEC_DROP = ((0x004023CD, PU_BALL, -3.0, -8.0),        # Glibberkugel rear
              (0x004024BE, PU_FAKE, -2.0, -7.0),        # Fakebox
              (0x00402607, PU_XFIELD, -3.0, -8.0),      # X-Feld
              (0x004028C6, PU_HOLE, -3.0, -10.0))       # Wurfloch rear: at least these, see HOLE_DROP_GAP
+# A Glibberkugel thrown forward starts BALL_AHEAD before the kart, inside its own reach for a kart of 400 %, which it hit at once:
+# above SIZE_FINE percent it starts CUBE_KART x the rest of the size farther on (ball_ahead, model.ball_ahead).
+BALL_AHEAD_SITE, BALL_AHEAD = 0x004023D4, 3.0          # "push 40400000h"
 # The Wurfloch's reach (#43, the user 2026-12-14: "as soon as the center of my kart touches it, I'd
 # fall into it in normal physics. so it should be here too"): its look is the texture hole.bmp
 # (alpha hole_alpha.bmp, 128 px, a disc of radius 60..62 px) projected onto the road from above by

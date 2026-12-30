@@ -202,6 +202,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     challenge_two.emit_two_race(a)
     challenge_result.emit_result_lines(a)
     race_state.emit_views(a)
+    race_state.emit_fall_tick(a)
     race_state.emit_race_tick(a)
     traps.emit_traps(a)
     traps.emit_trap_file(a)

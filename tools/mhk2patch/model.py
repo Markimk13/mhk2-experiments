@@ -1365,6 +1365,11 @@ def rocket_steps(speed, dt, tempo, f):
     return min(n, ROCKET_STEPS_MAX)
 
 
+def ball_ahead(size):
+    """How far before its kart of `size` percent a Glibberkugel thrown forward starts (ball_ahead)."""
+    return BALL_AHEAD + CUBE_KART * max(0, size - SIZE_FINE) / SIZE_STD
+
+
 def drop_distance(kind, f, special=False, size=SIZE_STD):
     """How far behind its kart of `size` percent an item of "Groesse" f is dropped (emit_drop)."""
     _, _, stock, spec = next(d for d in SPEC_DROP if d[1] == kind)
@@ -1562,7 +1567,7 @@ def kart_size(kart, humans, chars, sizes, du, counts=True):
         return SIZE_STD
     humans = humans if humans in (1, 2) else 1
     size, _ = char_size_split(du if kart < humans else sizes[chars[kart]])
-    return size if SIZE_ROW[0] <= size <= SIZE_ROW[1] else SIZE_STD
+    return size if SIZE_STEPS[0] <= size <= SIZE_STEPS[-1] else SIZE_STD
 
 
 def kart_strength(kart, humans, chars, sizes, du, counts=True):
@@ -1573,7 +1578,7 @@ def kart_strength(kart, humans, chars, sizes, du, counts=True):
         return size
     humans = humans if humans in (1, 2) else 1
     _, strength = char_size_split(du if kart < humans else sizes[chars[kart]])
-    return strength if 0 < strength <= SIZE_ROW[1] else size
+    return strength or size
 
 
 def finish_times(karts, race_laps=LAPS_STD):
@@ -1659,10 +1664,19 @@ def kart_steer(size, angle):
     return math.tan(math.radians(angle)) * (size / SIZE_STD)
 
 
+def grid_ways(sizes):
+    """How far behind the first place each place of the start grid stands (kart_grid_len), in units: `sizes` the karts'
+    in percent, from the first place on. Two neighbours are GRID_GAP apart as in the game, or GRID_ROOM x their mean size."""
+    out = [0]
+    for a, b in zip(sizes, sizes[1:]):
+        out.append(out[-1] + max(round(100 * GRID_GAP), (a + b) * round(50 * GRID_ROOM) // 100))
+    return [w / 100 for w in out[:len(sizes)]]
+
+
 def kart_reach(size, reach):
     """How near (from the centre a kart of normal size would have) an item or an item box must
     come to a kart of `size` percent to hit or be taken (item_len_*): the item's part of `reach`
-    stays, the kart's part KITEM_KART grows with the size."""
+    stays, the kart's part KITEM_KART grows with the size (for an item box from SIZE_BOX_MIN on)."""
     return reach + KITEM_KART * (size / SIZE_STD - 1)
 
 
@@ -1697,11 +1711,36 @@ def kart_camera(size, offset, focus):
     return off, tuple(x * s for x in focus), math.sqrt(sum(x * x for x in off))
 
 
-def kart_camera_back(size, ball=0.6, speed=4.0):
-    """The camera behind a kart of `size` percent after a wall pulled it in (cam_ball, cam_grow):
-    the radius of the ball that must touch nothing before it goes back, and its speed back."""
+def upright_roll(size, factor, forward, up):
+    """The torque that upright_roll adds for a kart of `size` percent: the part of the game's upright torque
+    factor x (-up.z, 0, up.x) round the kart's forward axis, (KSIZE_LIGHT / size)^3 - 1 times."""
+    if size >= KSIZE_LIGHT:
+        return 0.0, 0.0, 0.0
+    k = ((KSIZE_LIGHT / size) ** 3 - 1) * factor * (up[0] * forward[2] - up[2] * forward[0])
+    return tuple(k * x for x in forward)
+
+
+def contact_deep(size, above):
+    """Does the water or the border not count for a kart of `size` percent whose middle is `above` units over the contact
+    (contact_deep)? The wheels of a big kart reach through the road."""
+    return size > SIZE_FINE and above > DEEP_ROOM * size / SIZE_STD
+
+
+def kart_camera_back(size, ball=0.6, speed=4.0, near=0.5):
+    """The camera behind a kart of `size` percent after a wall pulled it in (cam_ball, cam_grow, cam_near):
+    the radius of the ball that must touch nothing before it goes back, its speed back and how near it was at most."""
     cam = round(math.sqrt(size * SIZE_STD)) if size < SIZE_STD else size
-    return ball * min(cam, SIZE_STD) / SIZE_STD, speed * max(cam, SIZE_STD) / SIZE_STD
+    big = max(cam, SIZE_STD) / SIZE_STD
+    return ball * min(cam, SIZE_STD) / SIZE_STD, speed * big, near * big
+
+
+def size_step(value, d, strength=False):
+    """One press of left (d = -1) or right (+1) on a row of "Größe" or (`strength`) "Stärke" (size_next), in
+    percent: the next of SIZE_STEPS, the ends stop; "wie Größe" (STR_FOLLOW) stands in front of the first."""
+    steps = ((STR_FOLLOW,) if strength else ()) + SIZE_STEPS
+    if d > 0:
+        return next((s for s in steps if s > value), steps[-1])
+    return next((s for s in reversed(steps) if s < value), steps[0])
 
 
 def tempo_step(value, d):

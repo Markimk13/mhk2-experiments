@@ -57,14 +57,14 @@ versions stay.
   200 cc and in most tuning presets the top speeds are then within 1 %. In 250 cc the light karts
   reach the speed wall first, so they stay up to 6 % apart. While *Gleich schnell* is chosen, the
   column *Tempo* shows *Auto*. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-- **Computer karts:** the page *Fahrer* has a new column *Größe* (50 to 200 %) and a row *Du*
+- **Computer karts:** the page *Fahrer* has a new column *Größe* (25 to 400 %) and a row *Du*
   for your own kart. A kart of another size is bigger or smaller in everything: its look, its
   wheels and springs, the box with which it hits walls and other karts, its weight, its shadow,
   and the shield and siren light on it. It sits on the road at every size and is as quick as a
   kart of normal size; a big kart is heavier and pushes small ones aside. Every size steers like
   a kart of normal size. Items hit a big kart from a little farther away and a small one only
   from a little closer, and item boxes are taken at a distance that fits the kart; computer karts steer round
-  a big kart from farther away. The camera behind a bigger kart moves back and up with its size,
+  a big kart from farther away. Big karts stand farther apart at the start. The camera behind a bigger kart moves back and up with its size,
   so your kart fills as much of the picture as at 100 %; behind a smaller kart it comes down
   less, so you still see the road ahead. When a wall or a crash brings the camera close, it goes
   back as quickly as at 100 %. The size counts in
@@ -72,7 +72,7 @@ versions stay.
   highscore lists.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41), [#19](https://github.com/Markimk13/mhk2-experiments/issues/19))
   → [Opponents](docs/opponents.md#per-driver)
-- **Computer karts:** the page *Fahrer* has a new column *Stärke* (50 to 200 %), also for your own
+- **Computer karts:** the page *Fahrer* has a new column *Stärke* (25 to 400 %), also for your own
   kart: a strong kart pushes others away in a crash and drives as fast as before. The default *wie
   Größe* keeps the weight that comes with the size. 100 is the weight of the driver's kart in the original game.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))

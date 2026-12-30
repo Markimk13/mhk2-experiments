@@ -420,8 +420,10 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_clist", 8),              # chars_list: the characters the computer karts take in turn (bytes)
             ("km_cn", 4),                 # ... how many
             # the size of each kart (#41 point 4, "Größe" of "Fahrer"; kart_size_pick at the race start)
-            ("km_size", _KM_BYTES),       # per kart: its size in percent (SIZE_ROW; 0 = never set: 100)
-            ("km_str", _KM_BYTES),        # per kart: its mass in percent ("Stärke", or its size when that says "wie Größe")
+            ("km_size", _KM_BYTES),       # per kart: its size as a code (SIZE_CODES; 0 = never set: 100)
+            ("km_str", _KM_BYTES),        # per kart: its mass as such a code ("Stärke", or its size when that says "wie Größe")
+            ("km_gridd", 4),              # the grid (kart_grid_len): how far behind the first place the last one placed stands, 1/100 units
+            ("km_grids", 4),              # ... and its size in percent
             ("km_szon", 4),               # 1: the sizes count in this race (kart_size_on, at kart 0)
             # "Gleich schnell": the tempo of each character for this race's class / tuning values (chars_equal)
             ("km_eqt", 4 * CHARS),
@@ -612,7 +614,7 @@ ACH_OPP = KARTS_MAX - 1             # 49 computer karts
 HUNDRED_POINTS = 100
 assert HUNDRED_POINTS == 4 * CHAMP_POINTS_TABLES[-1][1][0]    # four races of 50 karts, each won
 CHARS_PROS = 1 + [p[0] for p in CHAR_PRESETS].index("cp_pros")      # the list's entry of "Profis"
-DAVID_DU, DAVID_OPP = SIZE_ROW[0], SIZE_ROW[1]
+DAVID_DU, DAVID_OPP = 50, 200        # (percent, and the same as codes in km_size)
 CHARS_DAVID = 1 + [p[0] for p in CHAR_PRESETS].index("cp_david")   # the preset that sets up "David gegen Goliath"
 assert char_preset_values(CHARS_DAVID)[-1] == DAVID_DU and set(char_preset_values(CHARS_DAVID)[3 * CHARS:4 * CHARS]) == {DAVID_OPP}
 DAVID_MIN = 6                       # computer karts (user's choice: "so it is not too easy")
@@ -713,9 +715,9 @@ def hot_values(row):
     if ROW_CHAR_SMART <= row < ROW_CHAR_SIZE:
         return 0, 1
     if ROW_CHAR_SIZE <= row <= ROW_SIZE_DU:
-        return tuple(range(SIZE_ROW[0], SIZE_ROW[1] + 1, SIZE_ROW[2]))
+        return tuple(c for c in SIZE_CODES if 50 <= c <= 200)        # (without the extremes)
     if ROW_CHAR_STR <= row <= ROW_STR_DU:
-        return tuple(range(STR_ROW[0], STR_ROW[1] + 1))
+        return tuple(n for n, c in enumerate(STR_CODES) if not c or 50 <= c <= 200)
     col = item_row_col(row)
     if col == ITEM_COL_SHARE:
         return tuple(range(0, 51, SHARE_ROW[2]))

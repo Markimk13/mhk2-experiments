@@ -21,7 +21,8 @@ and 7700 bytes of data in a new section, `.mod200`.
   character), at most 2. Up to 150 cc and when k is not above 1, the hooks below change
   nothing. The rocket's speed (70 and, when it locks, 90 from `karts.txt`) is multiplied by k
   where its step uses it (0x457CF4). Its arm delay (2 s, 0x457982) is divided by k. The slime
-  ball's world velocity (±80, 0x402476) is multiplied by k. The fake box and the X field do not
+  ball's world velocity (±80, 0x402476) is multiplied by k. The game starts a ball thrown forward 3
+  units in front of the kart. For a kart above 200 %, `ball_ahead` (0x4023D4) adds 0.8 × (size − 2), so that the ball does not hit its own kart. The fake box and the X field do not
   move.
 - **The black hole's throw** (1.14). The game throws it forward at (60, 10, 0) in the kart's
   frame and drops it behind at (0, -10, 0), whatever the kart's speed (fn 0x4022C0). The patch
@@ -276,9 +277,9 @@ and 7700 bytes of data in a new section, `.mod200`.
   character, computer karts take the characters that are on (*An*) in turn. The result is the
   byte `km_char[k]` in `.mod200d`. *Tempo*, *Verbessert* and the result pages' names read it.
 - **Kart size** (1.14, issues #41 and #19). At the race start `kart_size_pick` writes each kart's
-  size in percent into the byte `km_size[k]`: 100 unless the race has computer karts, *Pro Fahrer*
+  size as a code into the byte `km_size[k]` (up to 200 the percent, 201..208 for 225..400 %, `size_pct`): 100 unless the race has computer karts, *Pro Fahrer*
   is on and the save has the sizes (`km_szon`). Humans get the row *Du*, computer karts the
-  *Größe* of their character. *Stärke* goes into `km_str[k]`, the kart's mass in percent: the size
+  *Größe* of their character. *Stärke* goes into `km_str[k]`, the kart's mass, as the same code: the size
   when *Stärke* says *wie Größe*.
   - Look: the car update places the models' root frames (the copy of the car's frame at
     0x432840, the turns by −90° at 0x432874 and 0x432C13). Behind each of these calls,
@@ -291,7 +292,9 @@ and 7700 bytes of data in a new section, `.mod200`.
     (m = s with *wie Größe*). By s: chassis size (+64h),
     centre of mass (+70h), chassis coll offset (+84h), wheel radius (+90h), the four wheel
     offsets (+E0h) and diff ratio (+13Ch). By m: mass (+60h) and downforce (+180h). The extra steering torque, its impulse and the upright torque factor (+1A8h, +1ACh,
-    +1B0h: torques the force function puts on the body as they are) by m × s; it divides the wheel
+    +1B0h: torques the force function puts on the body as they are) by m × s. Below 50 %, `upright_roll`
+    (0x43F945) makes the upright torque around the kart's long axis (50 / size)³ times as strong, because every bump of
+    the road is large for such a kart. The part around the other axis stays: it would hold the nose down and make the start faster. `kart_scale` divides the wheel
     stiffness and damping (+A8h..+B4h, per mass) by s. So the kart stands on wheels of its size
     and its springs sag s times as far. The engine speed goes with speed × diff ratio / radius
     and the drive force with mass × torque × diff ratio, so the engine turns as fast at a speed as at
@@ -323,7 +326,9 @@ and 7700 bytes of data in a new section, `.mod200`.
     championship and in a time trial. The game reads the meshes from its archive for every race, so
     nothing adds up. Less than 1 % of the water, at
     its banks, is shallower than 0.25, so a kart of 50 % is still put back. The plane stays where
-    it is elsewhere, because ground beside the road lies just under it. On *Ägypten* (level 4),
+    it is elsewhere, because ground beside the road lies just under it. The wheels of a kart above 200 % still reach
+    both. So `contact_deep` (0x43F351, 0x43F50F) drops a contact of such a kart with one of these meshes when the contact
+    lies more than 0.29 × the size below the middle of the kart. On *Ägypten* (level 4),
     the water over the pits lies 0.27 under one piece of road, and `water_low` lowers it as well.
   - Camera: the driver cameras (class `DriverCameraControl`, update 0x42A450, `[camera+A4h]` = the
     car) take their focus point (0x42A478), their offset behind the kart (0x42A4FA) and its
@@ -336,8 +341,12 @@ and 7700 bytes of data in a new section, `.mod200`.
     place last touched the track (0x42A86D, fn 0x42A330). Near the driver, the camera of a 50 %
     kart is only 0.57 to 0.64 above the road. The ball touched the road, and the camera stayed in
     the driver's head. `cam_ball` takes the radius × the camera's size below 100 %. `cam_grow`
-    takes the speed × the size above 100 %, because the way is longer. At 100 % both are the
-    game's.
+    takes the speed × the size above 100 %, because the way is longer. The 0.5 lie inside a big kart, so `cam_near` (0x42A94A) takes
+    0.5 × the size there. At 100 % all three are the game's.
+  - The start grid: fn 0x4061E0 puts place p 3 × p units behind the first place. `kart_grid_len` (0x4065B9) puts two
+    neighbours 2.2 × their mean size apart when that is more. A grid of karts up to 136 % is the game's.
+  - A fall without end: a small kart can slip through the road or the water, which have no thickness. `fall_tick` sets a kart
+    back that falls faster than 90 units/s. It ends an X-Feld's brake, so the game posts "reset car" itself.
   - Items and item boxes: every test of an item against a kart is the length of the vector
     between them (0x50A660), compared with a fixed reach: item box 1 (0x458825), Glibberkugel 1.3
     (0x457466, height × 0.25), Fakebox 1 (0x456357), X-Feld 2 (0x45C409), Wurfloch 1.6
@@ -1460,7 +1469,7 @@ patch keeps its records.
   | 0x2B04 | *Tempo* of the seven characters (dwords, *Standard* = −125) |
   | 0x2B20 | *Verbessert* of the seven characters (0 or 1) |
   | 0x2B3C | *An* of the seven characters (0 or 1) |
-  | 0x2B58 | *Größe* of the seven characters, then *Du* at 0x2B74. The low byte is the size in percent (50..200), the next one *Stärke*: 0 *wie Größe*, 1..16 for 50..200 % in steps of 10. So a save without *Stärke* reads as *wie Größe*. |
+  | 0x2B58 | *Größe* of the seven characters, then *Du* at 0x2B74. The low byte is the size: up to 200 the percent, 201..208 for 225..400 % in steps of 25. The next one is *Stärke*: 0 *wie Größe*, 1..16 for 50..200 % in steps of 10, 17..24 for 225..400 % in steps of 25, 25..27 for 25, 30 and 40 %. So a save without *Stärke* reads as *wie Größe*. |
   | 0x2B78 | The chosen entry of the list *Fahrer*: 0 *Geändert*, 1..15 the presets, 0x20..0x27 the own slots |
   | 0x2B7C | Not used any more. Up to 1.14-pre90: *An*, *Größe* and *Du* of the single *Eigene* while a preset is chosen (15 bytes) |
   | 0x2B8C | `FGSZ`: this save has the sizes. Without it, every size is 100. |
