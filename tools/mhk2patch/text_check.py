@@ -145,6 +145,9 @@ def buffer_faults(texts):
     fits(row, len(t[TXT_CHL_TIME] % (tags[0], time, "</color>")), len(t[TXT_LV_LOCKED]))
     fits(0x28, len(t[TXT_CHL_TIME] % (tags[0], tags[1][1:], "")))
     fits(0x40, len(t[TXT_CHL_DAY] % (name20, 31, 12, 99)))
+    fits(0x40, *(len(t[TXT_WK_DAY0 + k] % (31, 12)) for k in range(WK_DAYS)))       # the rows of a week
+    fits(0x40, len(t[TXT_WK_DAYS] % WK_DAYS), len(t[TXT_WK_HIDDEN]))
+    fits(row, len(t[TXT_WK_TIME] % (999, 59, 99)))
     fits(0x40, len(t[TXT_LV_NAME_MONTH] % (12, 2099, 3, 8) + t[TXT_CHL_NAME_ALSO] % 99999))
     fits(0xF0, *(len(t[n].replace("%s", time)) for n in range(TXT_TP_POINTS, TXT_TP_P_HEAD) if n in t))
     fits(0x100, *(len(t[n]) for n in (TXT_CH_R_NEW, TXT_CH_R_NEW_HEAD, TXT_CH_R_WON, TXT_CH_R_WON + 1, TXT_TP_R_LOST, TXT_TP_R_TIE, TXT_TP_R_TIE + 1, *range(TXT_CH_R_GOLD, TXT_CH_R_NONE + 1), *range(TXT_CH_R_NAME, TXT_CH_R_NAME + 4), *range(TXT_CH_R_MEDAL, TXT_CH_R_MEDAL + 3))),
