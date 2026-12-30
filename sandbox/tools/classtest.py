@@ -1488,7 +1488,7 @@ def scenario_tuning():
         check("... the edit page shows them", [t for _, _, t in items(g)[:8]],
               kart_texts(tune_values(g)) + world_texts(tune_values(g)))
         goto(g, PAGE_OPP)
-        check("... and 'Gegner'", items(g)[3][2], "Tempo: 30 %")
+        check("... and 'Gegner'", items(g)[P.OPP_ITEM_ROWS.index(P.ROW_OPP)][2], "Tempo: 30 %")
         goto(g, PAGE_TUNING)
         check("... the tuning page: 'Geändert', the values line has them",
               (sel(g), lines(g)), (P.OWN_SLOTS, tune_line(tune_values(g))))
@@ -1689,24 +1689,35 @@ def scenario_tunemouse():
         check("click on 'Zurück' -> tuning page", g.menu_state(), PAGE_TUNING)
         g.page(PAGE_OPP)
         time.sleep(0.6)
-        hits = scan(7)
-        check("'Gegner': the five rows have both arrows, 'Zurück' can be hovered",
-              tuple((r, a) in hits for r in range(5) for a in (1, 2)) + (6 in {k[0] for k in hits},), (True,) * 11)
-        if (1, 2) in hits and (1, 1) in hits:
-            mouse(*centre(hits, (1, 2)))
+        rows = range(len(P.OPP_ITEM_ROWS))
+        place, tempo, better, back = (*(P.OPP_ITEM_ROWS.index(r) for r in (P.ROW_STARTPOS, P.ROW_OPP, P.ROW_NEW)), P.OPP_ITEM_CHARS + 1)
+        routes = P.OPP_ITEM_ROWS.index(P.ROW_ROUTES)
+        hits = scan(back + 1)
+        check("'Gegner': every row has both arrows, 'Zurück' can be hovered",
+              ([(r, a) for r in rows for a in (1, 2) if (r, a) not in hits], back in {k[0] for k in hits}), ([], True))
+        if (place, 2) in hits and (place, 1) in hits:
+            mouse(*centre(hits, (place, 2)))
             click()
-            check("'Gegner': click on the right arrow of 'Startplatz': 'ganz hinten'", (startpos(g), items(g)[1][2]),
+            check("'Gegner': click on the right arrow of 'Startplatz': 'ganz hinten'", (startpos(g), items(g)[place][2]),
                   (1, STARTPOS_TEXT[1]))
-            hits = scan(7)                          # the row is longer now, its arrows moved
-            if (1, 1) in hits:
-                mouse(*centre(hits, (1, 1)))
+            hits = scan(back + 1)                   # the row is longer now, its arrows moved
+            if (place, 1) in hits:
+                mouse(*centre(hits, (place, 1)))
                 click()
             check("'Gegner': click on its left arrow: 'nach Wertung'", startpos(g), 0)
-        if (4, 2) in hits and (4, 1) in hits:
-            mouse(*centre(hits, (4, 2)))
+        got = []
+        for arrow in (2, 1):                        # (its two texts have two widths)
+            hits = scan(back + 1)
+            if (routes, arrow) in hits:
+                mouse(*centre(hits, (routes, arrow)))
+                click()
+            got.append((gp_i32(g, P.ROUTES_VALUE), items(g)[routes][2]))
+        check("'Gegner': clicks on the arrows of 'Abkürzungen': on, off", got, [(1, "Abkürzungen: Auch Gegner"), (0, "Abkürzungen: Nur Du")])
+        if (better, 2) in hits and (better, 1) in hits:
+            mouse(*centre(hits, (better, 2)))
             click()
-            check("'Gegner': click on the right arrow of 'Verbesserte Gegner': 1", (improved(g), items(g)[4][2]), (1, "Verbesserte Gegner: 1"))
-            mouse(*centre(hits, (4, 1)))
+            check("'Gegner': click on the right arrow of 'Verbesserte Gegner': 1", (improved(g), items(g)[better][2]), (1, "Verbesserte Gegner: 1"))
+            mouse(*centre(hits, (better, 1)))
             click()
             check("'Gegner': click on its left arrow: 0", improved(g), 0)
         if (0, 2) in hits and (0, 1) in hits:
@@ -1716,15 +1727,15 @@ def scenario_tunemouse():
             mouse(*centre(hits, (0, 1)))
             click()
             check("'Gegner': click on its left arrow: 7", karts(g), 7)
-        if (3, 2) in hits and (3, 1) in hits:
-            mouse(*centre(hits, (3, 2)))
+        if (tempo, 2) in hits and (tempo, 1) in hits:
+            mouse(*centre(hits, (tempo, 2)))
             click()
-            check("'Gegner': click on the right arrow of 'Tempo': -50 %", (opp(g), items(g)[3][2]), (-50, "Tempo: -50 %"))
-            hits = scan(4)                          # the row is shorter now, its arrows moved
-            if (3, 1) in hits:
-                mouse(*centre(hits, (3, 1)))
+            check("'Gegner': click on the right arrow of 'Tempo': -50 %", (opp(g), items(g)[tempo][2]), (-50, "Tempo: -50 %"))
+            hits = scan(tempo + 1)                  # the row is shorter now, its arrows moved
+            if (tempo, 1) in hits:
+                mouse(*centre(hits, (tempo, 1)))
                 click()
-            check("'Gegner': click on the left arrow: 'Standard'", (opp(g), items(g)[3][2]), (OPP_STD, "Tempo: Standard"))
+            check("'Gegner': click on the left arrow: 'Standard'", (opp(g), items(g)[tempo][2]), (OPP_STD, "Tempo: Standard"))
         mouse(4.0, 4.0)
         click()
         check("a click beside every item does nothing (up to 1.10-pre it went back)", (g.menu_state(), opp(g)), (PAGE_OPP, OPP_STD))
