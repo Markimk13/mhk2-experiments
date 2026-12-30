@@ -465,7 +465,7 @@ slots, *Geändert*, *Standard* and the button *Zufall*; what that changed of the
   nothing (the last character that is on, a size at 200) keeps the preset.
 - **Presets** (CHAR_PRESETS in consts/tuning.py: key, column, tempos, smart, on, sizes, *Du*):
   *Gleich schnell*, *Rivale*, *Umgekehrt*, *Profis* (column *Tempo*, values as before, sizes 100,
-  all on); *Riesen* (computer karts 400 %, 150 until 1.14-pre400), *Zwerge* (25 %, before 50), *David gegen Goliath* (computer karts
+  all on); *Riesen* (computer karts 400 %, 150 until 1.14-pre400), *Zwerge* (25 %, before 50; a save with one of the two chosen gets the values of now: `lists_defaults_check`, `model.list_again`, `classtest.py oldsave`), *David gegen Goliath* (computer karts
   200 %, *Du* 50: the achievement's sizes; CHARS_DAVID asserts that) (column *Größe*);
   *Schneemänner* (only Schneemann on), *Chaos* (each character its own size and tempo) (column
   *Fahrer*). Every built-in preset has *Verbessert* on for all seven (user 2026-12-13: "all

@@ -183,7 +183,9 @@ achievement for each item"; names from the user: the Moorhuhn wiki's German name
   creates the element through 0x40E7D0 (thiscall, 3 args, ret 0Ch; esi = the car): calls
   0x402301 rocket, 0x40235E ball, 0x4024A2 fake, 0x4025E8 X-field, 0x402880 hole. Elements keep
   no owner, except the rocket (init 0x4578A0 with the car). The patch retargets the five calls
-  (`pu_create`) and keeps PU_TAB: the player's power-ups and every rocket of the others.
+  (`pu_create`) and keeps PU_TAB: the player's power-ups and every rocket of the others. With all 12 entries taken, the new one takes the place of
+  the oldest (1.14, 2026-12-30; before, it was left out and its hit never counted). An item that a hit takes (Wurfloch, X-Feld) is not "used":
+  `pu_hit_me` sets RT_HELD to -1 (before, *Power-up-Profi* counted it).
 - **Hits**: each element sends "<kind> powerup" with 0x463BA0 (synchronous; answer 1 = held
   off) to car+2Ch: ball 0x4574BE (esi ball, edi car, hit when the distance x 0.25 <= 1.3, i.e.
   5.2 m), fake 0x456379 (edi fake, esi car+2Ch, 1 m), X-field 0x45C42B (ebx field, esi car+2Ch,
@@ -1224,7 +1226,7 @@ User: "ausgegraute buttons sollten generell keinen focus bekommen", "ausnahme si
   commit b3ed2ad): the selected button stays selected, drawn with orange » « (the menu tints the grey text dark orange), until the selection leaves it. `sel_fix` keeps item, page and menu of the last frame
   (`km_gritem`, `km_gpage`, `km_gmenu`, `km_greal`): a grey label where a button was selected becomes a button again (type 1, `km_gheld`), and a label once it is left.
   While held, "menu select" is not read (`tune_pressed`, `read_hook`), also not a test's injected one: clear MENU_INJ+4 before the selection moves on. A page's builder must
-  select the item itself after `ch_page` (*Speichern* on Level, Täglich, Zufall). In a test, select a frame before Enter: both in one frame is no button that was selected before.
+  select the item itself after `open_page` (*Speichern* on Level, Täglich, Zufall). In a test, select a frame before Enter: both in one frame is no button that was selected before.
   The saves call `sel_keep` (a mouse that reaches the button and clicks in one frame).
   A normal text again: a button that works at once. No key turns *Rennen starten* or *Starte Meisterschaft* grey while selected; written into the memory, they stay selected too.
 - **Grey in its place** (user, 2026-12-28: "sollte der "Neue Variante" button nicht verschwinden, sondern grau sein"; menu rule 27, 71fefda): `grey_item` (eax = the item) and `grey_last` (the last one added)

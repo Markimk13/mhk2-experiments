@@ -80,15 +80,14 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
 
 ## Built in more than one way
 
-The next health check (skill orchestrator) unifies them where it makes sense (user, 2026-12-28), or earlier when the code is changed anyway.
-State of commit 39b14f6:
+The health check of 2026-12-30 unified opening a page (`open_page`), selecting an item (`select_item`) and the check of a key (`on_key`), all in `common.py`.
+Left as they are, because each behaves differently by a rule or a change would cost page tests without a gain for the player; unify one when its code is changed anyway:
 
 | Thing | Variants | Nearest to a shared one |
 | --- | --- | --- |
-| Open a page, select an item | `ch_page` = `open_page`, `ch_select` = `select_item` (`common.py`) | either |
 | Input of the tabs | `common.tab_side`, `tab_nav` (`tabs.py`), `mode_update` (`challenge_pages.py`) | none; `tab_place` for the look |
 | Input of a page with a list | `list_input` (`challenge_list_keys.py`), `ch_update`, `tp_update`, `ach_update` | `list_input` |
 | Lists of presets | `chars_list.list_build`, `pick_update` (`tuning_input.py`) | `chars_list` |
 | Click on ◀ ▶ | `ch_arrow`, `ch_row_input`, `tune_no_back`, `options_select`, `karts.py`, `variants_page.py` | `ch_arrow` |
 | Confirm question | one page, but a chain of branches per question for the text, "Ja" and "Abbrechen" | a table per `CONF_KIND` |
-| Back | 14 checks of "menu back", each with its own page and item | none |
+| Back | `on_key(a, STR_MENU_BACK, ...)`, then each page's own target page and item | `on_key` for the check; the targets differ |

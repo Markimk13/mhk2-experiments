@@ -61,6 +61,8 @@ paths:
   argument: `t_mov(a, "ebx", GP_POINTER)`. Do not define a helper inside an `emit_` function.
   A helper that only formats a text (`esp_rm`) takes no `Asm`.
 - A helper that two modules use belongs in `payload/common.py`. Add its name to `__all__` there.
+- Menu keys: `on_key(a, STR_..., "je" / "jne", label)` (clobbers eax, ecx, edx); a page: `open_page(a, page)`, its item: `select_item(a, item)` (esi = menu).
+- `fpu_flags` clobbers ax: a pointer kept in eax over an x87 compare is lost (crash in `pu_create`, 2026-12-30; found only in the game, not by patch-check).
   A helper of one module stands at the top of that module.
 - Every module gets the constants with `from ..consts import *` and the shared helpers with
   `from .common import *`. Import every other name by its name, for example

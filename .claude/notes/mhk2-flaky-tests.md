@@ -55,4 +55,10 @@ None known since 2026-12-28 (`jobs.py classtest`: 19 scenarios, 0 failed).
   *Standard* itself (9 of 89); then left never meets it. The test looks on the right side now and checks both ways.
 - **`mouse_pages.py ways`** opened a challenge page without its tab. It opens it by the tab now (`open_page`).
 
+- **`stats_test.py hits`**, open: *Scharfschütze* (a ball that flew 100 m) failed in 2 of 15 runs and "kart 1's Lenkrakete gets an entry" in 1 of 15, also with
+  the build before the health check. "Reaches the player's shield" failed once: perhaps the new rocket got the address of the last one (`MSL_HITOBJ`; not seen
+  directly). The test clears it now, 0 of 6 since then.
+- **`combos_save.py`** failed at 93Eh..: the test had no marker for the variants' names (`VNAM`, highscore entries 10 to 15) and none for the laps, so the
+  patch set the defaults once and the second file differed. The lists are in use: they hold the names (`VNAME_SPANS`).
+
 - In Japanese (`MHK2_LANG=ja`), checks that compare a text of the page with `text-ja.csv` fail: the game's memory has the packed bytes (`kana_pack`). The pictures are right.

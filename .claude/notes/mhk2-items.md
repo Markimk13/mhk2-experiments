@@ -152,7 +152,7 @@ items × 50 karts = 25 000 tests a frame: no problem. The one table with a limit
 element uses is the physics world's table of active objects (#16, PHYS_OBJECTS = 100 since
 1.14): the Glibberkugel takes a slot while it moves. Measured with many placed items: see
 "Measured". The patch's PU_TAB (12 entries, an entry is free again after PU_AGE 40 s) only
-serves the achievements: with many items the old entries are reused, nothing breaks.
+serves the achievements: with many items the old entries are reused (a full table: the oldest), nothing breaks.
 With 50 karts (point 4, `items_life.py many` / `flood`): see "Built: *Liegezeit*".
 
 ## What has a value in the game (the issue's settings)

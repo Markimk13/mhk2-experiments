@@ -62,6 +62,40 @@ and, with new texts, `--check-text`. In the game, once with the final build, onl
 | buttons, focus, keys of a page | `grey_focus.py`, `nav_test.py`, `enter_test.py` |
 | texts, fonts, languages | `language_test.py` (`text_test.py` only prints, from a game that runs already); `MHK2_LANG=ja` only for pictures (most scripts compare raw text) |
 
+By module of `tools/mhk2patch/payload/` (2026-12-30), when the change is inside one:
+
+| Changed module | Scripts |
+| --- | --- |
+| `powerups.py` | `stats_test.py <build> <out> hits`, `items_fall.py hits`, `hole_box_test.py`, `items_hit.py` |
+| `stats.py`, `stats_finish.py`, `stats_pages.py` | `stats_test.py`, `finish_test.py`, `gegner_ach_test.py`, `cheer_test.py` |
+| `ach_lists.py`, `gegner_ach.py` | `ach_lists_test.py`, `gegner_ach_test.py` |
+| `items.py`, `items_list.py` | `items_special.py`, `items_peritem.py`, `items_life.py`, `items_presets.py`, `items_*_look.py` |
+| `variants.py`, `variants_page.py` | `variants_race.py`, `variants_page.py`, `variants_names.py`, `items_number.py`, `items_fall.py` |
+| `list_slots.py`, `chars_list.py`, `presets.py` | `own_slots.py figl itml`, `driver_presets.py`, `items_presets.py`, `figl_test.py`, `classtest.py oldsave` |
+| `opponents.py`, `karts.py` | `classtest.py gegner`, `karts_champ.py`, `figl_test.py` |
+| `kart_size.py` | `kart_size_test.py`, `strength_test.py`, `size_start.py`, `size_steer.py` |
+| `laps.py`, `finish_times.py`, `water.py` | `finish_test.py`, `resets_look.py`, `water_test.py` |
+| `routes.py`, `geo_driver.asm` | `route_champ.py`, `hole_box_test.py`, `ai_race.py` with `route_report.py` |
+| `physics.py`, `limit.py`, `classes.py` | `jobs.py races straight`, `topspeed_check.py`, `classtest.py tunelimit` |
+| `tuning_input.py`, `tuning_pages.py`, `options.py` | `pick_test.py`, `classtest.py tuning tunepick tunekart`, `ghosttest.py options` |
+| `tabs.py`, `tab_look.py`, `advanced.py`, `changes.py` | `erw_page.py`, `tabs_look.py`, `items_pause_look.py` |
+| `grid.py`, `hotkeys.py`, `menu_input.py`, `question_page.py` | `grid_test.py`, `hotkeys_test.py`, `mouse_pages.py`, `grey_focus.py`, `nav_test.py`, `enter_test.py`, `click_test.py` |
+| `menu.py`, `update_check.py`, `language.py`, `font_letters.py` | `load_input_test.py`, `classtest.py update`, `language_test.py` |
+| `pics.py`, `logo.py` | `challenge_pics.py`, `logo_look.py` |
+| `tour.py` | `tour_test.py` |
+| `highscores.py`, `driver_list.py`, `driver_trial.py` | `hs_presets_test.py`, `hs_version_test.py`, `driver_scores.py`, `driver_trial.py` |
+| `phantoms.py`, `second_phantom.py` | `ghosttest.py`, `phantom_timing.py`, `phantom_two.py` |
+| `race_state.py` | `race_state_test.py`, `challenge_next.py`, `finish_test.py` |
+| `hud.py`, `debug_hud.py` | `classtest.py hud`, `hud_look.py`, `debug_hud_test.py` |
+| `traps.py`, `challenge_two.py`, `challenge_two_page.py`, `challenge_rules_page.py` | `challenge_two.py`, `challenge_traps.py` |
+| `challenge_list.py`, `challenge_list_keys.py`, `challenge_list_page.py`, `challenge_saved.py` | `challenge_saved.py`, `challenge_places.py`, `challenge_known.py`, `challenge_drivers.py save gone` |
+| `challenge_drivers.py`, `challenge_result.py` | `challenge_drivers.py`, `challenge_times.py`, `challenge_next.py` |
+| `challenge_levels.py`, `challenge_level_page.py`, `challenge_map.py` | `challenge_levels.py`, `challenge_layout.py` |
+| `challenge_week.py` | `challenge_week.py` |
+| `challenges.py`, `challenge_pages.py`, `challenge_rows.py` | `challenge_flow.py`, `challenge_presets.py`, `challenge_offers.py`, `challenge_seeds.py`, `challenge_layout.py`, `challenge_tabs.py` |
+| a value or marker in `settings.dat` | `combos_save.py <build> <out> 1,2,3`, `classtest.py oldsave` |
+| `common.py`, `ops.py`, a clean-up | `build_identical.py`; the same bytes need no game test |
+
 **The whole row** (`jobs.py` and all scripts above): at the end of a round, before a release, and when a part that all pages share
 changed (`common.py`, `menu_input.py`, `tabs.py`, `race_state.py`, the save files).
 **How long:** 1 h 40 min with six test games and the user's game closed (2026-12-29, 1.14-pre355): 81 min for the 68 script groups through
