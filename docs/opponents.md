@@ -565,7 +565,7 @@ jump. *Madness* had one race for each track and side.
 
 The table comes from test races in 250 cc with *Opponents too* (170 seconds, 200 FPS with
 *60 FPS driving physics*): 8 races with 50 karts and 20 with 7 karts for all tracks except Mine, and
-17 races on Mine (the long shortcut: 4 races). All shares count every kart that passes the entry. *Meant* is the mean chance by the
+17 races on Mine (the long shortcut: 6 races). All shares count every kart that passes the entry. *Meant* is the mean chance by the
 lap and the place. *Takes it* is the share that turned in. *Gets through* is the share that
 came to the end of the shortcut. *Sizes* are the kart sizes that take it.
 
@@ -580,7 +580,7 @@ came to the end of the shortcut. *Sizes* are the kart sizes that take it.
 | Factory (*Fabrik*), 14 % | up to 100 % | 27 %, 43 %, 24 % | 21 %, 18 %, 14 % | too slow while things stand in the way (29 %) |
 | Mine (*Bergwerk*), 8 % | all | 56 %, 50 %, 47 % | 53 %, 47 %, 47 % | too slow (9 %) |
 | Mine, 12 % | 50 to 200 % | 62 %, 60 %, 44 % | 57 %, 58 %, 48 % | no safe jump (8 %) |
-| Mine, 19 %, the long one | up to 130 % | 55 %, 21 %, 12 % | 55 %, 11 %, 8 % | the first third of the karts (29 %), a failed try just before (20 %) |
+| Mine, 19 %, the long one | up to 130 % | 55 %, 19 %, 11 % | 55 %, 9 %, 7 % | the first third of the karts (29 %), a failed try just before (20 %) |
 | Castle (*Burg*), 57 % | 50 to 130 % | 60 %, 52 %, 47 % | 56 %, 67 %, 61 % | |
 | Swamp (*Sumpf*), 55 % | all | 40 %, 35 %, 31 % | 35 %, 43 %, 41 % | |
 | Swamp, 21 % | all | 61 %, 56 %, 45 % | 56 %, 61 %, 52 % | too slow (3 %) |
