@@ -551,6 +551,19 @@ touched the sizes (the list of 2026-12-13 sets them); a size != 100 makes the ch
 
 Tests 2026-12-13: classtest gegner 102 ok and champ ok with the diff in the shared notes; page pictures in German and English (`screenshots/25-characters.png` is the English one).
 
+## The row "Größe" of "Gegner" (1.14, #41, 2026-12-30)
+
+User: "ich glaub, dass wenn pro Gegner aus ist, dass man dann die grösse (aller karts) nicht auswählen kann, sollte dort noch als weitere option existieren."
+One size for every kart, the players' too, 25..400 % (SIZE_ROW), default 100, only while *Pro Fahrer* is off; the strength follows the size.
+
+- **Row** ROW_SIZE_ALL (95), last in OPP_ITEM_ROWS (OPP_ROWS 7) and in OPP_HIDDEN_ROWS. It stands before ROW_CHAR_STR, so the checks `>= ROW_CHAR_STR` stay right; the rows behind it moved up by one (ROW_CHAR_STR 96).
+- **Saved** at gp+0x2C00 (SIZE_ALL_VALUE, the code of `size_code`) with the marker "SIZA" at gp+0x2C04. Without it 100 %. No field in KART_MEM.
+- **`size_all`** (`payload/kart_size.py`, eax = GameParameters -> ecx = the code that counts): 100 with *Pro Fahrer* on, before the walkthrough step of *Pro Fahrer*, without the marker, for a broken value.
+  Every reader asks it: `kart_size_on`, `kart_size_pick`, `ch_custom`, `opp_changed`, `erw_opp`. Python: `model.size_all`, `model.opp_custom(size=)`.
+- **Zufall** draws 50, 80, 100, 120, 150, 200 %. The race recorder writes `gegner_size` (percent) when the marker is there.
+- **Page:** the explanation went to y 410 (379 while the walkthrough hides *Pro Fahrer*), no other row moved. The longest line of the text buffers needed CHAMP_LINE_BUF 0x1A0.
+- **Tests:** `kart_size_test.py --all` (the row, with *Fahrer* at 150 % to show that it does not count), `classtest.py gegner champ`, `hidden_rows.py`, `erw_page.py draws`, `combos_save.py`.
+
 ## The times of the karts still on the road at the race end (1.14, 2026-12-20, #41)
 
 - **Seen by the user** (video 2026-12-20 16-51-50, 30:42, race 20261220_171855): three karts 1.58 laps back got 3:30.11, 3:34.16 and 3:34.22 against the player's 3:30.05.
@@ -568,7 +581,7 @@ Tests 2026-12-13: classtest gegner 102 ok and champ ok with the diff in the shar
 ## Column "Stärke" of "Fahrer" (1.14, #41)
 
 - **Storage:** no new field. The dword (word in a slot) of *Größe* holds the size in its low byte and n in the next: 0 *wie Größe*, 1..16 = (n + 4) x 10 % (`char_size_pack`, `char_size_split`). So old saves, own slots, presets, `figl_match` and `ch_custom` needed no change; a number equal to the size still makes the championship an own one.
-- **Rows:** ROW_CHAR_STR 89..95, ROW_STR_DU 96; ROW_ITEMX0 97, ROW_EDITX0 103, ROW_CHARSX0 112 (past 7Fh: compares need imm32). `size_join` keeps the other half of the dword on a step.
+- **Rows:** ROW_CHAR_STR 96..102, ROW_STR_DU 103; ROW_ITEMX0 104, ROW_OPPX0 111, ROW_CHARSX0 118 (past 7Fh: compares need imm32). `size_join` keeps the other half of the dword on a step.
 - **Page:** items 0..6 An, 7..13 Tempo, 14..20 Verbessert, 21..27 Größe, 28 Du, 29..35 Stärke, 36 Du (CHARS_ITEM_STR_DU), buttons from CHARS_ITEM_SAVE = 37. Names at scale 0.8, values at 0.7 with two `<marker>`, CHARS_X_COLS. The arrows of *wie Größe* are the widest cell: 673 of 688 pixels.
 - The explanations of the column and of *Du* say that 100 % is the character's own weight in the original game (user 2026-12-23, asked whether the values are absolute: "Ja, ergänzen"); three lines each, the room there is above the buttons.
 - `kart_size_pick` fills `km_size` and `km_str`; `changes_chars` names it on *Erweitert*. *Zufall* picks built-in presets, so it never sets one. The achievement David looks at the sizes only.

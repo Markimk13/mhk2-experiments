@@ -136,6 +136,10 @@ Fix (patch 1.9, `ai_item_chance`, always on): rand(800 / 60 / frame time), the f
 
 Karts of 400 % take them too without a limit by size (2026-12-30, 2 x 8 tracks with and without shortcuts: laps and resets alike).
 
+**The timber gates of Bergwerk above 200 % (2026-12-30).** Two gates at (211, 1.2, 120) and (216, 124.5) leave about 6.3 units, a 400 % kart is 4.4 wide and 5 long. The learned line passes at
+lateral 0.12 beside the inner post, the middle is 0.43..0.55, and the watch puts a stuck kart back 15 units before the same gate. `box_aim`: level 6, size above 200 %, node progress
+0.828..0.860 -> lateral 0.49, no box aiming there. 250 cc, 50 karts, 200 s, 3 races each: time at the gates 63 / 78 / 71 -> 27 / 14 / 9 s, longest hang 128 / 136 / 121 -> 39 / 13 / 9 s, laps about 1.6 -> 2.1.
+
 
 **What it is.** *Nur Du* (default): as before. *Auch Gegner*: the computer karts take 12 shortcuts on all eight tracks, each with its own chance. The user's goal (2026-12-28): "each shortcut gets a certain probability to use it that works best for it as not every shortcut is narrow of wide"; slightly slower ones are fine. Decided by the user: one switch for all karts, no start-time rule, speed limits at the entry, no compensation for a kart at the wrong speed, the chance follows the points of the place.
 

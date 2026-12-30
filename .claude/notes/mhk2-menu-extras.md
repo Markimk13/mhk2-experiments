@@ -1015,7 +1015,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   test: `items_pause_look.py`).
 - *Zufall* (until 1.14-pre172 *Alles Zufall*, for all tabs at once): the lists' own draws (`tune_random`, `random_preset`); since 2026-12-21 (user: "should also
   draw the Gegner/Item settings that are not in presets (except the ProFigure/Item switch itself)") the rows
-  *Computer-Karts*, *Startplatz*, *Tempo*, *Verbesserte Gegner*, *Neue Box* and *Spezial-Items* too, each a value of
+  *Computer-Karts*, *Startplatz*, *Tempo*, *Verbesserte Gegner*, *Größe* (all karts, 2026-12-30), *Neue Box* and *Spezial-Items* too, each a value of
   `ERW_DRAWS` (consts/menu.py: 3..20 computer karts, no *Zufall*; *Tempo* Standard or 80..120 %; *Spezial* up to 50 %),
   a word table `erw_draws` behind the code (data.py: a table right behind `erw_random`'s `ret` made dumpbin lose the
   instruction start, 5 mismatches). The class stays. The question still comes only for the three lists' and the

@@ -355,6 +355,9 @@ stays at 50 / 200. 400 was kept (300 was the way out): no kart falls, sticks or 
 - **Speed** (`size_speed.py`): 250 cc go at 1.5 / 2.5 s: 25 % 35.1 / 63.5, 100 % 36.5 / 64.0, 300 % 37.5 / 64.1, 400 % 34.6 / 63.2. *Formel 1* after 60 units:
   25 % 75.5, 30 % 77, 40 % 97, 100 % 88, 300 % 90, 400 % 76. **Open:** the ends are slower there, it depends on how long the wheelie lasts.
 - **Camera at walls** (`cam_near`, 0x42A94A): the game's shortest distance 0.5 lies in the driver's head of a big kart; now 0.5 x size. Back in 1.05 s at 300 / 400 % as at 100 %.
+  On contact the game sets the distance at once to that shortest one, not to the free one. Above 200 % it now keeps the free distance it measured (2026-12-30, user's video: Bergwerk's tunnel).
+  At 400 %, one drive each before / after, share of the time nearer than 3 units and jumps nearer a second: Bergwerk place 0.66..0.90 19.0 -> 3.1 %, 0.61 -> 0.25; Burg 0..0.66
+  2.0 -> 0.0 %, 0.09 -> 0.00; Ägypten 0..0.66 3.8 -> 0.0 %, 0.17 -> 0.08. **Mixed** on Ägypten 0.66..0.90: under 3 units 1.7 -> 0.7 %, but under 6 units 2.9 -> 7.8 %, jumps 0.06 -> 0.28.
   Longest share with the camera pulled in: Fabrik's tunnel, 400 % 11 %, 300 % 21 %; 25 %: 21..36 % of the time.
 - **A fall without end** (`fall_tick`, in race_tick): a small kart can slip through road and water; faster than FALL_SPEED 90 down it gets the game's reset.
 - Crashes (`combos_side.py`, 25 against 400, side / back / front at 25 units/s, *Stärke* as size and crossed): the hit kart leaves at 4 to 34 units/s, nobody flies up.
