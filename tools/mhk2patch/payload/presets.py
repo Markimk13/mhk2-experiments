@@ -500,7 +500,7 @@ def emit_preset_names(a):
 
 def emit_own_slots(a):
     """The own slots of the tuning class for its edit page and its question page (own_free, own_store,
-    own_clear, own_reset, own_base_name; "Fahrer" and "Items" have the same in list_slots.py)."""
+    own_clear, own_reset; "Fahrer" and "Items" have the same in list_slots.py)."""
     # ebx = GameParameters, ebp = tune_T everywhere.
     # The first empty slot, its name cleared: eax = it, or -1 with every slot taken, and the flags of
     # test eax,eax. Clobbers ecx.
@@ -562,15 +562,6 @@ def emit_own_slots(a):
     a.label("own_reset_default")
     a.raw("8B C3", "mov         eax,ebx")
     a.jmp("tune_reset")
-
-    # The name of the preset copied last (or of the default one) into edx. Clobbers eax, ecx, edx.
-    a.label("own_base_name")
-    a.raw("8B 83 " + _le(TUNE_LAST), "mov         eax,dword ptr [ebx+%08Xh]" % TUNE_LAST)
-    a.raw("83 F8 %02X" % PRESETS_ALL, "cmp         eax,%s" % _imm(PRESETS_ALL))
-    a.jcc_short("jb", "own_base_name_go")
-    a.raw("B8 " + _le(TUNE_PRESET_DEFAULT), "mov         eax,%s" % _imm(TUNE_PRESET_DEFAULT))
-    a.label("own_base_name_go")
-    a.jmp("tune_preset_name")
 
 
 def emit_value_texts(a):

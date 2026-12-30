@@ -209,7 +209,6 @@ def emit_change_texts(a):
     """The pieces of a list: a changed value (chg_fact), a name (chg_name), a piece into the list (chg_put), all of them
     from the table (chg_emit, model.chg_list)."""
     km = lambda name, off=0: at(a, name, off)
-    m = km("km_chgm")
     # Text eax with the arguments ecx, edx to esi, which moves to its end. Clobbers eax, ecx, edx.
     ins(a, "chg_str:; push edx; push ecx; push eax; push esi; call tune_printf; add esp,16",
         "chg_str_end:; cmp byte [esi],0; je chg_str_out; inc esi; jmp chg_str_end", "chg_str_out:; ret",

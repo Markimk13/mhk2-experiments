@@ -14,7 +14,6 @@ FRAME_TIME = 0xD4 + 0x20                         # [esp+0D4h] of the race update
 
 
 def emit_views(a):
-    m = lambda name, off=0: at(a, name, off)
     # The finish of a kart (FINISH_AI_HOOK; ebx = its number, esi = the kart, edi = the state, eax = its planner or 0, ebp = 2): the game gives
     # it to the computer only when it has no planner yet. "Rennen wiederholen" gives it back to the player and leaves the planner, so
     # from the second try on the player kept the control. Now the controller decides. It does not look back any more either.

@@ -15,7 +15,6 @@ release's CHANGELOG section and a link to that section at the tag v<version>.
 import hashlib
 import os
 import sys
-import tempfile
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))

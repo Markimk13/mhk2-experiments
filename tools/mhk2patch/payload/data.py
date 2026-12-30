@@ -197,7 +197,7 @@ def emit_challenge_data(a):
     """File names, colour tags and the medal tables of the challenges; the presets' phantom names."""
     a.label("ch_fin_y")
     a.data(struct.pack("<f", CH_FIN_Y), "float %g: the y of the medal at the finish (times the HUD's y scale)" % CH_FIN_Y)
-    for label, colour in (("st_gold", "255 210 60 255"), ("st_white", "230 230 230 255"), ("st_grey", "130 130 130 255")):
+    for label, colour in (("st_gold", "255 210 60 255"), ("st_grey", "130 130 130 255")):
         a.label(label)
         a.data(colour.encode() + b"\0", "colour " + colour)
     a.label("chl_file")
@@ -495,7 +495,7 @@ def emit_menu_data(a, version, hsv_all):
                          ("hole_snd_k", HOLE_SND_SILENT / HOLE_SND_LEN), ("hole_snd_late", HOLE_SND_LATE),
                          ("rocket_small", ROCKET_SMALL), ("rocket_radius", ROCKET_RADIUS), ("rocket_reach", ROCKET_REACH), ("rocket_flat", 0.25),
                          ("cube_corner5", ITEM_CORNER[PU_FAKE]), ("cube_corner6", ITEM_CORNER[PU_XFIELD])) \
-            + tuple(("reach%d" % kind, SPEC_LEN[kind][2]) for kind in sorted(SPEC_LEN)) \
+            + tuple(("reach%d" % kind, SPEC_LEN[kind][2]) for kind in sorted(SPEC_LEN) if kind != PU_BALL) \
             + tuple(("cube_half%d" % kind, ITEM_HALF[kind]) for kind in ITEM_CUBE):
         a.label(label)
         a.data(struct.pack("<f", value), "Items (#43): %s %g" % (label, value))

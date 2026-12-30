@@ -1090,7 +1090,6 @@ TROPHY_Y_MSG_LAST = 64              # with labels the message goes above the tit
 TROPHY_MSG_LINE = 50                # (glyphs to 95, 24 above the title's); the step of a <br> line
 TROPHY_N = 8                        # rows of the table trophy_rows (n labels 1..8; more use row 8)
 TROPHY_END_HOOK, TROPHY_END_BACK = 0x004146CC, 0x004146D6     # Menu::SetPage, the end of the trophy page
-PAGE_OWN = 0x1E
 PAGE_NAME = 0x13                # the game's name entry page; renames a slot while OWN_FLAG is set
 OWN_Y_SLOT, OWN_Y_VALUES = 130, 184
 # The pause page (0Ah, 0Bh: without / with "Neustart") shows a few lines above its stock items, which move down for them (patch 1.9; shorter since

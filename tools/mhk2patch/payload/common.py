@@ -11,7 +11,7 @@ from ..consts import *
 from .ops import at, ins
 
 
-__all__ = ["c_disp", "cell_std", "char_of", "dbg_stamp", "emit_tune_base", "esp_op", "fc", "fpu_flags",
+__all__ = ["cell_std", "char_of", "dbg_stamp", "emit_tune_base", "esp_op", "fc", "fpu_flags",
            "get_text", "info_new", "button_way", "item_float", "list_side", "nav_keys", "nav_target", "on_key", "medal_strings_free", "medal_times", "open_page",
            "phys_flag", "push_seed", "rt_inc", "select_item", "shift_items", "st_inc", "st_unlock_id", "t_active", "tab_side", "t_call_import",
            "t_lea", "t_tour", "t_mem", "t_mov", "t_store", "tdisp", "upd_off_flag"]

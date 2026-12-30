@@ -279,7 +279,6 @@ INFO_NEW = -2                   # ... of a page just built: the names and the ex
 # Unused since 1.10 ("Tempo" is no value of a preset any more); the 14h bytes stay where they are.
 OWN_OPP = INFO_SHOWN + 4
 OWN_OPP_MARK = OWN_OPP + 2 * OWN_SLOTS
-OWN_OPP_MAGIC = 0x5350504F      # "OPPS"
 # Patch 1.10 added the second row of "Gegner" behind the nine values (the character of rank 2,
 # +0A4h); a save without this marker gets its default once.
 NEW_VALUE = TUNE_VALUES + 4 * (ROW_NEW - 1)

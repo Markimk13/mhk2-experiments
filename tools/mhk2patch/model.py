@@ -86,11 +86,11 @@ def _xorshift(state):
         yield state
 
 
-def challenge_roll_mix(track, numbers, old=None):
-    """A Mix (its preset number) that the track (0..7) allows, not the one before (mirrors mix_any, mix_roll)."""
+def challenge_roll_mix(track, numbers):
+    """A Mix (its preset number) that the track (0..7) allows (mirrors mix_any)."""
     while True:
         s = next(numbers) % CH_SET_COUNT
-        if not CH_PAIR_OUT[track] >> s & 1 and CH_PRESET_MIX + s != old:
+        if not CH_PAIR_OUT[track] >> s & 1:
             return CH_PRESET_MIX + s
 
 

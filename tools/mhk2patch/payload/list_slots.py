@@ -189,7 +189,7 @@ def emit_list_slots(a, L):
     a.raw("5F", "pop         edi")
     a.raw("C3", "ret")
 
-    # As edit_own, own_free, own_store, own_clear, own_reset, own_base_name of the tuning class: is the
+    # As edit_own, own_free, own_store, own_clear, own_reset of the tuning class: is the
     # base an own slot (eax = it, or -1, and the flags of test eax,eax); the first empty slot (the same);
     # the values into slot OWN_CUR; that slot empty; the base's values back; the base's name into edx.
     a.label(p + "_own")
@@ -405,8 +405,7 @@ def emit_lists_defaults(a):
 # The routines of the slots by page: the tuning class's, then those of the lists (the part behind the
 # prefix). lst_xxx goes to the one of OWN_LIST (ebx = GameParameters, ebp = tune_T).
 SLOT_ROUTINES = (("own", "edit_own"), ("free", "own_free"), ("store", "own_store"), ("clear", "own_clear"),
-                 ("reset", "own_reset"), ("slot_name", "own_name"), ("name_ptr", "own_name_ptr"),
-                 ("base_name", "own_base_name"))
+                 ("reset", "own_reset"), ("slot_name", "own_name"), ("name_ptr", "own_name_ptr"))
 
 
 def emit_slot_dispatch(a):

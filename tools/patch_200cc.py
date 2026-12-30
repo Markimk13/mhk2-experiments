@@ -69,21 +69,18 @@ import os
 from mhk2patch.version import *    # noqa: F401,F403
 from mhk2patch.consts import *    # noqa: F401,F403
 from mhk2patch.consts.presets import _PRESET_NO    # noqa: F401
-from mhk2patch.consts.extras import _ADD_EDI, _PICK, _PUSH_EDI, _PUSH_ESI    # noqa: F401
 from mhk2patch.texts import *    # noqa: F401,F403
 from mhk2patch.game_texts import *    # noqa: F401,F403
 from mhk2patch.text_check import *    # noqa: F401,F403
 from mhk2patch.model import *    # noqa: F401,F403
-from mhk2patch.model import _draw_set, _f32    # noqa: F401
+from mhk2patch.model import _draw_set    # noqa: F401
 from mhk2patch.asm import *    # noqa: F401,F403
 from mhk2patch.geo_driver import *    # noqa: F401,F403
 from mhk2patch.hide_faces import *    # noqa: F401,F403
 from mhk2patch.seam_normal import *   # noqa: F401,F403
-from mhk2patch.payload import build_payload    # noqa: F401
-from mhk2patch.sites import site_patches    # noqa: F401
-from mhk2patch.pe import PE, patch_exe, read_file    # noqa: F401
+from mhk2patch.pe import PE, patch_exe    # noqa: F401
 from mhk2patch.settings import (    # noqa: F401
-    debug_hud, lock, physics60, player_name, read_settings, unlock, v11_data)
+    debug_hud, lock, physics60, player_name, unlock, v11_data)
 
 
 def main():
