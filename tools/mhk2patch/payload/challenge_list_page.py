@@ -85,11 +85,11 @@ def emit_list_page(a):
         ins(a, f"mov eax,{f32(CH_X_BOTTOM[k])}; call st_last_x")
     near(a, f"mov eax,{TXT_BACK}; mov edx,{CH_Y_BACK}; call tune_button; mov eax,{CH_TAB_LIST}; call ch_tabs; cmp [esp+{COUNT}],0; jne chl_build_have")
     add_text(a, TXT_CHL_EMPTY, [], CH_Y_ROW0)                                  # no entry at all
-    ch_select(a, CHL_ITEM_SEED)
+    select_item(a, CHL_ITEM_SEED)
     # CHL_ITEM_DRIVER, CHL_ITEM_PRESET (where Level has the choice of its list), LV_ITEM_PAGER
     near(a, "jmp chl_build_title", f"chl_build_have:; mov eax,1; mov edx,{CH_Y_DRIVER}; call ch_row_add; xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_add",
          f"mov eax,[ebp+{m(CHL_TOP)}]; mov ecx,[esp+{COUNT}]; call ch_pager; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_cells; mov eax,[ebp+{m('km_svcnt', 12)}]; mov ecx,[ebp+{m('km_svcnt', 8)}]; mov edx,[ebp+{m('km_svcnt', 4)}]; call ch_counts; call ch_lines", "chl_build_cells:; call ch_row_cells")
-    ch_select(a, CHL_ITEM_NEXT)                        # as on the other pages; whoever opens it may choose another item
+    select_item(a, CHL_ITEM_NEXT)                        # as on the other pages; whoever opens it may choose another item
     ins(a, f"chl_build_title:; mov eax,{TXT_CH_TITLE}; call tune_title; mov eax,{PAGE_CHL}; call tab_place; call hot_hint; add esp,{FRAME + CHL_ENTRY}; popad; ret 4")
 
 
@@ -121,14 +121,14 @@ def emit_list_input(a):
     a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)
     a.jcc_near("je", "tune_out")
     t_store(a, CONF_KIND, CONF_CHL)
-    ch_page(a, PAGE_CONF)
+    open_page(a, PAGE_CONF)
     a.jmp("tune_out")
     # from conf_update: the place CHL_SEL goes, the next one takes its place and its number
     near(a, f"chl_delete_yes:; cmp {count},0; je tune_out; mov ecx,[ebp+{m(CHL_SEL)}]; call chl_delete; call play_toggle; dec {count}; je chl_delete_show; mov eax,[ebp+{m(CHL_SEL)}]; cmp eax,{count}; jb chl_delete_goto; dec eax",
          "chl_delete_goto:; call chl_goto", "chl_delete_show:; call chl_row; jmp chl_update_show")
     a.label("chl_update_seed")                           # the game's name page takes the seed (ch_update comes here too)
     ins(a, f"mov eax,[esi+0x140]; mov [ebp+{at(a, 'km_chseed')}],eax")
-    ch_page(a, PAGE_NAME)
+    open_page(a, PAGE_NAME)
     a.raw("C7 83 %s %s" % (_le(OWN_FLAG), _le(OWN_FLAG_SEED)),
           "mov         dword ptr [ebx+%08Xh],%s" % (OWN_FLAG, _imm(OWN_FLAG_SEED)))
     a.raw("8D 8E 7C 01 00 00", "lea         ecx,[esi+0000017Ch]")
@@ -159,12 +159,8 @@ def emit_seed_page(a):
     # the game, which takes only digits and spaces here (name_char). Space is "menu select" too, which leads from the field to
     # "Weiter": when the text grew with it, the field stays selected, so "341 720" can be typed as the pages show it.
     a.label("seed_update")
-    t_lea(a, "eax", STR_MENU_BACK)
-    a.call("tune_pressed")
-    a.jcc_near("je", "seed_update_back")
-    t_lea(a, "eax", STR_MENU_SELECT)
-    a.call("tune_pressed")
-    a.jcc_near("jne", "rename_game")
+    on_key(a, STR_MENU_BACK, "je", "seed_update_back")
+    on_key(a, STR_MENU_SELECT, "jne", "rename_game")
     a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")   # "Weiter"
     a.jcc_near("jne", "seed_update_field")
     a.raw("83 BE 90 01 00 00 00", "cmp         dword ptr [esi+00000190h],0")   # nothing typed
@@ -184,7 +180,7 @@ def emit_seed_page(a):
     a.call("ch_pick_new")
     a.call("ch_draw")
     a.call("chl_find")
-    ch_page(a, PAGE_CH)
+    open_page(a, PAGE_CH)
     a.jmp("tune_out")
     ins(a, "seed_update_field:; mov edi,[esi+0x190]; push [esp+0x14]; mov ecx,esi")          # the text's length; the frame time
     a.call(RESULT_UPDATE)
@@ -221,13 +217,11 @@ def emit_seed_page(a):
     a.jcc_short("je", "chres_update_game")
     # two players without time for another try: "Rennen wiederholen" is grey, the way out is selected (the page selects item 0)
     ins(a, "mov eax,[esi+0x148]; mov ecx,[esi+0x134]; or eax,[ecx]; jne chres_update_one")
-    ch_select(a, RESULT_ITEM_MENU)
+    select_item(a, RESULT_ITEM_MENU)
     a.label("chres_update_one")
     a.raw("83 BE 48 01 00 00 01", "cmp         dword ptr [esi+00000148h],1")
     a.jcc_short("jne", "chres_update_game")
-    t_lea(a, "eax", STR_MENU_SELECT)
-    a.call("tune_pressed")
-    a.jcc_short("jne", "chres_update_game")
+    on_key(a, STR_MENU_SELECT, "jne", "chres_update_game", near=False)
     t_mov(a, "ebx", GP_POINTER)
     a.call("ch_save")
     a.raw("B9 01 00 00 00", "mov         ecx,1")

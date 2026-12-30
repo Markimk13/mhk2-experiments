@@ -11,8 +11,8 @@ from ..consts import *
 from .ops import at, ins
 
 
-__all__ = ["c_disp", "cell_std", "ch_page", "ch_select", "char_of", "dbg_stamp", "emit_tune_base", "esp_op", "fc", "fpu_flags",
-           "get_text", "info_new", "button_way", "item_float", "list_side", "nav_keys", "nav_target", "medal_strings_free", "medal_times", "open_page",
+__all__ = ["c_disp", "cell_std", "char_of", "dbg_stamp", "emit_tune_base", "esp_op", "fc", "fpu_flags",
+           "get_text", "info_new", "button_way", "item_float", "list_side", "nav_keys", "nav_target", "on_key", "medal_strings_free", "medal_times", "open_page",
            "phys_flag", "push_seed", "rt_inc", "select_item", "shift_items", "st_inc", "st_unlock_id", "t_active", "tab_side", "t_call_import",
            "t_lea", "t_tour", "t_mem", "t_mov", "t_store", "tdisp", "upd_off_flag"]
 
@@ -190,16 +190,6 @@ def medal_strings_free(a):
         a.call(STR_DTOR)
 
 
-def ch_page(a, page):                   # Menu::SetPage(page), esi = menu
-    a.raw("6A %02X" % page, "push        %s" % _imm(page))
-    a.raw("8B CE", "mov         ecx,esi")
-    a.call(PAGE_SET)
-
-
-def ch_select(a, item):
-    a.raw("C7 86 48 01 00 00 %s" % _le(item), "mov         dword ptr [esi+00000148h],%s" % _imm(item))
-
-
 # A list page takes a pending left / right itself (after its Menu::Navigate): the move, and
 # edi's bit for its own scrolling (bit 0 "down" for right, bit 1 "up" for left).
 def list_side(a, prefix):
@@ -222,14 +212,10 @@ def list_side(a, prefix):
 # (a test build's one-shot keys are seen there too): edi bit 0 "down", bit 1 "up".
 def nav_keys(a, prefix):
     a.raw("33 FF", "xor         edi,edi")
-    t_lea(a, "eax", STR_MENU_DOWN)
-    a.call("tune_pressed")
-    a.jcc_short("jne", prefix + "_nodown")
+    on_key(a, STR_MENU_DOWN, "jne", prefix + "_nodown", near=False)
     a.raw("83 CF 01", "or          edi,1")
     a.label(prefix + "_nodown")
-    t_lea(a, "eax", STR_MENU_UP)
-    a.call("tune_pressed")
-    a.jcc_short("jne", prefix + "_noup")
+    on_key(a, STR_MENU_UP, "jne", prefix + "_noup", near=False)
     a.raw("83 CF 02", "or          edi,2")
     a.label(prefix + "_noup")
 
@@ -302,7 +288,15 @@ def st_unlock_id(a, key):
     a.call("st_unlock")
 
 
+def on_key(a, key, cond, label, near=True):
+    """The jump `cond` ("je", "jne") to a label when the menu's action (STR_MENU_BACK ...) was pressed in this frame. Clobbers eax, ecx, edx."""
+    t_lea(a, "eax", key)
+    a.call("tune_pressed")
+    (a.jcc_near if near else a.jcc_short)(cond, label)
+
+
 def open_page(a, page):
+    """Menu::SetPage(page), esi = menu."""
     a.raw("6A %02X" % page, "push        %s" % _imm(page))
     a.raw("8B CE", "mov         ecx,esi")
     a.call(PAGE_SET)

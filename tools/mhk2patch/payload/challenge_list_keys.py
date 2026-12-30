@@ -64,7 +64,7 @@ def list_input(a, p, page, tab):
          f"call {p}_group; je {p}_update_out; push eax; call play_toggle; pop eax",
          f"{p}_update_page:; call {p}_goto; mov eax,{SEL}; cmp eax,{CHL_ROWS}; jae {p}_update_show; call {p}_row; jmp {p}_update_show",
          f"{p}_update_goto:; call {p}_goto; call {p}_row", f"{p}_update_show:; push eax")
-    ch_page(a, page)
+    open_page(a, page)
     ins(a, "pop eax", f"{p}_update_to:; mov {SEL},eax", f"{p}_update_out:; jmp. tune_out", f"{p}_update_select:")
     t_lea(a, "eax", STR_MENU_SELECT)
     near(a, f"call tune_pressed; jne {p}_update_out; mov eax,{SEL}; cmp eax,{CHL_ROWS}; jb {p}_update_enter; cmp eax,{CHL_ITEM_BACK}; jbe {p}_update_button",

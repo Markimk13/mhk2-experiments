@@ -151,6 +151,6 @@ def emit_week_input(a):
 
     # The tab "Täglich" chosen (from ch_tab_go, with the registers of a page's input pushed).
     ins(a, "wk_tab:; call wk_enter")
-    ch_page(a, PAGE_WK)
-    ch_select(a, CHL_ITEM_TAB0 + CH_TAB_DAILY)
+    open_page(a, PAGE_WK)
+    select_item(a, CHL_ITEM_TAB0 + CH_TAB_DAILY)
     ins(a, "call ch_keep; jmp. tune_out")

@@ -213,12 +213,8 @@ def emit_result_input(a):
     a.jcc_near("je", "vname_update")
     a.raw("83 BB %s 01" % _le(OWN_FLAG), "cmp         dword ptr [ebx+%08Xh],1" % OWN_FLAG)
     a.jcc_near("jne", "name_confirm_check")
-    t_lea(a, "eax", STR_MENU_BACK)
-    a.call("tune_pressed")
-    a.jcc_short("je", "rename_done")
-    t_lea(a, "eax", STR_MENU_SELECT)
-    a.call("tune_pressed")
-    a.jcc_near("jne", "rename_game")
+    on_key(a, STR_MENU_BACK, "je", "rename_done", near=False)
+    on_key(a, STR_MENU_SELECT, "jne", "rename_game")
     a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")   # "Weiter"
     a.jcc_near("jne", "rename_game")
     a.raw("8D 8E 7C 01 00 00", "lea         ecx,[esi+0000017Ch]")
@@ -238,9 +234,7 @@ def emit_result_input(a):
     # A highscore name: "Weiter" with an empty field takes the stored name; a typed one is stored
     # (time trial names are stored again in name_confirm, which also stamps the phantom).
     a.label("name_confirm_check")
-    t_lea(a, "eax", STR_MENU_SELECT)
-    a.call("tune_pressed")
-    a.jcc_near("jne", "rename_game")
+    on_key(a, STR_MENU_SELECT, "jne", "rename_game")
     a.raw("83 BE 48 01 00 00 00", "cmp         dword ptr [esi+00000148h],0")   # "Weiter"
     a.jcc_near("jne", "rename_game")
     a.raw("83 BE 90 01 00 00 00", "cmp         dword ptr [esi+00000190h],0")   # the typed name's length

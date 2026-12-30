@@ -110,7 +110,7 @@ def emit_two_input(a):
     near(a, f"mov eax,{SEL}; cmp eax,{TP_ITEM_OFFER0 + CH_N_OFFERS}; jae tp_update_select; mov edx,1; cmp eax,{CHL_ITEM_DRIVER}; je tp_update_row; cmp eax,{TP_ITEM_OFFER0}; jb tp_update_select",
          "call ch_mode; mov edx,0; test eax,eax; je tp_update_row; call ch_offer_input; jmp tp_update_took", "tp_update_row:; mov eax,edx; call ch_row_input", "tp_update_took:; je tp_update_select; call tp_keep",
          f"mov eax,{SEL}", "tp_update_show:; push eax")
-    ch_page(a, PAGE_TP)
+    open_page(a, PAGE_TP)
     ins(a, "pop eax", f"tp_update_to:; mov {SEL},eax", "tp_update_out:; jmp. tune_out", "tp_update_select:")
     t_lea(a, "eax", STR_MENU_SELECT)
     near(a, f"call tune_pressed; jne tp_update_out; mov eax,{SEL}",
@@ -122,15 +122,15 @@ def emit_two_input(a):
          # "Neue Strecke" before anybody has driven, or "Aufgeben" of the second player
          f"tp_update_new:; cmp {phase},{TP_FIRST}; jne tp_update_giveup; call tp_new; call play_toggle; mov eax,{SEL}; jmp tp_update_show",
          f"tp_update_giveup:; call tp_return; call play_toggle; mov eax,{CHL_ITEM_NEXT}; jmp tp_update_show", "tp_update_rules:")
-    ch_page(a, PAGE_TR)
+    open_page(a, PAGE_TR)
     near(a, "jmp tp_update_out", f"tp_update_go:; cmp {phase},{TP_RESULT}; jne tp_update_race; call tp_new; call play_toggle; call tp_first; jmp tp_update_show",
          f"tp_update_race:; call tp_ask; je tp_update_start; call pick_sound; call tp_first; jmp tp_update_to", f"tp_update_start:; call tp_clock; mov eax,{PAGE_TP}; call ch_start; jmp. tune_out")
 
     # "Herausforderung" with 2 players (from mode_update, with the registers of a page's input pushed).
     ins(a, "tp_open:; call tp_enter")
-    ch_page(a, PAGE_TP)
+    open_page(a, PAGE_TP)
     ins(a, f"call tp_below; mov {SEL},eax; jmp. tune_out")
     # A seed typed on the name page (from seed_update; eax = the seed): a round on it.
     ins(a, "tp_seed:; call tp_round")
-    ch_page(a, PAGE_TP)
+    open_page(a, PAGE_TP)
     ins(a, "jmp. tune_out")

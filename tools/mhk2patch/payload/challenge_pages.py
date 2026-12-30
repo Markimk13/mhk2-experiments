@@ -431,10 +431,10 @@ def emit_pages(a):
     a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))
     a.call("tune_title")
     ins(a, f"mov eax,{PAGE_CH}; call tab_place")      # "Q / E", behind the items that have a number
-    ch_select(a, CH_ITEM_RANDOM)
+    select_item(a, CH_ITEM_RANDOM)
     t_active(a)
     a.jcc_short("je", "ch_build_done")
-    ch_select(a, CH_ITEM_NEXT)                         # with a challenge drawn: "Weiter"
+    select_item(a, CH_ITEM_NEXT)                         # with a challenge drawn: "Weiter"
     a.label("ch_build_done")
     a.call("hot_hint")                                 # the keys R and Entf for the rows: the last item
     a.raw("61", "popad")
@@ -536,7 +536,7 @@ def emit_input(a):
         "call ch_row_way; mov [esi+0x148],eax; jmp. tune_out",
         f"ch_update_norow:; mov eax,[esi+0x148]; sub eax,{CH_ITEM_ROW0}; cmp eax,{n_rows}; jae ch_update_rows_done; cmp eax,{CH_ITEM_OFFER0 - CH_ITEM_ROW0}; jae ch_update_offer",
         "call ch_row_input; jmp ch_update_row_took", "ch_update_offer:; call ch_offer_input", "ch_update_row_took:; je ch_update_rows_done; push [esi+0x148]")
-    ch_page(a, PAGE_CH)
+    open_page(a, PAGE_CH)
     ins(a, "pop eax; mov [esi+0x148],eax; jmp. tune_out", "ch_update_rows_done:")
     button_way(a, "ch_update", CH_TABS, "ch_update_below")
     list_side(a, "ch_update")
@@ -550,20 +550,16 @@ def emit_input(a):
     a.call("ch_down")                                     # down from a tab
     a.jmp_short("ch_update_keys_done")
     a.label("ch_update_tab_up")
-    ch_select(a, CH_ITEM_BACK)
+    select_item(a, CH_ITEM_BACK)
     a.jmp_short("ch_update_keys_done")
     a.label("ch_update_below")
     a.raw("83 BE 48 01 00 00 %02X" % CH_TABS, "cmp         dword ptr [esi+00000148h],%s" % _imm(CH_TABS))
     a.jcc_short("jae", "ch_update_keys_done")
-    ch_select(a, CH_ITEM_RANDOM)                          # onto the tab row: the active tab
+    select_item(a, CH_ITEM_RANDOM)                          # onto the tab row: the active tab
     a.label("ch_update_keys_done")
     a.label("ch_update_way_done")
-    t_lea(a, "eax", STR_MENU_BACK)
-    a.call("tune_pressed")
-    a.jcc_near("je", "ch_update_back")
-    t_lea(a, "eax", STR_MENU_SELECT)
-    a.call("tune_pressed")
-    a.jcc_near("jne", "tune_out")
+    on_key(a, STR_MENU_BACK, "je", "ch_update_back")
+    on_key(a, STR_MENU_SELECT, "jne", "tune_out")
     ins(a, f"cmp [esi+0x148],{CH_ITEM_RANDOM}; jne ch_update_select; call ch_tab_key; jne ch_update_select")
     a.call("ch_down")                                     # Enter on the active tab: as "down"
     a.jmp("tune_out")
@@ -588,14 +584,14 @@ def emit_input(a):
     a.call("ch_pick_new")
     a.call("ch_draw")
     a.call("chl_find")
-    ch_page(a, PAGE_CH)
-    ch_select(a, CH_ITEM_RANDOM)
+    open_page(a, PAGE_CH)
+    select_item(a, CH_ITEM_RANDOM)
     a.call("ch_keep")
     a.jmp("tune_out")
     a.label("ch_update_list")                      # the list page, its newest entry drawn
     ins(a, "call chl_newest; call chl_goto")
-    ch_page(a, PAGE_CHL)
-    ch_select(a, CHL_ITEM_TAB0 + CH_TAB_LIST)
+    open_page(a, PAGE_CHL)
+    select_item(a, CHL_ITEM_TAB0 + CH_TAB_LIST)
     a.call("ch_keep")
     a.jmp("tune_out")
 
@@ -636,8 +632,8 @@ def emit_input(a):
     a.label("ch_update_save")
     a.call("ch_save")
     a.call("play_toggle")
-    ch_page(a, PAGE_CH)
-    ch_select(a, CH_ITEM_SAVE)                         # grey now, and still selected
+    open_page(a, PAGE_CH)
+    select_item(a, CH_ITEM_SAVE)                         # grey now, and still selected
     a.call("sel_keep")
     a.jmp("tune_out")
     a.label("ch_update_go")
@@ -650,7 +646,7 @@ def emit_input(a):
     a.label("ch_update_back")
     a.call("ch_disarm")
     t_store(a, CH_FROM, 1)
-    ch_page(a, PAGE_MODE)
+    open_page(a, PAGE_MODE)
     a.jmp("tune_out")
 
     # The race mode page's input (ecx = menu, [esp+4] = frame time): the game's own handler, then the tabs (left / right,
@@ -677,7 +673,7 @@ def emit_input(a):
         "call ch_tab_key; jne. tune_out; mov eax,[esi+0x148]; mov ecx,1; jmp. mode_update_way",
         f"mode_update_flip:; xor ecx,ecx; cmp [ebp+{at(a, 'km_mode2')}],0; jne mode_update_go; mov ecx,{MODE_ITEM_TAB2}",        # (the tab that opens)
         f"mode_update_go:; push ecx; xor [ebp+{at(a, 'km_mode2')}],1; call play_toggle")
-    ch_page(a, PAGE_MODE)
+    open_page(a, PAGE_MODE)
     ins(a, "pop eax; mov [esi+0x148],eax")
     ins(a, "jmp. tune_out", "mode_update_ch:")
     t_lea(a, "eax", STR_MENU_SELECT)

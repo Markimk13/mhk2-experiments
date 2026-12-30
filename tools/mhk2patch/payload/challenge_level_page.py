@@ -85,6 +85,6 @@ def emit_level_input(a):
 
     # The tab "Level" chosen (from ch_tab_go, with the registers of a page's input pushed).
     ins(a, "lv_tab:; call lv_enter")
-    ch_page(a, PAGE_LV)
-    ch_select(a, CHL_ITEM_TAB0 + CH_TAB_LEVEL)
+    open_page(a, PAGE_LV)
+    select_item(a, CHL_ITEM_TAB0 + CH_TAB_LEVEL)
     ins(a, "call ch_keep; jmp. tune_out")
