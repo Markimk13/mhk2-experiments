@@ -11,7 +11,8 @@ usage: items_fall.py <build dir> <out dir> step [step ...]     (E2E_PLANNERS: "p
 Eight karts, driven by the computer, hold a Turbodose with 3 of 5 uses left; whichever passes a place is set down there. The held item, the uses
 left and the variant are read all the time, then the HUD's icon, then the key: three uses, after a hit none (and none more in the stats). A picture of the player's icon each.
 Environment: FALL_SECS (170) race seconds a step at most, TIMES (2) how often each case is wanted, WHO=player or computer, KINDS=0,1,4,5,6
-the items that hit. A Lenkrakete or Glibberkugel seldom hits a kart in a fall here: FAIL "missing" is a case not seen, "wrong" a fault."""
+the items that hit. A Lenkrakete and a Glibberkugel get a reach of 20, and the karts beside the one meant and the one that fires cannot be hit,
+or they seldom land; in a fall they still do not always come (hitsfall, hitsown). FAIL "missing" is a case not seen, "wrong" a fault."""
 import math
 import os
 import struct
@@ -124,6 +125,19 @@ def shoot(g, other, kind):
     return e
 
 
+def aim(g, c=None, other=None):
+    """Only c (and other, which fires) can be hit; without them: as in the game."""
+    for o in g.cs:
+        g.write(o + 0x2AC, bytes([int(c is not None and o not in (c, other))]))
+    reach(g, 0.0)
+
+
+def reach(g, more):
+    """The two that fly hit from this much further away (km_lenx; 0: 100 %)."""
+    for kind in (P.PU_MISSILE, P.PU_BALL):
+        g.write(g.km("km_lenx") + 4 * kind, struct.pack("<f", more))
+
+
 def busy(g, c):
     return g.anim(c) in (15, 20, 24) or g.hit_state(c) or g.i32(c + 0x274) >= 0
 
@@ -134,13 +148,15 @@ def loop(g, name, resets, places=None, kinds=(None,), water=True):
     pts = places(g) if places else None
     for c in g.cs:
         put(g, c)
-    good, bad, n, t0, w0 = {}, [], 0, g.race_time(), time.time()
+    good, bad, n, t0, w0 = {}, [], dict.fromkeys(WHO, 0), g.race_time(), time.time()
     while g.race_time() - t0 < SECS and time.time() - w0 < 1.5 * SECS and any(good.get((w, k), 0) < TIMES for w in WHO for k in kinds):
         for c in g.cs:
             who = "player" if c == g.cs[0] else "computer"
             left = [k for k in kinds if good.get((who, k), 0) < TIMES]
             if busy(g, c) or not left or who not in WHO:
                 continue
+            if who == "computer" and not pts and "player" in WHO and any(good.get(("player", k), 0) < TIMES for k in kinds):
+                continue                                 # (one kart of eight: it comes first)
             if state(g, c) != FULL:
                 put(g, c)
             if pts:
@@ -148,8 +164,8 @@ def loop(g, name, resets, places=None, kinds=(None,), water=True):
                 x = min(pts, key=lambda q: math.dist(q, p))
                 if math.dist(x, p) > 14:
                     continue
-            kind = left[n % len(left)]
-            n += 1
+            kind = left[n[who] % len(left)]
+            n[who] += 1
             g.wait(0.05)
             before, elem = state(g, c), None
             count = g.i32(g.gp + P.ST["a_used"])
@@ -157,12 +173,18 @@ def loop(g, name, resets, places=None, kinds=(None,), water=True):
                 continue
             if kind is not None:
                 other = next((o for o in g.cs[::-1] if o != c and not busy(g, o)), None)
+                if other:
+                    aim(g, c, other)
                 late = pts and kind in (P.PU_MISSILE, P.PU_BALL)       # (these do not last until the kart falls)
                 elem = other and not late and shoot(g, other, kind)
                 if not other or not elem and not late:
+                    aim(g)
                     continue
+                if kind == P.PU_MISSILE and elem:
+                    g.write(elem + 0x6C, struct.pack("<I", c))         # (the kart it flies to)
                 before = state(g, c)
             if pts and not set_down(g, c, x):
+                aim(g)
                 continue
             fell = [not pts]
 
@@ -174,11 +196,14 @@ def loop(g, name, resets, places=None, kinds=(None,), water=True):
                 at = elem or fell[-1] if len(fell) > 1 or elem else None
                 if at and fell[0] and not any(x["what"] == "hit" for x in ev):
                     try:
+                        reach(g, 20.0)                   # (not before: a hit while it is fired would not be seen)
                         g.place(at, g.vec(c + 0x10))
                     except (KeyError, OSError):
                         pass
             g.log_items.take()
             seen, anims, ev = watch(g, c, 7 if pts else 2.5, miss=1.5 if pts else 0, hold=hold)
+            if kind is not None:
+                aim(g)
             hit = [KINDS.get(q["kind"], q["kind"]) for q in ev if q["what"] == "hit"]
             if (pts and (20 not in anims or water and 15 not in anims)) or (kind is not None and not hit) or before != FULL:
                 continue                                 # it missed the place or the kart

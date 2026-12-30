@@ -41,7 +41,8 @@ def test_key(g, on=True):
     at = site + 5 + g.i32(site + 1)                  # fire_key: mov cl,[eax+22h]
     assert g.read(at, 2) == b"\x8A\x48", g.read(at, 8).hex()
     for c in g.cs if on else ():                     # (the game never sets that byte: it starts with anything)
-        key(g, c, 0)
+        if g.u32(c + 0x1F4):                         # (the phantom of a time trial has no controller)
+            key(g, c, 0)
     g.write(at + 2, bytes([KEY if on else 0x22]))
 
 
@@ -123,15 +124,22 @@ def step_each(g):
         stat0 = B.S.st_i(g, "used")
         check(state(g, me) == (item, 1, n - 1, False), "%s: from the box %s" % (B.NAMES[item], state(g, me)), quiet=True)
         g.log_items.take()
-        seen, made, times = [], [], []
+        seen, made, times, struck = [], [], [], False
         for k in range(n):
             press(g, me, 0.5 if k == 1 else 0.1)     # (once held down for half a second)
             u, c = uses(g, me)
             seen.append((len(u), state(g, me)))
             made += [e["variant"] for e in c]
             times.append(g.f(me + TIME))
+            struck |= g.hit_state(me)
             g.wait(0.3)
+            struck |= g.hit_state(me)
         want = [(1, (item, 1, n - 2 - k, True) if k < n - 1 else (-1, 0, 0, False)) for k in range(n)]
+        if struck and seen != want:                  # (an element that lies here; a hit takes the item: its next box again)
+            print("  (%s: hit after %s)" % (B.NAMES[item], seen))
+            todo.add(item)
+            g.calm(me)
+            continue
         press(g, me)
         rest, _ = uses(g, me)
         check(seen == want and not rest, "%s: 5 presses, 5 uses, then none%s" % (B.NAMES[item], "" if seen == want else ": %s" % seen))
@@ -166,11 +174,15 @@ def step_box(g):
     for who, me in (("player 1", g.cs[0]), ("the other kart", g.cs[1])):
         g.calm(me)
         spec, more = (g.km(n) + g.i32(me + P.CAR_KART) for n in ("km_spec", "km_more"))
-        seen = collections.Counter()
-        for _ in range(14):
+        seen, struck = collections.Counter(), 0
+        while sum(seen.values()) < 14 and struck < 10:
+            g.calm(me)
             e = give(g, me)
             if not e:
                 break
+            if g.hit_state(me):                      # (a Fakebox of the boxes before lies here; a hit takes the item)
+                struck += 1
+                continue
             n = {A: 5, C: 3}.get(e["kind"], 1)
             v = int(n > 1)
             good = check(state(g, me) == (e["kind"], v, n - 1, False), "%s: box over %s left: %s" % (who, e["prev"], state(g, me)), quiet=True)
@@ -178,8 +190,13 @@ def step_box(g):
             press(g, me)
             if n > 1:
                 press(g, me)
-                check(state(g, me) == ((e["kind"], v, n - 3, True)), "%s: two used: %s" % (who, state(g, me)), quiet=True)
-        check(sum(seen.values()) == 14 and all(k[2] for k in seen) and any(k[0] for k in seen), "%s: 14 boxes, each its own item and number; (some left before, number, right): %s" % (who, dict(seen)))
+                s = state(g, me)
+                if g.hit_state(me):
+                    struck += 1
+                    print("  (hit after two uses: %s)" % (s,))
+                    continue
+                check(s == (e["kind"], v, n - 3, True), "%s: two used: %s" % (who, s), quiet=True)
+        check(sum(seen.values()) == 14 and all(k[2] for k in seen) and any(k[0] for k in seen), "%s: 14 boxes, each its own item and number; (some left before, number, right): %s; hit meanwhile: %d" % (who, dict(seen), struck))
     g.end()
 
 
@@ -309,17 +326,18 @@ def step_ai(g):
     per = {i: [(s, M.look_num(x, 5), st) for s, x, st in nums(i, 1)] for i in range(Q.ITEMS_N)}
     R.race(g, per, karts=20, track=0, drive=True)
     got, t0 = collections.defaultdict(list), g.race_time()
-    while g.race_time() - t0 < 60:
+    gaps = []
+    while g.race_time() - t0 < 60 or len(gaps) <= 40 and g.race_time() - t0 < 200:
         for e in g.log_items.take():
             if e["what"] == "draw":
                 got[e["car"]].append([])
             elif e["what"] == "use" and got[e["car"]]:
                 got[e["car"]][-1].append(e["t"])
         time.sleep(0.02)
-    gaps = [b - a for h in got.values() for u in h for a, b in zip(u, u[1:])]
+        gaps = [b - a for h in got.values() for u in h for a, b in zip(u, u[1:])]
     n = collections.Counter(len(u) for h in got.values() for u in h)
-    check(len(gaps) > 40 and min(gaps) > 1.95 and max(gaps) < 4.3, "20 karts: %d gaps between two uses, %.2f to %.2f s, mean %.2f; uses per item %s" % (
-        len(gaps), min(gaps), max(gaps), sum(gaps) / len(gaps), dict(sorted(n.items()))))
+    check(len(gaps) > 40 and min(gaps) > 1.95 and max(gaps) < 4.3, "20 karts, %.0f s: %d gaps between two uses, %.2f to %.2f s, mean %.2f; uses per item %s" % (
+        g.race_time() - t0, len(gaps), min(gaps), max(gaps), sum(gaps) / len(gaps), dict(sorted(n.items()))))
     g.end()
 
 
