@@ -7,6 +7,8 @@ distance (driver cameras of player 1, +A8h), a picture of the grid at the start.
 usage: kart_size_test.py <build dir> <out dir> [size,size,...] [track,track,...] [--secs N] [--karts N]
                          [--cls N] [--preset NAME]   (class 0..5, default 4 = 250 cc; --preset: a tuning
                                                       preset for class 5, such as "Maximale Energie")
+                         [--mix a,..,h]   (size 0: the seven characters and "Du")   [--smart] ("Verbessert")
+                         [--routes] ("Abkürzungen")   [--two] (a championship of two players)   [--races] (no time trial and challenge)
 
 For each track and size (default 100, 50, 200 on Insel and Ägypten): "Pro Fahrer" on, every
 character and "Du" at that size, a single championship race at 250 cc with six computer karts,
@@ -130,6 +132,16 @@ def model_scale(g, car):
 MIX = [50, 80, 120, 150, 200, 70, 180, 130]     # "mix": the seven characters and "Du"
 
 
+def kart_sizes(g, base, n, name="km_size"):
+    """The size (or with "km_str" the mass) of the race's first n karts in percent."""
+    return [P.size_pct(c) for c in g.read(km(base, name), n)]
+
+
+def stored(v):
+    """A percent as the game keeps it; a value of P.char_size_pack as it is."""
+    return P.size_code(v) if v in P.SIZE_STEPS else v
+
+
 def set_sizes(g, size):
     """"Pro Fahrer" on (own values: every character "Standard", not improved, on), every size at size."""
     g.write(g.gp + P.PERCHAR_VALUE, struct.pack("<i", P.PERCHAR_ON))
@@ -138,13 +150,14 @@ def set_sizes(g, size):
     g.write(g.gp + P.CHAR_ON_VALUES, struct.pack("<7i", *[1] * 7))
     g.write(g.gp + P.CHARS_MARK, struct.pack("<I", P.CHARS_MAGIC))
     g.write(g.gp + P.CHARS_ON_MARK, struct.pack("<I", P.CHARS_ON_MAGIC))
-    g.write(g.gp + P.CHAR_SIZE_VALUES, struct.pack("<8i", *(MIX if size == 0 else [size] * 8)))
+    g.write(g.gp + P.CHAR_SIZE_VALUES, struct.pack("<8i", *map(stored, MIX if size == 0 else [size] * 8)))
     g.write(g.gp + P.CHARS_SIZE_MARK, struct.pack("<I", P.CHARS_SIZE_MAGIC))
 
 
 KARTS = 7                                       # --karts N: the karts of the race (row "Computer-Karts" + 1)
 CLS = 4                                         # --cls N
 PRESET = None                                   # --preset NAME (class 5)
+SMART = ROUTES = TWO = False
 
 
 def race(g, out, base, track, size, secs, shots):
@@ -152,6 +165,9 @@ def race(g, out, base, track, size, secs, shots):
     g.write(g.gp + P.KARTS_VALUE, struct.pack("<i", KARTS))
     g.write(g.gp + P.KARTS_MARK, struct.pack("<I", P.KARTS_MAGIC))
     g.write(g.gp + 0x2E6C, struct.pack("<2i", -125, 0))
+    g.write(g.gp + P.CHAR_SMART_VALUES, struct.pack("<7i", *[int(SMART)] * 7))
+    g.write(g.gp + P.ROUTES_VALUE, struct.pack("<i", int(ROUTES)))
+    g.write(g.gp + P.ROUTES_MARK, struct.pack("<I", P.ROUTES_MAGIC))
     g.write(g.gp + 0x2D94, b"NEWG")
     g.write(g.gp + 0x2D98, b"STDG")
     for i in range(4):                                  # a championship takes its track from its list
@@ -159,11 +175,11 @@ def race(g, out, base, track, size, secs, shots):
     g.write(g.gp + 0x48, struct.pack("<i", 0))
     if PRESET:
         S.tuning(g, dict(P.TUNE_PRESETS)[PRESET])
-    g.start_time_trial(CLS, track, mode=1)              # a championship race (250 cc unless --cls)
+    g.start_time_trial(CLS, track, mode=3 if TWO else 1)              # a championship race (250 cc unless --cls)
     time.sleep(0.5)
     cs = cars(g)
     szon = g.u32(km(base, "km_szon"))
-    sizes = list(g.read(km(base, "km_size"), len(cs)))
+    sizes = kart_sizes(g, base, len(cs))
     scales = [model_scale(g, c) for c in cs]
     if size:
         boxes = "boxes at this size in memory %d" % count_boxes(g, size)
@@ -179,7 +195,12 @@ def race(g, out, base, track, size, secs, shots):
              cam_far(g, cs[0])), file=out, flush=True)
     tag = "%s_c%d_%s" % (TRACKS[track].replace("Ä", "Ae").replace(" ", ""), CLS, size or "mix")
     g.shot(os.path.join(shots, tag + "_grid.png"))
+    pos = [struct.unpack("<3f", g.read(c + 0x10, 12)) for c in cs]
+    near = sorted((round(math.dist(pos[i], pos[j]), 1), i, j) for i in range(len(cs)) for j in range(i))[:3]
+    print("  on the grid: the nearest pairs %s" % near, file=out, flush=True)
     E.take_over(g, 0)
+    if TWO:
+        E.take_over(g, 1)
     st = {c: dict(laps0=f32(g, c + 0x220), n=0, ground=0, flips=0, resets=0, hits=0, blow=0, top=0.0,
                   v=None, anim=0, up=False, v2=None, v4=None) for c in cs}
     t0, shot = g.race_time(), False
@@ -204,7 +225,12 @@ def race(g, out, base, track, size, secs, shots):
             if s["v"] is not None and s["v"] > 45 and s["v"] - sp >= 25:
                 s["hits"] += 1
             if sp > 150:
+                if not s["blow"] or sp > s["top"] + 100:
+                    print("  FAST kart %d (size %d) %.0f units/s at (%.1f %.1f %.1f), before it %.0f at (%.1f %.1f %.1f), animation %d, %.1f s"
+                          % ((cs.index(c), sizes[cs.index(c)], sp) + struct.unpack("<3f", g.read(c + 0x10, 12)) + (s["v"] or 0,) + s.get("p", (0, 0, 0))
+                             + (anim, g.race_time())), file=out, flush=True)
                 s["blow"] += 1
+            s["p"] = struct.unpack("<3f", g.read(c + 0x10, 12))
             s["top"] = max(s["top"], sp)
             s["v"] = sp
             rt = g.race_time()
@@ -238,7 +264,7 @@ def time_trial(g, out, base, size):
     time.sleep(0.5)
     cs = cars(g)
     print("time trial, size %s set: km_szon %d, km_size %s, model scale %s"
-          % (size, g.u32(km(base, "km_szon")), list(g.read(km(base, "km_size"), len(cs))),
+          % (size, g.u32(km(base, "km_szon")), kart_sizes(g, base, len(cs)),
              " ".join("%.2f" % model_scale(g, c) for c in cs)), file=out, flush=True)
     g.page(0)
     time.sleep(1.5)
@@ -263,7 +289,7 @@ def challenge(g, out, base, size):
     time.sleep(0.5)
     cs = cars(g)
     print("challenge, size %s set: mode %d, km_szon %d, km_size %s, model scale %s"
-          % (size or "mix", g.u32(g.gp + 0x1C), g.u32(km(base, "km_szon")), list(g.read(km(base, "km_size"), len(cs))),
+          % (size or "mix", g.u32(g.gp + 0x1C), g.u32(km(base, "km_szon")), kart_sizes(g, base, len(cs)),
              " ".join("%.2f" % model_scale(g, c) for c in cs)), file=out, flush=True)
     g.page(0)
     time.sleep(1.5)
@@ -277,7 +303,12 @@ def main():
     sizes = [int(x) for x in args[2].split(",")] if len(args) > 2 else [100, 50, 200]
     tracks = [int(x) for x in args[3].split(",")] if len(args) > 3 else [2, 3]
     secs = float(sys.argv[sys.argv.index("--secs") + 1]) if "--secs" in sys.argv else 90.0
-    global KARTS, CLS, PRESET
+    global KARTS, CLS, PRESET, SMART, ROUTES, TWO, MIX
+    SMART, ROUTES, TWO = ("--" + x in sys.argv for x in ("smart", "routes", "two"))
+    if "--mix" in sys.argv:
+        x = sys.argv[sys.argv.index("--mix") + 1]
+        args.remove(x)
+        MIX = [int(v) for v in x.split(",")]
     if "--karts" in sys.argv:
         KARTS = int(sys.argv[sys.argv.index("--karts") + 1])
         args.remove(sys.argv[sys.argv.index("--karts") + 1])
@@ -312,8 +343,9 @@ def main():
         for track in tracks:
             for size in sizes:
                 race(g, tee, base, track, size, secs, outdir)
-        time_trial(g, tee, base, sizes[-1])
-        challenge(g, tee, base, sizes[-1])
+        if "--races" not in sys.argv:
+            time_trial(g, tee, base, sizes[-1])
+            challenge(g, tee, base, sizes[-1])
     finally:
         g.kill()
         T.restore()

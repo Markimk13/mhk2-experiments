@@ -51,7 +51,7 @@ def grid_check(g, km, stem):
     fig = struct.unpack("<30i", values[Q.PERCHAR_VALUE])
     chars, humans = g.read(km.at["km_char"], n), km.i("km_humans")
     want = [Q.char_size_split(fig[29] if k < max(humans, 1) else fig[22 + chars[k]]) for k in range(n)]
-    got = list(zip(g.read(km.at["km_size"], n), g.read(km.at["km_str"], n)))
+    got = list(zip(*(map(Q.size_pct, g.read(km.at[x], n)) for x in ("km_size", "km_str"))))
     KC.check(got == [(a, b or a) for a, b in want], "%s: sizes / strengths %s, wanted %s" % (stem, got, want))
     d = R.differ(lambda o, k: g.read(g.gp + o, k), values)
     KC.check(not d, "%s: the settings changed: %s" % (stem, d[:5]))

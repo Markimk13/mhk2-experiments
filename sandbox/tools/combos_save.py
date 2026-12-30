@@ -140,7 +140,7 @@ def raced(g, cs, v):
     on, sizes, du = fig[14:21], fig[21:28], fig[28]
     n = struct.unpack("<4i", v[Q.OPP_VALUE])[2]
     chars = list(g.read(K.km(base, "km_char"), len(cs)))
-    got = list(zip(g.read(K.km(base, "km_size"), len(cs)), g.read(K.km(base, "km_str"), len(cs))))
+    got = list(zip(K.kart_sizes(g, base, len(cs)), K.kart_sizes(g, base, len(cs), "km_str")))
     want = []
     for k in range(len(cs)):
         a, b = Q.char_size_split(du if k == 0 else sizes[chars[k]])

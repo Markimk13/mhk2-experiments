@@ -60,7 +60,7 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
         cs = race(g, s, drive)
         g.case_fails = []
         want, chars = wanted(c), g.read(g.km("km_char"), len(cs))
-        size, strength = g.read(g.km("km_size"), len(cs)), g.read(g.km("km_str"), len(cs))
+        size, strength = (B.K.kart_sizes(g, g.base, len(cs), x) for x in ("km_size", "km_str"))
         for k, car in enumerate(cs):
             a, b = want[7 if k < c["players"] else chars[k]]
             if (size[k], strength[k]) != (a, b or a):

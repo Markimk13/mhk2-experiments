@@ -92,7 +92,7 @@ CTL = 0x14                              # the controller: throttle, brake, steer
 
 def race(g):
     cs = start(g, KARTS)
-    say("race, size %d (km_size %s), track %d, %d karts, %d FPS" % (SIZE, sorted(set(g.read(K.km(BASE, "km_size"), len(cs)))), TRACK, len(cs), FPS))
+    say("race, size %d (km_size %s), track %d, %d karts, %d FPS" % (SIZE, sorted(set(K.kart_sizes(g, BASE, len(cs)))), TRACK, len(cs), FPS))
     E.take_over(g, 0)
     ks = [Kart(g, c) for c in cs]
     hist = [[] for _ in ks]

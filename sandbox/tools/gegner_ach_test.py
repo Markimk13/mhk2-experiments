@@ -89,7 +89,7 @@ def won_race(exe, cls, track, settings, mode=1):
     g.start_time_trial(cls, track, mode=mode)
     time.sleep(2.0)
     info = dict(km_n=g.u32(KM["km_n"]), szon=g.u32(KM["km_szon"]))
-    info["sizes"] = list(g.read(KM["km_size"], info["km_n"]))
+    info["sizes"] = [P.size_pct(c) for c in g.read(KM["km_size"], info["km_n"])]
     info["chars"] = list(g.read(KM["km_char"], info["km_n"]))
     race = g.u32(0x5E8520)
     places = g.u32(race + 0x48)

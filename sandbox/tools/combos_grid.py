@@ -5,7 +5,7 @@ usage: combos_grid.py <build dir> <out dir> <track:karts:sizes> ...     (E2E_PLA
 sizes: one for all, or seven with commas (the characters; "Du" 100); 190/50: *Größe* 190 %, *Stärke* 50 %. The first race of a track is the
 reference: the later ones print the karts that stand more than 0.5 units from its places at the start, with character, size, strength. Player 1 at the back ("Startplatz"). Per race: each kart's place in
 the order of the grid at the first frame, how far it moved until the clock starts, the pairs that changed their order in the
-race's places, the nearest two karts. Then at 0.1 to 1 s of the race: player 1's place (it stands), how far the others moved.
+race's places, the nearest two karts, the pairs whose boxes stand in each other (depth, kart, kart). Then at 0.1 to 1 s of the race: player 1's place (it stands), how far the others moved.
 SEED=n (environment): "Fahrer" and the tuning of combos_champ.py's seed n instead of the sizes; PRESET=name: a tuning preset;
 OLD=1: a build before the variants (the walkthrough's older marker)."""
 import math
@@ -18,8 +18,28 @@ TOOLS = os.environ.get("MHK2_TOOLS") or os.path.dirname(os.path.abspath(__file__
 sys.path.insert(0, TOOLS)
 sys.path.insert(1, os.path.dirname(os.path.abspath(__file__)))
 import item_base as B  # noqa: E402
+import kart_size_test as K  # noqa: E402
 
 P = B.P
+
+
+def inside(pos, axes, half):
+    """[(depth, i, j)] of the karts whose boxes stand in each other, seen from above; `half`: each box's half extents."""
+    out = []
+    for i in range(len(pos)):
+        for j in range(i):
+            if abs(pos[i][1] - pos[j][1]) > half[i][1] + half[j][1] + 1:
+                continue
+            d = pos[i][0] - pos[j][0], pos[i][2] - pos[j][2]
+            depth = 99.0
+            for ax in axes[i] + axes[j]:
+                room = sum(abs(ax[0] * a[0] + ax[1] * a[1]) * h for k in (i, j) for a, h in zip(axes[k], (max(half[k][0], half[k][2]), min(half[k][0], half[k][2]))))
+                depth = min(depth, room - abs(ax[0] * d[0] + ax[1] * d[1]))
+            if depth > 0:
+                out.append((round(depth, 2), i, j))
+    return sorted(out, reverse=True)
+
+
 build, out = sys.argv[1:3]
 os.makedirs(out, exist_ok=True)
 if os.environ.get("OLD"):
@@ -66,6 +86,7 @@ try:
                     first, p0 = pos, places
                     t1 = time.time()
                 last = pos, places, t
+                axes = [g.axes(c) for c in cs]
                 if t > 0.0:
                     break
                 time.sleep(0.005)
@@ -80,13 +101,14 @@ try:
                     at, pl[0] + 1, max(math.dist(x, y) for x, y in zip(now, last[0])),
                     ", ".join("kart %d place %d %.1f away, moved %.1f, height %+.1f" % (k, pl[k] + 1, math.dist(now[k], now[0]), math.dist(now[k], last[0][k]), now[k][1] - last[0][k][1]) for k in far)))
             seen["later"] = later
+            seen["inside"] = inside(last[0], axes, [g.vec(c + 0x64) for c in cs])
             seen.update(first=first, p0=p0, last=last, wait=time.time() - t1)
             return r
         g.start_time_trial = start
         cs = g.race(s)
         g.start_time_trial = real
         chars = g.read(g.km("km_char"), len(cs))
-        size = g.read(g.km("km_size"), len(cs))
+        size = K.kart_sizes(g, g.base, len(cs))
         order = struct.unpack("<%di" % len(cs), g.read(g.km("km_order"), 4 * len(cs)))
         a, (b, places, t) = seen["first"], seen["last"]
         moved = [math.dist(x, y) for x, y in zip(a, b)]
@@ -95,9 +117,10 @@ try:
         print("%s, %d karts, sizes %s: moved until the start (%.1f s, clock %.2f): most %.1f, over 1 unit: %s; nearest pair %.1f (karts %d, %d)" % (
             B.TRACKS[int(track)], len(cs), sizes, seen["wait"], t, max(moved),
             ["kart %d (size %d) %.1f (%.1f %.1f %.1f) -> (%.1f %.1f %.1f)" % ((k, size[k], moved[k]) + tuple(a[k]) + tuple(b[k])) for k in range(len(cs)) if moved[k] > 1][:10], *near), flush=True)
+        print("     boxes in each other: %d %s" % (len(seen["inside"]), seen["inside"][:6]), flush=True)
         print("     places at the start: %s\n     the grid's order:    %s" % (by, list(order[1:] + order[:1]) if order[0] == 0 else list(order)), flush=True)
         ref = base.setdefault((track, karts), b)
-        strength = g.read(g.km("km_str"), len(cs)) if not os.environ.get("OLD") else size
+        strength = K.kart_sizes(g, g.base, len(cs), "km_str") if not os.environ.get("OLD") else size
         print("     off the reference: %s" % ([("kart %d" % k, "char %d size %d strength %d" % (chars[k], size[k], strength[k]),
               "%.1f %.1f %.1f" % tuple(y - x for x, y in zip(ref[k], b[k]))) for k in range(len(cs)) if math.dist(ref[k], b[k]) > 0.5]), flush=True)
         for x in seen["later"]:

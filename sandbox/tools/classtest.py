@@ -2192,12 +2192,13 @@ def scenario_gegner():
         check("'Größe' of character 0 (item 21) right: 110, the column shows it", (gp_i32(g, P.CHAR_SIZE_VALUES), items(g)[21][2]),
               (110, "110"))
         check("... its explanation", items(g)[P.TUNE_LIMIT_ITEM["chars"] + 1][2], CHAR_SIZE_INFO)
-        for _ in range(7):
+        steps = len(P.SIZE_STEPS)
+        for _ in range(steps):
             press(g, "left", 21)
-        check("left 7 times: stops at 50", gp_i32(g, P.CHAR_SIZE_VALUES), 50)
-        for _ in range(16):
+        check("left %d times: stops at 25" % steps, gp_i32(g, P.CHAR_SIZE_VALUES), P.size_code(25))
+        for _ in range(steps):
             press(g, "right", 21)
-        check("right 16 times: stops at 200", gp_i32(g, P.CHAR_SIZE_VALUES), 200)
+        check("right %d times: stops at 400" % steps, gp_i32(g, P.CHAR_SIZE_VALUES), P.size_code(400))
         press(g, "left", 28)
         check("'Du' (item 28) left: 90, the row shows it, its explanation",
               (gp_i32(g, P.SIZE_DU_VALUE), items(g)[28][2], items(g)[P.TUNE_LIMIT_ITEM["chars"] + 1][2]), (90, "Du: 90", SIZE_DU_INFO))

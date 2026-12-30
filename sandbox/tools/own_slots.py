@@ -466,7 +466,7 @@ def test_race(out):
         time.sleep(6)
         cs = K.cars(g)
         chars = list(g.read(K.km(base, "km_char"), len(cs)))
-        sizes = list(g.read(K.km(base, "km_size"), len(cs)))
+        sizes = K.kart_sizes(g, base, len(cs))
         check("the race has the slot's sizes", sizes, [150 if k == 0 else 60 + 20 * c for k, c in enumerate(chars)])
         g.shot(os.path.join(out, "race.png"))
         import pause_look as PL

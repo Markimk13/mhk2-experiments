@@ -66,7 +66,7 @@ def test_race(out, *entries):
             cs = Z.start_race(g, 2, 1, 0)
             _, _, tempos, smart, on, sizes, du, strengths = P.CHAR_PRESETS[e - 1]
             table = lambda name: list(g.read(K.km(V.BASE, name), len(cs)))
-            chars, got_size, got_str = table("km_char"), table("km_size"), table("km_str")
+            chars, got_size, got_str = table("km_char"), [P.size_pct(c) for c in table("km_size")], [P.size_pct(c) for c in table("km_str")]
             check("%d karts" % KARTS, len(cs), KARTS)
             check("... only the drivers that are on", {c for c in chars[1:]} <= {c for c in range(7) if on[c]}, True)
             want = [du if not k else sizes[c] for k, c in enumerate(chars)]

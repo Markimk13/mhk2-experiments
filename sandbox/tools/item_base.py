@@ -149,7 +149,7 @@ class Sim(G.Game):
     def race(self, s, drive=False):
         w = lambda a, *v: self.write(self.gp + a, struct.pack("<%di" % len(v), *v))
         K.set_sizes(self, 100)
-        w(P.CHAR_SIZE_VALUES, *s["sizes"])
+        w(P.CHAR_SIZE_VALUES, *map(K.stored, s["sizes"]))
         w(P.CHAR_SMART_VALUES, *[s["smart"]] * 7)
         w(P.KARTS_VALUE, s["karts"])
         w(P.KARTS_MARK, P.KARTS_MAGIC)

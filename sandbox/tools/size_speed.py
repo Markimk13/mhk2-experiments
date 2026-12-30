@@ -60,7 +60,7 @@ def say(s):
 
 def start(g, size, track):
     s, _, m = size.partition("/")
-    v = int(s) | ((int(m) // P.STR_STEP - P.STR_BASE) << 8 if m else 0)
+    v = P.char_size_pack(int(s), int(m) if m else 0)
     K.set_sizes(g, v)
     S.tuning(g, VALS)
     g.write(g.gp + 0x58, struct.pack("<i", CHAR))

@@ -225,7 +225,7 @@ def test_list(g, out, L, kind):
     if figl:
         cs = start_race(g, 2, 1)
         chars = list(g.read(km("km_char"), len(cs)))
-        sizes = list(g.read(km("km_size"), len(cs)))
+        sizes = list(g.read(km("km_size"), len(cs)))      # (as codes, like the preset's values)
         vals = P.char_preset_values(p)
         want = [vals[-1] if k == 0 else vals[3 * P.CHARS + c] for k, c in enumerate(chars)]
         check("figl race with %s: the sizes %s, expected %s" % (L[name0 + p], sizes, want), sizes == want)

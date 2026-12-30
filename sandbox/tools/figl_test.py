@@ -121,8 +121,6 @@ def main(out, look=False):
               (g.menu_state(), t[P.CHARS_ITEM_TITLE]),
               (P.PAGE_CHARS, name[P.CHARS_DAVID]))
         g.shot(os.path.join(out, "details_david.png"))
-        C.press(g, "right", 3 * P.CHARS)            # Moorhuhn's size: 200 is the top, no change
-        check("right on a size at 200: no change, David stays", (preset(g), values(g)), (P.CHARS_DAVID, dv))
         C.press(g, "left", 3 * P.CHARS + 1)         # Lesshuhn's size 190: "Geändert"
         t = texts(g)
         edited = list(dv)

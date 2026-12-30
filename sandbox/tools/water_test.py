@@ -175,7 +175,7 @@ def spot(p):
 
 def race(g):
     cs = start(g, SIZE, KARTS, cls=CLS)
-    sizes = list(g.read(K.km(BASE, "km_size"), len(cs)))
+    sizes = K.kart_sizes(g, BASE, len(cs))
     ys = water_ys(g)
     say("race, class %d, tuning %s," % (CLS, TUNE if CLS == 5 else "-"))
     say("race, size %s, water %s: %d karts, sizes %s, mesh %.3f .. %.3f" % (
@@ -250,7 +250,7 @@ def mesh(g):
 def drop(g, res, secs):
     import topspeed as TS
     cs = start(g, SIZE, KARTS, MODE, CLS)[:KARTS if MODE in (1, 3) else 1]
-    sizes = list(g.read(K.km(BASE, "km_size"), len(cs)))
+    sizes = K.kart_sizes(g, BASE, len(cs))
     ys = water_ys(g)
     say("drop, mode %d, class %d, karts of %s %%, water %s: mesh %.3f .. %.3f" % (MODE, g.u32(g.gp + 0x10), sorted(set(sizes)), "as in the game" if OFF else "lowered", min(ys), max(ys)))
     E.take_over(g, 0)

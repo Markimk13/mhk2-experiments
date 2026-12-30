@@ -109,7 +109,7 @@ def pick(g, _=None):
         cs = K.cars(g)
         got = [(a, b, round(100 * f32(g, c + 0x60) / base.setdefault(
             g.u32(c + P.CAR_CHAR), f32(g, c + 0x60)))) for a, b, c in
-               zip(g.read(K.km(BASE_KM, "km_size"), len(cs)), g.read(K.km(BASE_KM, "km_str"), len(cs)), cs)]
+               zip(K.kart_sizes(g, BASE_KM, len(cs)), K.kart_sizes(g, BASE_KM, len(cs), "km_str"), cs)]
         count = on and mode in (1, 3)
         humans = 2 if mode in (2, 3) else 1
         want = []

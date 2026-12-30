@@ -56,20 +56,20 @@ def main(out):
         C.press(g, "left", s0 + 4)
         check("left on '%s': stays" % same, sizes(), [100] * 8)
         C.press(g, "right", s0 + 4)
-        check("right: 50", (cell(s0 + 4), sizes()[4]), ("50", pack(100, 50)))
+        check("right: 25", (cell(s0 + 4), sizes()[4]), ("25", pack(100, 25)))
         title = F.texts(g)[P.CHARS_ITEM_TITLE]
         check("the title says (geändert)", (title, F.preset(g)), (C.plain(L[P.TXT_EDIT_CHANGED]) % L[P.TXT_FIGL_NAME0 + P.CHARS_STD], 0))
-        for _ in range(17):
+        for _ in range(len(P.SIZE_STEPS) + 1):
             C.press(g, "right", s0 + 4)
-        check("the top: 200", (cell(s0 + 4), sizes()), ("200", [100] * 4 + [pack(100, 200)] + [100] * 3))
-        g.shot(os.path.join(out, "staerke_200.png"))
+        check("the top: 400", (cell(s0 + 4), sizes()), ("400", [100] * 4 + [pack(100, 400)] + [100] * 3))
+        g.shot(os.path.join(out, "staerke_400.png"))
         for _ in range(3):
             C.press(g, "left", 21 + 4)
-        check("Größe steps to 70, Stärke stays 200", (cell(21 + 4), cell(s0 + 4), sizes()[4]), ("70", "200", pack(70, 200)))
+        check("Größe steps to 70, Stärke stays 400", (cell(21 + 4), cell(s0 + 4), sizes()[4]), ("70", "400", pack(70, 400)))
         for _ in range(3):
             C.press(g, "left", s0 + 4)
-        check("Stärke steps to 170, Größe stays 70", (cell(21 + 4), cell(s0 + 4), sizes()[4]), ("70", "170", pack(70, 170)))
-        for _ in range(9):
+        check("Stärke steps to 325, Größe stays 70", (cell(21 + 4), cell(s0 + 4), sizes()[4]), ("70", "325", pack(70, 325)))
+        for _ in range(12):
             C.press(g, "right", du)
         check("Du: Stärke 130", (cell(du), cell(P.CHARS_ITEM_DU), sizes()[7]), ("130", "100", pack(100, 130)))
         select(du)

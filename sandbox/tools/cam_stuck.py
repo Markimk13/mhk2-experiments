@@ -2,14 +2,14 @@
 (KCAM_BALL_SITES, KCAM_GROW_SITE; sandbox, no keyboard, focus or mouse).
 
 usage: cam_stuck.py <build dir> <out file> [sizes 50,70,85,100,200] [tracks 1] [--secs N]
-                    [--preset NAME]  (the tuning class with that preset, player 1's opponents at 200 %)
+                    [--preset NAME] [--shots N]  (the tuning class with that preset, player 1's opponents at 200 %)
   --at P [--karts N] [--tune A,B,..]: every kart at that size; the camera follows each kart that comes
     to the place P along the path, is pulled in there, and the time until it is back is measured (the
     user's race on Winter, 2026-12-20: --at 0.923 --tune 215,275,125,100,100,100,100,100).
 Per size a race of 7 karts (class 250 cc), player 1 driven by the computer. Every 4.5 s the camera is
 pulled in as by a wall (+ACh = 0.15 as after a crash, --pull, +B0h = 0.2): the time until +ACh is back at 95 % of the longest
 distance +A8h (4 s = not back). Also the share of all samples with the camera nearer than that, without
-the pulls' own samples, and how long the longest such stretch was.
+the pulls' own samples, where on the lap that was, and how long the longest such stretch was.
 """
 import math, os, struct, subprocess, sys, time
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -30,6 +30,7 @@ def opt(name, default):
 
 AT, KARTS, TUNE = opt("--at", -1.0), opt("--karts", 7), opt("--tune", "")
 PULL = opt("--pull", 0.15)                        # a crash can bring it nearer than the 0.5 of a wall
+SHOTS = opt("--shots", 0)                       # pictures of the camera pulled in by itself
 PRESET = None
 if "--preset" in sys.argv:
     i = sys.argv.index("--preset"); PRESET = sys.argv[i + 1]; del sys.argv[i:i + 2]
@@ -98,14 +99,14 @@ def race(g, track, size):
         time.sleep(0.05)
     cams = [c for c in K.find_values(g, K.CAM_VT) if g.u32(c + 0xA4) == car and abs(f32(g, c + 0xA8) - 3.5355 * s) < 0.02]
     # the one in use: its position (+10h) follows the kart
-    cams = [c for c in cams if math.dist(struct.unpack("<3f", g.read(c + 0x10, 12)), struct.unpack("<3f", g.read(car + 0x10, 12))) < 5]
+    cams = [c for c in cams if math.dist(struct.unpack("<3f", g.read(c + 0x10, 12)), struct.unpack("<3f", g.read(car + 0x10, 12))) < 5 * max(s, 1)]
     if not cams:
         return say("track %d size %d: no camera" % (track, size))
     c = cams[0]
     far = f32(g, c + 0xA8)
     if AT >= 0:
         return place(g, track, size, c, far)
-    back, near, n, longest, since, pulled = [], 0, 0, 0.0, None, None
+    back, near, n, longest, since, pulled, where, shots = [], 0, 0, 0.0, None, None, {}, []
     t0 = g.race_time(); nxt = t0 + 1
     while g.race_time() - t0 < SECS:
         now, d = g.race_time(), f32(g, c + 0xAC)
@@ -116,6 +117,10 @@ def race(g, track, size):
                 nxt = now + 1.5
         else:
             n += 1; near += not ok
+            at = where.setdefault(int(f32(g, car + 0x224) % 1.0 * 50), [0, 0])
+            at[0] += not ok; at[1] += 1
+            if len(shots) < SHOTS and d < 0.4 * far and n > 100 and now - (shots or [0])[-1] > 4:
+                shots.append(now); g.shot(os.path.splitext(outf)[0] + "_%d_%d_%d.png" % (track, size, len(shots)))
             since = None if ok else (since if since is not None else now)
             if since is not None:
                 longest = max(longest, now - since)
@@ -126,6 +131,7 @@ def race(g, track, size):
     b = sorted(back)
     say("track %d size %3d: longest %.2f, pulled in %2d times: back after median %.2f s, longest %.2f s, not back in 4 s %d; by itself nearer %4.1f %% of the time, longest %.1f s"
         % (track, size, far, len(b), b[len(b) // 2], b[-1], sum(x >= 4 for x in b), 100.0 * near / max(n, 1), longest))
+    say("   nearer at (place along the path, share there): " + ", ".join("%.2f %.0f %%" % (k / 50, 100 * a / b) for k, (a, b) in sorted(where.items()) if a > 0.2 * b))
     g.page(0); time.sleep(1.5)
 
 

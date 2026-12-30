@@ -178,7 +178,7 @@ def run_case(B, g, c, rng, secs, fault=None, quiet=False):
         g.write(g.u32(0x5E8520) + 0x20, struct.pack("<f", g.lead))
     cs = g.cs
     num = {car: k for k, car in enumerate(cs)}
-    sizes = [s or 100 for s in g.read(g.km("km_size"), len(cs))] if g.i32(g.km("km_szon")) else [100] * len(cs)
+    sizes = [s or 100 for s in B.K.kart_sizes(g, g.base, len(cs))] if g.i32(g.km("km_szon")) else [100] * len(cs)
     dur = {2: 8.0, 3: 15.0, 7: 5.0}
     most_hit = max([25] + [val(k, v, "hit") for k in (0, 1, 4, 5, 6) for v in range(len(table[k]))])
     longest = max(5.0 * most_hit / 100, 1.0) + 2.5        # a hit, an X-Feld's brake and the set-back behind it
