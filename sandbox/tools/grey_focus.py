@@ -69,8 +69,13 @@ def nav(g, menu, key):
 
 
 def spot(g, menu, n):
-    begin = g.u32(menu + 0x134)
-    return struct.unpack("<ff", g.read(begin + 0x54 * n + 0x24, 8))
+    for _ in range(20):                       # some pages are built anew every frame: for a moment there is no list
+        begin = g.u32(menu + 0x134)
+        try:
+            return struct.unpack("<ff", g.read(begin + 0x54 * n + 0x24, 8))
+        except OSError:
+            time.sleep(0.01)
+    raise SystemExit("no list of items on the page")
 
 
 def bad(name, text):

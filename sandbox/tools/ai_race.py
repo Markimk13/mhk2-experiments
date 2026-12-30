@@ -54,6 +54,7 @@ import struct
 import sys
 import time
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness as H
 import remote_test as R
@@ -72,7 +73,6 @@ def f32(h, a):
 
 def km_field(exe, name):
     """The address of a field of the patch's own memory (KART_MEM) in this build."""
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
     import patch_200cc as P2
     from mhk2patch.pe import PE
     at = 0x400000 + next(rva for n, rva, *_ in PE(open(exe, "rb").read()).sections() if n.rstrip(b"\0") == P2.KART_SECTION)
@@ -153,13 +153,11 @@ def main():
     r.write(r.gp + 0x2D94, b"NEWG")                    # their markers: else the game takes them as "Standard" and 0
     r.write(r.gp + 0x2D98, b"STDG")
     if a.karts is not None:                            # builds from 1.14: the karts of a race with computer karts
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
         import patch_200cc as P
         r.write(r.gp + P.KARTS_VALUE, struct.pack("<i", a.karts))
         r.write(r.gp + P.KARTS_MARK, struct.pack("<I", P.KARTS_MAGIC))
         r.write(r.gp + P.TOUR_MARK, struct.pack("<4I", P.TOUR_MAGIC, P.TOUR_STEPS, P.TOUR_DONE_ALL, 0))   # the walkthrough complete: else 7
     if a.chars_on is not None:                         # builds from 1.14-pre22: "Pro Fahrer" on, "Fahrer" Standard / no,
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
         import patch_200cc as P                        # and the column "An" as given
         on = [1] * 7 if a.chars_on == "off" else [int(ch) for ch in a.chars_on]
         r.write(r.gp + P.PERCHAR_VALUE, struct.pack("<i", 0 if a.chars_on == "off" else 1))

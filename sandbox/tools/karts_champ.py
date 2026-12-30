@@ -106,7 +106,11 @@ def grid_check(g, km, stem):
     if state["back"]:
         print("  humans %d at the back: %s" % (km.i("km_humans"), want), flush=True)
     rot = next((r for r in range(1, n) if grid == want[r:] + want[:r]), None) if grid != want else None
-    if rot is not None:
+    swap = [k for k in range(n - 1) if grid[k:k + 2] == want[k:k + 2][::-1] and grid[:k] + grid[k + 2:] == want[:k] + want[k + 2:]]
+    if swap:
+        # the check comes about 0.3 s after the start: two karts side by side may have changed places by then
+        print("  note: places %d and %d changed since the start" % (swap[0] + 1, swap[0] + 2), flush=True)
+    elif rot is not None:
         # a long grid reaches behind the start line: the race counts those karts as near the end
         # of a lap, so ahead, until they cross it (Ägypten with 40 karts); the order itself is right
         print("  note: the race counts the last %d karts of the grid ahead (behind the start line)" % (n - rot),

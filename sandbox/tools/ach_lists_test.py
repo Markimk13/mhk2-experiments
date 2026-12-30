@@ -111,17 +111,13 @@ def finish(g, name):
     check("%s: finished with gold" % name, ok and f32(g, g.gp + P.PHANTOM_RUN + 0x58) <= f32(g, P.CH_MEDALS), "%.2f" % f32(g, g.gp + P.PHANTOM_RUN + 0x58))
 
 
-def leave(g, first=False):
-    """Back to the page. first: the level's first medal, so the next level is selected (lv_return)."""
+def leave(g):
+    """Back to the page: the challenge driven stays selected, a level also after its first medal (lv_return)."""
     old = (g.u32(P.CH_SEED0), g.u32(P.CH_PRESET))
     g.select(0)
     time.sleep(0.8)
     back, now = F.leave(g), (g.u32(P.CH_SEED0), g.u32(P.CH_PRESET))
-    if first:
-        n = L.KEYS.index(old) + 1
-        check("... back on the page, the next level selected", now == L.KEYS[n] and i32(g, P.CH_ACTIVE) == 1, repr((back, old, now)))
-    else:
-        check("... back on its page, the same challenge", back[1], repr(back))
+    check("... back on its page, the same challenge", back[1] and now == old, repr((back, old, now)))
 
 
 def level(g, n, name):
@@ -136,7 +132,7 @@ def levels(g):
     L.open_level(g)
     level(g, 2, "levels_47")
     is_earned(g, "47 levels", ())
-    leave(g, first=True)
+    leave(g)
     level(g, 1, "levels_48")
     is_earned(g, "48 levels", ("lv48",))
     leave(g)

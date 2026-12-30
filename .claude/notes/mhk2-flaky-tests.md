@@ -67,4 +67,12 @@ None known since 2026-12-28 (`jobs.py classtest`: 19 scenarios, 0 failed).
 - **`items_number.py ai` counted too few uses** (34 gaps in 60 s, more than 40 wanted; every gap was within 1.95 to 4.3 s): it runs until it has enough, 200 s at most.
 - **An element that lies on the road takes the item of the test's own kart** (`items_number.py box`, `each`; now and then): the test repeats that box.
 
+- **A check behind the patch**: `ach_lists_test.py levels` wanted the next level selected after the first gold; since f83e1de the level driven stays selected.
+- **The grid read 0.3 s after the start** (`karts_champ.py`, `route_champ.py`): two karts side by side had already changed places, `km_order` was right.
+  Two neighbours swapped are a note now, no problem.
+- **A page built anew every frame has no list of items for a moment** (`grey_focus.py locked`, "read 0x174 failed: 299", 1 of 6): `spot` reads again.
+- **`ai_race.py` without `--karts` and `--chars-on` did not start** ("No module named 'patch_200cc'", since 95238a7): the path is set at the top now.
+- **`E2E_PLANNERS` forgotten** (`items_fall.py`): every run stops at the start with an AssertionError in `write`. Not flaky, the call is wrong.
+
+`items_fall.py hits`, open: in 4 of 7 runs on 2026-12-30 a computer kart's case never came (mostly the Glibberkugel) before the 170 s (`FALL_SECS`) were over; "0 wrong" in all 7.
 Still not a pass or fail test: `items_fall.py hitsfall` and `hitsown` often miss cases (before and after this repair), "wrong" is what counts there.
