@@ -252,7 +252,6 @@ class Erw(unittest.TestCase):
                 self.assertGreaterEqual(min(values), K.KARTS_MIN_2P)   # never "Zufall", two players fit
 
     def test_texts(self):
-        t = dict(text_overrides("de"))
         for lang in ("de", "en"):                                       # a text file splits at ";"
             for k, v in text_overrides(lang):
                 if K.TXT_ERW_BUTTON <= k <= K.TXT_CHG_LAST:

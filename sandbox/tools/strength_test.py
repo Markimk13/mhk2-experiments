@@ -92,7 +92,6 @@ def name(s):
 
 def pick(g, _=None):
     """Which kart gets which size and mass: every character and "Du" another pair (model.kart_size, kart_strength)."""
-    from mhk2patch import model
     sizes = [pack(*v) for v in ((50, 0), (80, 200), (120, 50), (150, 0), (200, 100), (70, 60), (100, 190), (130, 90))]
     base = {}                                                   # the characters' own masses, read with "Pro Fahrer" off
     for what, mode, karts, on in (("Pro Fahrer off", 1, 7, 0), ("championship", 1, 7, 1), ("50 karts", 1, 50, 1),

@@ -12,7 +12,6 @@ import patch_200cc as PATCH  # noqa: E402
 
 NAMES = ("d0", "dv", "k", "kc", "rw", "a2", "kb", "vmin", "vmax", "eps", "lat", "on", "cl", "cs", "lead", "lh", "lg", "pf", "pt", "pl", "lc", "ls", "le", "lv", "bx", "lw", "os", "ow", "ob", "ov", "od")
 INTS = ("k", "on")
-NP = len(NAMES)
 
 
 def set_size(exe):
@@ -108,10 +107,3 @@ def apply(write, read, exe, on=None, common=None, per_kart=None):
             assert NAMES.index(name) < np_, "%s is not in this build" % name
             write(base + 8 + 4 * (np_ * kart + NAMES.index(name)), pack_value(name, v))
     return base
-
-
-def read_set(read, exe, kart):
-    np_ = set_size(exe)
-    base = marker_va(exe) + 4 + 8 + 4 * np_ * kart
-    raw = read(base, 4 * np_)
-    return {n: struct.unpack_from("<i" if n in INTS else "<f", raw, 4 * i)[0] for i, n in enumerate(NAMES[:np_])}

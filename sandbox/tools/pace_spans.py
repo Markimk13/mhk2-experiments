@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pace_pairs as PP
 import pace_table as PT
-from mhk2patch import consts as c, model
+from mhk2patch import consts as c
 
 Q, SKIP, W, N = 0.3, 8, 8, 64
 

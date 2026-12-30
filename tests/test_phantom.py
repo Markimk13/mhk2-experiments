@@ -4,7 +4,7 @@ import unittest
 import helpers  # noqa: F401  (puts tools/ on the path)
 import patch_200cc as p
 from mhk2patch import model
-from mhk2patch.consts import (PHANTOM_REFLECT_VA, PHANTOM_RUN_ON, PHANTOM_RUN_ON_VA, PHANTOM_SPLINE_FIRST,
+from mhk2patch.consts import (PHANTOM_REFLECT_VA, PHANTOM_RUN_ON, PHANTOM_RUN_ON_VA,
                               PHANTOM_SPLINE_FIRST_STOCK, PHANTOM_SPLINE_VA)
 
 EXE = helpers.original_exe()

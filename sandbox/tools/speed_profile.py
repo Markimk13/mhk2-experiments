@@ -14,7 +14,6 @@ reset; AUC = chance that a reset window has the higher ratio.
 """
 import collections
 import csv
-import json
 import math
 import os
 import sys
@@ -119,7 +118,6 @@ def score(W, C, RW, D, G=None):
 def main():
     a = sys.argv[1:]
     if a[0] == "fit":
-        cache = os.path.join(a[1], "speed_profile_windows.json")
         dirs = a[1:]
         W = windows(dirs)
         print("reset windows %d, other windows %d" % (sum(1 for l in W.values() for e in l if e[2]), sum(1 for l in W.values() for e in l if not e[2])))

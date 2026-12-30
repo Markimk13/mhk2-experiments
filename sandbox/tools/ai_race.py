@@ -49,10 +49,8 @@ and steering, then the surface index under each wheel (wheel+14h), the up axis a
 state car+29Ch (10, 15, 20, 24: hit by a power-up).
 """
 import argparse
-import ctypes
 import os
 import struct
-import subprocess
 import sys
 import time
 

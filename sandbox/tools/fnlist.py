@@ -1,4 +1,4 @@
-﻿import sys, pickle, bisect
+﻿import sys, bisect
 sys.path.insert(0, sys.argv[1])
 import dis as D
 addrs, texts, raws, starts = D.load()

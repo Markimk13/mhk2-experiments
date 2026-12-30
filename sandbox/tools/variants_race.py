@@ -318,7 +318,6 @@ def step_time(g):
     for k in range(5):
         g.calm(me)
         e = g.fire(me, P.PU_BALL, special=k)
-        ev = next((x for x in g.last if x["what"] == "create" and x["elem"] == e), None) if e else None
         p, t = [], []
         while e and len(p) < 2:
             t.append(g.race_time())

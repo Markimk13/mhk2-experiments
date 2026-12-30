@@ -97,7 +97,6 @@ def race(g):
     ks = [Kart(g, c) for c in cs]
     hist = [[] for _ in ks]
     n, place = {}, [0, 0, 0]
-    worst = []
     t0 = last = g.race_time()
     while last - t0 < SECS:
         now = g.race_time()

@@ -5,7 +5,7 @@ usage: item_reach.py <build dir> <Groesse in %> <kart size in %>      (E2E_PLANN
 The computer kart drops the item, the test moves it towards player 1 from the side; the recorder of
 item_log.py gives the first hit. The Glibberkugel moves by itself, so it reports "no hit" here. About 60 s.
 """
-import sys,os,time,math,struct
+import sys,os,time,math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import item_base as B
 P=B.P

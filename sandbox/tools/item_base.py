@@ -266,21 +266,3 @@ def steep(tri):
     v = [c[i] - a[i] for i in range(3)]
     n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
     return abs(n[1]) / (math.sqrt(sum(x * x for x in n)) or 1)
-
-
-def disc_cover(tris, centre, radius, n=24):
-    """Share of the disc (points of a grid) that the drawn triangles cover, per half and whole."""
-    inner = [0, 0]
-    outer = [0, 0]
-    for i in range(n):
-        for j in range(n):
-            x = (2 * (i + 0.5) / n - 1)
-            z = (2 * (j + 0.5) / n - 1)
-            r = math.hypot(x, z)
-            if r > 1:
-                continue
-            got = bool(covered(tris, centre[0] + x * radius, centre[2] + z * radius))
-            part = inner if r < 0.5 else outer
-            part[0] += got
-            part[1] += 1
-    return inner[0] / inner[1], outer[0] / outer[1]

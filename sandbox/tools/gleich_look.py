@@ -11,7 +11,7 @@ for _p in (os.environ.get("MHK2_TOOLS"), os.path.join(os.getcwd(), "sandbox", "t
         sys.path.insert(0, _p)
         break
 import classtest as C   # noqa: E402
-from figl_test import check, texts, item_of, values, preset, lines, FAILS   # noqa: E402
+from figl_test import check, texts, item_of, preset, lines, FAILS   # noqa: E402
 
 P = C.P
 

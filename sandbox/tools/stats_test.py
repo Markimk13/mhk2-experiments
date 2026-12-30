@@ -230,8 +230,6 @@ def run(g, out):
     check("distance counted, 100 km crossed: the achievement and its popup", st_f(g, "dist") > 100 and st_f(g, "a_dist") > 100000.0
           and has(g, "km100") and shot_done, "dist %.0f, a_dist %.0f" % (st_f(g, "dist"), st_f(g, "a_dist")))
     check("top speed counted (%.0f km/h)" % (st_f(g, "top") * 3.6), 100 < st_f(g, "top") * 3.6 < 300)
-    crashed = i32(g, P.RT_FLAGS) & P.RT_CRASH
-    note_crashes = st_i(g, "crashes")
     races0, rec0 = st_i(g, "races"), st_i(g, "records")
     up, written = T.finish(g, (30.0, 30.0, 30.0))
     time.sleep(1.5)

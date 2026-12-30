@@ -7,7 +7,7 @@ The hole belongs to the computer kart, is full grown and put there for 0.15 s; t
 item_log.py says whether it hit. Expected: a hit within 0.95 x the size on the ground and within
 1.6 + half that distance in height. Prints OK / WRONG per place.
 """
-import sys,os,time,math,struct
+import sys,os,time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import item_base as B
 P=B.P

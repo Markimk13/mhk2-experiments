@@ -1,4 +1,4 @@
-﻿import sys, struct
+﻿import sys
 a = open(sys.argv[1], "rb").read(); b = open(sys.argv[2], "rb").read()
 assert len(a) == len(b) == 0xFD0C
 # file offset -> object offset (+4); report differing regions by table

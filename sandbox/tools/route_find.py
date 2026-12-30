@@ -13,7 +13,7 @@ usage: route_find.py <track 0..7> [--cell 2.5] [--min 0.3] [--known cuts.txt] [-
 4. The best way of each group of overlapping ways is printed. A way is an idea only: the game has to try it.
 Needs work\lNN (datextract.py: objects.txt, level.bsp, collision*.dff).
 """
-import argparse, heapq, json, math, os, re, struct, sys
+import argparse, heapq, json, math, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)

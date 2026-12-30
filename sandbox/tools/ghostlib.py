@@ -1,6 +1,5 @@
 """Helpers for unattended tests of the phantom kart changes (sandbox only, no keyboard, no focus)."""
 import ctypes
-import ctypes.wintypes as wt
 import os
 import struct
 import sys

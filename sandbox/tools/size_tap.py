@@ -6,7 +6,7 @@ hills: 7 karts at one size, computer drivers only, S seconds; per lap half: shar
   road (karts on the road, above 25 units/s, nobody within 6 units), jumps of the turn rate over 150 deg/s in 0.03 s,
   and the response: turn rate / steering while all wheels are down and with a wheel off.
 """
-import math, os, statistics, struct, subprocess, sys, time
+import math, os, struct, subprocess, sys, time
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 
@@ -101,7 +101,6 @@ def hills(g):
             path = f32(g, c + 0x220) % 1.0
             anim = struct.unpack("<i", g.read(c + P.CAR_ANIM, 4))[0]
             ctl = g.u32(c + 0x1F4)
-            steer = f32(g, ctl + CTL + 8) if ctl else 0
             h = H[i]
             near = min(math.hypot(s[0] - o[0], s[2] - o[2]) for j, o in enumerate(st) if j != i)
             if s[3] < 25 or near < 6 or anim not in (0, 7, 12, 13, 22, 23) or h and math.hypot(s[0] - h[-1][1], s[2] - h[-1][2]) > 3:

@@ -108,7 +108,6 @@ def item_page(item, rows, selrow, info, title="Items: Eigene", y0=112, dy=36, st
 
 
 def mock_b(which):
-    tot = sum(SHARE)
     if which == 1:
         rows = [("Anteil", "10  (9 %)"), ("Spezial", "30 %"), ("Größe", "200 %"), ("Treffer", "50 %"), ("Liegezeit", "Nie")]
         return item_page("Fakebox", rows, 0, ["Wähle das Item mit ← und →. Nur die Werte, die das Item hat.",

@@ -16,7 +16,6 @@ older    a save of this build in the build given (before these achievements): it
 look     pictures of the page of achievements with each of the four, in the language of MHK2_LANG.
 """
 import os
-import shutil
 import struct
 import subprocess
 import sys

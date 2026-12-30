@@ -1,7 +1,6 @@
 ﻿import csv, math, sys
 def load(p):
     rows = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(open(p))]
-    t0 = rows[0]["race_time"]
     return [(r["race_time"], math.hypot(r["vx"], r["vz"])) for r in rows]
 def at(series, t):
     for (t0, v0), (t1, v1) in zip(series, series[1:]):

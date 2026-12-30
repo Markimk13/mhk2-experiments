@@ -610,7 +610,6 @@ def run(g, out, daily):
     # any run, the result says "no medal" and gives the bronze time. Random: gold below the run,
     # silver and bronze above it: silver with the gold time (1.12)
     g.write(P.CH_MEDALS, struct.pack("<3f", 0.1, 0.2, 0.3) if daily else struct.pack("<3f", 0.1, 999.0, 999.5))
-    n_restart = g.init_count()
     g.select(0)
     time.sleep(4.0)
     car = g.car()

@@ -214,7 +214,6 @@ def seeds2(*args):
 
 
 def keys(g, out, build):
-    own = g.u32(g.gp + 0x58)
     TB.to_tab(g, P.CH_TAB_RANDOM)
     check("the first time: all presets, 250 cc", mode(g) == 0 and CP.drawn(g)[0] == P.TUNE_PRESET_DEFAULT and shown(g) is None, repr(CP.drawn(g)))
 

@@ -363,7 +363,6 @@ def go_on(g, pause):
 
 
 def pause(g, out):
-    med = [P.challenge_medals(s, 0, p) for s, p in L.KEYS[:4]]
     F.put_pick(g, 14, 4)                                          # Schneemann: the longest name
     L.open_level(g)
     L.start(g)

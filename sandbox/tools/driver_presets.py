@@ -20,7 +20,6 @@ import kart_size_test as K     # noqa: E402
 import own_slots as O          # noqa: E402
 import variants_page as V      # noqa: E402
 import zufall_test as Z        # noqa: E402
-from mhk2patch import model    # noqa: E402
 
 P, T, check = C.P, O.lines(), O.check
 L = O.List("figl")

@@ -64,7 +64,6 @@ def main():
                            + ["%g-%g" % x for x in PLAN], stdout=subprocess.PIPE)
     begin = float(src.stdout.readline().split()[1])
     pid = src.pid
-    k32 = ctypes.WinDLL("kernel32")          # "py" may start python.exe as a child: take the window's owner
     hwnd = ctypes.windll.user32.FindWindowW("mhk2_av_source", None)
     owner = ctypes.wintypes.DWORD()
     ctypes.windll.user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))

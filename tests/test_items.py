@@ -3,7 +3,6 @@ highscore check of own settings, and the patch sites of the respawn time, the sp
 the glow of the HUD icon. Point 3: "Pro Item", the list of entries, the grid of the settings per
 item (shares, specials, strengths) and how the race uses them."""
 import itertools
-import re
 import struct
 import unittest
 
@@ -19,7 +18,7 @@ from mhk2patch.consts import (ITEM_FACTOR_COLS, ITEM_COL_SPEED, ITEM_CELLS_36, I
                               TXT_ITEMS_SECS, row_offset,
                               ROW_ITEM_PERITEM, ROW_ITEM_CELL0, ITEM_CELLS, ITEM_COL_ITEMS, ITEM_COLS, ITEMS_N,
                               ITEM_PERITEM_VALUE, ITEM_CELL_VALUES, ITEM_PRESET_VALUE, ITEMS3_MARK, ITEM_OWN_VALUES,
-                              ITEM_CELLS_LIFE, ITEM_PRESETS, ITEMS_CHANGED, LIST_OWN0, LIST_ALL, ITEMS_STD, ITML_N, ITML_COLUMNS, ITEMS_ITEM_ROWS,
+                              ITEM_PRESETS, ITEMS_CHANGED, LIST_OWN0, LIST_ALL, ITEMS_STD, ITML_N, ITML_COLUMNS, ITEMS_ITEM_ROWS,
                               ITEMS_HIDDEN_ROW, ITEMS_ITEM_LIST, PAGE_ITEMD, ITEM_HIT_SITES, ITEM_HIT_STORE, ITEM_SPINNERS,
                               ITEM_FX, ITEM_HALF, FX_GS_MUL, FX_GS_PUSH, FX_KM, FX_KM_MIN, HIT_ANIM,
                               HIT_ANIM_LEN, HIT_FALL_ENDS, HIT_XFIELD_S, HOLE_ANIM_RATE, SPIN_STEP, HOLE_STEP, KEY_SITE, FALL_STORE, HOLD_Y_SITES, XFIELD_FLAG_SITE, BORDER_SITE, KARTS_MAX, TXT_PERITEM_ROW, TXT_ITEMD_NEVER,
@@ -30,13 +29,13 @@ from mhk2patch.consts import (ITEM_FACTOR_COLS, ITEM_COL_SPEED, ITEM_CELLS_36, I
                               ITEMS3_OLD, ITEMS4_OLD, ITEMS5_OLD, ITEMS6_OLD, LIFE_HOOKS, ITEM_BIRTH, KART_MEM, PU_HOLE, LIFE_HOLE_CLOSE,
                               BALL_FRONT_JE, BALL_FRONT_ORIG, BALL_ROOM_HOOK, BALL_ROOM_ORIG, BALL_MAKE, BALL_NONE,
                               BACK_GAP, BODY_SLOTS_SITE, BODY_SLOTS, BALL_RESERVE, SPEC_DROP, SPECIAL_K,
-                              OWNER_GRACE, PAGE_ITEMX, ROW_ITEMD_END, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_ITEMX0, ROW_ROWS, ROW_FALL,
-                              ITEMX_ALL, ITEMX_SLOTS, ITEMD_CELLS, ITEMD_ROWS, ITEMD_ITEM_STR0, ITEMD_X_NAMES,
+                              OWNER_GRACE, PAGE_ITEMX, ROW_ITEMD_END, ROW_ITEM_ALL0, ROW_VALUE_LAST, ROW_ITEMX0, ROW_ROWS,
+                              ITEMX_ALL, ITEMX_SLOTS, ITEMD_CELLS, ITEMD_ROWS, ITEMD_ITEM_STR0,
                               ITEMD_Y0, ITEMD_Y_STEP, ITEM_STR_COLS, TUNE_Y_INFO, TUNE_Y_BACK, ITEMX_SEL,
                               CH_DATA, itemx_rows, item_row_col, item_all_first, item_cell_row, ITEMD_ITEM_NAMES,
                               ITEMD_ITEM_TITLE, ITEMX_ITEM_NAMES, ITEMX_ITEM_TITLE, TXT_ITEMD_STR_STD,
                               TXT_ITEMD_STR_CHANGED, TXT_ITEMD_MIXED, TXT_ITEMD_LINE, TXT_ITEMD_LINE_NONE,
-                              TXT_ITEM_NAME_ALL, TXT_ITEMD_NAME_FMT, TXT_ITEMX_TITLE, TXT_ITEMD_HEAD0, ITEMD_HEADS,
+                              TXT_ITEM_NAME_ALL, TXT_ITEMD_NAME_FMT, TXT_ITEMX_TITLE, ITEMD_HEADS,
                               ITEM_COL_SIZE, ITEM_COL_DUR, ITEM_COL_HIT, ITEM_COL_SHARE, ITEM_SECS_STD, ITEM_SECS_STEP,
                               TXT_ITEMD_SECS, TXT_ITEMD_TIME_INFO, TXT_ITEMD_INFO0, ITEM5_HIT_STD, hit_range, item_cell_table, item_from_pct,
                               item_pct)

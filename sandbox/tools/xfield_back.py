@@ -44,7 +44,6 @@ def main():
             while g.f(me + P.CAR_HIT_T) <= 0 and time.time() - t0 < 3:
                 g.place(e, g.vec(me + 0x10))
                 time.sleep(0.005)
-            hit = g.race_time()
             g.wait(1.0)
             brake = g.f(me + P.CAR_HIT_T)
             reset_car(g, me)

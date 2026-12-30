@@ -6,7 +6,7 @@ Every recorded kart with four wheels down and a state other than 15 / 20: the gr
 and the nearest face below that ground of collision_drop and collision_border (V1.0 and V1.1 data; work/l0N
 and work/v11all from datextract.py). Grouped in cells of 24 units: driven places (2 x 2 units), gap.
 """
-import glob, json, os, sys
+import glob, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mesh_gaps as M
 W = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "work")

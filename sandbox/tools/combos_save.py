@@ -66,7 +66,6 @@ def one(seed):
     cls = rng.choice((2, 4, 5, 5))
     print("== seed %d, class %d%s" % (seed, cls, ", written by the old build" if old else ""), flush=True)
     if old:                                              # what the old build does not know
-        import json
         # (a build before the variants / the resets / "Stärke" leaves them out)
         for k in list(v):
             if k in [Q.var_block(n) for n in range(9)] + [Q.ITML_MORE + 2 * n for n in range(Q.LIST_SLOTS)] + [Q.VAR_MARK, Q.VNAME_MARK, Q.RESET_VALUES, Q.LAPS_VALUE, Q.RESET_MARK] + VNAMES:

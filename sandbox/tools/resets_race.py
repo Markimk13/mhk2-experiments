@@ -7,9 +7,7 @@ usage: resets_race.py <build dir> <out dir> key:<tenths of a s>[:<mode>[:<class>
 key     the test makes the game read the key as pressed (the jump behind its value, 0x43B005), for 0.1 s in the drive, then for 3 s
         on end: the seconds from the press to the set-back (animation 20), the drop (animation 15) before it, one set-back per press
 border  karts are set down onto the border meshes (surface kind 4): the seconds from there to the set-back"""
-import collections
 import os
-import struct
 import sys
 import time
 

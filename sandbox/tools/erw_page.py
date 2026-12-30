@@ -657,7 +657,6 @@ def test_steps(out, tabs=(0, 1, 2)):
                 L.fill(g, 2, list(L.preset_values(1)), S.WIDE)                 # own slot 3 only
                 order = [e for e in (P.FIGL_ORDER, P.ITML_ORDER)[k - 1] if e < P.LIST_OWN0 or e == P.LIST_OWN0 + 2]
                 want = [(1, e) for e in order]
-                off = (0, P.LIST_OWN0 + 2)
             else:
                 g.write(g.gp + P.TUNE_VALUES, struct.pack("<8i", *P.TUNE_PRESETS[P.TUNE_ORDER[0]][1]))
                 order = [e for e in P.TUNE_ORDER if e < len(P.TUNE_PRESETS)]

@@ -552,10 +552,9 @@ def test_race(out):
     import pause_look as PL
     vals = dict(KARTS_MARK=P.KARTS_MAGIC, KARTS_VALUE=20, STARTPOS_MARK=P.STARTPOS_MAGIC, STARTPOS_VALUE=1,
                 STD_MARK=P.STD_MAGIC, OPP_VALUE=150, NEW_MARK=P.NEW_MAGIC, NEW_VALUE=4)
-    g0 = None
     for step in (0, 1, 2, 3, 4, 5):
         C.restore()
-        g = g0 = C.G.Game(C.NEW_EXE)
+        g = C.G.Game(C.NEW_EXE)
         try:
             C.set_i32(g, 0x10, 2)
             g.page(C.PAGE_CHAMP)                                  # the markers and defaults

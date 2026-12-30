@@ -8,7 +8,6 @@ import argparse
 import os
 import struct
 import sys
-import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import phantom_timing as PT  # noqa: E402

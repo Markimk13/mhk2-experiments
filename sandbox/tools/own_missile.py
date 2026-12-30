@@ -8,7 +8,6 @@ speed at the shot, what it locked onto (own / other / none), when, how far ahead
 import collections
 import math
 import os
-import struct
 import sys
 import time
 

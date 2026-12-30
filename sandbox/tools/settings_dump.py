@@ -19,7 +19,6 @@ def main():
     obj = b"\0\0\0\0" + data  # so offsets match the in-memory object
     u32 = lambda o: struct.unpack_from("<I", obj, o)[0]
     i32 = lambda o: struct.unpack_from("<i", obj, o)[0]
-    f32 = lambda o: struct.unpack_from("<f", obj, o)[0]
     print(f"size={len(data):#x} version={u32(4):#x}")
     print("head ints 0x08..0x58:", [i32(o) for o in range(0x08, 0x58, 4)])
     print("0x58..0xE4:", [i32(o) for o in range(0x58, 0xE4, 4)])

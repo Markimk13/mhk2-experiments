@@ -272,7 +272,6 @@ def test_tour(out):
                 what = "step %d%s" % (step, ", Pro Fahrer on" if perchar else "")
                 check("%s: own settings" % what, code.custom(), step >= P.TOUR_OPP)
                 cars = race(g)
-                order = [struct.unpack("<i", g.read(c + 0x304, 4))[0] for c in cars]
                 check("%s: the karts" % what, km(g, "km_n")[0], 20 if step >= P.TOUR_KARTS else 7)
                 want = 50 if on else 150 if step >= P.TOUR_OPP else P.OPP_CLASS_TEMPO[2]
                 check("%s: the tempo" % what, sorted({code.tempo(c) for c in cars[1:]}), [want])

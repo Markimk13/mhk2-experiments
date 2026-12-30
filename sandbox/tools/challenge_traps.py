@@ -453,7 +453,6 @@ def saved_part(g):
     run, end = lay_run(g, PLAN, 0.4)
     CT.out_of_race(g)
     good, head = open(CT.ROUND, "rb").read(), 4 * len(P.TPR_FIELDS)
-    size = P.TRAP_SIZE * P.TRAPS_N
     table = [h for h in held(g)]
     for what, data in (("a file of the build before (no traps)", good[:head]), ("cut off in the traps", good[:head + 300]), ("a damaged place of a trap", good[:head + 30] + b"\x55" + good[head + 31:]),
                        ("the traps of another time", good[:head] + CT.model.trap_block(1, run + 1.0, table)), ("a kind that is no trap", good[:head] + CT.model.trap_block(1, run, [(7, *table[0][1:])])),

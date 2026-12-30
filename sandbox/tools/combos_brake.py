@@ -6,7 +6,6 @@ Kart 0 stands on the grid of a race of 3 karts; kart 1 puts down a Fakebox or a 
 later (or 0.6 s before: "first") an X-Feld is moved onto it too. Prints the seconds from the hit to the reset (animation 20)
 against model.hit_seconds; at 100 % the game's own shorter time is right."""
 import os
-import struct
 import sys
 import time
 

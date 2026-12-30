@@ -279,7 +279,6 @@ def run_with(g, car, kinds, secs, keep=True):
     g.write(INJECT, struct.pack("<3f", 0, 0, 1.0))
     t0 = g.race_time()
     top, ys, ups = 0.0, [], []
-    k = 0
     fired = None
     while g.race_time() - t0 < secs:
         part = int((g.race_time() - t0) / (secs / len(kinds)))

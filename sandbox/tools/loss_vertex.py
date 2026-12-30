@@ -5,7 +5,6 @@ nearest vertex of level.bsp's ground triangles (ny > 0.2, within 1 unit below ..
 kart's ground); the same for 300 random frames above 45 units/s as a control.
 usage: py tools/loss_vertex.py <NN> <recording.csv> <context_list.txt>
 """
-import bisect
 import collections
 import csv
 import math

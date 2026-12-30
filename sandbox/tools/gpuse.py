@@ -10,7 +10,7 @@ usage: gpuse.py hist                 histogram of accessed offsets
 import os
 import re
 import sys
-from collections import Counter, defaultdict
+from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dis as D

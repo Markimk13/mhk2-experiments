@@ -14,9 +14,7 @@ look     only pictures: the button with one player.
 """
 import math
 import os
-import shutil
 import struct
-import subprocess
 import sys
 import time
 

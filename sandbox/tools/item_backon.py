@@ -90,7 +90,6 @@ def main():
                 if landed is None and g.anim(me) != 20:
                     landed = round(g.race_time() - t0, 2)
                 time.sleep(0.002)
-            state = g.hit_state(me) or any(a in (15, 24) for _, a in ev)
             there = e in [x for x, _ in g.elements()] and g.read(e + 0x44, 1) == b"\1"
             hit = bool(ev) and ev[0][0] >= (landed or 9)
             again = None

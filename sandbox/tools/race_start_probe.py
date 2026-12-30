@@ -31,7 +31,6 @@ def main():
         g.r.gp_i32(0x1C, mode)
         g.r.gp_i32(0x10, cls)
         g.r.gp_i32(0x20, track)
-        n0 = g.init_count()
         g.r.call(G.R.START_RACE, ecx=g.menu)
         throttle = False
         last, t0 = None, time.time()

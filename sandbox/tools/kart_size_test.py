@@ -54,7 +54,6 @@ def count_boxes(g, size):
     f32h = struct.unpack("<3f", struct.pack("<3f", *HALF))          # the game multiplies the float32 values
     want = [h * (size / 100.0) for h in f32h]
     pat = struct.pack("<f", want[0])                                # x: 0.625 * s is exact for every size
-    n_ok = [0]
     k32 = ctypes.windll.kernel32
     k32.VirtualQueryEx.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(MBI), ctypes.c_size_t]
     k32.VirtualQueryEx.restype = ctypes.c_size_t

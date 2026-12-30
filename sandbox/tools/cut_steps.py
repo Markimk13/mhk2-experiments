@@ -1,5 +1,5 @@
 """step length (per 1/60 s) at the hard-hit frame, by category: is there a cap at 1.00?"""
-import sys, os, re, csv, math, bisect, subprocess, collections
+import sys, os, csv, math, bisect, subprocess, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from loss_sectors import LINE
 lv = sys.argv[1]; files = sys.argv[2:]

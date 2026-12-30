@@ -11,7 +11,6 @@ the games it started.
 import ctypes
 import ctypes.wintypes as wt
 import os
-import struct
 import sys
 import time
 

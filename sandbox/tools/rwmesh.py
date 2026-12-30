@@ -133,7 +133,6 @@ def bsp_triangles(data):
     assert t == 0x0B, "not a world"
     st = list(chunks(data, body, body + s))[0]
     flags = struct.unpack_from("<I", data, st[3] + 0x24)[0]   # rootIsSector, origin 3f, tris, verts, planes, atomics, colsize, flags
-    ver = rw_version(v)
 
     def walk(off, end):
         for t2, s2, v2, b2 in chunks(data, off, end):

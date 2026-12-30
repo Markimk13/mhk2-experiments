@@ -656,7 +656,6 @@ def zufall(g, out):
 
 
 def delete(g, out):
-    drivers = os.path.join(T.GAME, P.STR_DR_FILE)
     open_list(g)
     go_row(g, 4)
     ask = lambda: next((C.plain(t) for typ, y, t in C.items(g, raw=True) if typ == 0 and round(y) == P.CONF_Y_ALL), None)

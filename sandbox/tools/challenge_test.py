@@ -20,7 +20,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "tools"))
 import harness as H
 import remote_test as R
-from drive import INJECT, f32, init_count
+from drive import INJECT, init_count
 import patch_200cc as P
 
 

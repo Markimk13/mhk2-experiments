@@ -8,7 +8,6 @@ Runs without a settings.dat first (the sandbox copy is put back at the end):
 """
 import os
 import struct
-import subprocess
 import sys
 import time
 

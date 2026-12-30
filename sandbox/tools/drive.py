@@ -7,7 +7,6 @@ Records one row per game frame for the player's kart.
 import argparse
 import os
 import struct
-import subprocess
 import sys
 import time
 

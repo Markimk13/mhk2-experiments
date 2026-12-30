@@ -99,7 +99,6 @@ TUNE_LAST = VALUES8_MARK + 4            # number of the preset copied last (up t
 OPP_MARK, OPP_MAGIC = TUNE_LAST + 4, 0x4E474547                 # "GEGN": the save has "Gegner" (patch 1.9)
 OWN_OPP, OWN_OPP_MARK, OWN_OPP_MAGIC = OPP_MARK + 8, OPP_MARK + 0x18, 0x5350504F   # the own slots' "Tempo" words
 NEW_VALUE, NEW_MARK, NEW_MAGIC = TUNE_VALUES + 36, OWN_OPP_MARK + 4, 0x4757454E     # "Verbesserte Gegner" (patch 1.10), "NEWG"
-NEW_LIMITS, NEW_DEFAULT = (0, 6, 1), 0
 STD_MARK, STD_MAGIC = NEW_MARK + 4, 0x47445453                  # "STDG": the two values of "Gegner" count (patch 1.10)
 PAGE_CHAMP = 0x0C                       # the championship page; item 9 is the button "Erweitert" (1.14; before: "Gegner", "Items")
 CHAMP_ITEM_ERW = P.CHAMP_ITEM_ERW       # opens the page "Erweitert" with the buttons "Gegner" and "Items"
@@ -108,12 +107,6 @@ CHAMP_ITEM_START = P.CHAMP_ITEM_START   # selected after "Gegner" (1.14)
 NAV_INJ = 0x00884FC0                    # the test build's one-shot floats "menu up", "menu down" (prep_class5.py)
 NEW_INFO = ("Wie viele der sechs Fahrer nehmen die gelernte Linie?"
             "<br>Sie bremsen vor Kurven und kommen seltener von der Strecke ab.<br>0: wie im Spiel. Kopien ebenso: Hank 2 fährt wie Hank.")
-PERCHAR_INFO = ("Aus: Tempo und Verbesserte Gegner darunter gelten für alle."
-                "<br>An: jeder Fahrer hat eigene Werte: Tempo, Verbessert, An und Größe."
-                "<br>Unter Fahrer: Vorlagen und die Werte jedes Fahrers.")
-PERCHAR_TEXT = ("Pro Fahrer: Aus", "Pro Fahrer: Gleich schnell")   # the row's values (a list of presets under "Fahrer" since 2026-12-13)
-PRESET_NAMES = ("Geändert", "Gleich schnell", "Rivale", "Umgekehrt", "Profis", "Riesen", "Zwerge", "David gegen Goliath",
-                "Schneemänner", "Chaos", "Standard")   # the entries of the list "Fahrer" (P.FIGL_N), 0 = changed values
 PAGE_FIGL = P.PAGE_FIGL                 # the list of "Fahrer" (2026-12-13): the own slots, the presets, "Bearbeiten", "Zurück", "Zufall"
 PAGE_CHARS = P.PAGE_CHARS               # "Fahrer": "An", "Tempo" and "Verbessert" per character (issue #41)
 CHAR_NAMES = ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank")
@@ -1782,10 +1775,6 @@ def own_slot(g, n):
     return struct.unpack_from("<8H", raw, 0), raw[0x10:].split(b"\0")[0].decode("cp1252")
 
 
-def own_texts(g):
-    return [t for _, _, t in items(g)[:2]]
-
-
 def values_text(v):
     """The values text of the page of own presets: only what is not the default (1.14)."""
     return re.sub(r"</?scale[^>]*>", "", P.values_list(v[:8], P.VALUES_OWN))
@@ -2417,7 +2406,6 @@ def scenario_gegner():
         g.kill()
 
 
-LIMIT_TEXTS = ("Am Limit: extrem, aber noch fahrbar", "Hart am Limit: gerade noch fahrbar")
 LIMIT_ITEM = {PAGE_TUNING: P.PICK_ITEM_LIMIT, PAGE_KART: P.TUNE_LIMIT_ITEM["kart"], PAGE_OPP: P.TUNE_LIMIT_ITEM["opp"]}
 
 

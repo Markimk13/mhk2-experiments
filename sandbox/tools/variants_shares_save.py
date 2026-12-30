@@ -21,7 +21,6 @@ sys.path.insert(0, TOOLS)
 import classtest as C
 import mhk2patch.consts as Q
 import variants_page as V
-from mhk2patch import model as M
 
 OLD = r"""
 import json, random, sys

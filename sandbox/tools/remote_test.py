@@ -56,20 +56,3 @@ class Remote:
     def start_race(self):
         """Start the race that the GameParameters describe (mode, class, track), like the menu does."""
         return self.call(START_RACE, ecx=self.menu())
-
-
-def slot_hs(r, slot):
-    e = H.read(r.h, r.gp + 0x234 + slot * 0xB4, 0xB4)
-    t = [round(x, 2) for x in struct.unpack_from("<5f", e, 0)]
-    nm = [e[0x50 + 16 * i:0x60 + 16 * i].split(b"\0")[0].decode("latin-1") for i in range(5)]
-    laps = [round(x, 2) for x in struct.unpack_from("<3f", e, 0x14)]
-    ch = struct.unpack_from("<5i", e, 0xA0)
-    return t, nm, laps, ch
-
-
-def slot_ch(r, slot):
-    e = H.read(r.h, r.gp + 0x8934 + slot * 0x8C, 0x8C)
-    t = [round(x, 2) for x in struct.unpack_from("<5f", e, 0)]
-    p = struct.unpack_from("<5i", e, 0x14)
-    nm = [e[0x28 + 16 * i:0x38 + 16 * i].split(b"\0")[0].decode("latin-1") for i in range(5)]
-    return t, p, nm

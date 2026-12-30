@@ -9,7 +9,6 @@ _title_NNN, _track_N_NNN and _menu_N_NNN (the menu's loading after a race).
 """
 import os
 import shutil
-import struct
 import subprocess
 import sys
 import threading

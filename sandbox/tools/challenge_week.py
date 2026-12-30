@@ -416,7 +416,6 @@ def races(g, out, kept):
     T.wait_racing(g)
     L.drive(g, "Monday again, gold", 0.0)
     L.shot(g, out, "race_result")
-    n0 = g.init_count()
     g.select(0)
     time.sleep(0.8)
     F.leave(g)

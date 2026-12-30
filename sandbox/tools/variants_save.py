@@ -21,7 +21,6 @@ if not os.path.exists(os.path.join(TOOLS, "classtest.py")):
 sys.path.insert(0, TOOLS)
 import classtest as C
 import mhk2patch.consts as Q
-from mhk2patch import model as M
 P = C.P
 N = len(Q.ITEM_CELLS)
 old_build, old_tools, old_base, out = sys.argv[1], sys.argv[2], int(sys.argv[3], 16), sys.argv[4]

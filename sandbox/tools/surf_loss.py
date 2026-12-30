@@ -16,7 +16,6 @@ start on it.
 """
 import csv
 import math
-import sys
 from collections import defaultdict
 
 G = 19.62
@@ -100,7 +99,6 @@ def main():
         for e in events:
             print("%4d %6.2f %6.1f -> %5.1f %6.1f %6.1f %6.1f  %-15s %s  %5.1f %5.1f %6.1f" % (
                 e[0], e[1], e[2], e[3], e[4], e[5], e[6], ",".join(map(str, e[7])), e[8], e[9], e[10], e[11]))
-        tot = sum(v[0] for v in per_surf.values())
         dts = sorted(b["t"] - a_["t"] for a_, b in zip(karts[0], karts[0][1:]) if b["t"] > a_["t"])
         fps = 1 / dts[len(dts) // 2]                    # the median frame time (a 200 FPS build may run slower)
         print(f"per surface, kart frames above {a.min} units/s with a wheel on it (fps {fps:.0f}):")

@@ -6,7 +6,7 @@ Every point of a grid on every up-facing triangle of level.bsp (ny > 0.8) whose 
 is within --max: grouped in cells of 24 units, per cell the number of points, the smallest gap, the
 ground's height, the share with ground below the mesh too (a deck above its bed).
 """
-import math, os, sys
+import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rwmesh
 

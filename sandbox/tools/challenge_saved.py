@@ -156,7 +156,6 @@ def run(g, out, build):
     check("'Gespeicherte' opens the list page", g.menu_state() == P.PAGE_CHL, "page %02X" % g.menu_state())
     R, T0 = P.CHL_ROWS, P.CHL_ITEM_TAB0
     name = re.sub(r"%s", "", re.sub(r"<[^>]*>", "", F.TEXT[P.TXT_CHL_ROW].split("<color 0 0 0 0>")[0])).strip()      # "Nr. %d"
-    check("the rows are called Nr. 1", name == ("No. %d" if F.EN else "Nr. %d"), name) if hasattr(F, "EN") else None
     pager = lambda: next((s.replace("[", "").replace("]", "").strip() for _, y, s in items(g) if round(y) == P.CH_Y_HEAD and w("von") in s), None)
     cur = lambda: (g.u32(P.CHL_TOP), g.u32(P.CHL_SEL), C.sel(g))
     check("it opens on the newest one: number 9, alone in its group, green", names(g) == [(name % 9, True)] and pager() == "9-9 %s 9" % w("von") and cur() == (8, 8, T0 + P.CH_TAB_LIST), repr((names(g), pager(), cur())))

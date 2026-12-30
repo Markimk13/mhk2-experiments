@@ -247,7 +247,7 @@ def race(out, e, karts=20, secs=60):
         print("  X-Feld: %d hits, the brake %.2f..%.2f s, model %.2f s; falls off the track: %d" % (
             len(brakes), min(brakes, default=0), max(brakes, default=0), want, falls))
         check("  X-Feld: the brake's time", bool(brakes) and abs(sorted(brakes)[len(brakes) // 2] - want) < 0.06)
-        check("the game runs", K.H.alive() if hasattr(K, "H") else True)
+        check("the game runs", K.G.H.alive())
     finally:
         g.kill()
         C.restore()

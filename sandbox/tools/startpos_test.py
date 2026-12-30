@@ -20,7 +20,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness as H
 import remote_test as R
-from drive import INJECT, f32, init_count
+from drive import INJECT, init_count
 
 
 def main():

@@ -50,7 +50,6 @@ NEW, PLANNER_CTOR, CTL_CTOR, SET_CTL, ADD_UPD = 0x5787AA, 0x439F20, 0x43ABE0, 0x
 RACE_VT = 0x595D44
 PLANNER_UPD = 0x439EF0
 BAD_TEXT = re.compile(r"TEXT\*NOT\*FOUND|%[0-9.]*[dsuf]|%%")
-FORWARD = re.compile(r"Weiter|Next|Hauptmen|Main menu|Fortsetzen|OK|Zur.ck zum", re.I)
 FORWARD_ORDER = [re.compile(p, re.I) for p in (r"N.chste|Weiter|Next|Fortsetzen", r"^\s*OK\s*$", r"Hauptmen|Main menu|Herausforderungen|Challenges")]
 AVOID = re.compile(r"Neustart|Restart|Beenden|Quit|Nochmal", re.I)
 
@@ -117,14 +116,6 @@ def stats(g):
     return {k: (f32 if k in ("time", "dist", "top", "avg") else i32)(g, g.gp + P.ST[k])
             for k in ("time", "dist", "top", "races", "opp_races", "wins", "champs", "ch", "crashes", "used",
                       "hits", "ach", "ach2", "records")}
-
-
-def log_tail(g, start):
-    try:
-        data = open(g.log, "r", encoding="latin-1").read()
-    except OSError:
-        return "", start
-    return data[start:], len(data)
 
 
 def overlay_walk(g, out, stem, n0, lang_check=True, name="Robo"):
@@ -340,7 +331,6 @@ def run_spec(g, a, out, spec, idx):
         rs = "%s_r%d" % (stem, r + 1)
         if r:
             print("  race %d of %d" % (r + 1, races), flush=True)
-            cm = g.u32(CARS)
             t0 = time.time()
             while True:
                 try:
