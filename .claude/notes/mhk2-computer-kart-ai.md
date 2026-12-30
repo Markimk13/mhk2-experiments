@@ -134,6 +134,9 @@ Fix (patch 1.9, `ai_item_chance`, always on): rand(800 / 60 / frame time), the f
 
 ### Shortcuts (1.14, #47, row *Abkürzungen* of *Gegner*)
 
+Karts of 400 % take them too without a limit by size (2026-12-30, 2 x 8 tracks with and without shortcuts: laps and resets alike).
+
+
 **What it is.** *Nur Du* (default): as before. *Auch Gegner*: the computer karts take 12 shortcuts on all eight tracks, each with its own chance. The user's goal (2026-12-28): "each shortcut gets a certain probability to use it that works best for it as not every shortcut is narrow of wide"; slightly slower ones are fine. Decided by the user: one switch for all karts, no start-time rule, speed limits at the entry, no compensation for a kart at the wrong speed, the chance follows the points of the place.
 
 **In the game.**

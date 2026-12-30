@@ -465,7 +465,7 @@ slots, *Geändert*, *Standard* and the button *Zufall*; what that changed of the
   nothing (the last character that is on, a size at 200) keeps the preset.
 - **Presets** (CHAR_PRESETS in consts/tuning.py: key, column, tempos, smart, on, sizes, *Du*):
   *Gleich schnell*, *Rivale*, *Umgekehrt*, *Profis* (column *Tempo*, values as before, sizes 100,
-  all on); *Riesen* (computer karts 150 %), *Zwerge* (50 %), *David gegen Goliath* (computer karts
+  all on); *Riesen* (computer karts 400 %, 150 until 1.14-pre400), *Zwerge* (25 %, before 50), *David gegen Goliath* (computer karts
   200 %, *Du* 50: the achievement's sizes; CHARS_DAVID asserts that) (column *Größe*);
   *Schneemänner* (only Schneemann on), *Chaos* (each character its own size and tempo) (column
   *Fahrer*). Every built-in preset has *Verbessert* on for all seven (user 2026-12-13: "all
@@ -510,10 +510,16 @@ championship; *Startplatz* and *Verbessert* count as stock. One check, `ch_custo
 adds one condition to each (size != 100 % -> custom). Storage, browser rows and tests:
 [[mhk2-engine-classes]], bullet "Championship lists of own *Gegner* settings".
 
+## The start grid of big karts (1.14, #41, 2026-12-30)
+
+`kart_grid_len` (0x4065B9, `model.grid_ways`): two neighbours stand max(3, GRID_ROOM 2.2 x their mean size) units apart, so up to 136 % the game's grid.
+Checked with `combos_grid.py` on all 8 tracks, 7 and 50 karts at 100, 300, 400 % and mixed: boxes in each other in 5 of 48 grids (one or two pairs of
+50 karts; Burg with 7 at 300 %), no kart moves before the start.
+
 ## Column "Größe" and row "Du" of "Fahrer" (1.14, #41 point 4)
 
 User 2026-12-13 (brief of the session that split #41): one size per character (computer karts
-and their copies) and a row *Du* for the human karts (both in two-player mode), 50..200 % step 10,
+and their copies) and a row *Du* for the human karts (both in two-player mode), 50..200 % step 10 (25..400 % since 1.14-pre401, as codes: [[mhk2-kart-parameters]], "25 to 400 %"),
 default 100; only with *Pro Fahrer* on and only in races with computer karts; the presets of 1.14-pre24..pre40 never
 touched the sizes (the list of 2026-12-13 sets them); a size != 100 makes the championship custom. Physics: [[mhk2-kart-parameters]],
 "Kart size".

@@ -1057,6 +1057,8 @@ it much be changed that I'm not hit immediately by putting my own item".
   (closest: Fakebox 6.9, X-Feld 7.9, hole dropped 9.9, ball rear 8.1; a special hole thrown
   forward at speed: driven through at 0.6 units, no fall). `grace`: special Fakebox, X-Feld,
   Wurfloch put on their owner 0.5 s after the drop: no hit; 2.0 s: hit. Stock: hit both times.
+- **A Glibberkugel thrown forward** started 3 units ahead of the kart, inside the reach of a 400 % kart: hit after 0.00 s. `ball_ahead` (0x4023D4, `model.ball_ahead`)
+  adds 0.8 x (size - 2) above 200 % (2026-12-30; 200, 250, 300, 350, 400 % checked: no hit). Reach of a standing kart, 25 / 400 %: item box 0.4 / 2.7, Fakebox 0.4 / 2.7.
 - **Open (not changed, the game's or 1.14's):** a stock Wurfloch thrown forward at 40 u/s hits
   its owner (closest 1.8; the owner drives into it). Once (of three runs) a stock Wurfloch
   dropped behind at 40 u/s hit its owner too (closest 1.85) - possibly the thrower's speed of

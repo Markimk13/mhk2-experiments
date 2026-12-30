@@ -342,6 +342,26 @@ Python mirror `model.kart_scaled`, `model.kart_inertia`, `model.kart_camera`.
 - **Measured** (`cam_stuck.py --at 0.923`: the camera follows each kart that comes to the user's place on Winter and is pulled in to 0.15; the user's tuning, 25 karts, 60 FPS). Time until it is back, median, and passes over 1.5 s, before -> after: 50 % 2.58 s (3 of 5) -> 0.78 s (1 of 7); 70 % 0.90 (1 of 11) -> 0.90 (0 of 13); 100 % 1.03 (0 of 10) -> 1.03 (0 of 11); 200 % 1.87 (10 of 10) -> 1.05 (0 of 10). Pulled in to 0.5 only (as by a wall), the old build was back in 0.70 s at 50 %: the first tests missed the bug for that reason.
 - `cam_replay.py <recording.csv> <level.bsp> <size> <from> <to>` computes the camera along a recording without a game: the crash at 158.8 s pulls it in there too, the ball then 0.57 to 0.67 above the road. The long stay after that crash did not come out of it (its +ACh ended at 0.5), only the same state after the second crash.
 
+## 25 to 400 % (2026-12-30, #41, 1.14-pre401)
+
+User, 2026-12-29: "ist es möglich die gegner grösse (und meine) auf 25-400 zu erweitern?"; only *Riesen* / *Zwerge* go to 400 / 25, *David gegen Goliath*
+stays at 50 / 200. 400 was kept (300 was the way out): no kart falls, sticks or hits itself at 400, and the laps are those of 100 % within the noise.
+- **Codes** (`size_code`, `size_pct`, `STR_CODES` in consts/tuning.py): one byte as before. *Größe*: the percent up to 200, then 201..208 = 225..400 in steps
+  of 25. *Stärke*: 0 *wie Größe*, 1..16 = 50..200 %, 17..24 = 225..400, 25..27 = 25, 30, 40. Old values keep their meaning. km_size / km_str hold codes,
+  `kart_size_of` / `kart_str_of` give percent. The key R still draws 50..200, *Zufall* of the list only picks a preset.
+- **Upright below 50 %** (`upright_roll`, 0x43F945, edi = vehicle, esi = its values, edx = the body's torque): the game's upright torque F (values +1E4h) x
+  (-up.z, 0, up.x), its part round the forward axis, ((50 / size)^3 - 1) times on top. Flips of 7 karts at 25 % in 26 s, 250 cc: Winter 10 -> 1..4,
+  Fabrik 10..14 -> 2..4. The whole torque x (50 / size)^3 also held the nose down, so 25 % started faster than 100 % (50 against 36 units/s at 1.5 s).
+- **Speed** (`size_speed.py`): 250 cc go at 1.5 / 2.5 s: 25 % 35.1 / 63.5, 100 % 36.5 / 64.0, 300 % 37.5 / 64.1, 400 % 34.6 / 63.2. *Formel 1* after 60 units:
+  25 % 75.5, 30 % 77, 40 % 97, 100 % 88, 300 % 90, 400 % 76. **Open:** the ends are slower there, it depends on how long the wheelie lasts.
+- **Camera at walls** (`cam_near`, 0x42A94A): the game's shortest distance 0.5 lies in the driver's head of a big kart; now 0.5 x size. Back in 1.05 s at 300 / 400 % as at 100 %.
+  Longest share with the camera pulled in: Fabrik's tunnel, 400 % 11 %, 300 % 21 %; 25 %: 21..36 % of the time.
+- **A fall without end** (`fall_tick`, in race_tick): a small kart can slip through road and water; faster than FALL_SPEED 90 down it gets the game's reset.
+- Crashes (`combos_side.py`, 25 against 400, side / back / front at 25 units/s, *Stärke* as size and crossed): the hit kart leaves at 4 to 34 units/s, nobody flies up.
+  A 100 % kart can get under a 400 % one from the side for a moment (in 3 of 3 longer runs apart again after about a second); a 50 % one under a 200 % one did the same before the
+  change, once for 5 s until a reset. The tool's old FAIL "speed" and "hit True" were wrong: its first sample held the other kart's speed from before the test, and the
+  own kart was sometimes never at the place. It now waits until both stand there and says "no hit" / "not placed".
+
 ## Stärke: the mass apart from the size (1.14, #41; user, 2026-12-21: "weight in crashes")
 
 `kart_scale` has two factors now: s = *Größe* / 100, m = *Stärke* / 100 (m = s with *wie Größe*). Table: KSIZE_SCALED, model: `kart_scaled(size, car, strength)`.
