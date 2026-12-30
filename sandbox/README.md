@@ -16,6 +16,7 @@ because it can be rebuilt or is the output of test runs.
 
 What nothing has changed for a week goes by itself: `tools/sandbox_cleanup.py` (below) deletes old
 entries of `runs/`, `results/`, `builds/`, `work/`, `shots/` and the top of the sandbox once a day.
+Pictures and race data (`.png`, `.csv`) in `runs/` go after two days already, also in the worktrees.
 Keep a folder longer with its path in `local.json`, `"sandbox_cleanup": {"keep": [...]}`. A
 file a tool reads from `work/` (or a folder a tool keeps its state in) belongs in the script's list
 `PROTECTED`, or the cleanup deletes it after a week.
@@ -78,7 +79,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `jobs.py` (all checks or a part, as small jobs on up to six game folders at once; the groups that measure driving come last, on three)
 - `run_checks.sh` (the same for Git Bash)
 - `deploy_build.py` (run by the git hook `.githooks/post-commit`, which `--install` turns on per clone with `core.hooksPath`: after each commit on `main` builds the exe and copies it with `text-de.csv` and `text-en.csv` into the game folders `local.json` names under `"deploy"`, `{"de": ..., "en": ...}`; only over an exe that is already patched, never while that game runs)
-- `sandbox_cleanup.py` (also run by `.githooks/post-commit`, at most once a day, in the background: deletes the sandbox entries unchanged for `delete_after_days` days, except its list `PROTECTED` and the paths in `keep`; settings in `local.json`, `"sandbox_cleanup": {"delete_after_days": 7, "keep": ["game_v11"]}`, 0 or missing = off; report in `cleanup.log`; without arguments it only lists what would go, `--delete` deletes now)
+- `sandbox_cleanup.py` (also run by `.githooks/post-commit`, at most once a day, in the background: deletes the sandbox entries unchanged for `delete_after_days` days, except its list `PROTECTED` and the paths in `keep`; settings in `local.json`, `"sandbox_cleanup": {"delete_after_days": 7, "bulk_after_days": 2, "keep": ["game_v11"]}`, 0 or missing = off; `bulk_after_days`: the pictures and race data in `runs/`, here and in the worktrees, but not the pictures of a folder that a note names; prints the free space; report in `cleanup.log`; without arguments it only lists what would go, `--delete` deletes now)
 
 ### Disassembly
 

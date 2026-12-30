@@ -12,10 +12,16 @@ race recorder's recorder.json:
 
     "sandbox_cleanup": {
       "delete_after_days": 7,
+      "bulk_after_days": 2,
       "keep": ["game_v11", "game_v11l", "runs/maxai"]
     }
 
 delete_after_days  a whole number; 0 = never (also when the key is missing)
+bulk_after_days    the same for single pictures and race data (BULK: .png, .csv) inside runs/, which
+                   take nearly all the room: logs, tables and scripts beside them stay. Also in
+                   the runs/ of the worktrees under .claude/worktrees. 0 or missing = never.
+                   A folder of runs/ that a note in .claude/notes names (runs/medals) keeps
+                   its pictures, not its race data.
 keep               paths relative to the sandbox, / as separator, * and ? allowed ("runs/c300*")
 
 What counts as one entry: each file or folder directly in runs/, results/, builds/, work/ and
@@ -35,6 +41,7 @@ import datetime
 import fnmatch
 import json
 import os
+import re
 import shutil
 import stat
 import sys
@@ -47,6 +54,9 @@ SANDBOX = paths.SANDBOX
 CONTAINERS = ("runs", "results", "builds", "work", "shots")
 STAMP = ".cleanup.stamp"
 LOG = "cleanup.log"
+BULK = (".png", ".csv")
+NOTES = os.path.join(os.path.dirname(SANDBOX), ".claude", "notes")
+WORKTREES = os.path.join(os.path.dirname(SANDBOX), ".claude", "worktrees")
 PROTECTED = (
     "README.md", "tools", "fixtures", "local.json", ".setup.lock", "focusguard.log", "gameexits.log", "issues", STAMP, LOG,
     "game", "game[0-9]*", "game_en",
@@ -61,19 +71,20 @@ PROTECTED = (
 
 
 def settings(config=None):
-    """(days, keep) from local.json; ValueError when they are not readable."""
+    """(days, keep, bulk days) from local.json; ValueError when they are not readable."""
     if config is None:
         with open(paths.CONFIG, encoding="utf-8") as f:
             config = json.load(f)
     c = config.get("sandbox_cleanup") or {}
     if not isinstance(c, dict):
         raise ValueError('sandbox_cleanup: {"delete_after_days": 7, "keep": [...]}')
-    days, keep = c.get("delete_after_days", 0), c.get("keep", [])
-    if isinstance(days, bool) or not isinstance(days, int) or days < 0:
-        raise ValueError("sandbox_cleanup.delete_after_days: a whole number of days, 0 = never")
+    days, keep, bulk = c.get("delete_after_days", 0), c.get("keep", []), c.get("bulk_after_days", 0)
+    for name, n in (("delete_after_days", days), ("bulk_after_days", bulk)):
+        if isinstance(n, bool) or not isinstance(n, int) or n < 0:
+            raise ValueError("sandbox_cleanup.%s: a whole number of days, 0 = never" % name)
     if not isinstance(keep, list) or not all(isinstance(k, str) and k.strip() for k in keep):
         raise ValueError('sandbox_cleanup.keep: a list of paths, such as ["game_v11", "runs/maxai"]')
-    return days, [k.strip().replace("\\", "/").strip("/") for k in keep]
+    return days, [k.strip().replace("\\", "/").strip("/") for k in keep], bulk
 
 
 def matches(rel, patterns):
@@ -135,6 +146,43 @@ def old_entries(days, keep, root=SANDBOX, now=None):
     return out
 
 
+def noted(notes=NOTES):
+    """The folders of runs/ that a note names, as patterns ("runs/medals")."""
+    found = set()
+    for name in sorted(os.listdir(notes)) if os.path.isdir(notes) else ():
+        if name.endswith(".md"):
+            with open(os.path.join(notes, name), encoding="utf-8") as f:
+                found.update(re.findall(r"runs[/\\]+([\w.-]*\w)", f.read()))
+    return ["runs/" + n for n in sorted(found)]
+
+
+def bulk_files(days, keep, root=SANDBOX, now=None, pictures=()):
+    """[(rel, bytes, change)] of the pictures and race data in runs/ older than days, not kept;
+    pictures: folders whose pictures stay."""
+    out, now = [], now or time.time()
+    for top, _, files in os.walk(os.path.join(root, "runs")) if days else ():
+        for n in files:
+            path = os.path.join(top, n)
+            rel = os.path.relpath(path, root).replace(os.sep, "/")
+            if not n.lower().endswith(BULK) or matches(rel, PROTECTED) or matches(rel, keep):
+                continue
+            if n.lower().endswith(".png") and matches(rel, pictures):
+                continue
+            try:
+                s = os.stat(path)
+            except OSError:
+                continue
+            if now - s.st_mtime > days * 86400:
+                out.append((rel, s.st_size, s.st_mtime))
+    return out
+
+
+def bulk_roots():
+    """This sandbox and those of the worktrees."""
+    names = sorted(os.listdir(WORKTREES)) if os.path.isdir(WORKTREES) else []
+    return [SANDBOX] + [os.path.join(WORKTREES, n, "sandbox") for n in names]
+
+
 def _writable(func, path, _exc):
     os.chmod(path, stat.S_IWRITE)
     func(path)
@@ -159,11 +207,11 @@ def mb(n):
 
 def run(delete, out=print):
     try:
-        days, keep = settings()
+        days, keep, bulk = settings()
     except (OSError, ValueError) as e:
         out("sandbox cleanup: nothing deleted - %s" % e)
         return 1
-    if not days:
+    if not days and not bulk:
         out("sandbox cleanup: off (local.json: sandbox_cleanup.delete_after_days 0 or missing)")
         return 0
     old = old_entries(days, keep)
@@ -183,6 +231,18 @@ def run(delete, out=print):
     verb = "deleted" if delete else "would delete (sandbox_cleanup.py --delete)"
     out("sandbox cleanup: %d entries older than %d days, %s %s" % (len(old) - len(stayed), days,
                                                                    verb, mb(total)))
+    pictures = noted()
+    for root in bulk_roots():
+        found, total, stayed = bulk_files(bulk, keep, root, pictures=pictures), 0, 0
+        for rel, n, _ in found:
+            if delete and not remove(os.path.join(root, *rel.split("/"))):
+                stayed += 1
+            else:
+                total += n
+        if found:
+            out("%s: %d pictures and race data files older than %d days, %s %s"
+                % (os.path.relpath(root, os.path.dirname(SANDBOX)), len(found) - stayed, bulk, verb, mb(total)))
+    out("free on this drive: %.0f GB" % (shutil.disk_usage(SANDBOX).free / 1e9))
     return 0
 
 

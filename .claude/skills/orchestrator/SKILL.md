@@ -207,6 +207,9 @@ by a session of this orchestrator) and stop it by its pid only then. Never stop 
 
 ## At the end
 
+Run `py sandbox\tools\sandbox_cleanup.py --delete` at the end of each round and in each health check (worktrees
+are included), and look at the size of `sandbox/runs` in each worktree: a sub-session's raw data goes with its round.
+
 When all points are in, list per point: the commits, the decisions taken, and what is left (not
 measured, known limits). The user tests the deployed build and sends follow-ups, which go back
 to the session of that point.

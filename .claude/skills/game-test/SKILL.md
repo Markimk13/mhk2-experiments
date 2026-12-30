@@ -20,6 +20,10 @@ This builds `output\` with the patcher, the test builds and the game folder `gam
 again whenever the patcher changed; `--no-disasm` skips the disassembly. Before an exe with new
 patcher code is used, run the skill [patch-check](../patch-check/SKILL.md).
 
+**Disk space** (user, 2026-12-30, after 74 GB of race data: "sollte regelmässig was aufgeräumt werden"):
+delete raw race data (`.csv`) right after its evaluation, keep the tables. Before a long test run
+`py sandbox\tools\sandbox_cleanup.py`: it shows the free space; below 60 GB clean up first (`--delete`).
+
 ## 2. Run the checks
 
 `jobs.py` runs the checks as small jobs, up to six at a time, each in its own game folder; the
