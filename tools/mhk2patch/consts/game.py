@@ -165,6 +165,9 @@ EDGE_FLAGS = 0x00469FA0
 LEVEL_NUMBER = 0x005E84A4      # the number of the level that loads or runs (level01 = 1)
 LEVEL_SUMPF = 8
 LEVEL_EGYPT = 4                # its collision_drop: 16 triangles over the pits, 0.27 under the road at (-25..30, -1.43, 293)
+LEVEL_WINTER = 2               # 0 to 0.4 under the road round the pond at (-168, 7, 4)
+LEVEL_MINE = 6                 # 0.19 under the foot of the wooden ramp (191, 0.18, -64), 0.1 to 0.4 at eleven other places
+WATER_LEVELS = (LEVEL_SUMPF, LEVEL_EGYPT, LEVEL_MINE, LEVEL_WINTER)    # the water goes WATER_LOW down
 WATER_LOW = 0.25
 # At 300 or 400 % the wheels reach deeper than that: karts were put back on the low bridge of Sumpf again and again. So the
 # lists of what a kart touches (fn 0x43F2D0: esi = its vehicle, ebp = the contacts of one pair, [esp+10h] = what it touches) leave out the
@@ -175,7 +178,7 @@ CONTACT_BYTES = "8B 86 BC 02 00 00"
 CONTACT_MAX = 10
 MESH_KIND, TRACK_OBJECT, WATER_KIND = 0x00441150, 0x00401470, 3
 CONTACT_Y = 0x10               # y of the first contact point of a pair
-DEEP_ROOM = 0.29
+DEEP_ROOM = 0.29               # not less: at 0.2 a kart of 400 % stood in Sumpf's open water without a fall
 PLANE_Y = 0x3F4CCCCD           # 0.8, the height of every vertex of the plane (float bits)
 PLANE_X, PLANE_Z = (-390.0, -320.0), (-85.0, 25.0)     # its corners round the bridge: x -384.9, -324.0, z -79.2, -29.9, 19.3
 # The player's camera (class DriverCameraControl, vtable 0x597BFC; its update fn 0x42A450, esi =

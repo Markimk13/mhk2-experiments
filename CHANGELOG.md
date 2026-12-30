@@ -471,7 +471,8 @@ versions stay.
   road still shake the kart.
   ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
 - **Races:** karts are no longer put back on the road while they drive over the low bridge on
-  *Sumpf*, through the shortcut there, past its start, or over one piece of road on *Ägypten*. The
+  *Sumpf*, through the shortcut there, past its start, over one piece of road on *Ägypten*, past the
+  foot of the wooden ramp in *Bergwerk*, or round the pond on *Winter*. The
   water that puts a kart back lay too close under the road there. It happened mostly to karts with a
   lot of speed, downforce, weight or gravity, and to big karts. This counts in every mode and class.
   A kart that leaves the road still goes into the water.

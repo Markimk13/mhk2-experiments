@@ -623,7 +623,7 @@ class KartSize(unittest.TestCase):
 
     def test_water_low(self):
         low = model.WATER_LOW
-        self.assertEqual([model.water_low(level) for level in range(1, 9)], [0, 0, 0, low, 0, 0, 0, low])
+        self.assertEqual([model.water_low(level) for level in range(1, 9)], [0, low, 0, low, 0, low, 0, low])
         # the wheels of a kart of 200 % whose chassis rests on the deck (0.2 under it), 0.18 above
         # the plane: clear by more than the 0.05 a body digs into the road in a step at 60 FPS
         self.assertGreater(0.18 + low - 0.1 * 2, 0.05)
@@ -683,6 +683,7 @@ class KartSize(unittest.TestCase):
             deck = 0.23 * size / 100                                # the middle over the road, the springs pressed in
             self.assertTrue(model.contact_deep(size, deck + 0.18 + model.WATER_LOW))    # the plane under the bridge of Sumpf
             self.assertFalse(model.contact_deep(size, 0.285 * size / 100))              # standing on it
+            self.assertTrue(model.contact_deep(size, deck + 0.19 + model.WATER_LOW))    # the water at the ramp of Bergwerk
 
     def test_kart_camera_back(self):
         self.assertEqual(model.kart_camera_back(100), (0.6, 4.0, 0.5))             # as in the game

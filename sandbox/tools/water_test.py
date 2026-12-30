@@ -19,6 +19,8 @@ usage: water_test.py <build dir> <out dir> <step> [size] [--off] [--karts N] [--
   drop: karts that come near a place of PLACES are set down there, standing, 0.6 above the road over
     the water or the open water beside it: how many fell (state 15) within 1.5 s (2.5 s in open water), did not
     or left it.
+    --track 5 (Bergwerk) and 1 (Winter) have places of their own.
+  dash (--track 5): karts are set in front of the place at 100 to 500 km/h, level or landing: fell or through.
     --mode 0 (time trial) or 4 (a random challenge on the track, from the menu): player 1's kart
     alone, a new game for each race until --secs of race time are over.
 """
@@ -43,12 +45,13 @@ def opt(name, default):
 
 DU, RAISE = opt("--du", 0), opt("--raise", "")
 TUNED, CLS = opt("--tune", "180,325,50,75,100,125,100,100"), opt("--cls", 5)
+TRACE = "--trace" in sys.argv
 BOOST = "--boost" in sys.argv
 SMALL = "--small" in sys.argv
 KARTS, SECS, TRACK = opt("--karts", 25), opt("--secs", 150.0), opt("--track", 7)
 MODE = opt("--mode", 1)
 OFF = "--off" in sys.argv
-argv = [a for a in sys.argv[1:] if a not in ("--off", "--small", "--boost")]
+argv = [a for a in sys.argv[1:] if a not in ("--off", "--small", "--boost", "--trace")]
 build, outdir, step = argv[:3]
 SIZE = int(argv[3]) if len(argv) > 3 else 200
 TUNE, TEMPO = [int(v) for v in TUNED.split(",")], 200
@@ -61,6 +64,17 @@ PLACES = (("road bridge", -357, -45, 0.98, 0.4136), ("road bridge 2", -355, -41,
           ("water deep 3", -228, -68, 4.02, 0.35), ("water 0.41 deep", 150, 271, 3.05, 0.88),
           ("water 0.42 deep", -132, 175, 1.89, 0.64), ("water 0.25 deep", -135, 220, 1.81, 0.63),
           ("water 0.22 deep", -384, -47, 1.02, 0.42))
+if TRACK == 5:                                          # Bergwerk: the foot of the wooden ramp, open water
+    SPOTS = {"ramp": (183, 212, -75, -50)}
+    PLACES = (("road ramp", 191, -63, 0.10, 0.5617), ("road ramp 2", 193, -64, 0.17, 0.5625),
+              ("water 1.7 deep", 220, -53, -0.01, 0.5747), ("water 3.8 deep", 208, -53, -0.01, 0.5755),
+              ("water 2.5 deep", 84, -237, 3.67, 0.4798), ("water 1.4 deep", -228, 139, 6.24, 0.0605),
+              ("water 0.3 deep", 202, -55, -0.01, 0.5644))
+elif TRACK == 1:                                        # Winter: the pond
+    SPOTS = {"pond": (-182, -148, -10, 16)}
+    PLACES = (("water 2.0 deep", -164, -1, 6.86, 0.2642), ("water 1.9 deep", -167, 5, 6.79, 0.2671),
+              ("water 0.7 deep", -29, 164, 2.11, 0.0665), ("water 0.9 deep", -13, 161, 2.60, 0.0623))
+DASH = {5: ((185.7, 0.0, -65.5), (0.845, 0.0, 0.535), 0.560)}    # track: on the road in front of the place, direction, path
 os.makedirs(outdir, exist_ok=True)
 data = bytearray(open(os.path.join(build, "MHK2-XXL.exe"), "rb").read())
 BASE = P.IMAGE_BASE + next(r for n, r, *_ in PE(data).sections() if n.rstrip(b"\0") == P.KART_SECTION)
@@ -210,12 +224,12 @@ def race(g):
                     falls.append((now, k, sizes[k], "put back at once, " + spot(was)) + was)
             s["anim"], s["p"] = anim, p
             # in the ponds of the two spots, below the road: centre under the game's water + 0.1
-            wet = where != "elsewhere" and anim not in (15, 20) and p[1] < (0.75 if where == "bridge" else 0.7)
+            wet = TRACK == 7 and where != "elsewhere" and anim not in (15, 20) and p[1] < (0.75 if where == "bridge" else 0.7)
             s["under"] = s["under"] + now - last if wet else 0.0
             if s["under"] > 1.0 and not s["wet"]:
                 long_under.append((now, k, sizes[k], where) + p)
             s["wet"] = s["under"] > 1.0
-        if not shot and (st[0]['spot'] == 'bridge' or now - t0 > SECS - 2):
+        if not shot and (st[0]['spot'] in ('bridge', 'ramp', 'pond') or now - t0 > SECS - 2):
             g.shot(os.path.join(outdir, tag + ".png"))
             shot = True
         last = now
@@ -264,6 +278,10 @@ def drop(g, res, secs):
             if k in busy:
                 n, t, x, z, y = busy[k]
                 p, a = vec(g, c + 0x10), anim(c)
+                if TRACE: print("T", k, PLACES[n][0], round(now - t, 2), ["%.2f" % v for v in p], a, ["%.1f" % v for v in vec(g, c + P.CAR_VELOCITY)])
+                if a not in (15, 20) and 0.02 < now - t < 0.1 and math.hypot(p[0] - x, p[2] - z) > 6:
+                    del busy[k]                                    # the physics put it back in the same frame: try again
+                    continue
                 water = PLACES[n][0].startswith("water")          # there: wait for the fall, wherever it rolls
                 last = 2.5 if water else 1.5
                 if a == 15 or now - t > last or a == 20 or not water and now - t > 0.1 and math.hypot(p[0] - x, p[2] - z) > 5:
@@ -299,6 +317,56 @@ def drop(g, res, secs):
     return now - t0
 
 
+def dash(g, res, secs):
+    """Karts that come near DASH are set in front of the place at a speed (100 to 500 km/h), level or landing on it."""
+    import topspeed as TS
+    cs = start(g, SIZE, KARTS, MODE, CLS)
+    sizes = K.kart_sizes(g, BASE, len(cs))
+    say("dash, class %d, karts of %s %%, water %.3f .. %.3f" % (CLS, sorted(set(sizes)), min(water_ys(g)), max(water_ys(g))))
+    E.take_over(g, 0)
+    at0, way, prog0 = DASH[TRACK]
+    cases = [(v, land) for v in (100, 200, 300, 400, 500) for land in (0, 1)]
+    busy, free, t0 = None, {}, g.race_time()
+    now = t0
+    while now - t0 < secs:
+        now = g.race_time()
+        if busy:
+            k, t, case = busy
+            c = cs[k]
+            anim = g.u32(c + P.CAR_ANIM)
+            p = vec(g, c + 0x10)
+            gone = math.hypot(p[0] - at0[0], p[2] - at0[2]) > 14
+            if anim in (15, 20) or gone or now - t > 1.5:
+                res.setdefault((case, sizes[k]), []).append("fell" if anim == 15 else "reset" if anim == 20 else "through" if gone else "stood")
+                busy, free[k] = None, now + 3.0
+            else:
+                continue
+        for k, c in enumerate(cs):
+            if now < free.get(k, 3.0) or g.u32(c + P.CAR_ANIM) in (15, 20) or not -0.02 < f32(g, c + 0x224) % 1.0 - prog0 < 0.004:
+                continue
+            body = g.u32(g.u32(g.u32(c + 0x44) + 0x10) + 4)
+            try:
+                at = TS.find_pos(g.h, body, vec(g, c + 0x10))
+            except (SystemExit, OSError):
+                continue
+            vel = TS.find_vel(g.h, at, vec(g, c + P.CAR_VELOCITY))
+            if not vel:
+                continue
+            case = min(cases, key=lambda q: len(res.get((q, sizes[k]), ())))
+            v, s = case[0] / 3.6, sizes[k] / 100
+            g.write(vel, struct.pack("<3f", way[0] * v, -0.2 * v * case[1], way[2] * v))
+            g.write(at, struct.pack("<3f", at0[0], at0[1] + 0.285 * s + 0.5 * case[1], at0[2]))
+            busy = (k, now, case)
+            break
+        time.sleep(0.002)
+    return now - t0
+
+
+def dash_report(res):
+    for (case, size), r in sorted(res.items()):
+        say("  size %3d, %3d km/h %s: %s" % (size, case[0], "landing" if case[1] else "level  ", ", ".join("%s %d" % (w, r.count(w)) for w in sorted(set(r)))))
+
+
 def drop_report(res):
     for q in PLACES:
         for size in sorted({k[1] for k in res if k[0] == q[0]}):
@@ -312,8 +380,8 @@ results, left = {}, SECS
 while left > 0:
     g = G.Game(exe)
     try:
-        if step == "drop":
-            left -= max(drop(g, results, left), 1.0)
+        if step in ("drop", "dash"):
+            left -= max(globals()[step](g, results, left), 1.0)
         else:
             globals()[step](g)
             left = 0
@@ -321,5 +389,5 @@ while left > 0:
         g.kill()
         T.restore()
         time.sleep(1.0)
-if step == "drop":
-    drop_report(results)
+if step in ("drop", "dash"):
+    globals()[step + "_report"](results)

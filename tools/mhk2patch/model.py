@@ -1668,8 +1668,8 @@ def finish_order(karts):
 def water_low(level):
     """How far the invisible water of this level lies lower, in every mode and class (water_on at the
     track's load, payload/water.py): WATER_LOW on Sumpf, with the catch plane under the low bridge,
-    and on Ägypten (only the water)."""
-    return WATER_LOW if level in (LEVEL_SUMPF, LEVEL_EGYPT) else 0.0
+    and on Ägypten, Bergwerk and Winter (only the water)."""
+    return WATER_LOW if level in WATER_LEVELS else 0.0
 
 
 def kart_scaled(size, car, strength=None):

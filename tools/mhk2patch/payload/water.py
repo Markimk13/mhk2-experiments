@@ -1,4 +1,4 @@
-"""The invisible meshes of Sumpf and Ägypten that put a kart back, lower under the road (#41 point 4).
+"""The invisible meshes of Sumpf, Ägypten, Bergwerk and Winter that put a kart back, lower under the road (#41 point 4).
 
 The water that puts a kart back on the road is a mesh of its own (collision_drop.dff), without a
 picture. At the low bridge, in the shortcut and near the start it lies only 0.07 to 0.2 under the
@@ -8,8 +8,9 @@ chassis rests on the road, the wheels then 0.1 x the kart's size under it, more 
 kart above 100 % was put back while it stood on the bridge, and at 100 % one that much downforce,
 gravity or speed presses down. When a track loads the meshes, water_low lowers the water and
 plane_low the plane round the bridge by WATER_LOW, in memory only (model.water_low). On Ägypten
-the same mesh lies flat over the pits and 0.27 under one piece of road: water_low lowers it too. This is
-the same in every mode and class: a kart of 100 % must never have another track in a championship
+the same mesh lies flat over the pits and 0.27 under one piece of road: water_low lowers it too. On
+Bergwerk the water beside the wooden ramp lies 0.19 under its foot, on Winter the pond 0 to 0.4 under
+the road round it: lowered as well (2026-12-30). This is the same in every mode and class: a kart of 100 % must never have another track in a championship
 than in a time trial (user, 2026-12-20). Addresses: consts/game.py, WATER_*, PLANE_*.
 """
 import struct
@@ -24,13 +25,14 @@ def f32_bits(v):
 
 
 def emit_water(a):
-    # ZF set on a track with lower meshes (model.water_low): level 8 or 4. ebp = the base of tdisp.
+    # ZF set on a track with lower meshes (model.water_low, WATER_LEVELS). ebp = the base of tdisp.
     a.label("water_on")
     a.call("tune_base")
     disp = tdisp(a, LEVEL_NUMBER)
-    a.raw("83 BD %s %02X" % (_le(disp), LEVEL_SUMPF), "cmp         dword ptr [ebp+%08Xh],%s" % (disp, _imm(LEVEL_SUMPF)))
-    a.jcc_short("je", "water_on_ret")
-    a.raw("83 BD %s %02X" % (_le(disp), LEVEL_EGYPT), "cmp         dword ptr [ebp+%08Xh],%s" % (disp, _imm(LEVEL_EGYPT)))
+    for k, level in enumerate(WATER_LEVELS):
+        if k:
+            a.jcc_short("je", "water_on_ret")
+        a.raw("83 BD %s %02X" % (_le(disp), level), "cmp         dword ptr [ebp+%08Xh],%s" % (disp, _imm(level)))
     a.label("water_on_ret")
     a.raw("C3", "ret")
 

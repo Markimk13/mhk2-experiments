@@ -340,7 +340,9 @@ and data in a new section, `.mod200`.
     it is elsewhere, because ground beside the road lies just under it. The wheels of a kart above 200 % still reach
     both. So `contact_deep` (0x43F351, 0x43F50F) drops a contact of such a kart with one of these meshes when the contact
     lies more than 0.29 × the size below the middle of the kart. On *Ägypten* (level 4),
-    the water over the pits lies 0.27 under one piece of road, and `water_low` lowers it as well.
+    the water over the pits lies 0.27 under one piece of road, and `water_low` lowers it as well. So it does on
+    *Bergwerk* (level 6), where the water lies 0.19 under the foot of the wooden ramp, and on *Winter* (level 2), where
+    the pond lies 0 to 0.4 under the road round it.
   - Camera: the driver cameras (class `DriverCameraControl`, update 0x42A450, `[camera+A4h]` = the
     car) take their focus point (0x42A478), their offset behind the kart (0x42A4FA) and its
     length, the longest distance before a wall pulls the camera in (0x42A810), × the size of the
