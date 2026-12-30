@@ -56,19 +56,20 @@ def race(g, cls):
     return K.cars(g)
 
 
-STATS = {}
+VNAMES = [at(k, item) for at in (Q.vname0_item, Q.vname_item) for k in range(1 + Q.LIST_SLOTS) for item in range(Q.ITEMS_N)]
 
 
 def one(seed):
     rng = random.Random(seed)
     v = R.settings(rng)
+    v[Q.LAPS_VALUE] = R.i32(rng.choice((1, 2, 4, Q.LAPS_MAX)))
     cls = rng.choice((2, 4, 5, 5))
     print("== seed %d, class %d%s" % (seed, cls, ", written by the old build" if old else ""), flush=True)
     if old:                                              # what the old build does not know
         import json
         # (a build before the variants / the resets / "Stärke" leaves them out)
         for k in list(v):
-            if k in [Q.var_block(n) for n in range(9)] + [Q.ITML_MORE + 2 * n for n in range(Q.LIST_SLOTS)] + [Q.VAR_MARK, Q.RESET_VALUES, Q.RESET_MARK]:
+            if k in [Q.var_block(n) for n in range(9)] + [Q.ITML_MORE + 2 * n for n in range(Q.LIST_SLOTS)] + [Q.VAR_MARK, Q.VNAME_MARK, Q.RESET_VALUES, Q.LAPS_VALUE, Q.RESET_MARK] + VNAMES:
                 del v[k]
         v[Q.TOUR_MARK] = R.i32(Q.TOUR_MAGIC2, Q.TOUR_STEPS, Q.TOUR_DONE_ALL & ~(1 << Q.TOUR_VARS), 0)
         cells = list(struct.unpack("<%di" % len(Q.ITEM_CELLS), v[Q.ITEM_CELL_VALUES]))
