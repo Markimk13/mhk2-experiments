@@ -1,5 +1,5 @@
 """The rows of a list on the challenge pages (Level, Täglich, Gespeicherte): CHL_ROWS at a time, always a whole group (1-8, 9-16, ...; levels: 1.1-1.8, 2.1-2.8, ...), in columns: the
-name (the button), the track, the preset, the time. A page fills km_rows, a record of CHL_ROW_SIZE bytes per row (row_disp), and calls
+name (the button), the track, the preset, the time, the stars of its medal. A page fills km_rows, a record of CHL_ROW_SIZE bytes per row (row_disp), and calls
 ch_rows (items 0..CHL_ROWS - 1) and, behind all items with a number, ch_row_cells. Also the pager and the medals in the head of the list and what builds a text (add_text).
 """
 import struct
@@ -12,9 +12,9 @@ from .ops import at, ins
 
 #   the frame of a page's builder: a std::string, then numbers and pointers, a name, the text
 STR, NUM, PRESET, TRACK, NAME, TEXT, FRAME = 0, 0x20, 0x24, 0x28, 0x60, 0x80, 0x200
-#   a record: the number or the address of its name (0: no such row), the track, the colour tag of the row (0: none), not 0: a label, the texts of the preset and
-#   of the time, room for a name
-R_NUM, R_TRACK, R_TAG, R_LABEL, R_PRESET, R_TIME, R_NAME = 0, 4, 8, 0x0C, 0x10, 0x50, 0xC0
+#   a record: the number or the address of its name (0: no such row), the track, the colour tag of the row (0: none), not 0: a label, the texts of the preset, of
+#   the time and of its stars (empty: none), room for a name
+R_NUM, R_TRACK, R_TAG, R_LABEL, R_PRESET, R_TIME, R_STARS, R_NAME = 0, 4, 8, 0x0C, 0x10, 0x50, 0x98, 0xC0
 OPEN, CLOSE, Y, REC = 44, 48, 52, 56                     # ... of ch_rows and ch_row_cells: the colour tags, the row's y, its record
 
 
@@ -36,8 +36,10 @@ def emit_rows_of_list(a):
     m = lambda name, off=0: at(a, name, off)
     # edx = the record of row edi. Clobbers nothing else.
     ins(a, f"ch_row_at:; mov edx,edi; shl edx,{CHL_ROW_SIZE.bit_length() - 1}; lea edx,[ebp+edx+{m('km_rows')}]; ret")
-    # The time eax (its bits) between the colour tags ecx and edx into the record of row edi. esi = menu. Clobbers eax, ecx, edx.
-    ins(a, "ch_row_time:; sub esp,0x20; push edx; push ecx; push eax; lea eax,[esp+12]; push eax; mov ecx,esi")
+    # The time eax (its bits) between the colour tags ecx and edx (lv_tag) into the record of row edi, the stars of the closing tag apart from it. esi = menu.
+    # Clobbers eax, ecx, edx.
+    ins(a, f"ch_row_time:; cmp byte [edx],0x20; jne ch_row_time_tags; push eax; push ecx; lea eax,[ebp+{m('ch_tag_none')}]; push eax; lea eax,[edx+1]; push eax; push ecx; push {TXT_CHL_TIME}; call ch_row_at; add edx,{R_STARS}; push edx; call tune_printf; add esp,20",
+        f"pop ecx; pop eax; lea edx,[ebp+{m('ch_tag_close')}]", "ch_row_time_tags:; sub esp,0x20; push edx; push ecx; push eax; lea eax,[esp+12]; push eax; mov ecx,esi")
     a.call(TIME_TEXT)
     ins(a, "mov ecx,eax")
     a.call(STR_CSTR)
@@ -68,7 +70,11 @@ def emit_rows_of_list(a):
     add_text(a, TXT_CHL_CELL, [(OPEN,), (PRESET,), (CLOSE,)], f"[esp+{Y}]", None, CHL_X_PRESET)
     ins(a, f"mov eax,[esp+{REC}]; add eax,{R_TIME}; mov [esp+{PRESET}],eax; cmp byte [eax],0x3C; jne ch_row_cells_time; lea eax,[ebp+{m('ch_tag_none')}]; mov [esp+{OPEN}],eax; mov [esp+{CLOSE}],eax", "ch_row_cells_time:")      # (a time with a medal has its own colour)
     add_text(a, TXT_CHL_CELL, [(OPEN,), (PRESET,), (CLOSE,)], f"[esp+{Y}]", None, CHL_X_TIME)
-    near(a, f"ch_row_cells_next:; inc edi; cmp edi,{CHL_ROWS}; jb ch_row_cells_one; add esp,{FRAME}; pop edi; ret")
+    near(a, f"ch_row_cells_next:; inc edi; cmp edi,{CHL_ROWS}; jb ch_row_cells_one; xor edi,edi", f"ch_row_stars:; call ch_row_at; cmp [edx],0; je ch_row_stars_next; add edx,{R_STARS}; cmp byte [edx],0; je ch_row_stars_next",
+         f"mov [esp+{PRESET}],edx; imul eax,edi,{CH_Y_ROW_STEP}; add eax,{CH_Y_ROW0}; mov [esp+{Y}],eax; lea eax,[ebp+{m('ch_tag_none')}]; mov [esp+{OPEN}],eax")
+    # (behind the cells of all rows: ch_rows_look counts three to a row)
+    add_text(a, TXT_CHL_CELL, [(OPEN,), (PRESET,), (OPEN,)], f"[esp+{Y}]", None, CHL_X_STARS)
+    near(a, f"ch_row_stars_next:; inc edi; cmp edi,{CHL_ROWS}; jb ch_row_stars; add esp,{FRAME}; pop edi; ret")
 
     # Before the menu draws its items (from menu_pics, ecx = menu): the row chosen is orange as a whole while the cursor is on it, green (lv_tag_on) while the
     # cursor is elsewhere; a time with a medal keeps its colour (user, 2026-12-27). The name's own colour is white under the cursor, for the menu's orange

@@ -181,9 +181,9 @@ def run(g, out, build):
     check("the presets in the third", {t for _, t in cells(g, P.CHL_X_PRESET).values()} == {F.TEXT[P.preset_text_id(P.TUNE_PRESET_DEFAULT)]}, repr(cells(g, P.CHL_X_PRESET)))
     medals = P.challenge_medals(seeds[0])
     want, stars = next(((c, P.medal_stars(k)) for k, (c, m) in enumerate(zip(P.CH_MEDAL_COLORS, medals)) if 12.34 <= m), (None, ""))
-    timed = {0: ("<color %s>" % want, "00:12:34" + stars)}
+    timed = {0: ("<color %s>" % want, "00:12:34")}
     at0 = {k: v for k, v in cells(g, P.CHL_X_TIME).items() if v[1]}
-    check("the best time in its row, in its medal's colour with its stars (%s)" % want, want is not None and at0 == timed and abs(f32(g, P.CH_BEST) - 12.34) < 1e-4, repr(at0))
+    check("the best time in its row, in its medal's colour with its stars (%s)" % want, want is not None and at0 == timed and cells(g, P.CHL_X_STARS) == {0: ("<color %s>" % want, stars.strip())} and abs(f32(g, P.CH_BEST) - 12.34) < 1e-4, repr(at0))
     g.shot(os.path.join(out, "4_first.png"))
     for k in range(1, R):
         nav(g, "down")

@@ -12,7 +12,7 @@ The rows, buttons, tabs and the driver have the item numbers of the other lists 
 from ..consts import *
 from .challenge_levels import near
 from .challenge_list_keys import SEL, list_input
-from .challenge_rows import FRAME, REC, R_LABEL, R_NAME, R_NUM, R_PRESET, R_TAG, R_TIME, R_TRACK, add_text
+from .challenge_rows import FRAME, REC, R_LABEL, R_NAME, R_NUM, R_PRESET, R_STARS, R_TAG, R_TIME, R_TRACK, add_text
 from .common import *
 from .items_list import f32
 from .ops import at, ins
@@ -104,7 +104,7 @@ def emit_week_page(a):
     a.call(ITEMS_CLEAR)
     near(a, f"sub esp,{FRAME}; call wk_read; xor eax,eax", *(f"mov [esp+{off}],eax" for off in (CENTS, N, *(CNT + 4 * k for k in range(4)))), f"call wk_base; mov [esp+{DAY}],eax; xor edi,edi",
          # a day: its name; one to come only that
-         f"wk_build_row:; call ch_row_at; mov [esp+{REC}],edx; lea eax,[edx+{R_NAME}]; mov [edx+{R_NUM}],eax; mov byte [edx+{R_TIME}],0; mov [edx+{R_LABEL}],0; mov eax,[esp+{DAY}]; add eax,edi; call ch_date; mov edx,eax; lea eax,[edi+{TXT_WK_DAY0}]")
+         f"wk_build_row:; call ch_row_at; mov [esp+{REC}],edx; lea eax,[edx+{R_NAME}]; mov [edx+{R_NUM}],eax; mov byte [edx+{R_TIME}],0; mov byte [edx+{R_STARS}],0; mov [edx+{R_LABEL}],0; mov eax,[esp+{DAY}]; add eax,edi; call ch_date; mov edx,eax; lea eax,[edi+{TXT_WK_DAY0}]")
     text(R_NAME, "eax", "edx", "ecx")
     near(a, f"mov eax,[esp+{DAY}]; add eax,edi; cmp eax,{today}; jbe wk_build_known; {rec}; mov [edx+{R_LABEL}],1; lea eax,[ebp+{m('lv_tag_grey')}]; mov [edx+{R_TAG}],eax; mov [edx+{R_TRACK}],{TXT_WK_HIDDEN - TXT_TRACK0}")
     text(R_PRESET, TXT_WK_HIDDEN)
@@ -114,7 +114,7 @@ def emit_week_page(a):
          f"push eax; call tp_cents; add [esp+{CENTS + 4}],eax; inc [esp+{N + 4}]; mov eax,[esp]; call lv_medal; inc [esp+eax*4+{CNT + 4}]; call lv_tag; mov ecx,eax; pop eax; call ch_row_time",
          f"wk_build_next:; inc edi; cmp edi,{WK_DAYS}; jb wk_build_row; call wk_load",
          # the last row, a label without a name: how many days have a time, and their sum
-         f"call ch_row_at; mov [esp+{REC}],edx; lea eax,[edx+{R_NAME}]; mov [edx+{R_NUM}],eax; mov byte [eax],0; mov byte [edx+{R_TIME}],0; mov [edx+{R_LABEL}],1; mov [edx+{R_TAG}],0; mov [edx+{R_TRACK}],{TXT_OPT_EMPTY - TXT_TRACK0}; mov eax,[esp+{N}]")
+         f"call ch_row_at; mov [esp+{REC}],edx; lea eax,[edx+{R_NAME}]; mov [edx+{R_NUM}],eax; mov byte [eax],0; mov byte [edx+{R_TIME}],0; mov byte [edx+{R_STARS}],0; mov [edx+{R_LABEL}],1; mov [edx+{R_TAG}],0; mov [edx+{R_TRACK}],{TXT_OPT_EMPTY - TXT_TRACK0}; mov eax,[esp+{N}]")
     text(R_PRESET, TXT_WK_DAYS, "eax")
     near(a, f"mov eax,[esp+{CENTS}]; test eax,eax; je wk_build_rows; xor edx,edx; mov ecx,6000; div ecx; push eax; mov eax,edx; xor edx,edx; mov ecx,100; div ecx; mov ecx,eax; pop eax")       # eax minutes, ecx seconds, edx hundredths
     text(R_TIME, TXT_WK_TIME, "eax", "ecx", "edx")

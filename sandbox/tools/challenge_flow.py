@@ -708,9 +708,9 @@ def run(g, out, daily):
     show(g, "daily again")
     g.shot(os.path.join(out, "5_daily_again.png"))
     best = week_time(day)
-    gold = "<color %s>%s%s</color>" % (P.CH_MEDAL_COLORS[0], time_text(best), P.medal_stars(0))
+    gold = ["<color %s>%s</color>" % (P.CH_MEDAL_COLORS[0], s) for s in (time_text(best), P.medal_stars(0).strip())]
     raw = [t for k, t in PL.items(g, g.menu) if k == 0]             # with the colour tags
-    check("the best time of the day in its row, in gold (the shortened stretch)", any(gold in t for t in raw), repr(raw))
+    check("the best time of the day in its row, in gold with its stars (the shortened stretch)", all(any(s in t for t in raw) for s in gold), repr(raw))
     check("the same draw again", settings_of(g) == drawn, "now %s, first %s" % (settings_of(g), drawn))
     n0 = g.init_count()
     press(g, on_page(g, P.CH_ITEM_NEXT), wait=0.2)

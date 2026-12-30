@@ -99,11 +99,12 @@ def at(day, sel, last=0):
 
 
 def cells(g):
-    """The eight rows on the screen: [(item type, name, track, preset, time)], the texts without tags."""
+    """The eight rows on the screen: [(item type, name, track, preset, time and stars)], the texts without tags."""
     its = C.items(g, raw=True)
     first = km(g, "km_rowcell")
     clean = lambda n: C.untag(its[n][2].split("<color 0 0 0 0>")[0]).strip()
-    return [(its[k][0], clean(k), *(clean(first + 3 * k + c) for c in range(3))) for k in range(8)]
+    of_row = {round((its[n][1] - P.CH_Y_ROW0) / P.CH_Y_ROW_STEP): " " + clean(n) for n in range(len(its)) if abs(C.item_x(g, n) - P.CHL_X_STARS) < 0.5}
+    return [(its[k][0], clean(k), *(clean(first + 3 * k + c) for c in range(2)), clean(first + 3 * k + 2) + of_row.get(k, "")) for k in range(8)]
 
 
 def stars(day, seconds):

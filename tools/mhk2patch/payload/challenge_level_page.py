@@ -7,7 +7,7 @@ and the pager (for the mouse; the keys have left and right on a row).
 from ..consts import *
 from .challenge_levels import near
 from .challenge_list_keys import SEL, list_input
-from .challenge_rows import FRAME, NUM, PRESET, REC, R_LABEL, R_NAME, R_NUM, R_PRESET, R_TAG, R_TIME, R_TRACK, TRACK, add_text
+from .challenge_rows import FRAME, NUM, PRESET, REC, R_LABEL, R_NAME, R_NUM, R_PRESET, R_STARS, R_TAG, R_TIME, R_TRACK, TRACK, add_text
 from .common import *
 from .items_list import f32
 from .ops import at, ins
@@ -25,7 +25,7 @@ def emit_level_page(a):
     # the rows: the name ("Level 2.3"), the one selected in green, a locked one grey; the track; the preset
     near(a, f"lv_build_row:; call ch_row_at; mov [esp+{REC}],edx; mov eax,[ebp+{m('km_lvlist')}]; mov ecx,[ebp+eax*4+{m('km_lvtop')}]; add ecx,edi; mov [esp+{NUM}],ecx; lea eax,[ecx+1]; call lv_nums",
          f"push ecx; push eax; push {TXT_LV_NAME}; lea eax,[edx+{R_NAME}]; mov [edx+{R_NUM}],eax; push eax; call tune_printf; add esp,16; mov edx,[esp+{REC}]; mov ecx,[esp+{NUM}]",
-         f"mov byte [edx+{R_PRESET}],0; mov byte [edx+{R_TIME}],0; mov [edx+{R_LABEL}],0; call lv_cur; cmp eax,ecx; lea eax,[ebp+{m('lv_tag_on')}]; je lv_build_row_tag; xor eax,eax",
+         f"mov byte [edx+{R_PRESET}],0; mov byte [edx+{R_TIME}],0; mov byte [edx+{R_STARS}],0; mov [edx+{R_LABEL}],0; call lv_cur; cmp eax,ecx; lea eax,[ebp+{m('lv_tag_on')}]; je lv_build_row_tag; xor eax,eax",
          f"test byte [ebp+ecx+{m('km_lvmed')}],{LV_LOCKED}; je lv_build_row_tag; lea eax,[ebp+{m('lv_tag_grey')}]",
          f"lv_build_row_tag:; mov [edx+{R_TAG}],eax; mov eax,ecx; call lv_key; mov [esp+{PRESET}],edx; xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx; dec eax; mov edx,[esp+{REC}]; mov [edx+{R_TRACK}],eax",
          f"mov eax,[esp+{PRESET}]; add edx,{R_PRESET}; call tune_preset_name",

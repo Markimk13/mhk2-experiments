@@ -170,7 +170,7 @@ def ghosts(g, out):
 
 
 def row_colors(g):
-    """{row: [colour of the name, of the track, of the preset, of the time]} of the rows shown (None: an empty cell)."""
+    """{row: [colour of the name, of the track, of the preset, of the time, of the stars if there are any]} of the rows shown (None: an empty cell)."""
     got = {}
     for n, (typ, y, s) in enumerate(C.items(g, raw=True)):
         row = (y - P.CH_Y_ROW0) / P.CH_Y_ROW_STEP
@@ -186,7 +186,7 @@ def one(g, what, row, on, medal):
     got = row_colors(g)
     c = ORANGE if on else GREEN
     time_ = None if medal == 0 else color_of(medal) or c
-    want = [WHITE if on else GREEN, c, c, time_]
+    want = [WHITE if on else GREEN, c, c, time_] + [color_of(medal)] * (medal in (1, 2, 3))
     others = [k for k, v in got.items() if k != row and any(x in (ORANGE, GREEN) or x == WHITE for x in v)]
     check("%s: row %d %s" % (what, row, "orange" if on else "green"), got.get(row) == want and not others, "%r, wanted %r, others %r" % (got.get(row), want, others))
 

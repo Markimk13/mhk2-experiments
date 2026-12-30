@@ -327,8 +327,8 @@ versions stay.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** a new medal has a green line of its own, also behind the finish line: *Neue Medaille* (new medal), with the level that it opens, for example
   *Neue Medaille, Level 1.8 freigeschaltet* (new medal, level 1.8 unlocked). Bronze has one star behind its name, silver two and gold three.
-  The same stars stand behind your best time in every list of challenges, on the challenge page and on the pause page.
-  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
+  The same stars stand behind your best time in every list of challenges, on the challenge page and on the pause page. In the lists, they have a column of their own.
+  ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** the countdown shows the name of the challenge and its preset, for example *Level 6.5* and *Glatteis*. Both fade out with the *GO*. After *Neustart* (restart), it does not come again.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** behind the finish line, Enter or a click on *Rennen wiederholen* (repeat race) starts the race again at once. Your time, medal and
