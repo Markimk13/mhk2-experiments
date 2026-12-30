@@ -75,4 +75,6 @@ None known since 2026-12-28 (`jobs.py classtest`: 19 scenarios, 0 failed).
 - **`E2E_PLANNERS` forgotten** (`items_fall.py`): every run stops at the start with an AssertionError in `write`. Not flaky, the call is wrong.
 
 `items_fall.py hits`, open: in 4 of 7 runs on 2026-12-30 a computer kart's case never came (mostly the Glibberkugel) before the 170 s (`FALL_SECS`) were over; "0 wrong" in all 7.
+`hud_look.py --track`, open: it drives on Fabrik whatever the number (1, 3, 4 and 6 tried, 2026-12-30). For picture 16 it needs `--seconds 2.5` (at 4 s the kart hits a pillar).
+
 Still not a pass or fail test: `items_fall.py hitsfall` and `hitsown` often miss cases (before and after this repair), "wrong" is what counts there.

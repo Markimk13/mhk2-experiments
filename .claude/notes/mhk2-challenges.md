@@ -55,7 +55,10 @@ texture `Boden_Start_UV` of level.bsp; there is no object to move).
   0x490C70, lap number = [Hud+20h+4*[Hud+4]] + 1, formatted by 0x4946D0 / 0x494EB0, drawn at
   0x4190EF (x 100, since 1.14 x 126: `HUD_TEXT_X`; y 20, scaled). The patch's speed line hooks 0x41920D (`HUD_SPEED_HOOK` in the
   patcher) and draws with `HUD_DRAW_TEXT` 0x490820; a challenge branch swaps text id and number at
-  the lap text the same way. Text 102 at 0x419212 is the next line (not looked at).
+  the lap text the same way. Text 102 at 0x419212 is the next line: *Zeit*, first of the times top right.
+  **Trap: one x for both sides.** Hud::Draw keeps the x of the lap line at [esp+20h] and uses it again for the times top right:
+  0x4193BA, x of a time = the screen's width - it. `hud_x` moved it to 126 (e700fe6), so all times stood 26 units too far left and ran into
+  "Best Time". Since ada111a `hud_speed` writes the game's 100 back when the three lines are drawn (test_hud_times_keep_their_place).
 - **Metres**: path length = (length of the left + right edge spline) / 2, fn 0x4437F0 (ecx =
   TrackPath [[0x5E8520]+1Ch], spline length 0x493EC0). Progress is not exactly arc length, but in
   the three test runs the kart covered 1950..2250 units per unit of progress where it drove clean
@@ -1367,8 +1370,8 @@ User: "alle 96 sind dann über den multiplayer möglich", "also levels bleiben a
 - **The name at the start:** every challenge. `ch_start` (eax = page) is the one way into the race from a page (level, daily and Zufall, Gespeicherte, two) and sets `km_chintro` = 2; `ch_intro` in `ch_grid` counts down at each start and restart, at 1 it writes both names
   (`km_chintxt`), `race_hud` draws them through phase 1, the whole countdown (+13Ch, 4.0 down to 0), and they fade with the *GO* in the first 2 s of phase 2 (e937511): +13Ch goes on below 0, the game draws the numbers at 0x419954 from x = +13Ch + 1, f = x - trunc(x): scale 2 + f, opacity (1 + f) / 2, so the *GO* goes from 1 to 0 between 0 and -2 s. Both texts take that opacity in their colour tags. A pause stops +13Ch. Test: `challenge_two.py fade`, `series`. y 84 and 118, between the time left at the top and the numbers. **In phase 0** (the camera, the real game waits there for Enter) the game draws no display, so nothing can stand there without a new hook.
   The test builds skip phase 0 (`prep_fps.py`, 0x407081); its bytes written back live show it.
-- **Room for the names top right** (f83e1de, user 2026-12-30: "die anzeige rechts oben überlappt bei Spieler 2 leicht mit der zeit"): the game's labels start 200 units left of the right edge and leave 73 for a name; "Spieler 1" is 79 wide, "Giocatore 1" 104. For two players all labels start at 240
-  (`TP_HUD_LABEL_X`, `ch_hudlabel` at 0x419221), the same for both players and all languages.
+- **Room for the names top right** (f83e1de, user 2026-12-30: "die anzeige rechts oben überlappt bei Spieler 2 leicht mit der zeit"): the game's labels start 200 units left of the right edge, its times 100, so a name has 100 (it was 73 while the times stood too far left, see "Lap text"; that was the fault here). "Giocatore 2" is 104 wide, the Japanese "Player 2" 98. For two players all labels start at 220 (240 until ada111a)
+  (`TP_HUD_LABEL_X`, `ch_hudlabel` at 0x419221), the same for both players and all languages. One player, the driver's own line: the names have 100 too. Widest: "Schneemann" 95, "Bonhomme" 93; the Japanese Moorfrosch was 112 and has the scale 0.4 (90).
 - **The winner's time** on the page after a round is green (`TXT_TP_TIME_WIN`, `km_tpwin`); a tie: none (f83e1de, user 2026-12-30).
 - **Top right for the second player** (menu rule 18): the first player's time, then the own best one (`tp_row_first`, `tp_row_second`), then *Fallen*. A missing time is -1.0 = "--:--:--", never a missing row (user, 2026-12-27). Behind the finish line a faster own time stands first; a tie keeps the order.
   The result pages of a turn (89fc016, `tp_result_lines` in `payload/challenge_result.py`, both pages): "Spieler 1 ist dran" in gold, the time left; two columns (`ch_result_row`) with *Zeit*, then the first player's time and *Bestzeit*
