@@ -20,11 +20,11 @@ Adds two engine classes ("200 cc", "250 cc") next to 50 / 100 / 150 cc:
 
 And a sixth class, "Tuning", unlocked by winning championship 2 in 250 cc (hidden until then):
 choosing it shows a page where gearing, pull, grip, weight, brakes, steering and downforce of
-the kart, the gravity and the pace of the computer karts are set. The values are kept in
+the kart and the gravity are set. The values are kept in
 settings.dat and apply to every kart in the race. The page's top row, "Vorlage", copies built-in
-presets (the five classes and eleven more) into them.
+presets (the five classes and fifteen more) into them.
 
-It also adds a switch "60-FPS-Fahrphysik" to the options menu (off by default).
+It also adds a switch "60-FPS-Fahrphysik" to the options menu (on by default).
 The stock game derives the wheel springs from the length of the physics step,
 so above ~100 FPS the kart sags onto its chassis: it gets slower, slippery and
 hops. Switched on, the springs are always the ones the game has at 60 FPS.

@@ -310,7 +310,7 @@ of 2 karts.
 | A homing missile with *Reach* 1200 % | It flies for 180 s instead of 15 s |
 | A homing missile with *Speed* 50 %, 100 %, 200 %, 400 % and 1200 %, in 150 cc | 50 (lifted to the karts' top speed), 70, 140, 280 and 840 units/s; with a target 50, 90, 180, 360 and 1080 units/s |
 | A homing missile with *Speed* 100 % in 250 cc | 86 units/s, with a target 110 units/s |
-| A homing missile with *Speed* 50 %, and the top speed of the karts | 61 units/s for both in 250 cc, 67 in *300 cc*, 91 with *Rakete* |
+| A homing missile with *Speed* 50 %, and the top speed of the karts | 61 units/s for both in 250 cc, 67 in *300 cc*, 91 with *Rocket* |
 | A homing missile with *Speed* 1200 %, fired at a kart 8 times | 7 or 8 hits, at 60 and at 200 FPS |
 | How large a homing missile with *Reach* 50 %, 300 % and 1200 % looks | 0.5, 3 and 12 times the game's size |
 | A hit by the homing missile, the slime ball or the fake box, until the game puts the kart back | 3.0 s for Moorhuhn; 1.8 s to 3.0 s for the others, because each driver has its own animation |

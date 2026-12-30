@@ -4,8 +4,8 @@
 
 This page is for developers. Players find everything they need on the other pages.
 
-The patch makes 119 small patches in the original code. It adds about 26 700 bytes of new code
-and 7700 bytes of data in a new section, `.mod200`.
+The patch makes about 370 small patches in the original code. It adds about 247 000 bytes of new code
+and data in a new section, `.mod200`.
 
 ## 200 cc, 250 cc and unlocking
 
@@ -401,7 +401,8 @@ and 7700 bytes of data in a new section, `.mod200`.
 - **Highscore lists of own settings** (1.14, issue #41). `ch_custom` decides from the live
   settings whether a championship is custom: karts other than 7, with *Pro Fahrer* off a *Tempo* other than
   *Standard*, and with *Pro Fahrer* on a character's *Tempo* other than *Standard*, a character off or a size
-  other than 100. A custom championship adds 2 to its championship index before the game folds
+  other than 100 or a *Stärke* other than *wie Größe*. The tab *Strecke* counts too (`reset_custom`: laps and waits), and so do
+  the [Items](#items). A custom championship adds 2 to its championship index before the game folds
   it into the class's block, so it uses free entries of the championship tables. The highscore
   browser shows these lists as classes 22 to 27.
 - **Hidden rows have no effect** (1.14, issue #41). `opp_hidden` says which rows a tab hides: *Tempo* and *Verbesserte
@@ -423,9 +424,9 @@ and 7700 bytes of data in a new section, `.mod200`.
 
 The page *Items* (1.14, issue #43) is menu page 28h, the list of presets 29h, the grid 2Ah and
 the strengths of one item 2Bh, the variants of one item 2Eh. The grid shows the cells of *Anteil* and,
-until the variants are open, *Spezial* (rows 46..61), and a button per item; the strengths page shows the item's cells in up to six slots (rows
-88..93, mapped through `itemx_tab` by the chosen item, a dword at 0x8850C0). Its row *Alle
-Items* (rows 82..87) has no cell of its own: it shows the items' common value or *verschieden*,
+until the variants are open, *Spezial* (rows 46..61), and a button per item; the strengths page shows the item's cells in up to seven slots (rows
+103..109, mapped through `itemx_tab` by the chosen item, a dword at 0x8850C0). Its row *Alle
+Items* (rows 83..89) has no cell of its own: it shows the items' common value or *verschieden*,
 and a step writes every cell of the column. The page's
 values are in `settings.dat` (see [Save file](#save-file)). `items_on` (at the race start, from
 `kart_char`) reads them only in championships (GameParameters +1Ch 1 or 3) and writes this
@@ -1137,7 +1138,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   `a_top` stops in a race once a *Turbodose* is on (car + 274h = 7). `a_beats` counts records in
   a highscore list and on a track where an earlier record of this save is. The bits for this,
   one per slot of the record table (the list's row + track − 1, 192 bits), are in a block of
-  their own: GameParameters + 89Ch (the entry of 50 cc, track 10), the marker `REC1`, then
+  their own: GameParameters + 888h (the entry of 50 cc, track 10), the marker `REC1`, then
   `REC_BITS`. A save without the marker gets the bits of `rec_bits` (bit class × 8 + track − 1,
   1.13 builds before 2026-12-06) for 50 cc to 250 cc; the tuning class's old bits are dropped, because they do
   not say which preset's list.
@@ -1265,7 +1266,7 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   again as item 7 at y 475. The stats page is 24h:
   three pairs of labels, the names with `<halign right>` at x −410, the values with
   `<halign left>` at x 410 (the item's x moves the edge that the text aligns to). The
-  achievements are page 25h: 8 rows at full size that scroll (the menu's » « fit only unscaled text), *Zurück*, the explanation and the progress.
+  achievements are page 25h: 7 rows at full size that scroll (the menu's » « fit only unscaled text), *Zurück*, the explanation and the progress.
   The texts are 600 on (names), 1520 on (explanations) and 680..698.
 - **Hidden achievements (1.13).** `ach_hidden` says whether an achievement of `ACH_TUNING`
   (*Tuning-Meister*, *500 km/h*, *Formel 1*, *Alle Vorlagen*, and since 1.14 the four of *Gegner*) is hidden: not
@@ -1424,8 +1425,8 @@ patch keeps its records.
   championships. The game uses only 8 tracks and 4 championships. The new records are in unused
   slots (tracks 33 to 64 and championships 11 to 20): the 150 cc rows for 200 cc, the 100 cc
   rows for 250 cc, and the 50 cc rows for the tuning class. The lists of the presets *Rakete* to
-  *Jupiter* (1.13) are eight entries each from 72, 80, 88, 104, 112, 120, 136, 144, 152, 168,
-  176, 184, 16 and 24 (`class × 64 + track`). A save from before holds the game's default
+  *Maximale Energie* are eight entries each from 72, 80, 88, 104, 112, 120, 136, 144, 152, 168,
+  176, 184, 16, 24 and 40 (`class × 64 + track`). A save from before holds the game's default
   entries there.
 - **60 FPS switch.** Three unused padding bytes of the settings object, offset 0x49. The bytes
   `4F 46 46` (`OFF`) mean off, anything else on, so a new save starts with the switch on. The
@@ -1451,30 +1452,30 @@ patch keeps its records.
   | 0x2D9C | `V11D` (1.11): *V1.1-Daten* is on |
   | 0x2DA0 | `NOUP` (1.12): *Nach Updates suchen* is off |
   | 0x2DA8 | `PE20` (1.13): the number of the preset loaded last counts 20 built-in presets. Without it, an own slot's number (19 to 26) moves up by one. |
-  | 0x2DAC | `KRTS` (1.14): *Computer-Karts* is the dword at 0x2E70: the karts of the race, 7 to 50 (the page shows it minus the human players). Without it, 7. |
+  | 0x2DAC | `KRTS` (1.14): *Computer-Karts* is the dword at 0x2E70: the karts of the race, 2 to 50, or 1 for *Zufall* (the page shows it minus the human players). Without it, 7. |
   | 0x2DB0 | `BACK` (1.14): *Startplatz* is the dword at 0x2E74: 0 *nach Wertung*, 1 *ganz hinten*. Without it, 0. |
-  | 0x2BFC | `ROUT` (1.14): *Abkürzungen* is the dword at 0x2BF8, behind the bits of *Gut gemixt*: 0 *Nur Du*, 1 *Auch Gegner*. Without it, 0. |
-  | 0x2DB4 | `TOUR` (1.14): the [walkthrough](#walkthrough): the step at 0x2DB8, the pages done at 0x2DBC, the pages that wait at 0x2DC0. Without it, the game takes the start from the won championships. |
+  | 0x2BF8 | `ROUT` (1.14): *Abkürzungen* is the dword at 0x2BF4, behind the bits of *Gut gemixt*: 0 *Nur Du*, 1 *Auch Gegner*. Without it, 0. |
+  | 0x2DB4 | `TOU3` (1.14): the [walkthrough](#walkthrough): the step at 0x2DB8, the pages done at 0x2DBC, the pages that wait at 0x2DC0. Without it, the game takes the start from the won championships. |
   | 0x2DC4 | Only builds 1.14-pre134 to pre163: *Runterfall-Zeit*, 0 to 400 %, with the marker `FALL` at 0x2D8C. The game turns it once into *Wasser / Abgrund*, 1.25 s for 100 % rounded to half a second (100 % is *Standard*). |
 - **Mix presets of *Gut gemixt*** (1.14). In the entry of 50 cc, track 60, behind the settings of the challenges and the language: at
   0x2BE8 the marker, `MIX0` while the look at older times (`ach_first`) is still to come, then `MIX1`. The 64 bits follow at
   0x2BEC. Without a marker, all bits are 0. *Erfolge zurücksetzen* clears them. Older versions do not read them.
 - **Pro Fahrer and Fahrer** (1.14). A highscore entry that the game never reaches: 50 cc, track
-  58, offset 0x2AFC, 0xB4 bytes:
+  58, offset 0x2AF8, 0xB4 bytes:
 
   | Offset | Content |
   | --- | --- |
-  | 0x2AFC | `FIGR`: this save has the rows below. Without it, *Pro Fahrer* is off, every *Tempo* *Standard*, every *Verbessert* off. |
-  | 0x2B00 | *Pro Fahrer*: 0 *Aus*, 1 *An*. Up to 1.14-pre40, 2..5 were the four presets: the game converts them once to *An* with that preset chosen. |
-  | 0x2B04 | *Tempo* of the seven characters (dwords, *Standard* = −125) |
-  | 0x2B20 | *Verbessert* of the seven characters (0 or 1) |
-  | 0x2B3C | *An* of the seven characters (0 or 1) |
-  | 0x2B58 | *Größe* of the seven characters, then *Du* at 0x2B74. The low byte is the size: up to 200 the percent, 201..208 for 225..400 % in steps of 25. The next one is *Stärke*: 0 *wie Größe*, 1..16 for 50..200 % in steps of 10, 17..24 for 225..400 % in steps of 25, 25..27 for 25, 30 and 40 %. So a save without *Stärke* reads as *wie Größe*. |
-  | 0x2B78 | The chosen entry of the list *Fahrer*: 0 *Geändert*, 1..15 the presets, 0x20..0x27 the own slots |
-  | 0x2B7C | Not used any more. Up to 1.14-pre90: *An*, *Größe* and *Du* of the single *Eigene* while a preset is chosen (15 bytes) |
-  | 0x2B8C | `FGSZ`: this save has the sizes. Without it, every size is 100. |
-  | 0x2B90 | Not used any more. Up to 1.14-pre90: *Tempo* and *Verbessert* of the single *Eigene* (14 words) |
-  | 0x2BAC | `FGON`: this save has *An*. Without it, every character is on. |
+  | 0x2AF8 | `FIGR`: this save has the rows below. Without it, *Pro Fahrer* is off, every *Tempo* *Standard*, every *Verbessert* off. |
+  | 0x2AFC | *Pro Fahrer*: 0 *Aus*, 1 *An*. Up to 1.14-pre40, 2..5 were the four presets: the game converts them once to *An* with that preset chosen. |
+  | 0x2B00 | *Tempo* of the seven characters (dwords, *Standard* = −125) |
+  | 0x2B1C | *Verbessert* of the seven characters (0 or 1) |
+  | 0x2B38 | *An* of the seven characters (0 or 1) |
+  | 0x2B54 | *Größe* of the seven characters, then *Du* at 0x2B70. The low byte is the size: up to 200 the percent, 201..208 for 225..400 % in steps of 25. The next one is *Stärke*: 0 *wie Größe*, 1..16 for 50..200 % in steps of 10, 17..24 for 225..400 % in steps of 25, 25..27 for 25, 30 and 40 %. So a save without *Stärke* reads as *wie Größe*. |
+  | 0x2B74 | The chosen entry of the list *Fahrer*: 0 *Geändert*, 1..15 the presets, 0x20..0x27 the own slots |
+  | 0x2B78 | Not used any more. Up to 1.14-pre90: *An*, *Größe* and *Du* of the single *Eigene* while a preset is chosen (15 bytes) |
+  | 0x2B88 | `FGSZ`: this save has the sizes. Without it, every size is 100. |
+  | 0x2B8C | Not used any more. Up to 1.14-pre90: *Tempo* and *Verbessert* of the single *Eigene* (14 words) |
+  | 0x2BA8 | `FGON`: this save has *An*. Without it, every character is on. |
 - **Items** (1.14). A highscore entry that the game never reaches: 50 cc, track 57, offset
   0x2A44, 0xB4 bytes:
 
@@ -1485,8 +1486,8 @@ patch keeps its records.
   | 0x2A4C | *Spezial-Items* in % (0..100) |
   | 0x2A50 | *Pro Item*: 0 *Aus*, 1 *An* |
   | 0x2A54 | The 37 cells of the grid as dwords, column by column: *Anteil* and *Spezial* of the eight items, then *Größe*, *Dauer*, *Schub*, *Treffer*, *Reichweite* of the items that have them (*Dauer* in hundredths of a second, the others in %), then *Liegezeit* in s (0 *Nie*) of Wurfloch, Fakebox and X-Feld at 0x2AD8 and *Tempo* of the Lenkrakete in % at 0x2AE4 |
-  | 0x2AEC | The chosen entry of the list: 0 *Geändert*, 1..19 the presets, 0x20..0x27 the own slots |
-  | 0x2AF0 | `ITM9`: this save has the cells. With `ITM8` (1.14-pre), three built-in presets had other values: a chosen one is chosen again, so the save gets its values of now. *Geändert* and the own slots keep theirs. With `ITM7` or an older marker (1.14-pre), *Tempo* becomes 100 %. With `ITM6` (1.14-pre), a chosen built-in preset is chosen again too. With `ITM5` (1.14-pre), *Treffer* is in hundredths of a second and becomes %, to the nearest 25 %. With `ITM4` (1.14-pre), *Dauer* is in % and becomes hundredths of a second. Both happen once, in both copies of the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie* first. Without any of them, *Pro Item* is off and *Standard* chosen. |
+  | 0x2AEC | The chosen entry of the list: 0 *Geändert*, 1..20 the presets, 0x20..0x27 the own slots |
+  | 0x2AF0 | `ITMA`: this save has the cells. With `ITM9` or `ITM8` (1.14-pre), some built-in presets had other values or no *Anzahl*: a chosen one is chosen again, so the save gets its values of now. *Geändert* and the own slots keep theirs. With `ITM7` or an older marker (1.14-pre), *Tempo* becomes 100 %. With `ITM6` (1.14-pre), a chosen built-in preset is chosen again too. With `ITM5` (1.14-pre), *Treffer* is in hundredths of a second and becomes %, to the nearest 25 %. With `ITM4` (1.14-pre), *Dauer* is in % and becomes hundredths of a second. Both happen once, in both copies of the cells. With `ITM3` (1.14-pre), the three cells of *Liegezeit* become *Nie* first. Without any of them, *Pro Item* is off and *Standard* chosen. |
 
   Up to 1.14-pre90 the cells of the single *Eigene* were in the free highscore entry 56, offset
   0x2990, in the same order.

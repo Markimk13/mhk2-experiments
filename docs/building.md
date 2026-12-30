@@ -35,8 +35,8 @@ If your exe is different:
   `mhk2-01.dat` stay when you switch on *Settings → V1.1 data* (*Einstellungen → V1.1-Daten*).
 - **English version:** its `data\mhk2-00.dat` works with the exe from the zip (tested
   2026-12-01). It has the same text numbers as the German one, and the V1.1 track data built in,
-  so *V1.1 data* (*V1.1-Daten*) is always on there. The game's own texts then come in English, and the patch's
-  texts in the language of the zip. The English exe is not tested.
+  so *V1.1 data* (*V1.1-Daten*) is always on there. All texts are in the language of *Settings → Language* (*Einstellungen → Sprache*). In
+  English, the game's own texts stay the original ones. The English exe is not tested.
 - **Tell us about it.** Open an [issue](https://github.com/Markimk13/mhk2-experiments/issues).
   Give the file size, the SHA-256 and the file version (Properties → Details). Also tell us
   where the game comes from: CD or box, edition, update, language. Do not upload the exe.
@@ -99,4 +99,4 @@ py tools\make_release.py "<game folder>\MHK2-XXL.exe" "<mhk2-01.dat of the V1.1 
 
 This builds the release zip into `dist\`, with the texts of all languages. The zip also gets the
 V1.1 `mhk2-01.dat` as `data\mhk2-01.dat`. The script checks its SHA-256 (it starts with
-`f73c0c9d811617df`). It refuses to build when `CHANGELOG.md` has no section for the release.
+`f73c0c9d811617df`). It refuses to build when `CHANGELOG.md` has no section for the release, or no *In short* line in it.

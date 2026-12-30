@@ -59,7 +59,7 @@ ST_A_NEW = ("a_top", "a_beats", "rec_bits", "rec_bits2")   # zero after the conv
 # preset's list has its own. They live in an entry the game never reaches (50 cc, track 10),
 # behind the marker REC_MAGIC. A save without it gets zeros, then the bits of rec_bits for the
 # classes 0..4 (rec_slot); the tuning class's old bits are dropped (they do not say which list).
-REC = 0x234 + 9 * 0xB4              # 89Ch
+REC = 0x234 + 9 * 0xB4              # 888h
 REC_MAGIC = 0x31434552              # "REC1"
 REC_BITS = REC + 4
 REC_DWORDS = 192 // 32

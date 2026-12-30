@@ -75,7 +75,7 @@ only the keys that do something there.
 | A row or a cell of a table | A random value, never the one it has now | The default value |
 | The row of a preset | A random built-in preset | *250 cc* on *Tuning*, *Off* on the other tabs |
 | A tab, or a button below it | The same as the button *Random* | The same as the button *Defaults* |
-| A list of all presets | The same as its button *Random* | *250 cc* or *Default* (*Standard*) |
+| A list of all presets | The same as its button *Random* | *250 cc* or *Standard* |
 | A button on a page with values | Nothing | The same as the button *Reset* (*Zurücksetzen*) of that page |
 | The button *Strengths* or *Variants* of an item | Nothing | The values of this item |
 

@@ -26,7 +26,7 @@ It also has a few switches for convenience:
 > **Kurz auf Deutsch:** Ein Fan-Patch für Moorhuhn Kart 2 XXL: die Klassen 200 cc und 250 cc,
 > eine Tuning-Klasse, unter *Meisterschaft wählen → Erweitert* die Seiten *Gegner* (bis zu 49
 > Computer-Karts) und *Items* (Anteil und Stärke jedes Items, bis zu fünf Varianten davon), kurze Rennen unter *Rennmodus → Herausforderung* (auch täglich),
-> eigene Phantom-Karts sowie Statistik und 39 Erfolge unter *Bestzeiten → Statistik*.
+> eigene Phantom-Karts sowie Statistik und 43 Erfolge unter *Bestzeiten → Statistik*.
 > Dazu kleine Schalter für die Bequemlichkeit: *60-FPS-Fahrphysik*, *Alles freigeschaltet*,
 > *V1.1-Daten* (die Streckendaten des Updates V1.1 liegen im ZIP) und *Nach Updates suchen*
 > (der Knopf *Update auf … verfügbar* im Hauptmenü).
