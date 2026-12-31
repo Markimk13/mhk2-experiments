@@ -44,6 +44,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x8850B8 | ITEM_K (1.13, #42): speed factor of the thrown power-ups for this race (top speed of the class / of 150 cc, at most 2), 0 = stock |
 | 0x8850BC | INPUT_SYNC (1.13): frames since the frame loop started, up to INPUT_SYNC_FRAMES (no input from the loading) |
 | 0x8850C0 | ITEMX_SEL (1.14, #43): the item of the page of strengths 2Bh, 8 = *Alle Items* |
+| 0x8850C4..0x8850FB | SHOT (1.14): the key F12: held, note, its time, count and duration (tests), the rest only while a picture is taken |
 | 0x885100..0x8851FF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*, +E0h..+F0h this race for the result line RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT; 1.14: +F4h CH_PRESET, +F8h CH_BESTCHAR) |
 | 0x885200..0x88521F | update check |
 | 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit (0..31, debug display), +0Ch unused since 1.14 (laps per kart: `km_lapmask`), +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
@@ -1243,3 +1244,15 @@ User: "ausgegraute buttons sollten generell keinen focus bekommen", "ausnahme si
   beside the items), a click on *Level* or the two players' page took "offer -1" and drew another preset (`ch_offer_input` checks it now). `real_press` looks up an address in
   `C.MOUSE_EXE`: set it to the exe that runs.
 - **Check**: `grey_focus.py` (every page; `KEEP` = the exceptions; a new grey button that takes the focus fails it).
+
+## The key F12: a picture of the game (1.14, user 2026-12-31)
+
+- **What:** *F12* saves the game's picture as `screenshots\YYYY-MM-DD HH-MM-SS.png` in the game folder (menus, race, pause, two players). Then "Screenshot gespeichert" at the
+  bottom left for 2.5 s; "Screenshot nicht gespeichert" when it fails. The start page has the grey hint "F12: Screenshot". Neither is ever in a file. Not on loading screens (no messages are read there).
+- **Code:** `payload/screenshot.py`, constants `SHOT_*` in `consts/extras.py`, texts 1175..1177 (key `shot`). Hook: the one call of App::Show (0x47CED0) at 0x47CF4A, which every picture of the game takes:
+  first the picture, then the line, then ShowRaster. Where App::Show was called from tells the menu's frame (0x415CF3) from the race's (0x405F6F).
+- **PNG without compression** (about 6 MB in Full HD): the exe only reads PNG, deflate is not linked in; crc32 (0x4FEEF0) and adler32 (0x506A60) are.
+- **No jump:** the time taken is added to the frame loop's clock 0x87B110. 6 to 15 ms in windows up to 900 x 528; larger test windows do not start, so Full HD is not measured.
+- **Font trap:** the text renderer has no default font of the menu. A text drawn outside a page needs `<font 30px_white>`, else it comes in `debug.bmp`: thin, and without kana. Its scale is +4Ch / +50h.
+- **Tests press it** with bit 12 of `REP_INJ`; bit 31 = read the game's map of keys without the focus. Nothing in the exe uses F12, and keys cannot be assigned in the game.
+- **Test:** `screenshot_test.py`.

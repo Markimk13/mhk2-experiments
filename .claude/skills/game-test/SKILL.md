@@ -86,6 +86,7 @@ By module of `tools/mhk2patch/payload/` (2026-12-30), when the change is inside 
 | `grid.py`, `hotkeys.py`, `menu_input.py`, `question_page.py` | `grid_test.py`, `hotkeys_test.py`, `mouse_pages.py`, `grey_focus.py`, `nav_test.py`, `enter_test.py`, `click_test.py` |
 | `menu.py`, `update_check.py`, `language.py`, `font_letters.py` | `load_input_test.py`, `classtest.py update`, `language_test.py` |
 | `pics.py`, `logo.py` | `challenge_pics.py`, `logo_look.py` |
+| `screenshot.py` | `screenshot_test.py` |
 | `tour.py` | `tour_test.py` |
 | `highscores.py`, `driver_list.py`, `driver_trial.py` | `hs_presets_test.py`, `hs_version_test.py`, `driver_scores.py`, `driver_trial.py` |
 | `phantoms.py`, `second_phantom.py` | `ghosttest.py`, `phantom_timing.py`, `phantom_two.py` |
