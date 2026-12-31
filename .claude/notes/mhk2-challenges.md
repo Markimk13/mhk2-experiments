@@ -1159,7 +1159,7 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
 
 - **User:** "kann man auch die gespeicherten in 8er gruppen darstellen?", "daher immer 1-8, 9-16, 17-24 etc. zusammen anzeigen, bei rechts +8 bleibt es dann auf derselben zeile";
   "gespeichert sollte auch hochgezählt werden, sodass es wie bei den leveln dargestellt werden kann (challenge page und pause page), wenn ein normales level gespeichert wird, bekommt es im pause menu beide labels".
-- **Layout** (all five pages): tabs 116, preset or offers 146, driver 174, values 204, head of the list 268, the seed 286 above the track's picture (306, the map 399), 8 rows from 294 step 22, medal times 476, buttons 508, *Zurück* 550. The driver's picture is
+- **Layout** (all five pages): tabs 116, preset or offers 146, driver 174, values 204, head of the list 268, the seed 290 above the track's picture (310, the map 403), 8 rows from 294 step 22, medal times 476, buttons 508, *Zurück* 550. The driver's picture is
   right of the preset, the track's left of the list, the map below. The line of the best time (446) is only on Täglich, Zufall and the question before *Löschen*: a list has it in the row. *Auswahl* 290. Two players since package 7: the rows of Zufall in their places (290, 318), *Fallen* 346, points 378, status 412, reset 442, the rule 476; the times in the second turn and the result at 290 / 318.
 - **Rows** (`payload/challenge_rows.py`): a page fills `km_rows` (`CHL_ROW_SIZE` bytes per row: number, track, colour tag, preset, time), `ch_rows` makes the buttons (items 0..7), `ch_row_cells` the other columns as labels. The button's text ends with invisible
   letters (`CHL_ROW_FILL`), so the mouse has the whole row; tools that read a row must take them out. `ch_rows_look` (from `menu_pics`) makes the chosen row's name green when the cursor is elsewhere, orange under it.
@@ -1312,7 +1312,7 @@ User: "unter gespeichert sollte man mmN alles (vorlage+fahrer) auswählen könne
 - **The stars behind a best time** (cb2e3ba): `lv_tag` (also behind `ch_tags`) gives as closing tag the stars and `</color>` (`ch_tag_end0..2`, `medal_stars(k)`), so every time in its medal's colour has them: lists (there in a column of their own, see *Rows*), best time and known line, pause page.
   The medal times on the pause page have them behind the medal's name. Not there: the medal times on the challenge page (the line would run into the picture of the track), the counts in the head, the times on the result page, the HUD, two players.
 - **Old files**: written by the game of 1.14-pre282, all entries, times and choices right; `challenges.dat` of 1.13 stays untouched and is not read, as before.
-- **Seed or date** (ba7d5b1; user: "der sollte schon bei der strecke stehen z.b. über dem bild der strecke"): `CH_Y_SEED` 286, `CH_X_SEED` = the middle of the track's picture, on every page. For it the picture went from 292 to 306 and the map from 388 to 399:
+- **Seed or date** (ba7d5b1; user: "der sollte schon bei der strecke stehen z.b. über dem bild der strecke"): `CH_Y_SEED` 286 (290 since 640a772, the picture and the map 4 lower too: clear of the band of `theme_head`), `CH_X_SEED` = the middle of the track's picture, on every page. For it the picture went from 292 to 306 and the map from 388 to 399:
   at the old height the seed would have touched the longest line of values and the head of the list. The seed reaches from 10 to 122 units, its letters begin about 6 below those of the head, so "◀ Vormonat 11/2026 ▶" (package 10) fits above it.
 - **Locked level** (ba7d5b1): "Gesperrt: erst Bronze in Level 2.4" (`TXT_LV_WHY`, `CH_LEVEL` - 1: the level right before it, which is the rule) in the line of the medal times, drawn by `ch_lines` while `km_lvlock` is set. *Speichern* is a grey label (`TXT_LV_NOSAVE` 1373).
   The only reason there is: the levels of a month are locked only until level 6.1 is open (since 2026-12-31, [Walkthrough](mhk2-walkthrough.md)), and the walkthrough has no text there.
@@ -1322,7 +1322,7 @@ User: "unter gespeichert sollte man mmN alles (vorlage+fahrer) auswählen könne
   32 to the left, only possible on Gespeicherte, where nothing stands there. Levels and months: `km_lvcnt` of `lv_scan`. Gespeicherte: `chl_counts` -> `km_svcnt`, every place with the preset that its row shows, by the same rules as the row (version,
   preset, a faster time of a level): 3 to 7 ms for 900 entries (measured before 2026-12-28; since then `levels1.dat` is in memory too, `sv_levels`). Gone: "Bis 31.12." (`lv_build_until`, `km_lvlast`, text 1299, which is the levels' pager now) and "Noch keine Zeit" of Gespeicherte (the line on Zufall and Täglich stays).
 - **Room for package 10**: in units of 800, German: the choice "◀ Monat 12/2026 ▶" 91 to 281, the medals with three two-digit counts about 302 to 550 (one digit each: 319 to 535), the pager "◀ 17-24 von 24 ▶" from about 583. "Vormonat" is about 25 wider: too close to
-  two-digit counts. Move `LV_X_COUNTS` by up to 16 to the right, or put two blanks in place of three between the medals (`TXT_LV_STATUS`), 10 units.
+  two-digit counts. (Done in 640a772: `LV_X_COUNTS` 12 to the right, `LV_X_LIST` 7 to the left.) Else put two blanks in place of three between the medals (`TXT_LV_STATUS`), 10 units.
 - **Tests**: `challenge_places.py` (`head`: arrows by keys and page, the medals against the file, 900 entries).
 
 ## The best preset on Gespeicherte, leaving a list (1.14, #45, 2026-12-28, b0bfa7e)
@@ -1470,8 +1470,12 @@ Built point by point in sub-sessions; a point that is built has its own section.
 
 - `THEMES` (consts/challenges.py): 6 packs, then January to December; `challenge_theme(id)` = `theme_of` (CH_LEVEL -> theme, -1 none); with two players `km_tplevel`.
 - The picture: `pic_tex` asks for `<PP>\Misc\Hud\<TP>\mhkpacks.png`. There is no such file; `logo_read` sees "mhkp" and jumps to `theme_image`, which makes an RwImage 512 x 256 out of
-  runs (`PACK_SYMBOLS`, 16.7 KB: white, opacity 0..15). So the game handles it like its own textures. Cells 64 x 64 and the same in 32 x 32; the tile and the band are cells too.
+  runs (`PACK_SYMBOLS`, 16.7 KB: white, opacity 0..15). So the game handles it like its own textures. Cells 64 x 64 and the same in 32 x 32; the band is a cell too.
 - Loaded each time the level page is built (`theme_load` in `lv_build`) and at the race start (`ch_intro`), raster in `km_themes`. It works there: the race's textures are loaded by then.
+- `theme_head` (640a772; user, 2026-12-31: "kann das symbol lieber beim level/monat picker stehen? sodass die farbe auch als hintergrund genutzt wird", "ja links ist besser"): on the tab *Level* a band in the
+  colour of the group shown lies behind the choice of the list, the symbol on its left. It replaced the tile right of the pager. `menu_pics` calls it before the menu's items, so it lies under the text. It measures the
+  text in every frame (no `km_*` byte is free). The band is drawn in three parts, so the fade is as wide in any language and the symbol has the full colour behind it. `THEME_HEAD_RIGHT` = True puts the symbol on the right.
+  For its room: `LV_X_LIST` -222, `LV_X_COUNTS` 38, `LV_X_PAGER` 274. The widest case, Swedish "Förra månaden 12/2027" with 10, 10 and 4 medals, touches nothing. The choice itself is never grey: a locked month only has grey rows.
 - `theme_band` (race_hud, before the texts, same fade): measures both texts (`TEXT_RECT`), at least THEME_HALF_MIN. A fixed place did not work: a month's name is 1.7 times as wide as a level's.
 - `KART_MEM` is full to the byte again (`km_themes` took the 4 bytes of `km_chback`). The planners moved to 903000 (E2E_PLANNERS).
 - Symbols: `sandbox/tools/pack_symbols.py [preview.png]`; test `challenge_themes.py`, passed in 7 languages; pictures of the list looked at in all but Italian (there only the race start). In Japanese its part `start` stops in the test's own `way_out_of` (it compares the kana as cp1252).
