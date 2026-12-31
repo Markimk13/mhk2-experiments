@@ -311,6 +311,13 @@ def challenge_level_id(n, month):
     return month << LV_MONTH_ID | n if n <= LV_MONTHLY else month - 1 << LV_MONTH_ID | n - LV_MONTHLY
 
 
+def challenge_theme(level):
+    """The theme (THEMES) of an id: its pack's or its month's (mirrors theme_of); -1 without a level."""
+    if level < 1 << LV_MONTH_ID:
+        return (level - 1) // CHL_ROWS if level else -1
+    return THEME_MONTH0 + (level >> LV_MONTH_ID) % 12
+
+
 def challenge_group(place, count, step):
     """The place that left (step -1) or right (1) on a row of a challenge list leads to (mirrors ch_group): the same row of the group of CHL_ROWS
     before or behind, in a shorter group its last row. Two groups turn over, more stop at both ends."""

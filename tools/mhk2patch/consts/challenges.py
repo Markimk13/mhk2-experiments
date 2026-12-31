@@ -739,6 +739,23 @@ TRAPS_SET_Y = CH_START_Y0 = 84.0                        # behind the finish line
 # (4 s; RACE_PHASE 1), between the line at the top and its numbers (y 150..290), gone with the GO. The game shows no such texts before the countdown.
 TXT_CH_RANDOM_NAME, TXT_CH_START = 1380, (1381, 1382)
 CH_START_Y, CH_START_SIZE = (CH_START_Y0, 118.0), 0x40
+# The themes (user, 2026-12-31), so that a new pack is seen at once: each pack of 8 levels and each month has a symbol and a dark colour, white text can
+# be read on all of them. No words. They show at the race start, a band behind both texts with the symbol at each end (theme_band), and as a tile in the
+# head of the list on the tab "Level" (theme_tile). The middle month of a season has the pure colour, the outer ones one towards the season beside them.
+THEMES = ((28, 110, 52), (30, 84, 172), (150, 56, 34), (180, 112, 0), (108, 50, 164), (132, 16, 50),                     # flag, flask, barbell, lightning, rocket, tornado
+          (36, 122, 180), (22, 120, 136), (28, 118, 92), (56, 126, 44), (98, 126, 26), (136, 126, 18),                   # snowflake, snowman, sprout, flower, butterfly, cherry
+          (182, 138, 0), (190, 106, 8), (188, 78, 20), (146, 62, 28), (100, 80, 66), (74, 68, 172))                      # sun, ice cream, apple, leaf, rain cloud, fir tree
+THEME_MONTH0 = LV_LEVELS // 8                                           # January's; then the others
+# Their picture (pack_symbols.py; written by sandbox/tools/pack_symbols.py): the symbols, the tile and the band in cells of 64 x 64, eight in a row, and in cells of
+# 32 x 32 from THEME_SMALL_Y on. The game's image reader makes it for the name THEME_PICTURE (theme_image), so the game keeps it as a texture like any other.
+THEME_CELLS, THEME_W, THEME_H, THEME_SMALL_Y = 20, 512, 256, 192
+THEME_TILE, THEME_BAND = 18, 19
+THEME_PICTURE = "mhkpacks"
+# In units of 800 x 600. The band behind both texts of CH_START_Y: y and height, how far it goes beyond half the wider text (at least THEME_HALF_MIN, so that
+# the levels have the same) to each side, its ends fade; its symbols: y, size, the inner edge from the end of the text. The tile right of the pager's arrow: x, y, width, height.
+THEME_BAND_Y, THEME_BAND_H, THEME_BAND_PAD, THEME_BAND_ALPHA = 79.0, 74.0, 140.0, 0.85
+THEME_HALF_MIN, THEME_SYMBOL_Y, THEME_SYMBOL, THEME_SYMBOL_GAP = 125.0, 89.0, 54.0, 14.0
+THEME_TILE_RECT, THEME_TILE_SYMBOL = (373.0 + 400, CH_Y_HEAD + 1.0, 22.0, 22.0), (375.0 + 400, CH_Y_HEAD + 3.0, 18.0, 18.0)
 CH_START_FADE = 2.0                                                     # seconds from the GO until it and both texts are gone, as the game fades the GO
 TXT_TP_HUD_BEAT = 1312                                  # 1312, 1313: the time to beat of player 1, 2
 TXT_RACE_AGAIN = 1317                                   # "Rennen wiederholen" behind the finish line (TXT_RACE_DONE: "Fertig")

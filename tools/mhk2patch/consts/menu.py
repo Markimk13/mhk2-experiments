@@ -544,6 +544,7 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_chmap", 4),              # the track (number + 1) whose minimap km_chmapp holds, 0: none (ch_map_load)
             ("km_chmapp", 16 * (CH_MAP_N + 1)),   # ... per point of the road x, y of the left and of the right edge, 0..1 (floats)
             ("km_chmapt", 4 * 2),         # ... the rasters of the line and of the dots (each time a page is built)
+            ("km_themes", 4),             # the raster of the themes' picture (theme_load)
             ("km_chpics", 4 * 2),         # the pictures beside the challenge's lines: its track, its driver (rasters; 0: none; ch_lines, ch_pics)
             ("km_choff", 4),              # the item of the first offer on the page (ch_offer_row, ch_offer_input)
             ("km_offers", 4),             # the three offers of Zufall or of two players (offers_roll), one byte each

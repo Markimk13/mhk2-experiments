@@ -46,6 +46,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     variants             the variants of each item: their storage, their values in the race, their steps
     pics                 pictures on the menu's pages
     tab_look             the places of a page's tabs, the lines between and below them
+    themes               the symbols and colours of the level packs and the months (1.14)
     challenge_levels     the levels and the levels of the month: their times, which are open
     challenge_level_page the tab Level
     challenge_week       the tab Täglich: the days of this week and of the last one, their times
@@ -79,7 +80,7 @@ from . import (
     ach_lists, advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_result, challenge_rows, challenge_saved, challenge_rules_page, challenge_two, challenge_two_page, challenge_week, challenges, chars_list, classes, common, data,
     debug_hud, driver_list, driver_trial, finish_times, font_letters, gegner_ach, highscores, hud, items, items_list, kart_size, language, laps, limit, list_slots, logo, menu,
     grid, hotkeys, menu_input, opponents, options, own_names, phantoms, physics, pics, powerups, presets, question_page, race_state, result_own, routes, second_phantom, stats, tab_look,
-    stats_finish, stats_pages, tabs, tour, traps, tuning_input, tuning_pages, update_check, variants, variants_page, water)
+    stats_finish, stats_pages, tabs, themes, tour, traps, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
 from .karts import emit_long_grid, emit_more_karts
@@ -298,6 +299,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     pics.emit_pics(a)
     tab_look.emit_tab_place(a)
     tab_look.emit_tab_lines(a)
+    themes.emit_themes(a)
     variants_page.emit_vars_page(a)
     variants_page.emit_vars_input(a)
     variants_page.emit_vars_rename(a)
@@ -319,6 +321,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     tab_look.emit_data(a)
     tour.emit_tour_data(a)
     logo.emit_logo_data(a)
+    themes.emit_data(a)
     # the writable section behind the code (KART_SECTION, added by patch_exe)
     mem = base + section_size(len(a.buf))
     for name, size in KART_MEM:

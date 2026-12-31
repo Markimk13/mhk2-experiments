@@ -866,6 +866,10 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   road from the track's folder (0x445290), and deletes it again. It keeps 128 pieces of the road in `km_chmapp`, stretched to the box of
   the edges as in Hud::DisplayTrack (0x418790). `ch_map_draw` draws them as one triangle strip with `trackline.png`. The start is
   the green dot of `trackIcons.png`.
+- **The symbols of the groups and the months** (1.14, `payload/themes.py`). `THEMES` has their colours, `pack_symbols.py` the opacity of each pixel of the 18 symbols, a tile and
+  a band. No file is added to the game. A page asks for the texture `mhkpacks.png`. The image reader (`logo_read`) knows this name, and `theme_image` makes the picture from the runs
+  in the patch. The game keeps and drops it like its own textures. `theme_tile` draws the tile in the head of the list, `theme_band` the band at the race start. The band measures
+  both texts, so the symbols stand beside them in every language.
 - **The order of the presets** (1.14). The row steps through the table `step_order_chal` (`CH_PRESET_ORDER`), the order of the tuning page.
 - **Start.** The race start reads the track's `start spline offset` at 0x406481. A challenge
   gives its own start there. The game places the grid along the path from this one value.

@@ -55,7 +55,7 @@ def emit_level_page(a):
     # the preset; in the middle of the head: how many medals of each kind
     ins(a, f"xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_label", f"mov eax,{cnt(3)}; mov ecx,{cnt(2)}; mov edx,{cnt(1)}; call ch_counts")
     # the lines of the challenge drawn, the columns of the rows
-    near(a, f"call ch_lines; call ch_row_cells; mov eax,{TXT_CH_TITLE}; call tune_title; mov eax,{PAGE_LV}; call tab_place; call hot_hint",
+    near(a, f"call ch_lines; call ch_row_cells; mov eax,{TXT_CH_TITLE}; call tune_title; mov eax,{PAGE_LV}; call tab_place; call hot_hint; call theme_load",
          f"call lv_next; mov {SEL},eax; add esp,{FRAME}; popad; ret 4")
 
     # eax = a medal (lv_medal; other bits: none): eax -> its opening colour tag, edx -> its stars and the closing one. Every colour closes, a grey

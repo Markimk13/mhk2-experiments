@@ -162,6 +162,8 @@ choice. The levels come in 6 groups of 8, from *Level 1.1* to *Level 6.8*. The f
 - **Everything unlocked.** This switch (*Alles freigeschaltet*, on the options page) opens all levels.
 - **The list.** It shows one group at a time: 1.1-1.8, 2.1-2.8 and so on. Each row has the track, the preset and your best time in the colour of its medal.
   The page opens on the next level to do. The chosen level is orange, with its track and preset. While you are elsewhere on the page, it is green. Above the list are your medals of each kind.
+- **The symbols.** Each group of 8 levels has its own symbol and colour: flag, flask, barbell, lightning, rocket, tornado. You see the symbol at the top right of the list.
+  At the start of a race, it stands on a coloured band beside the name of the level. So you see at once when *Next level* brings you to a new group.
 - **The next level.** The result page and the pause page have the button *Next level* (*Nächstes Level*). It starts the next level at
   once, with the same driver. While that level is locked, the button is grey, and also after the last level.
 
@@ -176,6 +178,7 @@ On the choice of the list (*Levels*), press → for the 24 levels of the month (
 month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for all players, and all of them are open. They have 3 groups, from *Level 1.1* to *Level 3.8*, so each track comes three times in a month.
 
 - **The preset.** Each level of a month has one fixed preset, as the 48 levels do. The driver is your choice. A row shows the track, the preset and your best time in the colour of its medal.
+- **The symbol.** Each of the 12 months has its own symbol and colour, for example a snowflake for January and a sun for July.
 - **The next level.** On the result page and the pause page, the button *Next level* (*Nächstes Level*) starts the next level of the same month at once. After the last one it is grey.
 - **The end of the month.** The levels stay until the last day of the month, in UTC like the day of the daily challenge. Then 24 new levels come.
   The old ones stay for one more month, as the month before, with their times and phantoms. Press *Save* to keep a level for longer: it stays on *Saved list*
@@ -202,6 +205,7 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
 - **The minimap.** It shows the stretch in magenta and the finish in white. The rest of the
   track is grey.
 - **The name at the start.** The countdown shows the name of the challenge and below it the preset, for example *Level 6.5* and *Black Ice* (*Glatteis*). The names are those of the pause page.
+  A level also shows the [symbol](#levels) and the colour of its group, a level of the month those of its month.
   They fade out together with the *GO*. You see them only when you start from a challenge page or with *Next level*, not after a restart. With two players, each player sees them once per round.
 - **The pause page.** The first two lines are the same in every mode. Below a small gap stands what the challenge adds:
   - the name and the preset. The name is *Level 2.4*, *Month 12/2026, level 1.3*, *Saved 3*, or *Daily challenge* (*Tägliche Herausforderung*) with the date. A saved
@@ -236,7 +240,6 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
 - **The way back.** *Challenges* leads back to the tab that you started the race from. The same challenge is on the page, with the same
   preset and driver. The pause page has this button too.
 - **The next one from the list.** After a race, the cursor is on the challenge that you drove last. Press ↓ to go to the next one. The first Enter leads to *Next* (*Weiter*), the second Enter starts the race.
-  This works until you open a tab or leave the page. Then Enter on a challenge goes to *Next* again.
 
 ![challenge race](../screenshots/19-challenge-race.png)
 

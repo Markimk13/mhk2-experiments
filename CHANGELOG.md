@@ -312,6 +312,8 @@ versions stay.
   *150 cc* to *Wahnsinn* (madness), and every group has each track once. At least bronze opens the next level. *Alles freigeschaltet* (everything unlocked) opens all of
   them. A locked level says which level needs bronze first. The driver is your choice.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
+- **Challenges:** each group of 8 levels and each month has its own symbol and colour, for example a flask for 2.1-2.8 and a snowflake for January. You see them in the list and at the
+  start of the race. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
 - **Challenges:** the tab *Level* also has 24 *levels of the month*: the same for all players, new ones every month, all open.
   Each has a fixed preset, as the other levels do. The levels of the month before stay open too, in their own list (*Vormonat 11/2026*).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels-of-the-month)

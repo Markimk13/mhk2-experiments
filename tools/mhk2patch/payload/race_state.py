@@ -97,7 +97,7 @@ def emit_race_tick(a):
 
     # A challenge's race starts or starts again (from ch_grid): the two names of its start (km_chintxt), once per ch_start. Keeps every register.
     near(a, f"ch_intro:; cmp [ebp+{m('km_chintro')}],0; je ch_intro_out; dec [ebp+{m('km_chintro')}]; je ch_intro_out; pushad; call ch_start_name; mov ecx,{CH_START_SIZE // 4}; mov esi,eax; lea edi,[ebp+{m('km_chintxt')}]; rep movsd",
-         f"lea edx,[ebp+{m('km_chintxt', CH_START_SIZE)}]; call ch_preset_text; popad", "ch_intro_out:; ret")
+         f"lea edx,[ebp+{m('km_chintxt', CH_START_SIZE)}]; call ch_preset_text; call theme_race; js ch_intro_done; call theme_load", "ch_intro_done:; popad", "ch_intro_out:; ret")
     # eax -> what the challenge drawn is called on the pause page, without its seed or date (km_lvname). Clobbers ecx, edx.
     near(a, f"ch_start_name:; cmp [ebp+{m('km_tp')}],0; jne tp_name; cmp [ebp+{m(CH_DAY)}],0; jne ch_daily_name; call ch_names; test eax,eax; jne ch_start_name_out; push {TXT_CH_RANDOM_NAME}; lea eax,[ebp+{m('km_lvname')}]; push eax; call tune_printf; add esp,8; lea eax,[ebp+{m('km_lvname')}]", "ch_start_name_out:; ret")
     # eax -> the name of the day's challenge, of a saved one with its number (km_lvname). Clobbers ecx, edx.
@@ -113,7 +113,7 @@ def emit_race_tick(a):
          f"race_hud_button:; mov edi,[ebp+{m('km_tprace')}]; test edi,edi; je race_hud_done; cmp [ebp+{m('km_chintro')}],1; jne race_hud_road; mov eax,255; cmp [edi+{RACE_PHASE}],1; je race_hud_intro; cmp [edi+{RACE_PHASE}],2; jne race_hud_road",
          # ... fading with the GO: the game draws that (0x419954) while the countdown goes on from 0 to -2 s, with the opacity (countdown + 2) / 2
          f"push {f32(255 / CH_START_FADE)}; push {f32(CH_START_FADE)}; fld [edi+{RACE_COUNTDOWN}]; fadd [esp]; fmul [esp+4]; fistp [esp]; pop eax; pop ecx; cmp eax,0; jle race_hud_done",
-         "race_hud_intro:; mov esi,eax", *(f"push esi; lea eax,[ebp+{m('km_chintxt', CH_START_SIZE * k)}]; push eax; push esi; push {TXT_CH_START[k]}; lea eax,[esp+16]; push eax; call tune_printf; add esp,16; lea eax,[esp+4]; xor ecx,ecx; mov edx,{f32(y)}; call race_hud_text; pop esi" for k, y in enumerate(CH_START_Y)), "jmp race_hud_done",
+         "race_hud_intro:; mov esi,eax; call theme_band", *(f"push esi; lea eax,[ebp+{m('km_chintxt', CH_START_SIZE * k)}]; push eax; push esi; push {TXT_CH_START[k]}; lea eax,[esp+16]; push eax; call tune_printf; add esp,16; lea eax,[esp+4]; xor ecx,ecx; mov edx,{f32(y)}; call race_hud_text; pop esi" for k, y in enumerate(CH_START_Y)), "jmp race_hud_done",
          f"race_hud_road:; cmp [edi+{RACE_PHASE}],4; jne race_hud_done; mov edx,esp; call traps_set; je race_hud_wait; mov eax,esp; push edi; xor ecx,ecx; mov edx,{f32(TRAPS_SET_Y)}; call race_hud_text; pop edi",
          # one player: a new medal, below its name; two: won or lost, as big as that name
          f"race_hud_wait:; push edi; cmp [ebp+{m('km_tp')}],0; jne race_hud_verdict; lea edx,[esp+4]; call ch_won_text; mov edx,{f32(CH_WON_Y)}; jne race_hud_won; jmp race_hud_said",
