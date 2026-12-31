@@ -503,7 +503,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   values x +155 (`OPTIONS_X_VALUES`), labels items 12..19 at x −410 (texts 701..708, orange
   709..716). `opt_update` (page 1 in `page_update`) calls `opt_names` when the selection differs
   from gp+INFO_SHOWN (the tuning pages' scratch dword; `options_items` sets it to −1).
-- Widths: "Verbesserte Gegner" and English "60 FPS driving physics" are the longest names (the
+- Widths: "Verbesserte Fahrer" and English "60 FPS driving physics" are the longest names (the
   English one starts about 6 px from the left edge at x −410); "An (Neustart)" the widest value.
 - `.mod200` grew to 48 KB (0xC000) for this.
 
@@ -1020,7 +1020,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   test: `items_pause_look.py`).
 - *Zufall* (until 1.14-pre172 *Alles Zufall*, for all tabs at once): the lists' own draws (`tune_random`, `random_preset`); since 2026-12-21 (user: "should also
   draw the Gegner/Item settings that are not in presets (except the ProFigure/Item switch itself)") the rows
-  *Computer-Karts*, *Startplatz*, *Tempo*, *Verbesserte Gegner*, *Größe* (all karts, 2026-12-30), *Neue Box* and *Spezial-Items* too, each a value of
+  *Computer-Karts*, *Startplatz*, *Tempo*, *Verbesserte Fahrer*, *Größe* (all karts, 2026-12-30), *Neue Box* and *Spezial-Items* too, each a value of
   `ERW_DRAWS` (consts/menu.py: 3..20 computer karts, no *Zufall*; *Tempo* Standard or 80..120 %; *Spezial* up to 50 %),
   a word table `erw_draws` behind the code (data.py: a table right behind `erw_random`'s `ret` made dumpbin lose the
   instruction start, 5 mismatches). The class stays. The question still comes only for the three lists' and the
@@ -1175,7 +1175,7 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   built-in one leaving keeps *Geändert* and saves nothing, so *Zurück* stays.
 - ***Weiter* on the tabs** in place of *Zurück*: it leads on to *Starte Meisterschaft*, not back.
 - ***Zufall* changes only what the player sees** ("Falls Aus, es immer aus lassen"): the switches stay, off: no preset is drawn, on: *Tempo*,
-  *Verbesserte Gegner* and *Spezial-Items* are not (`draw_rows` asks `opp_hidden`). So the button is there from the first step.
+  *Verbesserte Fahrer* and *Spezial-Items* are not (`draw_rows` asks `opp_hidden`). So the button is there from the first step.
 - **The order is Tuning, Gegner, Items, Strecke everywhere:** the resets are last under *Erweitert* and on the pause page. Under *Erweitert* they have a line of their
   own when changed (user, same day); four lines (tuning class) make the track picture smaller (`CHAMP_PICTURE_SMALL`), so the walkthrough's goal still fits below (`resets_look.py`).
 - ***Enter: Bearbeiten* above the text**, with an empty line in its place while the cursor is elsewhere (`TXT_ERW_ROW_GAP`), so nothing jumps.

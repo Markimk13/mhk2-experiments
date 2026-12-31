@@ -61,7 +61,7 @@ Keep the file names. Release pages and issues link to them.
 | `docs/tuning-class.md` | Player | The tuning class: pages, values, presets, *Pushing the limits*, *Top speed* |
 | `docs/walkthrough.md` | Player | The walkthrough (1.14): how the new settings open step by step |
 | `docs/advanced.md` | Player | The page *Advanced* (1.14): the settings of a championship at a glance, *Randomize all*, *All default* |
-| `docs/opponents.md` | Player | The page *Opponents* (since 1.10): *Pace*, *Improved opponents*, how the computer karts drive in each class |
+| `docs/opponents.md` | Player | The page *Opponents* (since 1.10): *Pace*, *Improved drivers*, how the computer karts drive in each class |
 | `docs/60fps-physics.md` | Player | The switch *60 FPS driving physics* |
 | `docs/phantom-karts.md` | Player | Own phantoms, the best run as phantom, the name |
 | `docs/challenges.md` | Player | The page *Challenge*: random and daily challenges, the race over a stretch, the phantom of the day, saved challenges and seeds |

@@ -239,7 +239,7 @@ tuning class is unlocked (or with *Alles freigeschaltet*), as before. Code: `pay
   above, one kart of every other character (user 2026-12-06: "every character once is enough"):
   `km_charmask` gets the hit kart's character (gp+58h of its slot), done when it holds the
   characters of slots 1..6 without player 1's own.
-  The geo driver maps kart numbers above 6 to set 0 (with *Verbesserte Gegner* N >= 1 the
+  The geo driver maps kart numbers above 6 to set 0 (with *Verbesserte Fahrer* N >= 1 the
   copies drive the learned way; ignored for now, user 2026-12-06).
 - Test aid `kart_veh` (only with `--crash-log`): a vectored exception handler (AddVectoredExceptionHandler through
   GetProcAddress, installed at the first race start) writes the first 6 system exceptions to

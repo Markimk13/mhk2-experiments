@@ -536,7 +536,7 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   "Seed n" (TXT_CH_DRAW_SEED); it always pushes three words after the driver (random: the seed
   and two unread). The driver waits in [esp+78h] (free until the medals). TXT_CH_DRAW is unused
   since. Text 110 is the game's own ("Falsche Richtung!").
-- **Result list 0Fh**: item 1 ("Phantom Kart übertragen") says Speichern/Gespeichert
+- **Result list 0Fh**: item 1 ("Phantom Kart übertragen"; its upload window is dead since 1.14-pre459, `chres_click` saves instead) says Speichern/Gespeichert
   (`ch_save_text` from `ch_list`); `result_update` catches page 0Fh first (`chres_update`).
   Test: overlay menu +148h = 1 and MENU_INJ select (the patch reads it through tune_pressed).
 - `.mod200` grew to 40 KB (0xA000).
@@ -787,7 +787,7 @@ daily; best time and medal per preset, not per driver; the daily keeps its given
 - **Driver x track**: the Schneemann is 0.963..0.993 in clean pace on every track, the other drivers' factors vary by 1 to 2 % too; with falls and hits
   the Schneemann is 1.018, on Sumpf 1.02. So no factor per track explains the 44 tries of 2026-12-12: the computer karts do not see it (their
   Schneemann is among the fastest on Sumpf, with set 39 too). The case is solved by leaving it out: `CH_CHAR_OUT`, Schneemann not on Sumpf in the
-  daily. That rests on the user's tries, not on the races. `CH_PACE_CHAR` is unchanged and counts for the daily only.
+  daily. That rests on the user's tries, not on the races. `CH_PACE_CHAR` counts for the daily only (new values 2026-12-31, section "Medals of the drivers and the symbols of the groups").
 - **The daily draw** draws the driver, the preset or the set again while its bit is set (`ch_draw_driver`, `ch_draw_day_preset`; Python
   `challenge_day_tuning`). So other days have other challenges: marker `DAY4`, list `challenges4.dat`, no old best time or phantom shows.
 - **The 64 sets** on Moorhuhn X and Burg, and the first races of the user with the presets: section "The full-throttle limit of the medals".
@@ -956,11 +956,11 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 | 14 | 676142 | Rallye | Bergwerk | 1027 | 18.39 | 20.43 | 22.88 | 162 km/h | 193 km/h | 1.21 | 9 |
 | 15 | 727496 | 200 cc | Burg | 1202 | 22.69 | 25.21 | 28.24 | 153 km/h | 198 km/h | 1.20 | 9 |
 | 16 | 846854 | 200 cc | Sumpf | 1512 | 27.59 | 30.65 | 34.33 | 159 km/h | 198 km/h | 1.25 | 12 |
-| 17 | 187944 | Mondfahrt | Moorhuhn X | 1215 | 22.19 | 24.65 | 27.61 | 158 km/h | 211 km/h | 1.13 | 5 |
+| 17 (until 2026-12-31; now Formel 1, 15.81 / 17.57 / 19.68) | 187944 | Mondfahrt | Moorhuhn X | 1215 | 22.19 | 24.65 | 27.61 | 158 km/h | 211 km/h | 1.13 | 5 |
 | 18 | 282477 | Bremsversagen | Winter | 1051 | 20.93 | 23.25 | 26.04 | 145 km/h | 223 km/h | 1.18 | 5 |
 | 19 | 301416 | 250 cc | Insel | 1347 | 26.55 | 29.50 | 33.04 | 147 km/h | 211 km/h | 1.23 | 12 |
 | 20 | 441878 | Schwergewicht | Ägypten | 1255 | 25.78 | 28.64 | 32.08 | 141 km/h | 213 km/h | 1.15 | 10 |
-| 21 | 575846 | Formel 1 | Fabrik | 774 | 15.04 | 16.71 | 18.72 | 149 km/h | 317 km/h | 1.11 | 5 |
+| 21 (until 2026-12-31; now Mondfahrt, 23.93 / 26.59 / 29.78) | 575846 | Formel 1 | Fabrik | 774 | 15.04 | 16.71 | 18.72 | 149 km/h | 317 km/h | 1.11 | 5 |
 | 22 | 660037 | Schwergewicht | Bergwerk | 1147 | 20.54 | 22.82 | 25.56 | 162 km/h | 213 km/h | 1.19 | 9 |
 | 23 | 752344 | Rallye | Burg | 1161 | 20.30 | 22.55 | 25.26 | 166 km/h | 193 km/h | 1.22 | 12 |
 | 24 | 809474 | 250 cc | Sumpf | 1381 | 23.81 | 26.45 | 29.62 | 168 km/h | 211 km/h | 1.24 | 12 |
@@ -1145,7 +1145,7 @@ User: "dass die einzelnen elemente besser angeordnet sind und alle 4+1 tabs glei
   `lv_count` is `lv_total` now, `lv_arrow` is `ch_arrow`.
 - **Back in the list** (f83e1de, user 2026-12-30: "wenn man in die herausforderungen liste zurückkommt, sollte das vorher gespielte listen element fokus haben, damit man mit einem nach unten und Enter auch direkt das nächste level spielen kann"):
   after a race (result page, pause page, also after *Nächstes Level*) the row of the challenge driven last has the selection on Level, Täglich and Gespeicherte (`ch_return_row`). Enter on a row then starts its race at once
-  (`km_chback`, `ch_back_go`), only by a key, until a tab opens or the page is left; from the menu it still leads to *Weiter* (rule 29). A locked level keeps its way. Down on the last row of a group still leaves the list (rule 23), so behind 1.8 it is right, not down. Zufall and the page of
+  (`km_chback`, `ch_back_go`; both gone since 3a3024b, 2026-12-31: Enter always goes to *Weiter*), only by a key, until a tab opens or the page is left; from the menu it still leads to *Weiter* (rule 29). A locked level keeps its way. Down on the last row of a group still leaves the list (rule 23), so behind 1.8 it is right, not down. Zufall and the page of
   two players have no list: *Weiter*.
 - **Kept different, with a reason**: down from the tab *Level* goes to the choice of the list first (Gespeicherte has none); Enter on a row goes to *Weiter* (on one of the month to its offers until package 6c);
   after *Löschen* the entry in its place is selected; two players have no tabs, so the page opens on the first thing to choose.
@@ -1454,3 +1454,22 @@ Built point by point in sub-sessions; a point that is built has its own section.
 6. **Two players on one PC**, one after the other, 1:30 per player, best time counts, a running try may be finished; the second
    player drives the same preset against the first one's phantom. A total score in the save, with a reset (question first); in the
    score line "3 : 2" is larger than "Spieler 1" and "Spieler 2".
+
+## Medals of the drivers and the symbols of the groups (2026-12-31)
+
+- **Drivers** (1635e95): `CH_PACE_CHAR` is (0.988, 1.010, 1.040, 1.020, 1.000, 1.050, 1.011), no longer the pure measurement (0.988, 0.992, 1.011, 1.003, 0.983, 1.012, 1.011;
+  `pace_fit.py` and `pace_pairs.py --tables` still print that). Daily challenges only. Over 730 days gold is later by at most 3.8 % (Kröt), 2.9 % (Moorfrosch), 1.8 % (Lesshuhn),
+  1.7 % (Pumpkin, Schneemann), 0 for Moorhuhn and Hank; never earlier. Medals of saved days are computed anew each time. The counts of the stats (`st_challenge`) are booked at the
+  finish and stay.
+- **Levels 3.1 and 3.5** (1178f0b) swapped their presets: 17 = 187944 Formel 1, 14 passes; 21 = 575846 Mondfahrt. `level_table.py` marks 21 with "!": no clean pass, most karts fall at 55/64
+  of the lap. In two races with *Verbesserte Fahrer* all 24 passes got through, 23.3 to 42 s, median about 29 s with the falls. `LEVELS_CRC` 0x01C20D91.
+
+**Themes** (6106b30):
+
+- `THEMES` (consts/challenges.py): 6 packs, then January to December; `challenge_theme(id)` = `theme_of` (CH_LEVEL -> theme, -1 none); with two players `km_tplevel`.
+- The picture: `pic_tex` asks for `<PP>\Misc\Hud\<TP>\mhkpacks.png`. There is no such file; `logo_read` sees "mhkp" and jumps to `theme_image`, which makes an RwImage 512 x 256 out of
+  runs (`PACK_SYMBOLS`, 16.7 KB: white, opacity 0..15). So the game handles it like its own textures. Cells 64 x 64 and the same in 32 x 32; the tile and the band are cells too.
+- Loaded each time the level page is built (`theme_load` in `lv_build`) and at the race start (`ch_intro`), raster in `km_themes`. It works there: the race's textures are loaded by then.
+- `theme_band` (race_hud, before the texts, same fade): measures both texts (`TEXT_RECT`), at least THEME_HALF_MIN. A fixed place did not work: a month's name is 1.7 times as wide as a level's.
+- `KART_MEM` is full to the byte again (`km_themes` took the 4 bytes of `km_chback`). The planners moved to 903000 (E2E_PLANNERS).
+- Symbols: `sandbox/tools/pack_symbols.py [preview.png]`; test `challenge_themes.py`, passed in 7 languages; pictures of the list looked at in all but Italian (there only the race start). In Japanese its part `start` stops in the test's own `way_out_of` (it compares the kana as cp1252).

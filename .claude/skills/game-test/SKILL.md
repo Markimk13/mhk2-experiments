@@ -174,3 +174,5 @@ Stop only processes you started. A background shell script that is stopped from 
 leave its `sh.exe` running, which then starts the next test game. Give a batch a stop file it
 checks between runs (`touch <out dir>/stop`), or stop the `sh.exe` processes first, then the
 Python and game processes they started.
+
+**Pressing items in a test:** `ghostlib.select` refuses labels and grey buttons. The game itself acts on the item's number only, so a wrong number once opened its old upload window (2026-12-31). Look which page is up before you press.

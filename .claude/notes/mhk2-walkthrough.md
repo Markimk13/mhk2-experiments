@@ -16,7 +16,7 @@ code in `docs/how-it-works.md` (Walkthrough).
 
 ## The order (user, 2026-12-20: "first all Gegner, then Items, so editing Gegner also unlocks one step earlier")
 
-1 *Tempo*, *Verbesserte Gegner*; 2 *Computer-Karts*, *Startplatz*, *Abkürzungen*; 3 *Pro Fahrer*, *Größe*; 4 *Items* and
+1 *Tempo*, *Verbesserte Fahrer*; 2 *Computer-Karts*, *Startplatz*, *Abkürzungen*; 3 *Pro Fahrer*, *Größe*; 4 *Items* and
 *Bearbeiten* of *Fahrer* (`TOUR_CHARS_EDIT`); 5 *Pro Item*; 6 *Bearbeiten* of *Items* with *Größe*, *Treffer*, *Dauer* of the page *Items*; then the variants of the items
 (`TOUR_VARS`, 12: a bit of `TOUR_DONE`, `TOUR_STEP` stays 6), by a win with *Pro Item* and own values (no built-in preset, `tour_win_vars`).
 A save of up to 1.14-pre140 ("TOU2") gets them with their page when step 6 and the whole tuning page were open (`tour_convert2`).
@@ -63,7 +63,7 @@ changed values now (`model.erw_parts`, `erw_line`); "Geändert" (with the base s
 
 ## Hidden rows have no effect (1.14, user 2026-12-23: "ja, ausgeblendete sollten keine auswirkungen haben")
 
-What a tab hides (`opp_hidden`: *Tempo*, *Verbesserte Gegner*, *Größe* with *Pro Fahrer* on; *Spezial-Items*, *Größe*, *Treffer*, *Dauer* with *Pro Item* on; what the walkthrough
+What a tab hides (`opp_hidden`: *Tempo*, *Verbesserte Fahrer*, *Größe* with *Pro Fahrer* on; *Spezial-Items*, *Größe*, *Treffer*, *Dauer* with *Pro Item* on; what the walkthrough
 has not opened) counts nowhere, and its value stays in the save. Every reader of a row asks the question of its row first, with
 `opp_perchar` / `items_peritem` (they ask the walkthrough too), never the raw switch `PERCHAR_VALUE` / `ITEM_PERITEM_VALUE`:
 the race (`opp_tempo`, `opp_smart`, `km_special`), `ch_custom`, `ch_opp_stock`, `tour_win` (steps 1 and 4), the lines, `erw_random`,

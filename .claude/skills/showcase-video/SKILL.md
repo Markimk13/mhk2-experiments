@@ -13,7 +13,7 @@ issues, PRs, release notes and the README (free account), so the clip must stay 
 - At most ~20 s of settings, and only the most important ones.
 - No track names in the labels ("we all know them").
 - Few race clips (5), each 7-8 s, rather than many short ones.
-- *Verbesserte Gegner* shows an opponent crossing a difficult part. `sandbox/tools/opp_ahead.py` finds
+- *Verbesserte Fahrer* shows an opponent crossing a difficult part. `sandbox/tools/opp_ahead.py` finds
   opponents ahead of the player in curves and jumps (the 2026-11-26 clip used the Insel bridge).
 - No scene in which a computer kart shows a bug.
 - Menus get one continuous soundtrack: mark every menu scene after the first with `+` in the

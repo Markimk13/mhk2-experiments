@@ -62,3 +62,31 @@ The user: the phantom in time trial "always arrives about 0.1-0.2 s behind" the 
 
 **Why:** on 2026-11-18 the user asked which features for phantoms could move into the game and then had the first three built (own ghost, version tag, player name). Open rows are GitHub issues #1-10 in the public repo.
 **How to apply:** start from these addresses for the next rows (ghost choice, run archive, championship/duel archives), and check bytes before patching the way `tools/patch_200cc.py` does. See [[mhk2-user-context]] and [[mhk2-windowed-test-recipe]].
+
+## Result list of the time trial with the own run (1.14, 643070b, 2026-12-31)
+
+The result list of the time trial (`payload/result_own.py`): the game shows 5 entries + the row of the track's phantom. The driver's run in the top five: that row is green. Else a seventh row,
+"--" and the time, green; the seven rows stand 21 apart in place of 25. `HSV_GREEN`; test `driver_trial.py list`. The name is empty as long as the player never typed one.
+
+## The upload window of the game (dead since 7584846, 2026-12-31)
+
+**What opened it.** The first version of the part `list` in `driver_trial.py` had `g.select(1)` for the name page. The page was the result list already, so item 1 was the grey
+"Phantom Kart übertragen". The game (0x421AB4) asks only for the item's number, not its type. The committed version already had `select(0)`. New: `ghostlib.select` refuses an item of type 0 or 2.
+
+**Could a player reach it?** Outside a challenge: no. Keys (0x411862, 0x411915) and mouse (0x411B07) skip type 0, with and without a new highscore, after the name, with the new rows
+(read in the code: `ch_list` runs each time page 0Fh is built). In a challenge: yes, rarely. There item 1 is *Speichern* (type 1). `chres_update` takes the press only when item 1 is selected already;
+the game's page then moves the selection to the mouse before it looks at the click. So a click in the same frame in which the mouse came onto the button went to the upload window.
+Now `chres_click` saves the challenge there (test: `challenge_next.py ... fast`). The old behaviour was read in the code, not run.
+
+**Dead now** (`UPLOAD_DEAD`, consts/game.py; `tests/test_upload.py`): window 0x4991C0, upload 0x497EE0, HttpConnection::Connect 0x496430 (the only user of InternetOpenA / InternetConnectA).
+0x421ACF jumps to `chres_click`. The patch's own update check does not use these functions.
+
+**Does it contact a server by itself? Yes, as soon as the window opens, for a web page** (disassembly only, never run on purpose):
+- WM_INITDIALOG (0x498BD4) puts an Internet Explorer view into the window (OleCreate, 0x496280). When text 546 is not empty, it loads that address at once (Navigate2, 0x496190). In the game data read, text 546 is
+  `http://redirect.phenomedia.com/moorhuhn/mhk2/de/xxl-uplb-startup_redirect.php?from=MHK2_XXL-Ver1.0DE-US`. The language files of the patch do not have this text (`GAME_NO_TEXT`), and the game's own stays.
+  So the test game very probably tried to load this page on 2026-12-31 at about 01:51 to 01:53. The address holds no data of the player; as with every web page, the server would see the IP address and the browser's name.
+  Whether the server still answers was not tested.
+- Only the button of the window (0x498830) sends more: a POST over plain HTTP, port 80, to `db-mhk2.moorhuhn.de/crypts/uploadhandler.php`. First `type=Authenticate` with user, pass, aktion (the three fields of the
+  window), version, vtype, lang, track, engine, character, totalSeks. When the answer allows it, a second POST with user, pass, aktion, the phantom file, version and `md`, a check value over the version and the times.
+  The test pressed no button there, so none of this was sent.
+- The three links of the window open the browser (texts 551, 553, 555).

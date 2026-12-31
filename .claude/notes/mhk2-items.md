@@ -1273,7 +1273,7 @@ Older sections above say "special", "factor", km_gs3, km_lensx, km_ballk, km_hol
 - **Hit:** `pu_hit<kind>` calls `hit_var` before the message: km_hitv of the hit kart, read by `hit_t<kind>`. **Pitfall:** at the
   sites of the Wurfloch and the Glibberkugel the game's `add edi,2Ch` is inside the replaced bytes, so before it edi is the
   car itself; with edi - 2Ch each such hit had the *Treffer* of *Normal* (found by `variants_race.py hole`).
-- **HUD:** ICON_SIZES 0.7 / 1 / 1.5, MARK_RGB (none, blue 0.2 0.55 1.0, gold); each size grows or shrinks by the same parts (ICON_LEFT).
+- **HUD:** ICON_SIZES 0.7 / 1 / 1.5, MARK_RGB (none, blue 0.2 0.55 1.0, gold); each size grows or shrinks by the same parts. Since f5e04c3 (2026-12-31) only up and down with `ICON_UP` (= the old ICON_LEFT rule). On x `ICON_SHIFT`: the black boxes of all sizes have the middle 52.8 of 800 (before: small 40.0, normal 44.8), also the empty  icon and the one of a normal item (`glow_icon_plain`). `HUD_TEXT_X` stays 126. Looked at with `items_number.py <build> <out> lines` in time trial, race, duel, two players.
 - **Page** 2Eh (`payload/variants_page.py`): a row per variant (first built as a column per variant), see *The variants' table* below. Above 400 % steps of 100 %, *Dauer* 5 s
   (`str_step`, `model.item_step`). *Alle Items* still opens the old page 2Bh and changes *Normal*.
 - **Own settings:** a changed variant other than *Normal* with a share > 0 (`vars_custom`).
