@@ -30,6 +30,19 @@ class SeamNormal(unittest.TestCase):
             kind, target = SEAM_NORMAL[i + 1][3]
             self.assertEqual((kind, self.texts[offsets.index(target)]), ("local", shape))
 
+    def test_box_flat_on_a_crest_keeps_its_push(self):
+        # a contact at the whole face (eax below 0) along the box's own face stays: Insel's jump ramp, 2026-12-31
+        i = self.texts.index("test eax,eax")
+        self.assertTrue(self.texts[i + 1].startswith("jns"))
+        self.assertEqual(self.texts[i + 2], "cmp dx,3")
+        limit = struct.unpack("<f", struct.pack("<I", 0x3F7F7CEE))[0]
+        self.assertAlmostEqual(limit, 0.998, 6)
+        j = self.texts.index("mov dword ptr [esp+0Ch],3F7F7CEEh")
+        k = next(k for k in range(j, len(self.texts)) if self.texts[k].startswith("jbe"))
+        kind, target = SEAM_NORMAL[k][3]
+        offsets = [row[0] for row in SEAM_NORMAL]
+        self.assertEqual((kind, self.texts[offsets.index(target)]), ("local", "xor eax,eax"))      # Z: no edge
+
     def test_face_from_behind_is_turned_round(self):
         # the triangle's normal goes into the contact with a sign: the other one for each of the two shapes
         turned = ["mov eax,dword ptr [edx]", "xor eax,ebp", "mov dword ptr [edi],eax",

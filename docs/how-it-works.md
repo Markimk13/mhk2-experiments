@@ -1148,9 +1148,11 @@ Players find the steps in [Unlocking](unlocking.md). The code calls them the wal
   inside the triangle while another point lies on the edge. So the patch also checks the edge over
   which the contact leans most. That edge counts when it is off and a contact point lies less than
   1 mm inside it, or outside. A contact with a whole triangle whose face bit is off changes only
-  when it leans by more than 6°. If the triangle faces away from the kart, as an underside does,
-  the patch turns the direction around. So the contact still pushes the kart up. Real edges, walls, posts and the wheels keep
-  their contacts. The patch does this in every race, also in time trials. In front of the low bridge on
+  when it leans by more than 6°. It also stays when it points along a side of the kart's box
+  (up to 2.5° off). Then the box lies flat on a real crest, for example at the end of *Insel*'s
+  jump ramp. If the triangle faces away from the kart, as an underside does, the patch turns the
+  direction around. So the contact still pushes the kart up. Real edges, walls, posts and the
+  wheels keep their contacts. The patch does this in every race, also in time trials. In front of the low bridge on
   *Sumpf*, the road folds by 14.3°. The game switches an edge off only up to 11.5°. After the game
   has built the edge flags (0x408DBF), `road_flags` in `payload/water.py` also switches off this one
   edge (`FOLD_EDGE`).

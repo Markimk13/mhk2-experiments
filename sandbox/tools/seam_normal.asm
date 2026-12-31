@@ -22,6 +22,10 @@
 ; bridge deck) is asked the same way, but only when it leans by 0.1 or more (6 degrees):
 ; the game keeps the tilt there, mostly below 2 degrees. Without that limit, 15 % of all contacts of a low kart changed, and
 ; Kroet with Federleicht drove 10 km/h faster up Burg's climb.
+; Such a contact also stays when it goes along the box's own face (2.5 degrees): then the box lies flat on a real crest, whose
+; edge is off too when it folds by less than 11.5 degrees. The push of the far side alone let the nose drop: a kart left Insel's
+; jump ramp (22363, a crest of 7.7 degrees) turning forward and landed much harder (2026-12-31). The false pushes on Sumpf stand
+; 10 to 35 degrees off the box's faces.
 ; A face seen from behind (the underside of a bridge deck lies on its top side: both touch the box)
 ; gets its normal turned round, to the side the contact already pushes to: the game's own way would
 ; write the normal as it is, and that one pulls.
@@ -149,6 +153,41 @@ seam_edge:
     jb      se_no
     cmp     word ptr [ecx+54h], 3
     jne     se_no
+    test    eax, eax                          ; below 0: a contact at the whole face, whose face bit is off
+    jns     se_which
+    cmp     dx, 3
+    jb      se_which
+    ; does it go along the box's own face? (n . F)^2 >= 0.998 F . F, 0.998 = the cosine of 2.56 degrees squared
+    lea     edx, [esi+esi+80h]
+    sub     edx, ecx                          ; the other half of the pair
+    mov     edx, [edx+50h]
+    sub     esp, 10h
+    mov     ebx, esp
+    call    se_cross                          ; F
+    fld     dword ptr [esp]
+    fmul    dword ptr [edi]
+    fld     dword ptr [esp+4]
+    fmul    dword ptr [edi+4]
+    faddp   st(1), st
+    fld     dword ptr [esp+8]
+    fmul    dword ptr [edi+8]
+    faddp   st(1), st
+    fmul    st, st
+    fld     dword ptr [esp]
+    fmul    st, st
+    fld     dword ptr [esp+4]
+    fmul    st, st
+    faddp   st(1), st
+    fld     dword ptr [esp+8]
+    fmul    st, st
+    faddp   st(1), st
+    mov     dword ptr [esp+0Ch], 3F7F7CEEh    ; 0.998
+    fmul    dword ptr [esp+0Ch]
+    add     esp, 10h
+    fcomip  st, st(1)
+    fstp    st
+    jbe     se_no                             ; the box lies flat on a crest
+se_which:
     ; which side: the triangle's normal times the contact's
     fld     dword ptr [ecx+60h]
     fmul    dword ptr [edi]
@@ -193,43 +232,8 @@ se_place:
     fstp    dword ptr [esp+S_P+8]
     fstp    dword ptr [esp+S_P+4]
     fstp    dword ptr [esp+S_P]
-    ; G = (c1 - c0) x (c2 - c0)
-    fld     dword ptr [edx+14h]
-    fsub    dword ptr [edx+4]
-    fld     dword ptr [edx+28h]
-    fsub    dword ptr [edx+8]
-    fmulp   st(1), st
-    fld     dword ptr [edx+18h]
-    fsub    dword ptr [edx+8]
-    fld     dword ptr [edx+24h]
-    fsub    dword ptr [edx+4]
-    fmulp   st(1), st
-    fsubp   st(1), st
-    fstp    dword ptr [esp+S_G]
-    fld     dword ptr [edx+18h]
-    fsub    dword ptr [edx+8]
-    fld     dword ptr [edx+20h]
-    fsub    dword ptr [edx]
-    fmulp   st(1), st
-    fld     dword ptr [edx+10h]
-    fsub    dword ptr [edx]
-    fld     dword ptr [edx+28h]
-    fsub    dword ptr [edx+8]
-    fmulp   st(1), st
-    fsubp   st(1), st
-    fstp    dword ptr [esp+S_G+4]
-    fld     dword ptr [edx+10h]
-    fsub    dword ptr [edx]
-    fld     dword ptr [edx+24h]
-    fsub    dword ptr [edx+4]
-    fmulp   st(1), st
-    fld     dword ptr [edx+14h]
-    fsub    dword ptr [edx+4]
-    fld     dword ptr [edx+20h]
-    fsub    dword ptr [edx]
-    fmulp   st(1), st
-    fsubp   st(1), st
-    fstp    dword ptr [esp+S_G+8]
+    lea     ebx, [esp+S_G]
+    call    se_cross
     not     eax
     movzx   ebx, ax                           ; the switched-off edges
     xor     ebp, ebp                          ; the edges the place lies outside of
@@ -371,6 +375,46 @@ se_out:
     ret
 se_no:
     xor     eax, eax                          ; Z
+    ret
+
+; [ebx] = (c1 - c0) x (c2 - c0) of the corners at edx
+se_cross:
+    fld     dword ptr [edx+14h]
+    fsub    dword ptr [edx+4]
+    fld     dword ptr [edx+28h]
+    fsub    dword ptr [edx+8]
+    fmulp   st(1), st
+    fld     dword ptr [edx+18h]
+    fsub    dword ptr [edx+8]
+    fld     dword ptr [edx+24h]
+    fsub    dword ptr [edx+4]
+    fmulp   st(1), st
+    fsubp   st(1), st
+    fstp    dword ptr [ebx]
+    fld     dword ptr [edx+18h]
+    fsub    dword ptr [edx+8]
+    fld     dword ptr [edx+20h]
+    fsub    dword ptr [edx]
+    fmulp   st(1), st
+    fld     dword ptr [edx+10h]
+    fsub    dword ptr [edx]
+    fld     dword ptr [edx+28h]
+    fsub    dword ptr [edx+8]
+    fmulp   st(1), st
+    fsubp   st(1), st
+    fstp    dword ptr [ebx+4]
+    fld     dword ptr [edx+10h]
+    fsub    dword ptr [edx]
+    fld     dword ptr [edx+24h]
+    fsub    dword ptr [edx+4]
+    fmulp   st(1), st
+    fld     dword ptr [edx+14h]
+    fsub    dword ptr [edx+4]
+    fld     dword ptr [edx+20h]
+    fsub    dword ptr [edx]
+    fmulp   st(1), st
+    fsubp   st(1), st
+    fstp    dword ptr [ebx+8]
     ret
 seam_mask ENDP
 db "SEAM"
