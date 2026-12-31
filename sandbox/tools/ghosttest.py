@@ -350,7 +350,7 @@ def scenario_version():
     v11 = paths.v11_data()
     if not v11:
         raise SystemExit("needs v11_data (mhk2-01.dat) in sandbox/local.json")
-    shutil.copyfile(v11, os.path.join(GAME, "data", "mhk2-01.dat"))
+    apply_switches(os.path.join(GAME, "settings.dat"), "v11")            # (the setting "V1.1-Daten"; copies the file too)
     g = G.Game(NEW_EXE)
     try:
         check("version string with V1.1 data", g.version(), b"V1.1\0")
@@ -490,7 +490,12 @@ SCENARIOS = {"main": scenario_main, "stock": scenario_stock, "cc200": scenario_c
 
 
 def main():
-    for name in sys.argv[1:]:
+    names = sys.argv[1:]
+    if "stock" in names:                                    # it needs the phantom "main" leaves: right behind it, before a restore
+        names.remove("stock")
+        at = names.index("main") if "main" in names else 0
+        names[at:at + ("main" in names)] = ["main", "stock"]
+    for name in names:
         try:
             SCENARIOS[name]()
         except SystemExit as e:

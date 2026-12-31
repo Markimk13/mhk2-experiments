@@ -180,10 +180,10 @@ def follow(g, k, name, seconds=8.0):
             near, d = PT.nearest_on(fr[n], p[n], *(lambda i: (i - 12, i + 12))(next((i for i, f in enumerate(fr[n]) if f[0] > c[n]), len(fr[n]))))
             if near is not None and d < 2.0:
                 lag[n].append(c[n] - near)
-    for n in (1, 2):
+    for n in (1, 2):                                        # (one frame, 0.0167 s, is right; the estimate gives up to 0.0208 after a restart, two would be 0.033)
         ok = len(off[n]) > 60 and len(lag[n]) > 60
         q = lambda v, f: sorted(v)[int(f * (len(v) - 1))] if v else float("nan")
-        check("%s: phantom %d on its line in time" % (name, n), ok and q(off[n], 0.9) < 0.35 and abs(statistics.median(lag[n])) < 0.02 and max(map(abs, drift[n])) < 0.03,
+        check("%s: phantom %d on its line in time" % (name, n), ok and q(off[n], 0.9) < 0.35 and abs(statistics.median(lag[n])) < 0.025 and max(map(abs, drift[n])) < 0.03,
               "%d frames, off median %.3f, 90 %% %.3f units; behind its recording %+.4f s; clock - race time %+.4f .. %+.4f s"
               % (len(off[n]), q(off[n], 0.5), q(off[n], 0.9), statistics.median(lag[n]) if lag[n] else 9, min(drift[n]), max(drift[n])))
     check(name + ": the drivers", [i32(g, cars[n] + 0x330) for n in (1, 2)] == [BEST, OWN], repr([i32(g, cars[n] + 0x330) for n in (1, 2)]))

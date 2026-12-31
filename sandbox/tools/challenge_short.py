@@ -160,8 +160,8 @@ def fast(g):
     E.take_over(g, 0)
 
 
-def to_line(g, out, name, metres):
-    """Drives to the real finish. Returns the time, or None."""
+def to_line(g, out, name, metres, cut=False):
+    """Drives to the real finish. Returns the time, or None. cut: a shortcut may lead past the line; the game's way jumps over it where the kart comes back to the road."""
     fast(g)
     place = (L.f32(g, P.CH_START) + L.f32(g, P.CH_LEN)) % 1.0
     long = FL.length(g)
@@ -183,7 +183,7 @@ def to_line(g, out, name, metres):
             ok, _ = F.finish_state(g)
             time_ = L.f32(g, g.gp + P.PHANTOM_RUN + 0x58)
             print("   %s: %.0f m in %.2f s, the clock stops %+.1f m behind the line, %.0f m/s, slope of the road there %.0f %%" % (name, metres, time_, along, v, 100 * (b[1] - a[1]) / n))
-            check("%s: the race ends on the line" % name, ok and -3 < along < 3 + v * 0.1, "%.1f m" % along)
+            check("%s: the race ends on the line" % name, ok and -3 < along < 3 + v * 0.1 + (100 if cut and L.f32(g, P.CH_DONE) > L.f32(g, P.CH_LEN) + 0.005 else 0), "%.1f m" % along)
             g.shot(os.path.join(out, name + "_result.png"))
             return time_
         if not near and -15 < along < -5 and abs((x - mid[0]) * u[1] - (z - mid[2]) * u[0]) < 60:

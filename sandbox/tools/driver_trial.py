@@ -154,7 +154,7 @@ def stamped(char, secs, name=None, cls=CLS, track=TRACK):
 
 def before_imported():
     stamped(5, 80.0, "Fremd")
-    stamped(5, 80.0, "Tester", track=1)
+    stamped(5, 180.0, "Tester", track=1)
 
 
 def imported(g):
@@ -166,11 +166,11 @@ def imported(g):
     check("somebody else's phantom is beaten: no time of its driver", (head(own(5)), head(own(0))) == (None, (0, 75.0)), repr((head(own(5)), head(own(0)))))
     back(g)
     race(g, 0, track=1)
-    run(g, 75.0)
-    check("one with the player's name counts", head(own(5, track=1)) == (5, 80.0), repr(head(own(5, track=1))))
+    run(g, 160.0)                                  # (no highscore there: the name page would come)
+    check("one with the player's name counts", head(own(5, track=1)) == (5, 180.0), repr(head(own(5, track=1))))
     back(g)
     race(g, 5, track=1)
-    now(g, "imported_named", [1, 2], 80.0, drivers=[0, 5])
+    now(g, "imported_named", [1, 2], 180.0, drivers=[0, 5])
 
 
 def names(g):
