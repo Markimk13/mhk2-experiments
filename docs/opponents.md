@@ -18,7 +18,7 @@ The values hold in every class.
 3. Change the values. *Next* (*Weiter*) or Esc takes you back to the championship page.
 
 The button *Advanced* is there after you win your first championship. The settings behind it
-open step by step (see [Walkthrough](walkthrough.md)). The switch *Everything unlocked* opens
+open step by step (see [Unlocking](unlocking.md)). The switch *Everything unlocked* opens
 all of them at once.
 
 ## The settings

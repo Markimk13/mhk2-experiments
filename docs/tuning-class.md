@@ -9,10 +9,10 @@ are extreme but still give a good race.
 ## Where to find it
 
 *Select Power Class → Tuning*. Win *Championship 2* in 250 cc to
-unlock the class (see [Unlocking](engine-classes.md#unlocking-every-class)). The class has all 8
+unlock the class (see [Unlocking](unlocking.md)). The class has all 8
 tracks and both championships.
 
-The tuning page opens in three steps (see [Walkthrough](walkthrough.md)):
+The tuning page opens in three steps (see [Unlocking](unlocking.md)):
 
 1. At first, it shows five presets and no *Edit* (*Bearbeiten*).
 2. Win a championship in the class with a preset. Then it shows all built-in presets, and *Edit*

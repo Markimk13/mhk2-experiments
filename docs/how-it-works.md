@@ -637,15 +637,16 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   0 % and *Größe*, *Treffer* or *Dauer* other than 100 %, or with *Pro Item* on any cell other than *Standard*, as own settings. So does a changed variant with
   a share above 0 (`vars_custom`).
 
-## Walkthrough
+## Unlocking
 
-`payload/tour.py` (1.14). `model.py` has the same rules as `tour_start`, `tour_open`, `tour_win`,
+Players find the steps in [Unlocking](unlocking.md). The code calls them the walkthrough: `payload/tour.py` (1.14). `model.py` has the same rules as `tour_start`, `tour_open`, `tour_win`,
 `tour_win_tune`, `tour_keeps_values` and `tour_goal`.
 
 - **State.** Four fields in `settings.dat` behind *Startplatz*: `TOUR_MARK` (GameParameters +
   2DB8h, "TOU3"), `TOUR_STEP` (0 to 6), `TOUR_DONE` and `TOUR_PEND`. Bit *n* of the last two is page
   *n*: 1 to 6 the steps, 7 the tuning class, 8 its whole page, 9 and 10 the tips, 11 its
-  second step (all presets, two rows of *Bearbeiten*), 12 the variants of the items. A save without the
+  second step (all presets, two rows of *Bearbeiten*), 12 the variants of the items, 13 the challenges. Bits 14 to 18
+  have no page: a part of the challenges that the player has used. A save without the
   marker gets its start from the unlocked class and the won championships (`tour_state`,
   `tour_init`).
 - **The first order.** 1.14-pre98 to pre105 had *Items* as step 3 and *Pro Fahrer* as step 4 (marker
@@ -666,6 +667,13 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   default of the class (`opp_class_tempo`). For the tuning class it asks
   `tune_match`: a built-in preset opens page 11, then values that match none open page 8. One win
   opens one of them.
+- **The challenges.** `payload/challenge_unlock.py`, in `model.py` `challenge_stage`, `challenge_two_levels` and
+  `challenge_presets_out`. Step 13 is open from class 3 (200 cc) on. Steps 14 to 18 (*Täglich*, *Gespeicherte*, *Zufall*,
+  *Seed eingeben*, the months) follow from the medals: step 13 + *s* is open while level *s* + 1.1 or the first level of a
+  later group is open. The bits only add to that, so a part that was used never closes. `lv_look` reads the medals when a page
+  is built, not in the race. A preset that is still locked counts as taken in `offers_make`. So the same seed and the same state give the
+  same offers, and with everything open they are those of before. `tour_due` waits for the page 13 only when the
+  save has no challenge yet.
 - **The tuning class.** Bit 8 also opens the second step (`tour_open`), so a save of 1.14-pre98 to
   pre106 with the whole page keeps it. In the second step, `opp_hidden` hides the rows behind
   *Motorkraft*, `edit_short` the buttons of the own presets, and `tour_pick_mid` the own column
@@ -1332,8 +1340,8 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   achievements are page 25h: 7 rows at full size that scroll (the menu's » « fit only unscaled text), *Zurück*, the explanation and the progress.
   The texts are 600 on (names), 1520 on (explanations) and 680..698.
 - **Hidden achievements (1.13).** `ach_hidden` says whether an achievement of `ACH_TUNING`
-  (*Tuning-Meister*, *500 km/h*, *Formel 1*, *Alle Vorlagen*, and since 1.14 the four of *Gegner*) is hidden: not
-  earned, and its step of the [walkthrough](#walkthrough) (`ACH_NEED`) not open. The page then shows text 727 (*?*) as its name and 728 as
+  (*Tuning-Meister*, *500 km/h*, *Formel 1*, *Alle Vorlagen*, and since 1.14 the four of *Gegner* and `ACH_CHALLENGES`) is hidden: not
+  earned, and its step of the [walkthrough](#unlocking) (`ACH_NEED`) not open. The page then shows text 727 (*?*) as its name and 728 as
   its explanation, without progress.
 - **Trophy page labels (1.13, 1.14).** The labels of new achievements start at y 400 below the
   cup, 30 apart; `trophy_end` places them and *Weiter* by `model.trophy_layout` (from five
@@ -1523,7 +1531,7 @@ patch keeps its records.
   | 0x2DB0 | `BACK` (1.14): *Startplatz* is the dword at 0x2E74: 0 *nach Wertung*, 1 *ganz hinten*. Without it, 0. |
   | 0x2BF8 | `ROUT` (1.14): *Abkürzungen* is the dword at 0x2BF4, behind the bits of *Gut gemixt*: 0 *Nur Du*, 1 *Auch Gegner*. Without it, 0. |
   | 0x2C00 | `SIZA` (1.14): *Größe* of the page *Gegner* is the dword at 0x2BFC: up to 200 the percent, 201 to 208 for 225 to 400 %. Without it, 100. |
-  | 0x2DB4 | `TOU3` (1.14): the [walkthrough](#walkthrough): the step at 0x2DB8, the pages done at 0x2DBC, the pages that wait at 0x2DC0. Without it, the game takes the start from the won championships. |
+  | 0x2DB4 | `TOU3` (1.14): the [walkthrough](#unlocking): the step at 0x2DB8, the pages done at 0x2DBC, the pages that wait at 0x2DC0. Without it, the game takes the start from the won championships. |
   | 0x2DC4 | Only builds 1.14-pre134 to pre163: *Runterfall-Zeit*, 0 to 400 %, with the marker `FALL` at 0x2D8C. The game turns it once into *Wasser / Abgrund*, 1.25 s for 100 % rounded to half a second (100 % is *Standard*). |
 - **Mix presets of *Gut gemixt*** (1.14). In the entry of 50 cc, track 60, behind the settings of the challenges and the language: at
   0x2BE8 the marker, `MIX0` while the look at older times (`ach_first`) is still to come, then `MIX1`. The 64 bits follow at

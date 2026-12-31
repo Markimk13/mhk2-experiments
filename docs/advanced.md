@@ -27,7 +27,7 @@ A grey line below these lines tells you about the [highscore lists](opponents.md
 ![championship page](../screenshots/17-championship-page.png)
 
 The button is there after you win your first championship. The other tabs come later
-(see [Walkthrough](walkthrough.md)). The switch *Everything unlocked* opens all of them at once.
+(see [Unlocking](unlocking.md)). The switch *Everything unlocked* opens all of them at once.
 
 A setting that you do not see has no effect. This is true for a row that *Per driver* (*Pro Fahrer*) or *Per item*
 (*Pro Item*) hides, and for a setting that is not open yet. It does not count in the race, for the highscore lists or for

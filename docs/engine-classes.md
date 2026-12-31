@@ -1,6 +1,6 @@
 [← Overview](../README.md) · [All documents](README.md)
 
-# 200 cc, 250 cc and unlocking
+# 200 cc and 250 cc
 
 The patch adds two classes after 150 cc: 200 cc and 250 cc. They are faster and pull harder
 out of corners. A third new class, *Tuning*, has [its own page](tuning-class.md).
@@ -20,48 +20,13 @@ The menu starts on the class that you chose last. If that class is locked again,
 
 ## Unlocking every class
 
-Each class opens when you win *Championship 2* (*Meisterschaft 2*) in the class before it:
-
-1. Win *Championship 2* in 150 cc. This opens 200 cc.
-2. Win *Championship 2* in 200 cc. This opens 250 cc.
-3. Win *Championship 2* in 250 cc. This opens the tuning class. The game shows
-   *You have unlocked the tuning class!* Until then, *Highscore* (*Bestzeiten*) leaves out the
-   lists of the tuning class. The class starts with five presets (see
-   [Walkthrough](walkthrough.md)).
-
-![tuning class unlocked](../screenshots/14-unlock-tuning.png)
-
-In 200 cc and 250 cc, *Championship 2* and tracks 5 to 8 open when you win *Championship 1*. This
-is the same as in the other classes. The tuning class has all 8 tracks and both championships
-from the start.
-
-The [map of the walkthrough](walkthrough.md#what-opens-when) shows the classes next to the
-settings that open step by step.
+Win *Championship 2* (*Meisterschaft 2*) in 150 cc to open 200 cc. Win it in 200 cc to open 250 cc.
+→ [Unlocking](unlocking.md) shows everything that opens step by step.
 
 ### Everything unlocked
 
-*Everything unlocked* (*Alles freigeschaltet*) is a switch in the settings. It opens
-everything at once:
-
-1. Open *Main Menu → Settings* (*Hauptmenü → Einstellungen*).
-2. Select *Everything unlocked*.
-3. Press ← or →, or click an arrow, to set it to *On* (*An*).
-
-![options menu with the switch on](../screenshots/17-options-unlock.png)
-
-While the switch is on:
-
-- The class menu shows all six classes, also Tuning.
-- Every class has *Championship 2* and tracks 5 to 8.
-- The championship page has the button *Advanced* (*Erweitert*, see [Advanced](advanced.md)).
-
-The switch does not change your progress. Set it to *Off* (*Aus*), and the classes and tracks that
-you did not win are locked again. A championship that you win while the switch is on counts as
-usual. It unlocks the next class or *Championship 2* for the time after you switch it off.
-
-The commands `--unlock` and `--unlock-tuning` also open the classes. They write the progress
-into `settings.dat`, so the switch cannot undo them. `--lock` locks the new classes again. See
-[Commands](../README.md#commands-build-the-exe-unlock-the-classes).
+The switch *Everything unlocked* (*Alles freigeschaltet*) in the settings opens every class at once.
+→ [Everything unlocked](unlocking.md#everything-unlocked)
 
 ## What 200 cc and 250 cc change
 

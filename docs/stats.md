@@ -47,16 +47,15 @@ The page *Stats* shows these numbers, the names on the left and your numbers on 
 
 ## The achievements
 
-The page *Achievements* lists all 43, seven at a time. An earned achievement has its name in gold. The
-others are grey. Press ↑ and ↓ to scroll. Right below the list, *9 of 43* (*9 von 43*) shows where
+The page *Achievements* lists all 44, seven at a time. An earned achievement has its name in gold. The
+others are grey. Press ↑ and ↓ to scroll. Right below the list, *9 of 44* (*9 von 44*) shows where
 the selected one is in the list. Below that you see how to earn it, and for a number like
 *1000 km* how far you are.
 
 ![achievements page](../screenshots/22-achievements.png)
 
-Eight achievements show as *?* until you unlock the setting that they need (see
-[Walkthrough](walkthrough.md)): *Tuning champion* (*Tuning-Meister*), *500 km/h*, *Formula 1*
-(*Formel 1*), *All presets* (*Alle Vorlagen*) and the four of the page *Opponents* (*Gegner*). An achievement that you earned already shows its name. With
+Some achievements show as *?* until you can earn them
+(see [Hidden achievements](unlocking.md#hidden-achievements)). An achievement that you earned already shows its name. With
 *Everything unlocked* (*Alles freigeschaltet*) on, the page shows all of them.
 
 The page lists the achievements in eight groups, in the order of this table:
@@ -71,6 +70,7 @@ The page lists the achievements in eight groups, in the order of this table:
 | Time trial | *Phantom hunter* (*Phantomjäger*) | Beat your own phantom 10 times. A new record counts when you already had a record on that track in the same highscore list: the class, or in the tuning class the preset from *Rocket* (*Rakete*) on (other values share one list). |
 | | *Everyone drives* (*Alle am Steuer*) | Set a time with each of the 7 drivers in the same highscore list: the same track and the same class, or in the tuning class the same preset from *Rocket* on (other values share one list). |
 | Challenges | *Gold!* | Win a gold medal in a challenge. |
+| | *All levels done* (*Alle Level geschafft*) | Win a medal in each of the 48 [levels](challenges.md#levels). |
 | | *Gold collector* (*Goldsammler*) | Win gold in each of the 48 [levels](challenges.md#levels). |
 | | *Golden month* (*Goldener Monat*) | Win gold in each of the 24 [levels of one month](challenges.md#levels-of-the-month). Any month counts. |
 | | *Golden days* (*Goldene Tage*) | Win gold in the daily challenge of the day, on 10 days. |
@@ -101,10 +101,10 @@ The page lists the achievements in eight groups, in the order of this table:
 | | *Pros* (*Profis*) | Win a 250 cc race against 49 computer karts with *Per driver* on and the preset *Pros* (*Profis*) chosen under *Drivers* (*Fahrer*). *Custom* with the same values does not count. |
 | | *David and Goliath* (*David gegen Goliath*) | Win a race with your kart at size 50 % (*You*, *Du*) against at least 6 computer karts that are all at 200 %. Sizes count only in a championship with *Per driver* on. The preset *David and Goliath* (*Drivers*) sets these sizes. |
 
-The times and medals that you already have count for *Everyone drives*, *Gold collector* and
-*Golden month*. *Well mixed* starts at 0. Challenges and duels for two players do not count for these four. After
-*Reset achievements*, *Gold collector* and *Golden month* come back with your next gold medal in a challenge, and
-*Everyone drives* with your next time trial in a complete list.
+The times and medals that you already have count for *Everyone drives*, *All levels done*, *Gold collector* and
+*Golden month*. *Well mixed* starts at 0. Challenges and duels for two players do not count for these five. After
+*Reset achievements*, your times and medals stay. *All levels done*, *Gold collector* and *Golden month* come back when you finish any
+level again, with any time, and *Everyone drives* with your next time trial in a complete list.
 
 "Win a race" means first place in a race against computer karts: a single race or a race of a
 championship, also the championship for two players. A duel has no computer karts, so it gives

@@ -12,7 +12,8 @@ challenges to play them again later. Two players can also drive against each oth
 
 Open *Main Menu → Race Mode → Challenge* (*Hauptmenü → Rennmodus → Herausforderung*). It is the
 third button on the tab *1 player* (*1 Spieler*). On the tab *2 players* (*2 Spieler*), the same button opens the
-challenge for [two players](#two-players). You need nothing to unlock it.
+challenge for [two players](#two-players). The button is grey until you win *Championship 2* in 150 cc. The levels open the other tabs
+and buttons step by step, see [Unlocking](unlocking.md#challenges).
 
 ![challenge page](../screenshots/18-challenge-page.png)
 
@@ -159,7 +160,7 @@ choice. The levels come in 6 groups of 8, from *Level 1.1* to *Level 6.8*. The f
 
 - **Unlocking.** *Level 1.1* is open. A bronze medal or better opens the next level. You cannot skip a level. A
   locked level is grey and shows *Locked* (*Gesperrt*). You see its stretch and which level needs a bronze medal first, but you cannot start it.
-- **Everything unlocked.** This switch (*Alles freigeschaltet*, on the options page) opens all levels.
+- **Everything unlocked.** This switch ([*Alles freigeschaltet*](unlocking.md#everything-unlocked)) opens all levels.
 - **The list.** It shows one group at a time: 1.1-1.8, 2.1-2.8 and so on. Each row has the track, the preset and your best time in the colour of its medal.
   The page opens on the next level to do. The chosen level is orange, with its track and preset. While you are elsewhere on the page, it is green. Above the list are your medals of each kind.
 - **The symbols.** Each group of 8 levels has its own symbol and colour: flag, flask, barbell, lightning, rocket, tornado. You see the symbol at the top right of the list.
@@ -175,7 +176,7 @@ choice. The levels come in 6 groups of 8, from *Level 1.1* to *Level 6.8*. The f
 ### Levels of the month
 
 On the choice of the list (*Levels*), press → for the 24 levels of the month (*Month 12/2026*). Press → again for the levels of the
-month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for all players, and all of them are open. They have 3 groups, from *Level 1.1* to *Level 3.8*, so each track comes three times in a month.
+month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for all players. All of them open with *Level 6.1*. They have 3 groups, from *Level 1.1* to *Level 3.8*, so each track comes three times in a month.
 
 - **The preset.** Each level of a month has one fixed preset, as the 48 levels do. The driver is your choice. A row shows the track, the preset and your best time in the colour of its medal.
 - **The symbol.** Each of the 12 months has its own symbol and colour, for example a snowflake for January and a sun for July.
@@ -398,8 +399,8 @@ Then press Enter on *Challenge* (*Herausforderung*).
 The grey line below the button *Rules* (*Regeln*) sums up the [rules](#the-rules).
 
 - **The stretch.** Each round takes the stretch of a random level: one of the 48 [levels](#levels), of the [levels of the month](#levels-of-the-month) or of the month before.
-  Locked levels come too. The page and the pause page show its name. Only the stretch comes from the level, the preset is your choice.
-- **The preset.** You choose it from all presets or from three offers, see [the rules](#the-rules). The second player gets the same preset and cannot change it.
+  At first, only the first levels come, see [Unlocking](unlocking.md#challenges). The page and the pause page show its name. Only the stretch comes from the level, the preset is your choice.
+- **The preset.** You choose it from all open presets or from three offers, see [the rules](#the-rules). The second player gets the same preset and cannot change it.
 - **The time.** The time starts with the green light of your first try and then runs without a stop. It also runs on the result pages and in the
   next countdowns. Only the pause page and the loading stop it. The race shows it in the middle at the top. The result pages show it as
   *Time left* (*Restzeit*).

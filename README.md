@@ -97,7 +97,7 @@ It writes `out\MHK2-XXL.exe` and the text files in `out\data\MK2`. Copy the cont
 More: [Building it yourself](docs/building.md#building-it-yourself).
 
 You do not need any commands to play. The switch *Everything unlocked* in the settings
-opens everything without a command (see [Unlocking](docs/engine-classes.md#unlocking-every-class)).
+opens everything without a command (see [Unlocking](docs/unlocking.md#everything-unlocked)).
 
 The commands below need Python 3. Run them in the game folder.
 Close the game first, because the game writes `settings.dat` while it runs.
@@ -114,8 +114,8 @@ Do the same and also open the tuning class:
 py tools\patch_200cc.py --unlock-tuning settings.dat
 ```
 
-Lock 200 cc, 250 cc and the tuning class again, and start the
-[walkthrough](docs/walkthrough.md) again. Your records, phantoms and values stay:
+Lock 200 cc, 250 cc and the tuning class again, and start all steps of the
+[unlocking](docs/unlocking.md) again. Your records, phantoms and values stay:
 
 ```powershell
 py tools\patch_200cc.py --lock settings.dat
@@ -143,7 +143,7 @@ py tools\patch_200cc.py --player-name "Name" settings.dat
 
 **200 cc and 250 cc.** Two classes after 150 cc. 200 cc is as fast as 150 cc with the siren.
 250 cc is as fast as 150 cc with the power can. Win *Championship 2* in the class before to
-unlock the next class. → [200 cc, 250 cc and unlocking](docs/engine-classes.md)
+unlock the next class. → [200 cc and 250 cc](docs/engine-classes.md), [Unlocking](docs/unlocking.md)
 
 ![class menu](screenshots/01-engine-menu.png)
 
@@ -159,7 +159,7 @@ of your championship on four tabs: tuning, opponents, items and the track (the n
 a preset and the other settings, and *Defaults* (*Standardwerte*) goes back to the original game.
 The new settings open step by step: each championship that you win opens the next ones, and a page
 in the game explains them.
-→ [Advanced](docs/advanced.md), [Walkthrough](docs/walkthrough.md)
+→ [Advanced](docs/advanced.md), [Unlocking](docs/unlocking.md)
 
 ![page Advanced](screenshots/31-advanced.png)
 
@@ -205,7 +205,7 @@ frame rate as it does at 60 FPS. → [60 FPS physics switch](docs/60fps-physics.
 
 *Everything unlocked*: *Settings → Everything unlocked*. With the
 switch on, every class, championship and track is open.
-→ [Everything unlocked](docs/engine-classes.md#everything-unlocked)
+→ [Everything unlocked](docs/unlocking.md#everything-unlocked)
 
 *V1.1 data*: *Settings → V1.1 data*. The zip has the track data of the
 official V1.1 update. With the switch on, the game uses them after a restart. They change walls
@@ -231,9 +231,9 @@ that you typed. → [Good to know](docs/good-to-know.md)
 
 | Document | Content |
 | --- | --- |
-| [200 cc, 250 cc and unlocking](docs/engine-classes.md) | How to unlock every class, the switch *Everything unlocked*, what 200 cc and 250 cc change |
+| [200 cc and 250 cc](docs/engine-classes.md) | What 200 cc and 250 cc change |
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
-| [Walkthrough](docs/walkthrough.md) | How the new settings open step by step, what to win for each step, how to skip it |
+| [Unlocking](docs/unlocking.md) | What opens when: classes, settings, challenges and hidden achievements, and the switch *Everything unlocked* |
 | [Advanced](docs/advanced.md) | The page *Advanced*: all settings of a championship on four tabs, the wait before a kart is back on the road, *Random*, *Defaults* |
 | [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved drivers*, *Starting position*, *Shortcuts*, pace, kart size and strength per driver with 15 presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
 | [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 20 presets and 8 of your own, up to five variants of each item, how long placed items stay |

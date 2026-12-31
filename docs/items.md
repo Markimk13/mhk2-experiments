@@ -15,7 +15,7 @@ The settings hold for you and for the computer karts.
 3. Change the values. *Next* (*Weiter*) or Esc takes you back to the championship page.
 
 The button *Advanced* is there after you win your first championship. The settings behind it
-open step by step (see [Walkthrough](walkthrough.md)). The switch *Everything unlocked* opens
+open step by step (see [Unlocking](unlocking.md)). The switch *Everything unlocked* opens
 all of them at once.
 
 ![page Items](../screenshots/27-items.png)
@@ -108,7 +108,7 @@ Press ← or → on the row *Per item* to choose a preset, and Enter to change i
 The traps are the black hole, the fake box and the X-field. The presets with only traps give all three
 equally often, on any place. *Long stop* and *Short stop* do the same with their five items.
 
-The last nine presets use [variants](#variants). In the [walkthrough](walkthrough.md), the list shows
+The last nine presets use [variants](#variants). The list shows
 them when the variants open.
 
 *Random* (*Zufall*), left of *Edit*, picks one of the built-in presets at random, never the one that you
@@ -159,7 +159,7 @@ first variant, with its name.
 
 Each item can have up to five variants. When a kart gets the item, chance decides which variant it
 is. Each variant has its own strengths and its own icon in the race. The variants are the last
-step of the [walkthrough](walkthrough.md). Until then, the grid has the columns *Special* and
+step of the [unlocking](unlocking.md). Until then, the grid has the columns *Special* and
 *Strengths*.
 
 ![variants of an item](../screenshots/34-item-variants.png)
