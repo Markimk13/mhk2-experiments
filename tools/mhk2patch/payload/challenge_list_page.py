@@ -108,7 +108,7 @@ def emit_list_input(a):
     # The newest place: eax (0 without one). Clobbers ecx, edx.
     near(a, f"chl_newest:; call sv_read; mov eax,[ebp+{m('km_svp')}]; test eax,eax; je chl_newest_out; dec eax", "chl_newest_out:; ret")
     list_input(a, "chl", PAGE_CHL, CH_TAB_LIST)
-    ins(a, "jmp. chl_update_delete", "chl_update_enter:; call chl_next; call ch_back_go; je. chl_update_to")          # Enter on a row: "Weiter", or its race (ch_back_go)
+    ins(a, "jmp. chl_update_delete", "chl_update_enter:; call chl_next; jmp. chl_update_to")          # Enter on a row: "Weiter"
     a.label("chl_update_go")
     disp = tdisp(a, CHL_COUNT)
     a.raw("83 BD %s 00" % _le(disp), "cmp         dword ptr [ebp+%08Xh],0" % disp)

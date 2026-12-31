@@ -370,7 +370,7 @@ versions stay.
   On *Täglich* (daily), the button is *Nächster Tag* (next day), grey while the next day is not open yet.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** after a race, the last button of the result page and of the pause page is *Herausforderungen* (challenges). It leads back
-  to the tab, and in a list the challenge that you drove last is selected. Press ↓ and Enter to start the next one. Before, the button led to the main menu.
+  to the tab, and in a list the cursor is on the challenge that you drove last. Enter leads to *Weiter*, a second Enter starts it. Before, the button led to the main menu.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** a small map of the track shows the stretch, its start and its finish. It is in place of the text with the length and
   the start. *Vorlage* (preset) goes through the presets in the order of the tuning page.

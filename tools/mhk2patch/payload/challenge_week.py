@@ -151,12 +151,12 @@ def emit_week_input(a):
     near(a, f"wk_update_save:; call sel_keep; call ch_save; call play_toggle; mov eax,{CHL_ITEM_DELETE}; jmp wk_update_show",
          # the choice of the week: two, so both arrows take the other one (menu rule 16)
          f"wk_update_list:; call play_toggle; mov eax,[ebp+{m('km_wklast')}]; xor eax,1; call wk_show; mov eax,{LV_ITEM_LIST}; jmp wk_update_show",
-         "wk_update_enter:; call wk_next; call ch_back_go; jne wk_update_go; jmp wk_update_to",
+         "wk_update_enter:; call wk_next; jmp wk_update_to",
          # the race: when the week ended while the page was open (or the clock was set), the tab opens anew
          f"wk_update_go:; cmp [ebp+{m('km_wklast')}],0; jne wk_update_out; call ch_today; mov ecx,eax; mov eax,[ebp+{m('km_wkday')}]; call wk_open; jae wk_tab; mov eax,{PAGE_WK}; call ch_start; jmp wk_update_out")
 
     # The tab "Täglich" chosen (from ch_tab_go, with the registers of a page's input pushed).
-    ins(a, "wk_tab:; call ch_back_off; call wk_enter")
+    ins(a, "wk_tab:; call wk_enter")
     open_page(a, PAGE_WK)
     select_item(a, CHL_ITEM_TAB0 + CH_TAB_DAILY)
     ins(a, "call ch_keep; jmp. tune_out")

@@ -235,7 +235,7 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
   *Next day* is grey while the next day is not open yet.
 - **The way back.** *Challenges* leads back to the tab that you started the race from. The same challenge is on the page, with the same
   preset and driver. The pause page has this button too.
-- **The next one from the list.** After a race, the challenge that you drove last is selected in its list. Press ↓ to select the next one, then press Enter to start it.
+- **The next one from the list.** After a race, the cursor is on the challenge that you drove last. Press ↓ to go to the next one. The first Enter leads to *Next* (*Weiter*), the second Enter starts the race.
   This works until you open a tab or leave the page. Then Enter on a challenge goes to *Next* again.
 
 ![challenge race](../screenshots/19-challenge-race.png)

@@ -461,13 +461,9 @@ def emit_pages(a):
         f"ch_return_drawn:; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_TP}; jne ch_return_one; call tp_return", f"ch_return_one:; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_WK}; jne ch_return_other; call wk_return", f"ch_return_other:; cmp [ebp+{at(a, 'km_chpage')}],{PAGE_CHL}; jne ch_return_take; call sv_mixes", "ch_return_take:; call ch_after_take; pop ecx; pop ebx")
     ins(a, f"mov edx,[ebp+{at(a, 'km_chpage')}]; pop ebp; mov eax,[esp+4]; cmp edx,{PAGE_LV}; je ch_return_level; cmp edx,{PAGE_TP}; je ch_return_two; cmp edx,{PAGE_CHL}; je ch_return_list; cmp edx,{PAGE_WK}; je ch_return_week; mov [eax],{PAGE_CH}; jmp. ch_build", *(f"ch_return_{name}:; mov [eax],{page}; push 0; call {p}_build; jmp ch_return_row" for name, page, p in (("week", PAGE_WK, "wk"), ("list", PAGE_CHL, "chl"), ("level", PAGE_LV, "lv"))),
         f"ch_return_two:; mov [eax],{PAGE_TP}; jmp. tp_build")
-    # ... in a list the row of the challenge driven is selected, so that down and Enter start the next one: Enter on a row starts its race then (ch_back_go).
-    ins(a, f"ch_return_row:; push ebp; push esi; call tune_base; mov esi,ecx; mov [ebp+{at(a, 'km_chback')}],1; cmp edx,{PAGE_LV}; je ch_return_row_level; cmp edx,{PAGE_WK}; je ch_return_row_week; call chl_row; jmp ch_return_row_set",
+    # ... in a list the cursor stands on the row of the challenge driven. Enter there leads to "Weiter" as always, the second one starts (user, 2026-12-30).
+    ins(a, f"ch_return_row:; push ebp; push esi; call tune_base; mov esi,ecx; cmp edx,{PAGE_LV}; je ch_return_row_level; cmp edx,{PAGE_WK}; je ch_return_row_week; call chl_row; jmp ch_return_row_set",
         "ch_return_row_level:; call lv_row; jmp ch_return_row_set", "ch_return_row_week:; call wk_row", "ch_return_row_set:; mov [esi+0x148],eax; pop esi; pop ebp; ret 4")
-    # "Menu select" on a row of a list, eax = its way on: "not equal": start its race. A key only, for as long as the player stays on the tab after a race, and
-    # only where the way is "Weiter". ch_back_off: the tab opens, by its button or by Q / E: Enter leads to "Weiter". Clobber ecx, edx.
-    ins(a, f"ch_back_go:; cmp eax,{CHL_ITEM_NEXT}; jne ch_back_go_no; cmp [ebp+{at(a, 'km_chback')}],0; je ch_back_go_out; push eax; call ch_click; pop eax; jne ch_back_go_no; test esp,esp; ret",
-        "ch_back_go_no:; cmp eax,eax", f"ch_back_go_out:; ret; ch_back_off:; mov [ebp+{at(a, 'km_chback')}],0; ret")
 
     # The button for the next one was pressed: its page shows and draws it, then starts it with its first input (ch_after_go).
     # ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx.
@@ -581,7 +577,6 @@ def emit_input(a):
     # Enter on a row (the preset, the driver, the choice, the chance): as "down"
     ins(a, f"ch_update_down:; call ch_tab_key; jne. tune_out; mov eax,[esi+0x148]; sub eax,{CH_ITEM_ROW0}; mov edi,1; call ch_row_way; mov [esi+0x148],eax; jmp. tune_out")
     a.label("ch_update_random")
-    a.call("ch_back_off")
     t_store(a, CH_DAY, 0)
     a.call("ch_random_seed")
     a.call("lv_off")
@@ -597,7 +592,7 @@ def emit_input(a):
     a.call("ch_keep")
     a.jmp("tune_out")
     a.label("ch_update_list")                      # the list page, its newest entry drawn
-    ins(a, "call ch_back_off; call chl_newest; call chl_goto")
+    ins(a, "call chl_newest; call chl_goto")
     open_page(a, PAGE_CHL)
     select_item(a, CHL_ITEM_TAB0 + CH_TAB_LIST)
     a.call("ch_keep")

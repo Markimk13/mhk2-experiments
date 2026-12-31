@@ -78,13 +78,12 @@ def emit_level_input(a):
          # the choice of the list: the levels, this month, the month before (edx = -1, 1); it stops at both ends
          f"lv_update_list:; mov eax,[ebp+{m('km_lvlist')}]; add eax,edx; cmp eax,{LV_LISTS}; jae lv_update_out; push eax; call play_toggle; pop eax",
          f"mov [ebp+{m('km_lvlist')}],eax; call lv_enter; mov eax,{LV_ITEM_LIST}; jmp lv_update_show",
-         # Enter on a row: "Weiter", or its race (ch_back_go)
-         "lv_update_enter:; call lv_next; call ch_back_go; jne lv_update_go; jmp lv_update_to",
+         "lv_update_enter:; call lv_next; jmp lv_update_to",
          f"lv_update_go:; cmp [ebp+{m('km_lvlock')}],0; jne lv_update_out; mov eax,{PAGE_LV}; call ch_start")
     ins(a, "jmp. tune_out")
 
     # The tab "Level" chosen (from ch_tab_go, with the registers of a page's input pushed).
-    ins(a, "lv_tab:; call ch_back_off; call lv_enter")
+    ins(a, "lv_tab:; call lv_enter")
     open_page(a, PAGE_LV)
     select_item(a, CHL_ITEM_TAB0 + CH_TAB_LEVEL)
     ins(a, "call ch_keep; jmp. tune_out")

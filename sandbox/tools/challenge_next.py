@@ -215,7 +215,8 @@ def level(g, out):
     check("... no race starts", g.menu_state() == P.PAGE_LV)
     TB.key(g, "down")
     check("... down: level 5", L.state(g) == (4, 5) + L.KEYS[4] + (5,), repr(L.state(g)))
-    check("... Enter on its row starts it", L.start(g, 4) and snap(g)["CH_LEVEL"] == 5, repr(snap(g)))
+    two_enters(g, "level 5")
+    check("... which is level 5", snap(g)["CH_LEVEL"] == 5, repr(snap(g)))
     by_pause(g, out, "level5", True)
     TB.key(g, "down")
     check("level 6 is locked: Enter starts nothing", L.state(g)[1] == 6 and not enter_starts(g), repr(L.state(g)))
@@ -229,6 +230,12 @@ def enter_starts(g):
     n0 = g.init_count()
     press(g, C.sel(g), wait=1.5)
     return g.init_count() != n0
+
+
+def two_enters(g, name):
+    """Back from a race with the cursor on a row (user, 2026-12-30): the first Enter leads to "Weiter", the second one starts."""
+    check("%s: the first Enter leads to 'Weiter'" % name, not enter_starts(g) and C.sel(g) == P.CHL_ITEM_NEXT, repr(C.sel(g)))
+    check("%s: the second one starts" % name, L.start(g, P.CHL_ITEM_NEXT))
 
 
 def last(g, out):
@@ -274,6 +281,7 @@ def month(g, out):
     time.sleep(0.8)
     way_back(g)
     check("back: stretch 2 in the month's list", L.km(g, "km_lvlist") == 1 and L.state(g)[1:4] == (2,) + L.month_key(no, 1), repr(L.state(g)))
+    check("... the first Enter leads to 'Weiter'", not enter_starts(g) and C.sel(g) == P.CHL_ITEM_NEXT, repr(C.sel(g)))
     L.goto(g, 23)
     L.start(g)
     L.drive(g, "number 23, no medal", P.challenge_medals(L.month_key(no, 22)[0], 0, L.month_key(no, 22)[1])[2] + 0.5)
@@ -336,10 +344,11 @@ def saved(g, out):
     check("back: the last entry in the rows shown, its row selected", g.menu_state() == P.PAGE_CHL and sel == len(rows) - 1 and top == sel // P.CHL_ROWS * P.CHL_ROWS and C.sel(g) == sel - top
           and g.u32(P.CH_SEED0) == rows[-1][1], repr((sel, top, C.sel(g))))
     g.shot(os.path.join(out, "saved_back.png"))
+    two_enters(g, "Gespeicherte")
 
 
 def others(g, out):
-    for tab, name in ((P.CH_TAB_DAILY, "daily"), (P.CH_TAB_RANDOM, "random")):
+    for tab, name in ((P.CH_TAB_RANDOM, "random"), (P.CH_TAB_DAILY, "daily")):
         F.put_pick(g, 14, 2)
         TB.to_tab(g, tab)
         L.start(g, F.on_page(g, P.CH_ITEM_NEXT))
@@ -347,6 +356,8 @@ def others(g, out):
         expect(g, out, name, LOCKED if tab == P.CH_TAB_DAILY else None)                       # (tomorrow is not open yet)
         way_back(g)
         check("%s: back on its tab" % name, TB.where(g)[2] == tab, repr(TB.where(g)))
+        g.shot(os.path.join(out, name + "_back.png"))
+    two_enters(g, "daily")
 
 
 def on_pause(g, out, name, kind):
