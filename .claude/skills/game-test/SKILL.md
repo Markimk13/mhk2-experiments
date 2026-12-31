@@ -100,7 +100,7 @@ By module of `tools/mhk2patch/payload/` (2026-12-30), when the change is inside 
 | `challenge_drivers.py`, `challenge_result.py` | `challenge_drivers.py`, `challenge_times.py`, `challenge_next.py` |
 | `challenge_levels.py`, `challenge_level_page.py`, `challenge_map.py` | `challenge_levels.py`, `challenge_layout.py` |
 | `challenge_week.py` | `challenge_week.py` |
-| `challenges.py`, `challenge_pages.py`, `challenge_rows.py` | `challenge_flow.py`, `challenge_presets.py`, `challenge_offers.py`, `challenge_seeds.py`, `challenge_layout.py`, `challenge_tabs.py` |
+| `challenges.py`, `challenge_pages.py`, `challenge_rows.py` | `challenge_flow.py`, `challenge_presets.py`, `challenge_offers.py`, `challenge_seeds.py`, `challenge_layout.py`, `challenge_tabs.py`; the draw or its versions: `challenge_short.py` |
 | a value or marker in `settings.dat` | `combos_save.py <build> <out> 1,2,3`, `classtest.py oldsave` |
 | `common.py`, `ops.py`, a clean-up | `build_identical.py`; the same bytes need no game test |
 

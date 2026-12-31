@@ -519,7 +519,7 @@ date in front. Built as follows (patcher `chl_*`, `ch_save`, `ch_lines`, `seed_u
   9 seeds. Now `CH_SETS_V1` is a literal table and version 1 freezes the order of the xorshift
   numbers, % 8 tracks with CH_PATHS, % 7 characters, CH_METRES_*, CH_LEN_*, CH_SETS_V1 and
   CH_PAIR_OUT (the medal tables CH_PACE_* stay free: they move only medal times).
-  `CH_DRAW_VERSION` = 1; `CH_VER` (CH_DATA+ACh) = the version of the challenge drawn (Zufall /
+  `CH_DRAW_VERSION` = 1 (a short stretch: 2, `CH_SHORT_VERSION`); `CH_VER` (CH_DATA+ACh) = the version of the challenge drawn (Zufall /
   Täglich: the newest; seed entry: from the text; list: from the entry). List entries keep the
   version in bits 8..15 of "char" (`CHL_VER_SHIFT`; 0 in older entries = 1); `chl_find`
   compares it too. Seed text (`challenge_parse_seed` / `challenge_seed_text`): up to 10 digits
@@ -707,7 +707,7 @@ place; the 32-bit seeds are gone. This section is the draw as built; the older s
   (`challenge_stretch`). Each step can be undone, so 800000 seeds = 800000 different (track, start, length). A linear map alone gave
   neighbours only 8 different start distances; with the squares, neighbours are close in both values in 0.9 % (chance: 0.98 %).
   Start k / 400. Length lo + j * step (`CH_LEN_TAB`) from min(1000 m, 40 %) to min(1600 m, 70 %) of the path: Moorhuhn X 889..1555,
-  Winter 720..1259, Fabrik 504..882, Sumpf 974..1600, the others 1000..1600 m.
+  Winter 720..1259, Fabrik 504..882, Sumpf 974..1600, the others 1000..1600 m. 15 % of the lengths are short since 2026-12-31: "Short stretches" below.
 - **Driver and set** (only the daily since point 2, next section): xorshift32, started from fmix32 (`ch_mix`) of the seed (random) or of day | 80000000h (daily): character % 7,
   set % 64, again while it is in `CH_PAIR_OUT`. So the daily's driver and set do not hang on its seed: typing the seed of a daily
   challenge gives its stretch with another driver and set. **`ch_draw` reads CH_DAY**: who draws another challenge than the one
@@ -985,7 +985,7 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 | 43 | 309943 | Formel 1 | Insel | 1467 | 22.76 | 25.29 | 28.32 | 187 km/h | 317 km/h | 1.17 | 8 |
 | 44 | 405446 | Rakete | Ägypten | 1443 | 20.37 | 22.63 | 25.34 | 205 km/h | 322 km/h | 1.22 | 10 |
 | 45 | 598183 | Glatteis | Fabrik | 786 | 16.88 | 18.75 | 21.00 | 135 km/h | 211 km/h | 1.17 | 15 |
-| 46 | 685685 | Mondrakete | Bergwerk | 1000 | 15.02 | 16.69 | 18.70 | 193 km/h | 333 km/h | 1.20 | 9 |
+| 46 (until 2026-12-31; now 690452. Also 7, 11, 16, 23, 26 and 41 are short now: "Short stretches") | 685685 | Mondrakete | Bergwerk | 1000 | 15.02 | 16.69 | 18.70 | 193 km/h | 333 km/h | 1.20 | 9 |
 | 47 | 776554 | Glatteis | Burg | 1176 | 22.23 | 24.70 | 27.66 | 153 km/h | 211 km/h | 1.24 | 10 |
 | 48 | 801588 | Wahnsinn | Sumpf | 1437 | 22.02 | 24.47 | 27.40 | 189 km/h | 276 km/h | 1.22 | 10 |
 
@@ -1479,6 +1479,34 @@ Built point by point in sub-sessions; a point that is built has its own section.
 - `theme_band` (race_hud, before the texts, same fade): measures both texts (`TEXT_RECT`), at least THEME_HALF_MIN. A fixed place did not work: a month's name is 1.7 times as wide as a level's.
 - `KART_MEM` is full to the byte again (`km_themes` took the 4 bytes of `km_chback`). The planners moved to 903000 (E2E_PLANNERS).
 - Symbols: `sandbox/tools/pack_symbols.py [preview.png]`; test `challenge_themes.py`, passed in 7 languages; pictures of the list looked at in all but Italian (there only the race start). In Japanese its part `start` stops in the test's own `way_out_of` (it compares the kana as cp1252).
+
+## Short stretches (1.14, #35 #45, 2026-12-31)
+
+User: "auch ein paar kürzere abschnitte [...] etwa 15% kurz [...] für gold ruhig etwa mind. 5 sekunden [...] die levels, dessen seeds erwischt wurden [...] muss ich halt nochmal neu fahren".
+
+- **Rule** (`CH_SHORT*` in `consts/challenges.py`, `model.challenge_short`, asm `ch_split`): m = (j * 97 + 22) % 250, short when m < 38 (15.2 %). Length: rows 8..15 of `CH_LEN_TAB`,
+  450 m (Fabrik 350 m) + m equal steps to just below the track's shortest normal length. All other seeds keep stretch and medals (22,491 sample draws: 0 changes); the draw stays one-to-one. Least gold 5.3 s (Fabrik).
+- **Old times**: `CH_SHORT_VERSION` = 2 is the draw version of a short seed (`seed_ver`), 1 stays for the others. `chl_fix` takes the best time from an entry of version 1 with a short seed
+  (`chl_read`, `sv_read`, `sv_levels`: levels, saved, drivers). `week1.dat`: bit 30 of the day (`WK_SHORT`, `wk_tag`); `two-round.dat`: the version of its seed. No new file or format.
+  **A made-up entry in a test needs `P.challenge_seed_version(seed)`**, or its time is dropped when the seed is short.
+- **Levels hit** (gold / silver / bronze now). 6.6 also got another seed (before 685685: a standing start lost 2 to 3 s there, 7 of 8 runs missed bronze):
+
+| Level | Seed | Preset | Metres | Medals |
+| --- | --- | --- | --- | --- |
+| 1.7 | 799437 | 150 cc | 711 | 16.29 / 18.10 / 20.27 |
+| 2.3 | 356716 | Schwergewicht | 551 | 12.26 / 13.62 / 15.26 |
+| 2.8 | 846854 | 200 cc | 864 | 15.87 / 17.63 / 19.75 |
+| 3.7 | 752344 | Rallye | 754 | 12.82 / 14.24 / 15.95 |
+| 4.2 | 205845 | Rallye | 670 | 13.47 / 14.97 / 16.76 |
+| 6.1 | 186769 | Formel 1 | 462 | 6.01 / 6.68 / 7.48 |
+| 6.6 | 690452 | Mondrakete | 653 | 10.35 / 11.49 / 12.87 |
+
+- **Unlocking**: only the level right behind a hit one closes, and only without a medal of its own (1.8, 2.4, 3.1, 3.8, 4.3, 6.2, 6.7). A part of the challenges that opened with it stays open once it was used. A new medal opens both again.
+- **Medals**: the normal tables, a second full-throttle line (`CH_FLAT_SHORT`) and a start loss that is never below the force model's (`CH_PACE_SHORT_LOSS`: Schwergewicht 0.69 -> 1.34 s, Formel 1 + 0.09, 26 of the 64 sets).
+  8 standing starts per level (`short_runs.py`): 1.7 all gold, 2.3 six silver, 2.8 seven with bronze, 3.7 four silver and four without, 4.2 seven bronze, 6.1 two of eight (three never finished), 6.6 new five of eight.
+- **Open**: Schwergewicht is hard for the computer driver on short stretches: 1 of 12 random ones reached bronze (it often loses 5 to 9 s at the start on Burg and Bergwerk). Normal level 3.4 has the same (1 of 8). Left so.
+- **Real finish** (`challenge_short.py drive`): the clock stops -0.2 to +0.9 m from the line on 1.7, 2.3 and Fabrik (seed 500021). There the line lies right behind a crest of the grating: it can be seen only from a few metres.
+- Tests: `challenge_short.py`, `short_runs.py`, `can_model.py --short`.
 
 ## The finish line on the road (1.14, #35, 2026-12-31, `payload/finish_line.py`)
 
