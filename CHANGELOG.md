@@ -464,6 +464,7 @@ versions stay.
 
 ### Fixed
 
+- **Challenges:** a very fast click on *Speichern* (save) in the result list could open the old upload window for phantoms. Now it saves the challenge, and that window never opens.
 - **Races:** the game no longer crashes now and then when the music changes, for example at the start of a race. The original game
   took the old music away while it was still loading the next piece of it.
 - **Menu:** with the mouse, the names of the settings are there as soon as a page opens. Before, they

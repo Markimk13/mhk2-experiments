@@ -272,6 +272,14 @@ PAGE_SET = 0x00413DD0          # void Menu::SetPage(int page): builds the page's
 PAUSE_PAGE_DONE = 0x004146D6  # SetPage's common end (the pause pages jump there when built)
 PAGE_BUILD_LAST = 0x00422420   # the last of the three page builders SetPage calls (result pages)
 PAGE_UPDATE_MAIN = 0x0041D400  # int Menu::UpdateMainPages(float dt): input of the main menu pages
+UPLOAD_SITE, UPLOAD_ORIG, UPLOAD_BACK = 0x00421ACF, "84 C0 0F 85 FB 08 00 00", 0x004223D2    # ... item 1 of the result list ("Phantom Kart übertragen"), and its end
+# The game's upload of a phantom, dead for good (its server is gone): the window (it loads a web page of its own accord), the login and upload it calls, and
+# HttpConnection::Connect, the only way of the game to a server. (address, old bytes, new bytes, what)
+UPLOAD_DEAD = (
+    (0x004991C0, "56", "C3", "upload window: never opens"),
+    (0x00497EE0, "55 8B EC", "33 C0 C3", "upload of a phantom: does nothing, not done"),
+    (0x00496430, "8B 44 24 0C 56", "33 C0 C2 10 00", "HttpConnection::Connect: no connection"),
+)
 RESULT_UPDATE = 0x00421970     # int Menu::UpdateResultPages(float dt): result pages 0Eh..15h, the name entry among them
 STRCHR = 0x00561270            # char* strchr(const char*, int) (cdecl); the name page tests a typed character with it
 GREY_CALLS = ((0x0041BD53, "champ_start"), (0x0041DF10, "track_nav"))     # "Starte Meisterschaft", the track page's input: Navigate

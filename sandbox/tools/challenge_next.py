@@ -1,6 +1,6 @@
 """From a challenge's result page straight to the next one (1.14, issue #45) in a sandbox game: the levels, the stretches of the
 month, the saved challenges. No keyboard, focus or mouse.
-usage: challenge_next.py <build dir> <out dir> [level] [last] [month] [saved] [others] [mouse] [pause] [pause_saved] [saving]
+usage: challenge_next.py <build dir> <out dir> [level] [last] [month] [saved] [others] [mouse] [fast] [pause] [pause_saved] [saving]
        [lines] [finish] [finish_held] [finish_many] [finish_month] [finish_month2] [finish_saved]    
 
 level   level 1 without a medal: the button grey; "Rennen wiederholen", bronze: the button, "Rennen wiederholen" stays selected; level 2 as
@@ -12,6 +12,7 @@ saved   the list from the top: random, a daily one of an earlier day, random ...
 lines   what the result pages say, with pictures of both: each medal, none, a new best time or not, no medal times, a time a hair above the medal's.
 others  Täglich: "Nächster Tag" grey, Zufall: three buttons.
 mouse   a click on the button and one on the way out.
+fast    a click on "Speichern" in the frame in which the mouse comes there.
 pause   the same button on the pause page: grey, open, level 48, the month; the try left does not count. pause_saved: the list, Täglich, Zufall.
 finish       the button behind the finish line, beside "Rennen wiederholen": a level that stays locked, one that opens the next; left / right, Enter, a click; the next
              race against the one that the result page starts; no press: the result page. finish_held: a direction held since before the line, and one pressed in the
@@ -515,6 +516,26 @@ def saving(g, out):
     way_back(g)
 
 
+def fast(g, out):
+    """A click in the frame in which the mouse comes onto "Speichern": it saves too (up to 1.14-pre457 the game opened its upload window)."""
+    L.open_level(g)
+    L.start(g)
+    L.drive(g, "level 1", 0.0)
+    got, sel = on_list(g, out, "fast")
+    menu, races = g.overlay(), g.init_count()
+    y = P.RESULT_Y_NEXT[1] if len(got) == 4 else None
+    check("the result list with 'Speichern', another button selected", y is not None and got[1][1] == F.TEXT[P.TXT_CH_SAVE] and sel != 1, repr((got, sel)))
+    size = os.path.getsize(CHL) if os.path.exists(CHL) else 0
+    g.write(menu + 0x148, struct.pack("<i", -1))
+    g.write(C.MOUSE_INJ, struct.pack("<3f", 1.0, 352.0, (y + 12) * 0.88))
+    g.write(G.NAME_INJ, struct.pack("<f", 1.0))                                            # (the game's own look at the click, behind the page's update)
+    time.sleep(0.8)
+    g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
+    text = g.overlay_items()[1][1]
+    now_ = os.path.getsize(CHL) if os.path.exists(CHL) else 0
+    check("... saved, still on the page", now_ > size and F.TEXT[P.TXT_CH_SAVE] != text and g.overlay() == menu and g.init_count() == races, repr((size, now_, text)))
+
+
 def mouse(g, out):
     L.open_level(g)
     L.goto(g, 1)
@@ -852,7 +873,7 @@ def lines(g, out):
     second("no_medals_list", 3, 0)
 
 
-PARTS = {"lines": lines, "level": level, "last": last, "month": month, "saved": saved, "others": others, "mouse": mouse, "pause": pause, "pause_saved": pause_saved, "saving": saving,
+PARTS = {"lines": lines, "level": level, "last": last, "month": month, "saved": saved, "others": others, "mouse": mouse, "fast": fast, "pause": pause, "pause_saved": pause_saved, "saving": saving,
          "finish": finish, "finish_held": finish_held, "finish_many": finish_many, "finish_month": finish_month, "finish_month2": lambda g, out: finish_month(g, out, (2,)), "finish_saved": finish_saved}
 
 

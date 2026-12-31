@@ -194,8 +194,15 @@ class Game:
         The selection is written right before the key: while the real mouse moves, the menu
         clears it every frame. The next try comes only after the game has read the key and has drawn more frames: a second
         press after a fixed time fell on the next page of a slow game, on "Rennen wiederholen".
+        An item that a player cannot select (type 0 or 2: a label, a grey button) is refused: the game asks only for its number, and the grey
+        "Phantom Kart übertragen" opened the game's upload window on the desktop (2026-12-31).
         """
         m = self.overlay()
+        begin, end = struct.unpack("<II", self.read(m + 0x134, 8))
+        n = (end - begin) // 0x54 if begin else 0
+        typ = self.u32(begin + 0x54 * item) if 0 <= item < n else None
+        if typ in (None, 0, 2):
+            raise SystemExit("select(%d): no item to select on page %02Xh (%s)" % (item, self.overlay_state(), "only %d items" % n if typ is None else "type %d" % typ))
         before = self.overlay_state()
         n0 = self.init_count()
 

@@ -40,6 +40,9 @@ def site_patches(labels):
     retarget(LOADPIC_CALL, LOADPIC_ORIG, "load_pic", "loading picture of the menu: the next challenge's track")
     for (va, name), old in zip(GREY_CALLS, (ADD_BUTTON, MENU_NAVIGATE)):
         retarget(va, old, name, "a locked championship's or track's start button takes no focus")
+    jump(UPLOAD_SITE, UPLOAD_ORIG, "chres_click", "result list, item 1: no upload window; saves a challenge")
+    for site in UPLOAD_DEAD:
+        data(*site)
     call(PAUSE_SEL_HOOK, PAUSE_SEL_ORIG, "pause_sel", "pause page: the button for the next challenge")
     # record table slots
     call(0x004099A4, "C1 E7 06 03 FD", "hs_edi_ebp", "race start: phantom header slot")

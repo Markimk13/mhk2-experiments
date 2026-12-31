@@ -1066,6 +1066,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   a web address with the track and the class (text 556, fn 0x496C50), and the view of the drivers has its place now.
   The first one is a grey label (text 377). Outside a challenge, `ch_list` sets the type of the result list's
   item 1 to 0 (label), so the keys skip it.
+- **No upload** (1.14). In a challenge, item 1 is *Speichern*. The game's page moves the selection to the mouse and then looks at the click. A click in the same frame therefore reached
+  the game's own code for item 1, the upload window. `chres_click` takes that place (0x421ACF) and saves the challenge. The window (0x4991C0), the upload (0x497EE0) and
+  `HttpConnection::Connect` (0x496430) return at once (`UPLOAD_DEAD`).
 - **Replay in step** (1.14). A phantom file holds a frame about every 0.2 s: the recorder's
   clock, the position and three angles. The replay finds frame i, the last one at or before its
   clock, and draws the position with a Catmull-Rom spline through four frames (fn 0x492010).

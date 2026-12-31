@@ -222,13 +222,23 @@ def emit_seed_page(a):
     a.raw("83 BE 48 01 00 00 01", "cmp         dword ptr [esi+00000148h],1")
     a.jcc_short("jne", "chres_update_game")
     on_key(a, STR_MENU_SELECT, "jne", "chres_update_game", near=False)
+    a.call("chres_save")
+    a.jmp("tune_out")
+    a.label("chres_save")
     t_mov(a, "ebx", GP_POINTER)
     a.call("ch_save")
     a.raw("B9 01 00 00 00", "mov         ecx,1")
     a.call("ch_save_text")
     a.call("play_toggle")
-    a.call("sel_keep")
-    a.jmp("tune_out")
+    a.jmp("sel_keep")
+    # In place of what the game did on item 1, the upload window (UPLOAD_SITE; ebp = menu): the game's page moves the selection to the mouse before it
+    # looks at the click, so a click in the frame in which the mouse comes onto the button gets here and not above. It saves a challenge too.
+    a.label("chres_click")
+    ins(a, "pushad; mov esi,ebp")
+    a.call("tune_base")
+    t_active(a)
+    ins(a, "je. chres_click_out; call chres_save", "chres_click_out:; popad")
+    a.jmp(UPLOAD_BACK)
     a.label("chres_update_game")
     # with a next one (km_chnextk) the game leaves the race from item 2: to start that one. Item 3 leaves it too, to the challenges.
     # The game's page moves the selection to what a click hits, so the item counts behind it.
