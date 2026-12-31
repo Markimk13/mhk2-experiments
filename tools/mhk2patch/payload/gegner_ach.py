@@ -44,7 +44,7 @@ def emit_gegner_ach(a):
     t_mov(a, "edi", "km_n")
     a.raw("2B F8", "sub         edi,eax")
     # Kopf an Kopf: exactly one computer kart (kart number esi), at TEMPO_MAX and improved: with
-    # "Pro Fahrer" its character's (km_char) columns, else the rows "Tempo" and "Verbesserte Gegner"
+    # "Pro Fahrer" its character's (km_char) columns, else the rows "Tempo" and "Verbesserte Fahrer"
     # (the one computer kart is the first: 1 is enough; a save without STD_MARK has neither)
     a.raw("83 FF 01", "cmp         edi,1")
     a.jcc_short("jne", "ach_gegner_rival_done")

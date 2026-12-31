@@ -46,9 +46,9 @@ TEXTS = {
         ("Nouveau : Avancé", "La page *Choix du championnat* a maintenant le bouton"
          "<br>*Avancé*. Sous *Adversaires*, tu y règles deux choses :"
          "<br><br>*Allure* : à quelle vitesse roulent les karts de l'ordinateur"
-         "<br>*Rivaux améliorés* : combien ont une meilleure trajectoire"
+         "<br>*Pilotes améliorés* : combien ont une meilleure trajectoire"
          "<br><br>Gagne avec une *Allure* plus rapide que par défaut ou avec"
-         "<br>des *Rivaux améliorés*. La suite s'ouvrira alors."
+         "<br>des *Pilotes améliorés*. La suite s'ouvrira alors."
          "<br><br>Essaie aussi : *Mode de course*, *Défi*"),
         ("Nouveau : plus de karts", "Sous *Avancé*, *Adversaires*, il y a trois nouvelles lignes :"
          "<br><br>*Karts ordinateur* : jusqu'à 49 adversaires par course"
@@ -108,7 +108,7 @@ TEXTS = {
          "<br><br>L'*icône* te montre en course"
          "<br>quelle variante tu as. Amuse-toi bien !")),
     "tour_goals": ("Gagne un championnat, puis tu pourras régler les adversaires.",
-                   "Prochain but : gagne avec plus d'Allure ou des Rivaux améliorés.",
+                   "Prochain but : gagne avec plus d'Allure ou des Pilotes améliorés.",
                    "Prochain but : modifie Karts, Place de départ ou Raccourcis et gagne.",
                    "Prochain but : gagne avec Par pilote et un modèle.",
                    "Prochain but : change un réglage des objets et gagne.",
@@ -242,7 +242,7 @@ TEXTS = {
     "ch_r_medals": ("Médaille d'or", "Médaille d'argent", "Médaille de bronze"),
     "ch_r_none": "Pas de médaille",
     "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Bonhomme", "Kröt", "Hank"),
-    "new_row": "Rivaux améliorés", "karts_row": "Karts ordinateur",
+    "new_row": "Pilotes améliorés", "karts_row": "Karts ordinateur",
     "items": "Objets", "item_respawn": "Délai caisses", "item_special": "Objets spéciaux",
     "item_respawn_info": "Au bout de combien de temps une caisse revient-elle<br>après qu'un kart l'a prise ?<br>3 s : comme dans le jeu.",
     "item_special_info": "À quelle fréquence un objet est-il spécial, trois fois plus fort ?"
@@ -357,7 +357,7 @@ TEXTS = {
     "size_all_value": "taille %d %%",
     "size_all_info": "Vaut pour tous les karts, le tien aussi, en course contre l'ordinateur.<br>Les grands sont plus lourds, les petits plus légers.",
     "perchar_row": "Par pilote",
-    "perchar_info": "Non : Allure, Rivaux améliorés et Taille ci-dessous valent pour tous."
+    "perchar_info": "Non : Allure, Pilotes améliorés et Taille ci-dessous valent pour tous."
                     "<br>Sinon : chaque pilote a ses propres valeurs, selon le modèle choisi."
                     "<br>Entrée montre tous les modèles.",
     "cp_equal": "Même allure", "cp_rival": "Rival", "cp_reverse": "Inversé", "cp_pros": "Pros",

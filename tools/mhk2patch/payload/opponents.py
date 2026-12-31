@@ -219,7 +219,7 @@ def emit_per_char(a):
     a.raw("C3", "ret")
 
     # Does this car drive the learned way (the geometric driver's mode 2)? eax = car -> eax = 1 or
-    # 0. With "Pro Fahrer" its character's "Verbessert"; else "Verbesserte Gegner" N counts the
+    # 0. With "Pro Fahrer" its character's "Verbessert"; else "Verbesserte Fahrer" N counts the
     # computer slots: slot - humans + 1 <= N (a human's kart after the finish counts as 1, a copy
     # as its slot; model.opp_smart). Keeps the other registers.
     a.label("opp_smart")
@@ -263,7 +263,7 @@ def emit_per_char(a):
     a.raw("59", "pop         ecx")
     a.raw("C3", "ret")
 
-    # Is row eax hidden on the page "Gegner" ("Tempo" and "Verbesserte Gegner" while "Pro Fahrer" is
+    # Is row eax hidden on the page "Gegner" ("Tempo" and "Verbesserte Fahrer" while "Pro Fahrer" is
     # on, OPP_HIDDEN_ROWS)? Returns "equal" if it is; keeps every register.
     # "Items" (#43 point 3): "Spezial-Items" while "Pro Item" is on (ITEMS_HIDDEN_ROW).
     assert OPP_HIDDEN_ROWS == (ROW_OPP, ROW_NEW, ROW_SIZE_ALL)

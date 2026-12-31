@@ -17,7 +17,7 @@ ones without.
 
 For the medals of the challenges (issue #35). Each run is a championship race in the tuning
 class with one set of challenge_sets() on one track: the six computer karts drive the learned
-way (*Verbesserte Gegner* 6) at full throttle (*Tempo* 100 %), 60 FPS physics, no cans. The
+way (*Verbesserte Fahrer* 6) at full throttle (*Tempo* 100 %), 60 FPS physics, no cans. The
 player's kart stands on the grid with character (set + track) % 7, so every character drives
 in 6 of 7 runs. ai_race.py records the race; this tool reduces each kart to
 the race times at which its progress (car+224h, unwrapped, counted from the grid) first passes

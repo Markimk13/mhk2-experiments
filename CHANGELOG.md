@@ -35,7 +35,7 @@ versions stay.
 - **Computer karts:** each driver can have its own *Tempo* and drive improved or not. Switch
   on the new row *Pro Fahrer* on the page *Gegner* with →, then set the values on the new page
   *Fahrer* (Enter on the row). Copies of a driver drive with its
-  values. With *Pro Fahrer* on, the rows *Tempo*, *Verbesserte Gegner* and *Größe* of *Gegner* are hidden;
+  values. With *Pro Fahrer* on, the rows *Tempo*, *Verbesserte Fahrer* and *Größe* of *Gegner* are hidden;
   with it off (the default) they count for all.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Computer karts:** the page *Fahrer* has a new column *An*. With *Pro Fahrer* on, the
@@ -87,7 +87,7 @@ versions stay.
   browser (after the six classes). Own settings are any number of computer karts other than 6, a
   *Tempo* other than *Standard* or a *Größe* other than 100 % (with *Pro Fahrer* off), with *Pro Fahrer* on a driver with its own *Tempo*, *Größe* or
   *Stärke* or switched off, values on the tab *Strecke* other than the game's, and *Items* other than the game's. *Startplatz*,
-  *Abkürzungen* and *Verbesserte Gegner* still count as the game's race, so those results go into the usual lists, as do all records you
+  *Abkürzungen* and *Verbesserte Fahrer* still count as the game's race, so those results go into the usual lists, as do all records you
   already have.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Championship:** the result pages name the tuning preset next to the class, such as *Tuning:
@@ -198,7 +198,7 @@ versions stay.
   On each tab, *Zufall* draws the settings that you see there, such as the preset and the number of computer karts,
   and *Standardwerte* goes back to the original game. If values that you did not save would be lost, the game asks first.
   → [Advanced](docs/advanced.md)
-- **Championship:** a setting that its tab hides has no effect. *Pro Fahrer* hides *Tempo* and *Verbesserte Gegner*, and
+- **Championship:** a setting that its tab hides has no effect. *Pro Fahrer* hides *Tempo* and *Verbesserte Fahrer*, and
   *Pro Item* hides *Spezial-Items*, *Größe*, *Treffer* and *Dauer*. A hidden *Tempo* no longer puts a championship into the lists of own settings, and it
   no longer blocks *Hundert gegen 49*. The value is back when you see the row again. Entries that you already have stay in
   their lists. ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Advanced](docs/advanced.md#where-to-find-it)
@@ -406,7 +406,7 @@ versions stay.
   karts. With more than 8 karts, *Jeder kriegt was* needs a hit on one kart of every other
   driver. ([#16](https://github.com/Markimk13/mhk2-experiments/issues/16))
 - **Computer karts:** the page *Gegner* has a new order: *Computer-Karts*, *Startplatz*, *Abkürzungen*, then
-  *Pro Fahrer*, *Tempo* and *Verbesserte Gegner*. *Verbesserte Gegner* counts drivers now:
+  *Pro Fahrer*, *Tempo* and *Verbesserte Fahrer*. *Verbesserte Fahrer* counts drivers now:
   with 2, the first two computer drivers and their copies drive improved. With two players it
   counts the computer karts, no longer kart numbers 1 and 2.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
@@ -416,7 +416,7 @@ versions stay.
 - **Computer karts:** the rows with two values on the pages *Gegner* and *Fahrer* (*Startplatz*,
   *Verbessert*) switch back and forth with the same arrow key, as the game's own
   switches do. Before, they stopped at the second value.
-- **Computer karts:** improved computer karts (*Verbesserte Gegner*) that hold no power-up
+- **Computer karts:** improved computer karts (*Verbesserte Fahrer*) that hold no power-up
   steer through an item box near their line. In a row of boxes, each kart has its own box, so
   karts that arrive together spread over the row instead of all driving into the same box or
   the same gap. They do not brake for it, and they leave boxes far off their line alone. In test
@@ -570,7 +570,7 @@ versions stay.
   `sandbox/tools/seam_normal.asm`.
   ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
 - `settings.dat`: the row *Computer-Karts* holds the karts of the race (2 to 50, 1 is *Zufall*), a dword behind
-  *Verbesserte Gegner*, with the marker `KRTS`. The row *Startplatz* is the dword behind it, with
+  *Verbesserte Fahrer*, with the marker `KRTS`. The row *Startplatz* is the dword behind it, with
   the marker `BACK`. The row *Abkürzungen* is at 0x2BF4, with the marker `ROUT` behind it.
 - `settings.dat`: the switch *60 FPS driving physics* is on unless the three bytes at offset
   0x49 are `4F 46 46` (`OFF`). Switched on, the patch still writes `36 30 46` (`60F`), which

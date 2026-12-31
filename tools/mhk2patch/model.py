@@ -617,7 +617,7 @@ def route_jump(row, speed, mass, downforce=0.5, gravity=-STOCK_GRAVITY_Y):
 def opp_smart(kart, humans, new_value, char_smart=None, char=0):
     """Does a computer kart drive the learned way (opp_smart, issue #41)? With "Pro Fahrer"
     (`char_smart`: the seven values of the page "Fahrer") the value of its character, else
-    "Verbesserte Gegner" `new_value` counts the computer slots: slot - humans + 1 <= N (at least
+    "Verbesserte Fahrer" `new_value` counts the computer slots: slot - humans + 1 <= N (at least
     1; a copy counts as its slot, so with one player and 7 karts kart numbers 1..N)."""
     if char_smart is not None:
         return bool(char_smart[char])
@@ -1562,7 +1562,7 @@ def ach_rival(place, humans, karts, tempo=OPP_STANDARD, new_value=0, perchar=PER
     `karts` karts with exactly one computer kart (kart number `humans`) at "Tempo" TEMPO_MAX that
     drives improved. With "Pro Fahrer" on (`perchar`) the values of its character `char` count
     (`char_tempo`, `char_smart`: the columns of "Fahrer"), else the rows "Tempo" (`tempo`) and
-    "Verbesserte Gegner" (`new_value`; the one computer kart is the first, so 1 is enough)."""
+    "Verbesserte Fahrer" (`new_value`; the one computer kart is the first, so 1 is enough)."""
     if place != 0 or karts - humans != 1:
         return False
     if perchar != PERCHAR_OFF:

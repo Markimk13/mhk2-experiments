@@ -46,9 +46,9 @@ TEXTS = {
         ("Nytt: Avancerat", "På sidan *Välj mästerskap* finns nu knappen"
          "<br>*Avancerat*. Där ställer du in två saker under *Motståndare*:"
          "<br><br>*Tempo*: hur snabbt datorkartarna kör"
-         "<br>*Bättre motståndare*: hur många som kör en bättre linje"
+         "<br>*Bättre förare*: hur många som kör en bättre linje"
          "<br><br>Vinn med ett snabbare *Tempo* än standard eller med"
-         "<br>*Bättre motståndare*. Då öppnas fler inställningar."
+         "<br>*Bättre förare*. Då öppnas fler inställningar."
          "<br><br>Prova också: *Tävlingsläge*, *Utmaning*"),
         ("Nytt: fler kartar", "Under *Avancerat*, *Motståndare* finns tre nya rader:"
          "<br><br>*Datorkartar*: upp till 49 motståndare i ett lopp"
@@ -108,7 +108,7 @@ TEXTS = {
          "<br><br>*Symbol* visar i loppet"
          "<br>vilken variant du har. Ha så kul!")),
     "tour_goals": ("Vinn ett mästerskap, sedan kan du ställa in motståndarna.",
-                   "Nästa mål: vinn med snabbare Tempo eller Bättre motståndare.",
+                   "Nästa mål: vinn med snabbare Tempo eller Bättre förare.",
                    "Nästa mål: ändra Datorkartar, Startplats eller Genvägar och vinn.",
                    "Nästa mål: vinn med Per förare och en mall.",
                    "Nästa mål: ändra något hos föremålen och vinn.",
@@ -241,7 +241,7 @@ TEXTS = {
     "ch_r_medals": ("Guldmedalj", "Silvermedalj", "Bronsmedalj"),
     "ch_r_none": "Ingen medalj",
     "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snögubbe", "Kröt", "Hank"),
-    "new_row": "Bättre motståndare", "karts_row": "Datorkartar",
+    "new_row": "Bättre förare", "karts_row": "Datorkartar",
     "items": "Föremål", "item_respawn": "Ny låda", "item_special": "Specialföremål",
     "item_respawn_info": "Hur snabbt kommer en föremålslåda tillbaka<br>när en kart har tagit den?<br>3 s: som i spelet.",
     "item_special_info": "Hur ofta är ett föremål ett specialföremål, tre gånger så starkt?"
@@ -356,7 +356,7 @@ TEXTS = {
     "size_all_value": "storlek %d %%",
     "size_all_info": "Gäller för alla kartar, även din, i lopp mot datorkartar.<br>Stora kartar är tyngre, små är lättare.",
     "perchar_row": "Per förare",
-    "perchar_info": "Av: Tempo, Bättre motståndare och Storlek nedan gäller för alla."
+    "perchar_info": "Av: Tempo, Bättre förare och Storlek nedan gäller för alla."
                     "<br>Annars: varje förare har egna värden enligt den valda mallen."
                     "<br>Enter visar alla mallar.",
     "cp_equal": "Lika snabba", "cp_rival": "Rival", "cp_reverse": "Omvänt", "cp_pros": "Proffs",

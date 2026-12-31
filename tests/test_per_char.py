@@ -466,7 +466,7 @@ class ChampCustom(unittest.TestCase):
 
     def test_hidden_rows(self):
         """What the pages hide does not count (user, 2026-12-23): "Tempo" with "Pro Fahrer" on, "Spezial-Items" with
-        "Pro Item" on. "Verbesserte Gegner" never does."""
+        "Pro Item" on. "Verbesserte Fahrer" never does."""
         for tempo in (-50, 0, 100, 200):
             self.assertTrue(model.opp_custom(tempo=tempo))
             self.assertFalse(model.opp_custom(tempo=tempo, perchar=PERCHAR_ON, char_tempo=self.STD, char_on=self.ON))

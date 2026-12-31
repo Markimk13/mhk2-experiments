@@ -3,7 +3,7 @@
 ;
 ; geo_on per class: 0 off (the stock game), 1 every kart whose set has ON (the test tools,
 ; geo_params.py), 2 the karts the menu asks for: the payload's opp_smart says it per car (the
-; row "Verbesserte Gegner" of the page "Gegner" counts computer slots 1..N, or with "Pro Figur"
+; row "Verbesserte Fahrer" of the page "Gegner" counts computer slots 1..N, or with "Pro Figur"
 ; the column of the page "Figuren" for the kart's character; #41).
 ; Shipped: 2 in every class (up to 1.10-pre14 only in the tuning class).
 ; Hooked at 0x43A9EA in the controller update 0x43A4E0 (esi = controller), after the stock

@@ -583,7 +583,7 @@ def emit_value_texts(a):
     a.raw("57", "push        edi")
     a.raw("8B F8", "mov         edi,eax")
     a.raw("8B F2", "mov         esi,edx")
-    a.call("opp_hidden")                          # "Tempo" and "Verbesserte Gegner" with "Pro Fahrer": no text
+    a.call("opp_hidden")                          # "Tempo" and "Verbesserte Fahrer" with "Pro Fahrer": no text
     a.jcc_short("jne", "tune_text_visible")
     a.raw("C6 06 00", "mov         byte ptr [esi],0")
     a.jmp("tune_text_done")

@@ -135,7 +135,7 @@ and data in a new section, `.mod200`.
   top speed factor (vehicle + 26Ch, at 0x43F7A1; the power-ups set it to 1.1 and 1.15). The
   hook `speed_div` divides once more by 1 + 0.15 · (*Tempo* − 100) / 100 for the same vehicles.
 - **Driver.** Steering, braking and the racing line are the game's own in every class. The
-  exception is the karts that *Verbesserte Gegner* switches to the learned driver.
+  exception is the karts that *Verbesserte Fahrer* switches to the learned driver.
 - **Throttle sense** (1.13). The hook `ai_thr` replaces the steering's `fld [esp+20h]` and
   `fdiv [esi+0BCh]` at 0x43AB69, where the controller's throttle paths meet (the stock code
   gives full throttle below 10 units/s). It acts for every computer kart in every class (not
@@ -1480,7 +1480,7 @@ patch keeps its records.
   | 0x2D70 | The number of the preset copied last. Up to 1.6, the gravity was here. |
   | 0x2D74 | `GEGN` (1.9): this save has *Tempo*, the ninth value at 0x2E68 |
   | 0x2D7C | 1.9 only: *Tempo* of the own slots, eight words, with the marker `OPPS` at 0x2D8C. 1.10 does not read it. Since 1.14: *Wasser / Abgrund*, *Streckenrand* and *Reset-Taste*, three dwords in tenths of a second (−5 *Standard*), then *Runden* at 0x2D88 (1 to 5), with the marker `RSE2` at 0x2D8C. A save with `RSET` (1.14-pre164 to pre207) keeps its three times and gets 3 laps. Without a marker, the game sets −5, 0, 0 and 3. |
-  | 0x2D90 | `NEWG` (1.10): *Verbesserte Gegner* is the dword at 0x2E6C, behind the nine values |
+  | 0x2D90 | `NEWG` (1.10): *Verbesserte Fahrer* is the dword at 0x2E6C, behind the nine values |
   | 0x2D94 | `STDG` (1.10): the two values of *Gegner* hold for every class. Without it, the game takes *Standard* and 0, and the first page that shows them saves these. |
   | 0x2D98 | `FREI` (1.10): *Alles freigeschaltet* is on |
   | 0x2D9C | `V11D` (1.11): *V1.1-Daten* is on |

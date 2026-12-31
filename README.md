@@ -165,7 +165,7 @@ in the game explains them.
 
 **Opponents.** *Select Championship → Advanced → Opponents* sets the computer karts of every class.
 *Pace* (*Tempo*) sets how fast they drive. *Computer karts* (*Computer-Karts*) sets how many
-race, from 1 to 49 or at random. *Improved opponents* (*Verbesserte Gegner*) sets how many drive a racing line that a
+race, from 1 to 49 or at random. *Improved drivers* (*Verbesserte Fahrer*) sets how many drive a racing line that a
 player drove. With *Shortcuts* (*Abkürzungen*), the computer karts take shortcuts too. *Per driver* (*Pro Fahrer*) gives each driver its own pace, kart size and strength in crashes, from a list of presets or 8 of your own. *Size* (*Größe*) sets one size for all karts, yours too. You also
 set how long a kart waits after a fall, at the track border and after the reset key. → [Opponents](docs/opponents.md)
 
@@ -234,7 +234,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
 | [Walkthrough](docs/walkthrough.md) | How the new settings open step by step, what to win for each step, how to skip it |
 | [Advanced](docs/advanced.md) | The page *Advanced*: all settings of a championship on four tabs, the wait before a kart is back on the road, *Random*, *Defaults* |
-| [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved opponents*, *Starting position*, *Shortcuts*, pace, kart size and strength per driver with 15 presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
+| [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved drivers*, *Starting position*, *Shortcuts*, pace, kart size and strength per driver with 15 presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
 | [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 20 presets and 8 of your own, up to five variants of each item, how long placed items stay |
 | [Challenges](docs/challenges.md) | The page *Challenge*: the 48 levels, the levels of the month, random and daily challenges, the week, the race over a stretch, the phantom of the day, saved challenges and seeds, two players on one PC |
 | [Phantom karts](docs/phantom-karts.md) | Your best run as the phantom, the name in phantom files |

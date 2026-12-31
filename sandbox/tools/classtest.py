@@ -98,7 +98,7 @@ VALUES8_MARK, VALUES8_MAGIC = OWN_MARK + 0xC, 0x544C4557         # "WELT": the s
 TUNE_LAST = VALUES8_MARK + 4            # number of the preset copied last (up to 1.6 behind the seven values)
 OPP_MARK, OPP_MAGIC = TUNE_LAST + 4, 0x4E474547                 # "GEGN": the save has "Gegner" (patch 1.9)
 OWN_OPP, OWN_OPP_MARK, OWN_OPP_MAGIC = OPP_MARK + 8, OPP_MARK + 0x18, 0x5350504F   # the own slots' "Tempo" words
-NEW_VALUE, NEW_MARK, NEW_MAGIC = TUNE_VALUES + 36, OWN_OPP_MARK + 4, 0x4757454E     # "Verbesserte Gegner" (patch 1.10), "NEWG"
+NEW_VALUE, NEW_MARK, NEW_MAGIC = TUNE_VALUES + 36, OWN_OPP_MARK + 4, 0x4757454E     # "Verbesserte Fahrer" (patch 1.10), "NEWG"
 STD_MARK, STD_MAGIC = NEW_MARK + 4, 0x47445453                  # "STDG": the two values of "Gegner" count (patch 1.10)
 PAGE_CHAMP = 0x0C                       # the championship page; item 9 is the button "Erweitert" (1.14; before: "Gegner", "Items")
 CHAMP_ITEM_ERW = P.CHAMP_ITEM_ERW       # opens the page "Erweitert" with the buttons "Gegner" and "Items"
@@ -1521,7 +1521,7 @@ def scenario_save16():
         time.sleep(0.6)
         check("converted: seven values kept, gravity 100 %, 'Tempo' of 'Gegner' at 'Standard' with its markers",
               (tune_all(g), g.u32(g.gp + OPP_MARK), g.u32(g.gp + STD_MARK)), (old + (100, OPP_STD), OPP_MAGIC, STD_MAGIC))
-        check("... and 'Verbesserte Gegner' 0 with its marker", (improved(g), g.u32(g.gp + NEW_MARK)), (0, NEW_MAGIC))
+        check("... and 'Verbesserte Fahrer' 0 with its marker", (improved(g), g.u32(g.gp + NEW_MARK)), (0, NEW_MAGIC))
         check("the preset copied last moved and counts the new presets (15 -> %d), marker set" % (len(TUNE_PRESETS) + 1),
               (g.u32(g.gp + TUNE_LAST), g.u32(g.gp + VALUES8_MARK)), (len(TUNE_PRESETS) + 1, VALUES8_MAGIC))
         check("filled slots: gravity 100 % in place of the 'filled' word; empty ones stay empty",
@@ -1565,7 +1565,7 @@ def scenario_save18():
         time.sleep(0.6)
         check("converted: eight values kept, 'Tempo' of 'Gegner' at 'Standard' with its markers",
               (tune_all(g), g.u32(g.gp + OPP_MARK), g.u32(g.gp + STD_MARK)), (mine + (OPP_STD,), OPP_MAGIC, STD_MAGIC))
-        check("... and 'Verbesserte Gegner' 0 with its marker", (improved(g), g.u32(g.gp + NEW_MARK)), (0, NEW_MAGIC))
+        check("... and 'Verbesserte Fahrer' 0 with its marker", (improved(g), g.u32(g.gp + NEW_MARK)), (0, NEW_MAGIC))
         check("the preset copied last counts the three more presets of 1.9 (17 -> %d)" % (len(TUNE_PRESETS) + 1),
               g.u32(g.gp + TUNE_LAST), len(TUNE_PRESETS) + 1)
         check("the cursor on the slot copied last", (sel(g), "Meins" in items(g)[1][2]), (1, True))
@@ -1716,7 +1716,7 @@ def scenario_tunemouse():
         if (better, 2) in hits and (better, 1) in hits:
             mouse(*centre(hits, (better, 2)))
             click()
-            check("'Gegner': click on the right arrow of 'Verbesserte Gegner': 1", (improved(g), items(g)[better][2]), (1, "Verbesserte Gegner: 1"))
+            check("'Gegner': click on the right arrow of 'Verbesserte Fahrer': 1", (improved(g), items(g)[better][2]), (1, "Verbesserte Fahrer: 1"))
             mouse(*centre(hits, (better, 1)))
             click()
             check("'Gegner': click on its left arrow: 0", improved(g), 0)
@@ -2048,8 +2048,8 @@ def scenario_gegner():
         its = items(g)[:OPP_INFO + 1]
         check("its items and types", its and [(t, s) for t, _, s in its],
               [(3, "Computer-Karts: 6"), (3, STARTPOS_TEXT[0]), (3, "Abkürzungen: Nur Du"), (3, "Pro Fahrer: Aus"), (3, "Tempo: Standard"),
-               (3, "Verbesserte Gegner: 0"), (3, "Größe: 100 %"), (0, ""), (1, "Weiter"), (0, ""), (0, KARTS_INFO)])
-        check("the rows (#41: 'Karts', 'Startplatz', 'Abkürzungen', a gap, 'Pro Fahrer', 'Tempo', 'Verbesserte Gegner', 'Größe'), the explanation in this order above 'Weiter'",
+               (3, "Verbesserte Fahrer: 0"), (3, "Größe: 100 %"), (0, ""), (1, "Weiter"), (0, ""), (0, KARTS_INFO)])
+        check("the rows (#41: 'Karts', 'Startplatz', 'Abkürzungen', a gap, 'Pro Fahrer', 'Tempo', 'Verbesserte Fahrer', 'Größe'), the explanation in this order above 'Weiter'",
               its and [its[k + 1][1] - its[k][1] for k in range(6)] == [P.TUNE_Y_STEP + P.OPP_Y_GAP * (k == 2) for k in range(6)]
               and its[6][1] < its[OPP_INFO][1] < its[OPP_INFO - 2][1], True)
         g.shot(os.path.join(SHOTS, "gegner_page.png"))
@@ -2069,14 +2069,14 @@ def scenario_gegner():
         check("left: 190 %", opp(g), 190)
         press(g, "right", 4)
         press(g, "right", 5)
-        check("'Verbesserte Gegner' right: 1, the row shows it", (improved(g), items(g)[5][2]), (1, "Verbesserte Gegner: 1"))
+        check("'Verbesserte Fahrer' right: 1, the row shows it", (improved(g), items(g)[5][2]), (1, "Verbesserte Fahrer: 1"))
         check("the explanation follows the selected row", items(g)[OPP_INFO][2], NEW_INFO)
         press(g, "left", 5)
         press(g, "left", 5)
         check("left twice: stops at 0", improved(g), 0)
         set_improved(g, 6)
         press(g, "right", 5)
-        check("stops at 6", (improved(g), items(g)[5][2]), (6, "Verbesserte Gegner: 6"))
+        check("stops at 6", (improved(g), items(g)[5][2]), (6, "Verbesserte Fahrer: 6"))
         press(g, "right", 0)
         check("'Karts' right: 8, the row shows it", (karts(g), items(g)[0][2]), (8, "Computer-Karts: 7"))
         check("... its explanation", items(g)[OPP_INFO][2], KARTS_INFO)
@@ -2142,7 +2142,7 @@ def scenario_gegner():
         note("   %r" % (its,))
         check("'Pro Fahrer' right: on, the page built anew with the cursor on it, the text of its preset",
               (gp_i32(g, P.PERCHAR_VALUE), g.menu_state(), sel(g), its[3][2], its[OPP_INFO][2]), (1, PAGE_OPP, 3, "Pro Fahrer: Standard", "Enter: Bearbeiten<br>" + erw_row_chars(g)))
-        check("... 'Tempo', 'Verbesserte Gegner' and 'Größe' are empty labels",
+        check("... 'Tempo', 'Verbesserte Fahrer' and 'Größe' are empty labels",
               [its[k][:3:2] for k in (4, 5, 6)], [(0, "")] * 3)
         def standard():                           # the entry "Standard" with its values, the page again
             for k, v in enumerate(P.char_preset_values(P.CHARS_STD)):
@@ -2326,8 +2326,8 @@ def scenario_gegner():
         time.sleep(0.4)
         check("'Pro Fahrer' left three times: 'Gleich schnell', 'Standard', off, the values of the preset stay",
               (gp_i32(g, P.PERCHAR_VALUE), gp_i32(g, P.CHAR_TEMPO_VALUES), gp_i32(g, P.CHAR_SMART_VALUES + 8)), (0, OPP_STD, 0))
-        check("... 'Tempo' and 'Verbesserte Gegner' are back", [(t, x) for t, _, x in items(g)[4:6]],
-              [(3, "Tempo: 200 %"), (3, "Verbesserte Gegner: 6")])
+        check("... 'Tempo' and 'Verbesserte Fahrer' are back", [(t, x) for t, _, x in items(g)[4:6]],
+              [(3, "Tempo: 200 %"), (3, "Verbesserte Fahrer: 6")])
         press(g, "select", 0)
         press(g, "select", 1)
         check("'select' on a row changes nothing", (opp(g), improved(g), karts(g), startpos(g), g.menu_state()),

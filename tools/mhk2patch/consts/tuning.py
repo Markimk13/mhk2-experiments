@@ -85,7 +85,7 @@ STARTPOS_ROW = (0, 1, 1, 0)
 # the order of the characters, TXT_CH_CHAR0; copies of a kart drive as their character). Those
 # 14 rows are on a page of their own, "Fahrer" (PAGE_CHARS), opened by a button of "Gegner".
 # Their dwords are not behind the tuning values (no room there) but in a highscore entry of
-# their own (CHARS_BASE). "Verbesserte Gegner" counts characters since then: the computer karts
+# their own (CHARS_BASE). "Verbesserte Fahrer" counts characters since then: the computer karts
 # whose slot is among the first N computer slots, with their copies.
 # Since #41 point 2 there are presets of these values; since the user's rework of 2026-12-13
 # ("doch nur mit An/Aus machen und die Figuren page sollte gleich aufgebaut sein wie die Tuning
@@ -904,7 +904,7 @@ def itml_nav():
 # groups, each under its button (the title is the last item).
 # Page "Kart": items 0..6 the kart values, 7 "Zurück"; page "Welt": item 0 "Schwerkraft",
 # 1 "Zurück"; page "Gegner": items 0 "Karts", 1 "Startplatz", 2 "Abkürzungen", 3 "Pro Fahrer", 4 "Tempo",
-# 5 "Verbesserte Gegner", 6 "Fahrer", 7 "Zurück"; page "Fahrer": items 0..6 "An", 7..13 "Tempo",
+# 5 "Verbesserte Fahrer", 6 "Fahrer", 7 "Zurück"; page "Fahrer": items 0..6 "An", 7..13 "Tempo",
 # 14..20 "Verbessert" and 21..27 "Größe" of the seven characters, 28 "Größe" of "Du", then the five
 # buttons of the edit page (EDIT_BUTTONS), as the grid of "Items" has them. Behind "Zurück"
 # each of them has the "Am Limit" line (empty on "Gegner" and "Fahrer") and then the explanation of the

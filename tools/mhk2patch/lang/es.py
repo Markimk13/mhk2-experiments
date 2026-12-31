@@ -46,9 +46,9 @@ TEXTS = {
         ("Nuevo: Avanzado", "La página *Elige campeonato* tiene ahora el botón"
          "<br>*Avanzado*. Ahí, en *Rivales*, ajustas dos cosas:"
          "<br><br>*Ritmo*: lo rápido que van los karts de la CPU"
-         "<br>*Rivales mejorados*: cuántos siguen una trazada mejor"
+         "<br>*Pilotos mejorados*: cuántos siguen una trazada mejor"
          "<br><br>Gana con un *Ritmo* más rápido que el normal o con"
-         "<br>*Rivales mejorados*. Entonces se abre lo siguiente."
+         "<br>*Pilotos mejorados*. Entonces se abre lo siguiente."
          "<br><br>Prueba también: *Modo de carrera*, *Desafío*"),
         ("Nuevo: más karts", "En *Avanzado*, *Rivales*, hay tres filas nuevas:"
          "<br><br>*Karts de la CPU*: hasta 49 rivales en una carrera"
@@ -108,7 +108,7 @@ TEXTS = {
          "<br><br>El *icono* te muestra en la carrera"
          "<br>qué variante tienes. ¡Diviértete probando!")),
     "tour_goals": ("Gana un campeonato y podrás ajustar los rivales.",
-                   "Próxima meta: gana con un Ritmo más rápido o con Rivales mejorados.",
+                   "Próxima meta: gana con un Ritmo más rápido o con Pilotos mejorados.",
                    "Próxima meta: cambia Karts, Puesto de salida o Atajos y gana.",
                    "Próxima meta: gana con Por piloto y una plantilla.",
                    "Próxima meta: cambia algo en los objetos y gana.",
@@ -242,7 +242,7 @@ TEXTS = {
     "ch_r_medals": ("Medalla de oro", "Medalla de plata", "Medalla de bronce"),
     "ch_r_none": "Sin medalla",
     "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Muñeco", "Kröt", "Hank"),
-    "new_row": "Rivales mejorados", "karts_row": "Karts de la CPU",
+    "new_row": "Pilotos mejorados", "karts_row": "Karts de la CPU",
     "items": "Objetos", "item_respawn": "Nueva caja", "item_special": "Objetos especiales",
     "item_respawn_info": "¿Cuánto tarda en volver una caja<br>después de que un kart la coja?<br>3 s: como en el juego.",
     "item_special_info": "¿Cada cuánto es especial un objeto, tres veces más fuerte?"
@@ -357,7 +357,7 @@ TEXTS = {
     "size_all_value": "tamaño %d %%",
     "size_all_info": "Vale para todos los karts, también el tuyo, en carreras contra la CPU.<br>Los grandes pesan más, los pequeños menos.",
     "perchar_row": "Por piloto",
-    "perchar_info": "No: Ritmo, Rivales mejorados y Tamaño, abajo, valen para todos."
+    "perchar_info": "No: Ritmo, Pilotos mejorados y Tamaño, abajo, valen para todos."
                     "<br>Con plantilla: cada piloto tiene los valores de la plantilla elegida."
                     "<br>Intro muestra todas las plantillas.",
     "cp_equal": "Mismo ritmo", "cp_rival": "Rival", "cp_reverse": "Al revés", "cp_pros": "Expertos",

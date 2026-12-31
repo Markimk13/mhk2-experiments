@@ -270,7 +270,7 @@ def walk(g, first, last, shot):
                       (1, False))
             put(g, OPP_VALUE=P.OPP_STANDARD, NEW_VALUE=2)
             win(g, 4)
-            check("... Verbesserte Gegner count too", state(g)[0], 2)
+            check("... Verbesserte Fahrer count too", state(g)[0], 2)
             put(g, NEW_VALUE=0, TOUR_STEP=1, TOUR_PEND=v(g, P.TOUR_PEND) & ~(1 << P.TOUR_KARTS))      # (the tips stay)
         if step == 2:
             put(g, ROUTES_VALUE=1)

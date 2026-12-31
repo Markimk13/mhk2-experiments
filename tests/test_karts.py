@@ -33,7 +33,7 @@ class KartsRow(unittest.TestCase):
         # the page's items show rows 9..13, "Abkürzungen" and "Größe"
         first, end = next((f, e) for page, f, e in SUB_PAGES if page == PAGE_OPP)
         self.assertEqual((first, end), (p.ROW_OPPX0, p.ROW_OPPX0 + len(OPP_ITEM_ROWS)))
-        # #41: "Karts", "Startplatz", "Abkürzungen", a gap, "Pro Fahrer", "Tempo", "Verbesserte Gegner", "Größe"
+        # #41: "Karts", "Startplatz", "Abkürzungen", a gap, "Pro Fahrer", "Tempo", "Verbesserte Fahrer", "Größe"
         self.assertEqual(OPP_ITEM_ROWS, (11, 12, p.ROW_ROUTES, 13, 9, 10, p.ROW_SIZE_ALL))
         self.assertEqual((p.OPP_ITEM_PERCHAR, p.OPP_HIDDEN_ROWS), (3, (9, 10, p.ROW_SIZE_ALL)))
         # the page's items: the rows, "Fahrer", "Zurück", the "Am Limit" label, the explanation

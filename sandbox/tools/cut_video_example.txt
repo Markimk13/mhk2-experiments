@@ -6,7 +6,7 @@
 # 26:22 finish, 26:36-28:15 menus.
 # User's wishes (2026-11-26): no Sumpf scene at 0:58 (Lesshuhn had a bug there), settings at most
 # 20 s with the most important ones, no track names in the labels; 5 race clips, each a bit longer;
-# "Verbesserte Gegner" shows an opponent crossing a difficult part (the narrow bridge on Insel; the
+# "Verbesserte Fahrer" shows an opponent crossing a difficult part (the narrow bridge on Insel; the
 # player tumbles off it at 22:37.5, so the scene ends before). Opponents ahead of the player in curves
 # or jumps were found with tools/opp_ahead.py. The settings scenes after the first carry "+": one
 # continuous menu soundtrack (user, 2026-11-26).
@@ -19,4 +19,4 @@
 + 26:50.5-26:53     Sechs Leistungsklassen
 + 26:54.5-26:57     Vorlagen für die Tuning-Klasse
 + 27:06-27:11       Kartwerte mit Am-Limit-Anzeige und Top speed
-+ 27:53-27:58.5     Gegner: Tempo und Verbesserte Gegner
++ 27:53-27:58.5     Gegner: Tempo und Verbesserte Fahrer

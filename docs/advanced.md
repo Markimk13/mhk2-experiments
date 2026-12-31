@@ -173,7 +173,7 @@ It also draws the settings that no preset holds. Each value is as likely as the 
 | *Opponents* | *Shortcuts* (*Abkürzungen*) | *Only you* (*Nur Du*), *Opponents too* (*Auch Gegner*) |
 | *Opponents* | *Size* (*Größe*) | 50, 80, 100, 120, 150 or 200 % |
 | *Opponents* | *Pace* (*Tempo*) | *default* (*Standard*), 80 % to 120 % in steps of 10 % |
-| *Opponents* | *Improved opponents* (*Verbesserte Gegner*) | 0 to 6 |
+| *Opponents* | *Improved drivers* (*Verbesserte Fahrer*) | 0 to 6 |
 | *Track* | *Laps* (*Runden*) | 1, 2, 3, 4, 5 |
 | *Track* | *Water / abyss* (*Wasser / Abgrund*) | *default* (*Standard*), *at once* (*sofort*), 1 s, 2 s, 3 s |
 | *Track* | *Track border* (*Streckenrand*), *Reset key* (*Reset-Taste*) | *at once* (*sofort*), 1 s, 2 s, 3 s |
@@ -181,7 +181,7 @@ It also draws the settings that no preset holds. Each value is as likely as the 
 | *Items* | *Special items* (*Spezial-Items*) | 0 % to 50 % in steps of 10 % |
 | *Items* | *Size* (*Größe*), *Hit* (*Treffer*), *Time* (*Dauer*) | 50, 75, 100, 125, 150 or 200 % |
 
-*Pace*, *Improved opponents* and *Size* of *Opponents* are drawn only while *Per driver* is *Off*. *Special items*, *Size*, *Hit*
+*Pace*, *Improved drivers* and *Size* of *Opponents* are drawn only while *Per driver* is *Off*. *Special items*, *Size*, *Hit*
 and *Time* of *Items* are drawn only while *Per item* is *Off*. The tab hides them otherwise. The class stays as it is.
 
 ## Good to know

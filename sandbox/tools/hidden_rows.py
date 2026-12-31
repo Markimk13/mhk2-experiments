@@ -1,4 +1,4 @@
-"""A setting that its page hides has no effect (1.14, user 2026-12-23): the rows "Tempo" and "Verbesserte Gegner" while "Pro
+"""A setting that its page hides has no effect (1.14, user 2026-12-23): the rows "Tempo" and "Verbesserte Fahrer" while "Pro
 Fahrer" is on, "Spezial-Items" while "Pro Item" is on, the cell "Spezial" of an item with own variants, and whatever the walkthrough
 has not opened. In a test build, no keyboard, focus or mouse. Belongs in sandbox/tools/.
 
@@ -266,7 +266,7 @@ def code_custom_items(g, code):
 
 
 def improved(n, karts):
-    """How many of the computer karts the row "Verbesserte Gegner" improves: above six, the slots repeat."""
+    """How many of the computer karts the row "Verbesserte Fahrer" improves: above six, the slots repeat."""
     return sum(bool(model.opp_smart(k, 1, n)) for k in range(1, karts + 1))
 
 

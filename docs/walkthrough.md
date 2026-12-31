@@ -24,8 +24,8 @@ win opens it. *Everything unlocked* (*Alles freigeschaltet*) opens all of it whi
 flowchart TB
     S["<b>Open from the start</b><br>50 cc, time trial, challenges,<br>stats and achievements"]
 
-    A1["<b>1. Advanced: Opponents</b><br>Pace, Improved opponents<br><i>Win any championship</i>"]
-    A2["<b>2. More karts</b><br>Computer karts, Starting position,<br>Shortcuts<br><i>Win with a faster Pace than the default<br>or with Improved opponents</i>"]
+    A1["<b>1. Advanced: Opponents</b><br>Pace, Improved drivers<br><i>Win any championship</i>"]
+    A2["<b>2. More karts</b><br>Computer karts, Starting position,<br>Shortcuts<br><i>Win with a faster Pace than the default<br>or with Improved drivers</i>"]
     A3["<b>3. Per driver</b><br>with its presets, Size, the tab Track<br><i>Win with Computer karts, Starting<br>position or Shortcuts changed</i>"]
     A4["<b>4. Items</b><br>Box respawn, Special items<br>Drivers: Edit and own presets<br><i>Win with a preset of Drivers</i>"]
     A5["<b>5. Per item</b><br>with its presets<br><i>Win with Box respawn or<br>Special items changed</i>"]
@@ -59,7 +59,7 @@ Some wins need more than the map says:
 
 - **Step 2:** *Pace* (*Tempo*) has to be faster than the default of the class that you drive: above
   0 % up to 150 cc, above 50 % in 200 cc, above 100 % in 250 cc and *Tuning*. A slower *Pace* does
-  not count. For *Improved opponents* (*Verbesserte Gegner*), one kart is enough. *Per driver* has to
+  not count. For *Improved drivers* (*Verbesserte Fahrer*), one kart is enough. *Per driver* has to
   be off, because it hides both rows.
 - **Steps 4 and 6:** press → on the row *Per driver* (*Pro Fahrer*) or *Per item* (*Pro Item*) to switch it on. Win
   with another preset than *Standard*. When they open, *Equal pace* (*Gleich schnell*) and *All equal*

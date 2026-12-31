@@ -123,7 +123,7 @@ def race_case(exe, name, key, want, cls, track, settings, **kw):
 
 def rival(exe):
     print("-- Kopf an Kopf")
-    race_case(exe, "rows: 1 computer kart, Tempo 200 %, Verbesserte Gegner 1 (150 cc)", "rival200", True, 2, 0,
+    race_case(exe, "rows: 1 computer kart, Tempo 200 %, Verbesserte Fahrer 1 (150 cc)", "rival200", True, 2, 0,
               dict(karts=2, tempo=P.TEMPO_MAX, new=1))
     race_case(exe, "rows: Tempo 190 %", "rival200", False, 2, 0, dict(karts=2, tempo=190, new=1))
     race_case(exe, "rows: not improved", "rival200", False, 2, 0, dict(karts=2, tempo=P.TEMPO_MAX, new=0))

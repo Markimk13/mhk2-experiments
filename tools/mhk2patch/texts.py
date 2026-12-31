@@ -51,9 +51,9 @@ TEXTS = {
             ("Neu: Erweitert", "Auf der Seite *Meisterschaft wählen* gibt es jetzt den Knopf"
              "<br>*Erweitert*. Dort stellst Du unter *Gegner* zwei Dinge ein:"
              "<br><br>*Tempo*: wie schnell die Computer-Karts fahren"
-             "<br>*Verbesserte Gegner*: wie viele eine bessere Linie fahren"
+             "<br>*Verbesserte Fahrer*: wie viele eine bessere Linie fahren"
              "<br><br>Gewinne mit schnellerem *Tempo* als Standard oder mit"
-             "<br>*Verbesserten Gegnern*. Dann geht es hier weiter."
+             "<br>*Verbesserten Fahrern*. Dann geht es hier weiter."
              "<br><br>Probier auch: *Rennmodus*, *Herausforderung*"),
             ("Neu: mehr Karts", "Unter *Erweitert*, *Gegner* kommen drei Zeilen dazu:"
              "<br><br>*Computer-Karts*: bis zu 49 Gegner in einem Rennen"
@@ -113,7 +113,7 @@ TEXTS = {
              "<br><br>Das *Symbol* zeigt Dir im Rennen,"
              "<br>welche Variante Du hast. Viel Spaß beim Ausprobieren!")),
         "tour_goals": ("Gewinne eine Meisterschaft, dann kannst Du die Gegner einstellen.",
-                       "Nächstes Ziel: Gewinne mit schnellerem Tempo oder Verbesserten Gegnern.",
+                       "Nächstes Ziel: Gewinne mit schnellerem Tempo oder Verbesserten Fahrern.",
                        "Nächstes Ziel: Ändere Karts, Startplatz oder Abkürzungen und gewinne.",
                        "Nächstes Ziel: Gewinne mit Pro Fahrer und einer Vorlage.",
                        "Nächstes Ziel: Ändere etwas bei den Items und gewinne.",
@@ -246,7 +246,7 @@ TEXTS = {
         "ch_r_medals": ("Goldmedaille", "Silbermedaille", "Bronzemedaille"),
         "ch_r_none": "Keine Medaille",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Schneemann", "Kröt", "Hank"),
-        "new_row": "Verbesserte Gegner", "karts_row": "Computer-Karts",
+        "new_row": "Verbesserte Fahrer", "karts_row": "Computer-Karts",
         "items": "Items", "item_respawn": "Neue Box", "item_special": "Spezial-Items",
         "item_respawn_info": "Wie schnell kommt eine Item-Box wieder,<br>nachdem ein Kart sie genommen hat?"
                              "<br>3 s: wie im Spiel.",
@@ -366,7 +366,7 @@ TEXTS = {
         "size_all_value": "Größe %d %%",
         "size_all_info": "Gilt für alle Karts, auch Deins, in Rennen gegen Computer-Karts.<br>Große Karts sind schwerer, kleine leichter.",
         "perchar_row": "Pro Fahrer",
-        "perchar_info": "Aus: Tempo, Verbesserte Gegner und Größe darunter gelten für alle."
+        "perchar_info": "Aus: Tempo, Verbesserte Fahrer und Größe darunter gelten für alle."
                         "<br>Sonst: jeder Fahrer hat eigene Werte, nach der gewählten Vorlage."
                         "<br>Enter zeigt alle Vorlagen.",
         "cp_equal": "Gleich schnell", "cp_rival": "Rivale", "cp_reverse": "Umgekehrt", "cp_pros": "Profis",
@@ -475,9 +475,9 @@ TEXTS = {
             ("New: Advanced", "The page *Select Championship* now has the button"
              "<br>*Advanced*. Under *Opponents* you set two things there:"
              "<br><br>*Pace*: how fast the computer karts drive"
-             "<br>*Improved opponents*: how many drive a better line"
+             "<br>*Improved drivers*: how many drive a better line"
              "<br><br>Win with a faster *Pace* than the default or with"
-             "<br>*Improved opponents*. Then the next settings open."
+             "<br>*Improved drivers*. Then the next settings open."
              "<br><br>Also try: *Race Mode*, *Challenge*"),
             ("New: more karts", "Under *Advanced*, *Opponents* there are three new rows:"
              "<br><br>*Computer karts*: up to 49 opponents in a race"
@@ -537,7 +537,7 @@ TEXTS = {
              "<br><br>The *Icon* shows you in the race"
              "<br>which variant you have. Have fun trying things out!")),
         "tour_goals": ("Win a championship, then you can change the opponents.",
-                       "Next goal: win with a faster Pace or Improved opponents.",
+                       "Next goal: win with a faster Pace or Improved drivers.",
                        "Next goal: change Karts, Starting position or Shortcuts and win.",
                        "Next goal: win with Per driver and a preset.",
                        "Next goal: change something about the items and win.",
@@ -668,7 +668,7 @@ TEXTS = {
         "ch_r_medals": ("Gold medal", "Silver medal", "Bronze medal"),
         "ch_r_none": "No medal",
         "chars": ("Moorhuhn", "Lesshuhn", "Moorfrosch", "Pumpkin", "Snowman", "Kröt", "Hank"),
-        "new_row": "Improved opponents", "karts_row": "Computer karts",
+        "new_row": "Improved drivers", "karts_row": "Computer karts",
         "items": "Items", "item_respawn": "Box respawn", "item_special": "Special items",
         "item_respawn_info": "How soon does an item box come back<br>after a kart took it?"
                              "<br>3 s: as in the game.",
@@ -785,7 +785,7 @@ TEXTS = {
         "size_all_value": "size %d %%",
         "size_all_info": "Counts for all karts, yours too, in races against computer karts.<br>Big karts are heavier, small ones lighter.",
         "perchar_row": "Per driver",
-        "perchar_info": "Off: Pace, Improved opponents and Size below count for all."
+        "perchar_info": "Off: Pace, Improved drivers and Size below count for all."
                         "<br>Else: each driver has its own values, as the chosen preset says."
                         "<br>Enter shows all presets.",
         "cp_equal": "Equal pace", "cp_rival": "Rival", "cp_reverse": "Reversed", "cp_pros": "Pros",

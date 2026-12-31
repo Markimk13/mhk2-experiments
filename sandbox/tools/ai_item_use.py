@@ -1,7 +1,7 @@
 """How the computer karts use their items (sandbox, #43): got, used, replaced by the next box, how long held.
 
 usage: ai_item_use.py <build dir> <out dir> [name=value ...]     (E2E_PLANNERS: "planners at" of the build)
-  tracks=0,3,5,6   karts=7   secs=150   cls=2 (150 cc)   smart=0 (1: "Verbesserte Gegner")   num=1 (the "Anzahl" of every variant)
+  tracks=0,3,5,6   karts=7   secs=150   cls=2 (150 cc)   smart=0 (1: "Verbesserte Fahrer")   num=1 (the "Anzahl" of every variant)
 
 Championship races with the game's items, every kart driven by the computer. item_log's recorder in the test build writes each
 item a box gives and each use, so none is missed (not even the same item twice). A "hold" is an item from the box to its last use,

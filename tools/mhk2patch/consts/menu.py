@@ -690,7 +690,7 @@ PLAYER_FLAGS_GET = 0x004018D0       # the object of the human players' input; +4
 # it draws from, each as likely). A range that makes a playable race: 3 to 20 computer karts (the row's
 # value is the karts of the race, one more; no "Zufall": the player sees the count before the race), "Tempo" Standard or 80 to 120 %, "Spezial-Items" up to 50 %.
 # It changes only what the player sees (user 2026-12-22): "Pro Fahrer" / "Pro Item" stays as it is; off, the rows
-# "Tempo", "Verbesserte Gegner", "Größe", "Spezial-Items" and ITEMS_ALL_ROWS are drawn, on, a preset and not these; no row the walkthrough hides.
+# "Tempo", "Verbesserte Fahrer", "Größe", "Spezial-Items" and ITEMS_ALL_ROWS are drawn, on, a preset and not these; no row the walkthrough hides.
 ERW_DRAWS = (
     (KARTS_VALUE, KARTS_ROW, tuple(n + 1 for n in (3, 4, 5, 6, 8, 10, 12, 15, 20))),
     (STARTPOS_VALUE, STARTPOS_ROW, (0, 1)),

@@ -1,5 +1,5 @@
 """Moments where a computer kart drives visibly ahead of the player through a curve or a jump,
-as scene candidates for cut_video.py ("Verbesserte Gegner" crossing a difficult part).
+as scene candidates for cut_video.py ("Verbesserte Fahrer" crossing a difficult part).
 
 usage: opp_ahead.py [RUN PREFIX, default 20261126_21]   (races in runs\\user filmed with --video)
 

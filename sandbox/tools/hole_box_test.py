@@ -121,7 +121,7 @@ def part_boxes(g, out, base, tracks=(0, 3, 5, 7), secs=90):
                     state[b] = s
                 time.sleep(0.02)
             mins = (g.race_time() - t0) / 60
-            print("track %d, Verbesserte Gegner %d: %d boxes taken in %.1f min (%.1f per minute)"
+            print("track %d, Verbesserte Fahrer %d: %d boxes taken in %.1f min (%.1f per minute)"
                   % (track, improved, taken, mins, taken / mins), file=out, flush=True)
             g.page(0)
             time.sleep(1.5)

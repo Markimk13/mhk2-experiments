@@ -258,7 +258,7 @@ def emit_tour_win(a):
     cmp_gp(a, ITEM_PRESET_VALUE, ITEMS_STD)
     a.jcc_near("je", "tour_win_tune")
     a.jmp("tour_win_yes")
-    a.label("tour_win_%d" % TOUR_OPP)                     # "Verbesserte Gegner", or "Tempo" faster than the
+    a.label("tour_win_%d" % TOUR_OPP)                     # "Verbesserte Fahrer", or "Tempo" faster than the
     cmp_gp(a, STD_MARK, STD_MAGIC)                        # class's own (model.tour_faster)
     a.jcc_near("jne", "tour_win_tune")
     a.call("opp_perchar")                                 # (both rows hidden: no effect, so they do not count)
