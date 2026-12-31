@@ -68,7 +68,7 @@ def one(seed):
     if old:                                              # what the old build does not know
         # (a build before the variants / the resets / "Stärke" leaves them out)
         for k in list(v):
-            if k in [Q.var_block(n) for n in range(9)] + [Q.ITML_MORE + 2 * n for n in range(Q.LIST_SLOTS)] + [Q.VAR_MARK, Q.VNAME_MARK, Q.RESET_VALUES, Q.LAPS_VALUE, Q.RESET_MARK] + VNAMES:
+            if k in [Q.var_block(n) for n in range(9)] + [Q.ITML_MORE + 2 * n for n in range(Q.LIST_SLOTS)] + [Q.VAR_MARK, Q.VNAME_MARK, Q.ITEMS_ALL_VALUES, Q.RESET_VALUES, Q.LAPS_VALUE, Q.RESET_MARK] + VNAMES:
                 del v[k]
         v[Q.TOUR_MARK] = R.i32(Q.TOUR_MAGIC2, Q.TOUR_STEPS, Q.TOUR_DONE_ALL & ~(1 << Q.TOUR_VARS), 0)
         cells = list(struct.unpack("<%di" % len(Q.ITEM_CELLS), v[Q.ITEM_CELL_VALUES]))
