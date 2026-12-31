@@ -45,6 +45,9 @@ py tools\patch_200cc.py --physics60 on settings.dat
 - **What the switch does not change.** At 200 FPS, the game reads your controls more often than
   at 60 FPS. Two small effects also stay: the computer karts steer only in every second frame,
   and a wheel in the air slows its turning by 0.5 % in each frame.
+- **Light karts with much downforce.** With the preset *Featherweight* (*Federleicht*), the body
+  of the kart touches the road often, also with the switch on. At 200 FPS, this makes the kart
+  about 5 to 25 km/h slower than at 60 FPS. The normal classes differ by about 2 km/h at most.
 - **Tuning class:** switch it on at high frame rates. Much downforce makes the problem stronger.
 - **Use the switch, not a 60 FPS limit.** A frame limiter (for example RivaTuner) can hold the
   game at 60 FPS. Then strong tuning values like the preset *Formula 1* (*Formel 1*) cause crash sounds in
@@ -99,5 +102,12 @@ curve gives a 3.3 times larger change. With the strong tuning values of the tuni
 change passes the limit in most curves. In two races on the first track at 60 FPS, the game
 played about 30 crash sounds per minute for the player. In races with the same tuning values
 at 200 FPS, it played 1 to 2. The original classes are slower and cause these sounds rarely.
+
+**The body on the road.** The switch corrects the springs, not the contact of the body with the
+road. At 60 FPS, a light kart hops off the road between two contacts. At 200 FPS, its body stays
+on the road and slows the kart. On the climb of *Castle* (*Burg*), *Featherweight* reaches 247 km/h
+at 60 FPS and 199 km/h at 200 FPS, 2 s after the same start. Physics with 60 fixed steps per second
+would remove this difference. The patch does not use them, because fast karts then get more hard
+hits. With *Formula 1* on *Castle*, a race had 34 hard hits at 60 FPS and 14.5 at 200 FPS.
 
 How the patch does it: [How it works](how-it-works.md#60-fps-physics-switch).

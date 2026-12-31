@@ -9,7 +9,8 @@ same steering, each also 1 cm beside as the yardstick). Results of the first run
 - **Intended differences to v1.8:** the grip fix (`drive_grip`, 0x43FB71) and the seam fix (`seam_normal`). A build without these and
   the removed faces drives like v1.8.
 - **60 against 200 FPS:** the switch evens out the springs, not the chassis rubbing on the road. *Federleicht* is 5 to 25 km/h slower at
-  200 FPS, in v1.8 too. A fix would change all driving: left alone (user, 2026-12-31).
+  200 FPS, in v1.8 too. A fix would change all driving: left alone
+  (user, 2026-12-31). The plan for fixed 60 steps per second and why it is not built: [Fixed 60 steps](mhk2-fixed-60-steps.md).
 - **Reading the results:** whole races are noisy (one race per side shows only large changes). A place flagged by `drives` is a lead:
   repeat it alone with `"at": [steps], "reps": 3`. Ten places in a row on Burg were such an artefact.
 - **A new check must be tried on a build that has the fault.** The first short plan missed it. The fixed starts in
