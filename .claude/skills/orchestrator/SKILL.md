@@ -95,6 +95,9 @@ it with `set_session_title` when the skill starts, if the title doesn't have it 
 - Which commits landed on `main` since the area was last touched, so it reads the current state.
 - **Tools** go straight into `sandbox/tools/`, with their line in `sandbox/README.md`, and into the
   sub-session's own commit. No copy of the tools folder.
+- **Waiting for test runs:** wait inside the turn, with foreground loops of just under 10 minutes, not by ending the
+  turn after each start (every end of turn sends the user a note). In each loop check that the job still runs and its
+  files grow; when it is gone, find out why and start it again. End the turn only when the point is done or needs the user.
 - **The hand-over:** a sub-session cannot write under `.claude/`. It puts every edit meant for
   `.claude/` (notes, skills) and the `CLAUDE.md` note line into
   the orchestrator's shared notes folder (the app's `side-session-notes/<orchestrator session id>/`
@@ -147,6 +150,21 @@ hours, see below):
 
 A note that a session "finished a turn" is not the end of its point: it may be waiting for test
 races. Say so in a line and wait for the next note.
+
+## When a sub-session stands still
+
+On 2026-12-31 a measurement died at 19:58, right after its session had ended the turn. Nothing woke anybody, and the
+orchestrator told the user that all was fine without a look; it was found at 22:40, because the user asked. So:
+
+- While a sub-session runs tests, keep a watcher on it with `run_in_background`:
+  `py -u .claude/skills/orchestrator/stall_watch.py <its transcript>`. It costs nothing while it waits, and its end wakes the
+  orchestrator: after 15 minutes without a new line and without a running test, or after 75 minutes with one. Start it
+  again after each end, stop it (`TaskStop`) when the final report is there. It sees the tests of every session of this
+  project, so tests of another one can delay it up to the 75 minutes.
+- The transcript is a `.jsonl` in the project's folder under `~/.claude/projects/`: the one that holds a sentence of the
+  session's last message (`list_events`).
+- When it ends: look at the processes and the newest files, then ask the session with `SendMessage` to go on.
+- Before you tell the user that something runs, look at the processes or the newest files. A note of the session is no proof.
 
 ## When the app holds back a note
 
