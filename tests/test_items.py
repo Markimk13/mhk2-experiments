@@ -492,6 +492,11 @@ class Special(unittest.TestCase):
         x, w = 10 - 80 * (ICON_SIZES[2] - 1) * ICON_LEFT, 80 * ICON_SIZES[2]
         self.assertGreater(x + w * (GLOW_BOX[0] - GLOW_GROW), -2.0)
         self.assertLess(x + w * GLOW_BOX[2], 103.5)
+        # the boxes of all sizes have the same middle, that of the large one
+        lefts = [10 - 80 * s for s in K.ICON_SHIFT]
+        for left, k in zip(lefts, ICON_SIZES):
+            self.assertAlmostEqual(left + 80 * k * (GLOW_BOX[0] + GLOW_BOX[2]) / 2, 52.8, 5)
+        self.assertAlmostEqual(lefts[2], x, 5)
 
     def test_hole_reach(self):
         # the Wurfloch hits as far as it looks: the disc of hole_alpha.bmp (60..62 of 64 px) x its

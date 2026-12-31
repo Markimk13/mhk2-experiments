@@ -598,8 +598,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   slime ball takes one while it moves.
 - **The icon of a variant.** The HUD draws the item icon with fn 0x47BB50 (0x41902F). `glow_icon`
   scales the icon's screen rectangle (the caller's, built anew each frame) by 0.7, 1 or 1.5 for the
-  variant that the kart holds. A larger icon grows a quarter to the left and up and the rest to the right and down,
-  so it stays on the screen and left of the texts. A smaller one shrinks by the same parts. For blue and gold it
+  variant that the kart holds. A larger icon grows a quarter up and the rest down, a smaller one shrinks by the same parts.
+  From left to right, the black boxes of all sizes have the same middle (52.8 of 800), also the icon without a variant and the empty one.
+  So the large icon stays on the screen and left of the texts, and nothing jumps. For blue and gold it
   draws the white middle of the HUD's texture `trackline.png` in that color behind the icon, 4 units
   around its black box, with a steady alpha of 0.9. After the icon it draws the same square again
   over it, with an alpha of 0.2.

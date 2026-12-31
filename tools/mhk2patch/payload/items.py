@@ -828,8 +828,8 @@ def emit_items_glow(a):
     # [esp+4] the raster, [esp+8] the screen rectangle x y w h, [esp+0Ch] the UV rectangle,
     # [esp+10h] the colour R G B A flag): while the Hud's player holds an item whose variant has a mark (km_spec of
     # its car, its look in km_var) and the icon shows that item (the roulette has stopped), the icon's screen rectangle
-    # (the caller's, built anew each frame) becomes ICON_SIZES x its size, ICON_LEFT of what it grows by
-    # to the left and up (the icon sits in the corner, the texts to its right); then, with a colour (MARK_RGB),
+    # (the caller's, built anew each frame) becomes ICON_SIZES x its size, moved to the left by ICON_SHIFT and up by
+    # ICON_UP (the icon sits in the corner, the texts to its right); every other icon only moves (glow_icon_plain); then, with a colour (MARK_RGB),
     # a tile in it (the white middle of trackline.png, GLOW_UV, steady alpha GLOW_ALPHA) around the
     # icon's black box (GLOW_BOX of its rectangle) with GLOW_GROW of its size on each side; then the
     # icon as the game draws it; then the same tile over it, GOLD_ALPHA.
@@ -841,35 +841,35 @@ def emit_items_glow(a):
     a.raw("8B 46 %02X" % HUD_PLAYER, "mov         eax,dword ptr [esi+%s]" % _imm(HUD_PLAYER))
     t_mov(a, "ecx", CAR_MANAGER)
     a.raw("85 C9", "test        ecx,ecx")
-    a.jcc_near("je", "glow_icon_done")
+    a.jcc_near("je", "glow_icon_plain")
     a.raw("8B 51 14", "mov         edx,dword ptr [ecx+14h]")
     a.raw("2B 51 10", "sub         edx,dword ptr [ecx+10h]")
     a.raw("C1 FA 02", "sar         edx,2")
     a.raw("3B C2", "cmp         eax,edx")
-    a.jcc_near("jae", "glow_icon_done")
+    a.jcc_near("jae", "glow_icon_plain")
     a.raw("8B 49 10", "mov         ecx,dword ptr [ecx+10h]")
     a.raw("8B 0C 81", "mov         ecx,dword ptr [ecx+eax*4]")
     a.raw("85 C9", "test        ecx,ecx")
-    a.jcc_near("je", "glow_icon_done")
+    a.jcc_near("je", "glow_icon_plain")
     a.raw("8B 54 86 %02X" % HUD_SHOWN, "mov         edx,dword ptr [esi+eax*4+%s]" % _imm(HUD_SHOWN))
     a.raw("3B 91 70 02 00 00", "cmp         edx,dword ptr [ecx+00000270h]")
-    a.jcc_near("jne", "glow_icon_done")           # the icon shows another item
+    a.jcc_near("jne", "glow_icon_plain")           # the icon shows another item
     a.raw("83 B9 70 02 00 00 00", "cmp         dword ptr [ecx+00000270h],0")
-    a.jcc_near("jl", "glow_icon_done")            # no item held (km_spec can be left over: the finish clears the item)
+    a.jcc_near("jl", "glow_icon_plain")            # no item held (km_spec can be left over: the finish clears the item)
     a.raw("8B 91 " + _le(CAR_KART), "mov         edx,dword ptr [ecx+%08Xh]" % CAR_KART)
     a.raw("83 FA %02X" % KARTS_MAX, "cmp         edx,%s" % _imm(KARTS_MAX))
-    a.jcc_near("jae", "glow_icon_done")
+    a.jcc_near("jae", "glow_icon_plain")
     ins(a, f"movzx eax,byte [ebp+edx+{at(a, 'km_more')}]; and eax,{MORE_USED - 1}; inc eax; mov [ebp+{at(a, 'km_hudn')}],eax")
     # ebx = the look of the variant: colour | size << 4
     ins(a, f"movzx eax,byte [ebp+edx+{at(a, 'km_spec')}]; imul eax,eax,{VAR_V}; mov ecx,[ecx+0x270]; shl ecx,7; add eax,ecx",
-        f"movzx ebx,byte [ebp+eax+{at(a, 'km_var', 8)}]; cmp ebx,{VAR_LOOK_STD}; je. glow_icon_done",
-        f"mov edi,ebx; shr edi,4; and ebx,15; cmp edi,{len(ICON_SIZES)}; jae. glow_icon_done; cmp ebx,{len(MARK_RGB)}; jae. glow_icon_done")
+        f"movzx ebx,byte [ebp+eax+{at(a, 'km_var', 8)}]; cmp ebx,{VAR_LOOK_STD}; je. glow_icon_plain",
+        f"mov edi,ebx; shr edi,4; and ebx,15; cmp edi,{len(ICON_SIZES)}; jae. glow_icon_plain; cmp ebx,{len(MARK_RGB)}; jae. glow_icon_plain")
     a.raw("8B 44 24 28", "mov         eax,dword ptr [esp+28h]")       # the icon's rectangle
-    for x, w in ((0, 8), (4, 0x0C)):              # x, w and y, h: x - w (k - 1) l, w k
+    for x, w in ((0, 8), (4, 0x0C)):              # x, w and y, h: x - w * shift, w k
         mx = "[eax+%s]" % _imm(x) if x else "[eax]"
         a.raw("D9 40 %02X" % w, "fld         dword ptr [eax+%s]" % _imm(w))
         a.raw("D9 C0", "fld         st(0)")
-        ins(a, f"fmul [ebp+edi*4+{at(a, 'icon_shift')}]")         # w (k - 1) l
+        ins(a, f"fmul [ebp+edi*4+{at(a, 'icon_up' if x else 'icon_shift')}]")
         a.raw("D8 68 %02X" % x if x else "D8 28", "fsubr       dword ptr %s" % mx)
         a.raw("D9 58 %02X" % x if x else "D9 18", "fstp        dword ptr %s" % mx)
         ins(a, f"fmul [ebp+edi*4+{at(a, 'icon_k')}]")             # w k
@@ -891,6 +891,8 @@ def emit_items_glow(a):
     a.raw("83 C4 10", "add         esp,10h")
     a.raw("61", "popad")
     a.raw("C3", "ret")                             # the caller pops the arguments
+    # the icon without a variant, and the empty one: at the same middle
+    ins(a, f"glow_icon_plain:; mov eax,[esp+40]; fld [eax+8]; fmul [ebp+{at(a, 'icon_shift', 4 * ICON_SIZES.index(1.0))}]; fsubr [eax]; fstp [eax]")
     a.label("glow_icon_done")
     a.raw("61", "popad")
     a.jmp(SPRITE_DRAW)

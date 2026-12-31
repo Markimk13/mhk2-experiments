@@ -768,6 +768,10 @@ GOLD_ALPHA = 0.2                                    # the same tile once more ov
 # "normal", and the icon at ICON_SIZES times its size; "Spezial" (gold, large) is the look of the special items above.
 MARK_RGB = ((1.0, 1.0, 1.0), (0.2, 0.55, 1.0), GLOW_RGB)        # (the first is not drawn)
 ICON_SIZES, ICON_LEFT = (0.7, 1.0, 1.5), 0.235
+# How far each goes to the left and up, in parts of its rectangle. Up: ICON_LEFT of what it grows by. To the left: so that the black boxes of all sizes have
+# their middle where that of the large one is (52.8 of 800; user, 2026-12-31), the icon without a variant and the empty one too, so nothing jumps.
+ICON_UP = tuple((k - 1) * ICON_LEFT for k in ICON_SIZES)
+ICON_SHIFT = tuple(ICON_UP[-1] - (max(ICON_SIZES) - k) * (GLOW_BOX[0] + GLOW_BOX[2]) / 2 for k in ICON_SIZES)
 # The three lines beside the icon (lap, position, speed) stand further right than in the game (the user 2026-12-29), always and in every mode: the
 # gap from the large icon's tile to them is what it was from the normal one's. The achievement popup and the debug display, which are not beside
 # the icon, keep the game's x. Units of 800 (HUD_X_SITE: push of the lap line's y, store of
