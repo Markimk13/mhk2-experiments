@@ -27,7 +27,7 @@ def emit_saved(a):
     t_call_import(a, IMP_READFILE)
     near(a, f"pop eax; shr eax,5; mov {n},eax", "sv_read_close:; mov eax,ebx; call chl_close; xor ebx,ebx",
          # record ebx at esi; an earlier one (ecx at edx) with the same seed and draw version?
-         f"sv_read_one:; cmp ebx,{n}; jae sv_read_out; mov esi,ebx; shl esi,5; add esi,{buf}; cmp [esi],0; jne sv_read_new; mov edx,{buf}; xor ecx,ecx",
+         f"sv_read_one:; cmp ebx,{n}; jae sv_read_out; mov esi,ebx; shl esi,5; add esi,{buf}; mov edx,esi; call chl_fix; cmp [esi],0; jne sv_read_new; mov edx,{buf}; xor ecx,ecx",
          f"sv_read_same:; cmp ecx,ebx; jae sv_read_new; cmp [edx],0; jne sv_read_other; mov eax,[edx+{F['seed']}]; cmp eax,[esi+{F['seed']}]; jne sv_read_other; mov al,byte [edx+{VER}]; cmp byte [esi+{VER}],al; je sv_read_found",
          f"sv_read_other:; inc ecx; add edx,{CHL_ENTRY}; jmp sv_read_same", "sv_read_found:; call sv_place; jmp sv_read_put", f"sv_read_new:; mov eax,{places}; inc {places}",
          f"sv_read_put:; mov ecx,ebx; mov edx,eax; call sv_place_at; mov [ecx],edx; inc ebx; jmp sv_read_one", f"sv_read_out:; mov eax,{n}; pop edi; pop esi; pop ebx; ret",
@@ -62,7 +62,7 @@ def emit_saved_best(a):
     near(a, f"sv_levels:; pushad; mov {levels},0; cmp {buf},0; je sv_levels_out; call lv_now; call lv_open; cmp eax,-1; je sv_levels_out; mov esi,eax; call chl_count; test eax,eax; je sv_levels_close; mov eax,esi; xor ecx,ecx; call chl_seek",
          f"push 0; mov ecx,esp; push 0; push ecx; push {CHL_ENTRY * LV_FILE_MAX}; xor ecx,ecx; call sv_level_at; push ecx; push esi")
     t_call_import(a, IMP_READFILE)
-    near(a, f"pop eax; shr eax,5; mov {levels},eax", "sv_levels_close:; mov eax,esi; call chl_close", "sv_levels_out:; popad; ret",
+    near(a, f"pop eax; shr eax,5; mov {levels},eax; xor edi,edi", f"sv_levels_fix:; cmp edi,{levels}; jae sv_levels_close; mov ecx,edi; call sv_level_at; mov edx,ecx; call chl_fix; inc edi; jmp sv_levels_fix", "sv_levels_close:; mov eax,esi; call chl_close", "sv_levels_out:; popad; ret",
          # ecx = the number of one: ecx -> it. Clobbers nothing else.
          f"sv_level_at:; push edx; mov edx,{cap}; lea edx,[edx+edx*8]; shl edx,2; shl ecx,5; add ecx,edx; add ecx,{buf}; pop edx; ret",
          # a preset (ch_known) and its place in the usual order of the picker, the Mixes behind the named ones: eax -> ecx, eax -> eax
@@ -81,7 +81,7 @@ def emit_saved_best(a):
          # edx -> a record or a level of the seed at esi: the better one of what its preset has already. Clobbers eax, ecx, edx.
          f"sv_fill_one:; movzx eax,byte [edx+{PRE}]; dec eax; call ch_known; jae sv_fill_one_out; call sv_rank; push ecx; mov ecx,eax; mov eax,1; cmp [edx+{F['best']}],0; je sv_fill_put",
          # (a time of another draw is none, and without a challenge ch_draw would write over the player's settings)
-         f"push eax; mov al,byte [edx+{VER}]; cmp byte [ebp+{m(CH_VER)}],al; pop eax; jne sv_fill_put; inc eax; cmp [ebp+{m(CH_ACTIVE)}],0; je sv_fill_put",
+         f"push eax; push ecx; push edx; mov eax,[esi+{F['seed']}]; call seed_ver; pop edx; pop ecx; cmp byte [edx+{VER}],al; pop eax; jne sv_fill_put; inc eax; cmp [ebp+{m(CH_ACTIVE)}],0; je sv_fill_put",
          f"push [edx+{F['best']}]; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_PRESET)}],ecx; mov eax,[esi+{F['seed']}]; call ch_draw; pop eax; call lv_medal; add eax,2",
          f"sv_fill_put:; pop ecx; cmp byte [ebp+ecx+{rank}],al; jae sv_fill_one_out; mov byte [ebp+ecx+{rank}],al", "sv_fill_one_out:; ret")
 

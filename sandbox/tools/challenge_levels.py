@@ -63,7 +63,7 @@ def level_entry(k, medal, char=0, over=0.37):
 
 
 def entry(day, seed, preset, slot, best, char=0):
-    return struct.pack("<IIfiiiii", day, seed, best, slot, 0, 0, 0, char | P.CH_DRAW_VERSION << P.CHL_VER_SHIFT | preset + 1 << P.CHL_PRESET_SHIFT)
+    return struct.pack("<IIfiiiii", day, seed, best, slot, 0, 0, 0, char | P.challenge_seed_version(seed) << P.CHL_VER_SHIFT | preset + 1 << P.CHL_PRESET_SHIFT)
 
 
 def put_file(path, entries):

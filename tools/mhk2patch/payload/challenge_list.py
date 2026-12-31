@@ -54,6 +54,8 @@ def emit_file(a):
     # eax = handle, edx = CHL_ENTRY bytes: one entry from / to the file pointer. Clobbers eax, ecx, edx.
     for name, imp in (("chl_read", IMP_READFILE), ("chl_write", IMP_WRITEFILE)):
         a.label(name)
+        if name == "chl_read":
+            ins(a, "push edx")
         a.raw("6A 00", "push        0")                       # the bytes done
         a.raw("8B CC", "mov         ecx,esp")
         a.raw("6A 00", "push        0")
@@ -63,7 +65,13 @@ def emit_file(a):
         a.raw("50", "push        eax")
         t_call_import(a, imp)
         a.raw("59", "pop         ecx")
+        if name == "chl_read":
+            ins(a, "pop edx; jmp. chl_fix")
         a.raw("C3", "ret")
+    # edx -> an entry of the saved ones, the levels or the drivers, just read: one from before the short stretches (CH_SHORT_VERSION) has the time of
+    # another, longer stretch when its seed is a short one now. It loses the time and gets the new version. Keeps every register.
+    ins(a, f"chl_fix:; cmp byte [edx+0x1D],{CH_DRAW_VERSION}; jne chl_fix_out; pushad; mov esi,edx; mov eax,[esi+4]; call seed_ver; cmp eax,{CH_DRAW_VERSION}; je chl_fix_same; mov byte [esi+0x1D],al; mov [esi+8],0",
+        "chl_fix_same:; popad", "chl_fix_out:; ret")
 
     # eax = handle: closes it. Clobbers eax, ecx, edx.
     a.label("chl_close")

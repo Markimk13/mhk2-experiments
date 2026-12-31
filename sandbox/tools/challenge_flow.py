@@ -512,7 +512,7 @@ def run(g, out, daily):
               "game %s / %.4f / %.4f, python %s / %.4f / %.4f" % ((drawn["track"], drawn["char"], drawn["values"]), start, length,
                                                                 (track, char, values), st, share))
     else:
-        lo, step = P.CH_LEN_TAB[drawn["track"]]
+        lo, step = P.CH_LEN_TAB[drawn["track"] + 8 * (P.challenge_short(g.u32(P.CH_SEED0)) is not None)]
         check("a random draw has the values of the preset and the driver chosen, its length is one of the track's 250",
               (drawn["char"], drawn["values"]) == python_draw(g)[3:]
               and lo - 1e-6 <= length <= lo + 249 * step + 1e-6, "%.4f" % length)

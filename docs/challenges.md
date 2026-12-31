@@ -195,9 +195,11 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
 
 ## The race
 
-- **The stretch.** You start somewhere on the track, not on the start line. The stretch is
-  1000 to 1600 m long. On a short track it is shorter, at most 70 % of the track: on *Factory* (*Fabrik*) 504 to
+- **The stretch.** You start somewhere on the track, not on the start line. Most stretches are
+  1000 to 1600 m long. On a short track they are shorter, at most 70 % of the track: on *Factory* (*Fabrik*) 504 to
   882 m. At 200 to 250 km/h, most stretches take 15 to 30 seconds.
+- **Short stretches.** About one stretch in seven is short: 450 to 986 m, on *Factory* 350 to 500 m. With the fastest
+  presets, gold takes about 5 seconds there.
 - **Metres to go.** The top left shows *340 m to go* (*Noch 340 m*) instead of the lap.
 - **The finish line.** Black and white squares lie across the road where the stretch ends. The clock stops when the middle of your
   kart is over the line between the two rows. In the middle of a jump there is no road, so there are no squares. The
@@ -525,6 +527,8 @@ the medals is at least so long that gold is 3.5 % slower than this run. This cha
 | 1.8 | *150 cc*, Swamp | 28.63 s | 29.66 s |
 | 2.8 | *200 cc*, Swamp | 26.66 s | 27.59 s |
 
+*Level 2.8* has a short stretch now, so its times are others today.
+
 The time that one power can saves depends on the preset. The patch's formula gives these values for a flat road at top speed: 1.5 seconds
 with *150 cc*, 0.6 seconds with *200 cc*, and 2.6 seconds with *300 cc* and *Rocket* (*Rakete*). Right after the start, a power can saves
 about 2.3 seconds with *150 cc*.
@@ -544,15 +548,19 @@ Three pairs needed a closer look, with 10 races each:
 *Maximum Energy* is not in the challenges. On six of the eight tracks, the computer karts drive too badly with it for fair times.
 
 A seed stands for one of 400 starts and one of 250 lengths on its track. The starts are evenly spread over the track,
-and so are the lengths between the shortest and the longest one:
+and 212 of the lengths go evenly from the shortest to the longest normal one. The other 38 lengths (15 %) are short ones:
 
-| Track | Length of a stretch |
-| --- | --- |
-| Moorhuhn X | 889 to 1555 m |
-| Winter | 720 to 1259 m |
-| Factory | 504 to 882 m |
-| Swamp | 974 to 1600 m |
-| The other four tracks | 1000 to 1600 m |
+| Track | Normal stretch | Short stretch |
+| --- | --- | --- |
+| Moorhuhn X | 889 to 1555 m | 450 to 877 m |
+| Winter | 720 to 1259 m | 450 to 713 m |
+| Factory | 504 to 882 m | 350 to 500 m |
+| Swamp | 974 to 1600 m | 450 to 960 m |
+| The other four tracks | 1000 to 1600 m | 450 to 986 m |
+
+The medals of a short stretch come from the same tables. The standing start counts more there. So the patch also computes the start
+with its formula, and the longer of the two times counts. This adds 0.65 seconds with *Heavyweight* (*Schwergewicht*), 0.09 with *Formula 1* (*Formel 1*)
+and 0.01 seconds with *Moon Rocket* (*Mondrakete*). The other presets keep their start.
 
 The draw of a daily challenge skips 53 of the 512 pairs of set and track, about one in ten:
 

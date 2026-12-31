@@ -130,7 +130,7 @@ def emit_two_file(a):
              "char1": f"[ebp+{m('km_tpchar')}]", "char2": f"[ebp+{m('km_tpchar', 4)}]"}
     assert tuple(where) == TPR_FIELDS[3:]
     # The round is written: eax = TPR_WAITS, TPR_TURN or TPR_NONE. Keeps every register.
-    ins(a, f"tp_store:; pushad; mov {field('state')},eax; mov {field('magic')},{TPR_MAGIC}; mov {field('version')},{CH_DRAW_VERSION}")
+    ins(a, f"tp_store:; pushad; mov {field('state')},eax; mov {field('magic')},{TPR_MAGIC}; mov eax,[ebp+{m('km_tpseed')}]; call seed_ver; mov {field('version')},eax")
     t_mov(a, "ebx", GP_POINTER)
     ins(a, *(f"mov eax,{place}; mov {field(name)},eax" for name, place in where.items()), "call trap_save")
     near(a, f"lea eax,[ebp+{m('tp_file')}]; mov edx,{OPEN_ALWAYS}; call file_open; cmp eax,-1; je tp_store_out; mov edi,eax",
@@ -141,7 +141,7 @@ def emit_two_file(a):
     near(a, f"tp_load:; push edi; lea eax,[ebp+{m('tp_file')}]; mov edx,{OPEN_EXISTING}; call file_open; cmp eax,-1; je tp_load_out; mov edi,eax",
          f"push 0; mov ecx,esp; push 0; push ecx; push {4 * len(TPR_FIELDS) + TRAP_BLOCK}; lea eax,[ebp+{m('km_tpfile')}]; push eax; push edi")
     t_call_import(a, IMP_READFILE)
-    near(a, f"mov eax,edi; call chl_close; pop ecx; mov edi,ecx; cmp ecx,{4 * len(TPR_FIELDS)}; jb tp_load_none; cmp {field('magic')},{TPR_MAGIC}; jne tp_load_none; cmp {field('version')},{CH_DRAW_VERSION}; jne tp_load_none",
+    near(a, f"mov eax,edi; call chl_close; pop ecx; mov edi,ecx; cmp ecx,{4 * len(TPR_FIELDS)}; jb tp_load_none; cmp {field('magic')},{TPR_MAGIC}; jne tp_load_none; mov eax,{field('seed')}; call seed_ver; cmp eax,{field('version')}; jne tp_load_none",
          f"cmp {field('state')},{TPR_TURN}; ja tp_load_none; cmp {field('phase')},{TP_SECOND}; ja tp_load_none; cmp {field('seed')},0; je tp_load_none; mov eax,{field('preset')}; call ch_known; jae tp_load_none; cmp {field('char1')},{CHARS - 1}; ja tp_load_none; cmp {field('char2')},{CHARS - 1}; ja tp_load_none",
          *(f"mov eax,{field(name)}; cmp eax,{where[name]}; jne tp_load_none" for name in ("points1", "points2", "start")),
          *(f"mov eax,{field(name)}; mov {where[name]},eax" for name in TPR_FIELDS[6:]),

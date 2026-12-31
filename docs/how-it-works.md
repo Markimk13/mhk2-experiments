@@ -716,6 +716,10 @@ Players find the steps in [Unlocking](unlocking.md). The code calls them the wal
   k = (k + j * j) % 400`. Every step can be undone. The squares keep the stretches of neighbouring seeds apart.
   The start is k / 400 of the path. The length is `lo + j * step` (`CH_LEN_TAB`): 250 equal steps from
   min(1000 m, 40 % of the path) to min(1600 m, 70 % of the path).
+- **Short stretches** (1.14). `ch_split` computes `m = (j * 97 + 22) % 250`. When m is below 38, the stretch is short. Its length
+  is `lo + m * step` with the rows 8 to 15 of `CH_LEN_TAB`: 38 equal steps from 450 m (Fabrik 350 m) to just below the shortest normal length.
+  So every seed is still a stretch of its own, and the other 212 lengths did not change. The constants 97 and 22 were chosen so that
+  7 of the 48 levels are short, with medals that fit the runs of computer karts.
 - **The finish line on the road** (1.14). `finish_world` (`payload/finish_line.py`) takes the place of the call that draws the track (0x481698, once per camera).
   In a race with `CH_ACTIVE`, it then draws two rows of 8 squares at the path place `CH_START + CH_LEN`: the game's own projector for shadows (0x47A300) with a
   `ProjectedTexture` on the stack. Nothing is made or freed in a race, only the picture is loaded at its start (`finish_load`; the patch makes its pixels, no file is changed).
@@ -857,7 +861,10 @@ Players find the steps in [Unlocking](unlocking.md). The code calls them the wal
   used it. The 32-bit seeds of 1.11 to 1.13 are gone. Everything the draw reads belongs to the version: the
   formulas above, 8 tracks with `CH_PATHS`, 7 characters, `CH_SETS_V1`, `CH_PAIR_OUT`, `CH_DAY_PRESETS`,
   `CH_PRESET_OUT`, `CH_CHAR_OUT` and the values of the presets. A later change of
-  any of them needs draw version 2. Longer texts of a seed are free for it. The medal tables (`CH_PACE_*`) are
+  any of them needs a new draw version. Version 2 belongs to the short stretches: their seeds had a longer stretch before 1.14-pre478. `seed_ver` gives
+  the version of a seed, 2 for a short one and 1 for all others. `chl_fix` looks at each entry of `challenges4.dat`, `levels1.dat` and `drivers1.dat` that the game reads. An
+  entry of version 1 with a short seed loses its best time and gets version 2, so its phantom does not drive either. The other files:
+  `week1.dat` has bit 30 (`WK_SHORT`) in the day of a slot with a short stretch, `two-round.dat` has the version of its seed. Longer texts of a seed are free for it. The medal tables (`CH_PACE_*`) are
   not part of it. They change only the medal times. `CH_VER` (0x8851AC) holds the version of
   the challenge drawn.
 - **Path lengths.** The page shows the length in metres before the track is loaded. So the
@@ -951,7 +958,8 @@ Players find the steps in [Unlocking](unlocking.md). The code calls them the wal
   its own time shows n or less. `challenge_medals()` in the patcher does the same in Python. FLAT = metres × `ch_flat_pace`[s][c] +
   `ch_flat_start`[s] is a full-throttle run of the driver c (0 on *Zufall*), times 1.035 / 0.90 (`CH_FLAT_MARGIN`): gold is at least 1.035 of
   that run. The speed is `top_speed()`, or the karts' fastest lap average / 0.97 where that is higher. `CH_FLAT_START` is the standing start
-  minus one Powerdose, from the force model (`can_model.py --tables` in the sandbox tools). The
+  minus one Powerdose, from the force model (`can_model.py --tables` in the sandbox tools). A short stretch has a second line of this kind as well
+  (`CH_FLAT_SHORT`), because the start and the Powerdose are not a constant there. Its LOSS is `CH_PACE_SHORT_LOSS`, the higher one of the table's start and the force model's. The longest of the three times counts. The
   result compares the run's time with each medal (time ≤ medal wins) and shows text 173 to 175,
   or text 176 with the bronze time.
 - **Cheering.** At the finish, the game sets a flag when the player's place is under 3 (0x406B55).
@@ -1000,7 +1008,7 @@ Players find the steps in [Unlocking](unlocking.md). The code calls them the wal
 - **The week** (1.14). Page 32h is the tab *Täglich*, built like 23h (`payload/challenge_week.py`). Seven rows are the days, the eighth row counts the times and adds them. A day to come and the eighth row are
   labels (`R_LABEL`). A day to come is never drawn. A week is the days 7n to 7n + 6, because day 0 (1601-01-01) was a Monday.
 - **The file of the weeks** (1.14). `data\Phantom\week1.dat` has 128 bytes: a marker, the draw version, the last Monday on which the tab showed the week before,
-  14 slots (day and best time as a float) and a checksum. A day has the slot day % 14, so a wrong clock deletes nothing before a race. A damaged file counts as empty. `wk_read` also takes the time
+  14 slots (day and best time as a float) and a checksum. A day with a short stretch has bit 30 set (`wk_tag`). A day has the slot day % 14, so a wrong clock deletes nothing before a race. A damaged file counts as empty. `wk_read` also takes the time
   from the entry `DAY4` in `settings.dat`, which builds before the file wrote.
 - **What a daily run counts for** (1.14). `ch_grid` keeps the day on which the run began (`km_runday`), at each start and restart. The best time counts when the challenge's day is
   in the same week and not later (`wk_open`). The streak, the days with gold and *Eine Woche* count only when both are the same day. `st_week` counts the days for *Eine Woche*: from Monday to the last day driven, 0 when the streak does not reach back to that Monday.

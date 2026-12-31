@@ -69,7 +69,7 @@ CH_LEVELS = (
     (309943, "Formel 1"),
     (405446, "Rakete"),
     (598183, "Glatteis"),
-    (685685, "Mondrakete"),
+    (690452, "Mondrakete"),
     (776554, "Glatteis"),
     (801588, "Wahnsinn"),
 )

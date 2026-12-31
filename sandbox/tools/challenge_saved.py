@@ -139,8 +139,8 @@ def run(g, out, build):
     track, start, share, char, values = P.challenge_draw(seeds[0], 0, P.TUNE_PRESET_DEFAULT, char)
     e = ent[0]
     check("an entry: track, driver", e[3:7] == (track, 0, 0, 0) and e[7] & 0xFF == char, "%r, python %r %d" % (e, track, char))
-    check("every entry carries draw version %d" % P.CH_DRAW_VERSION,
-          all(x[7] >> P.CHL_VER_SHIFT & 0xFF == P.CH_DRAW_VERSION for x in ent), repr([x[7] for x in ent]))
+    check("every entry carries the draw version of its seed",
+          all(x[7] >> P.CHL_VER_SHIFT & 0xFF == P.challenge_seed_version(x[1]) for x in ent), repr([x[7] for x in ent]))
     # a best time for the oldest random entry, as a race would have written it
     p = os.path.join(T.GAME, P.STR_CHL_FILE)
     d = bytearray(open(p, "rb").read())

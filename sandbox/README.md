@@ -448,7 +448,11 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `pace_spans.py <column>:<track> <pace dirs> [--span A-B] [--own]` (one pair from many races: the clean parts against whole passes, so where the karts fall or get stuck; a passage counted as a whole; how well one race foretells another; the line for `CH_PACE_OWN`)
 - `medal_limit.py [--month YYYY-MM] [--days N]` (what the medals' full-throttle limit, `CH_FLAT_MARGIN`, changes: the 48 levels, a month's levels, every preset on every track, the daily challenges per driver; how close gold is to such a run; no game)
 - `ch_can_check.py <out dir>` (whether one of the 64 tuning sets of the challenges blows up the physics with a Powerdose)
-- `can_model.py [--tables]` (a full-throttle run with one Turbodose from the force model, what it saves per preset; `--tables` prints `CH_FLAT_START`; no game)
+- `can_model.py [--tables] [--short]` (a full-throttle run with one Turbodose from the force model, what it saves per preset; `--tables` prints `CH_FLAT_START`, `--short` the
+  values of the short stretches, `CH_FLAT_SHORT` and `CH_PACE_SHORT_MODEL`; no game)
+- `challenge_short.py` (the short stretches of the challenges, 1.14; `<build dir> <out dir> [files] [race] [week] [two] [unlock] [drive]`: files of before with the times of a longer
+  stretch, what closes and opens behind a level that lost its medal, three short stretches driven to their real finish with a restart and a repeat; one to four minutes each)
+- `short_runs.py` (standing starts of challenges driven by the learned driver, one line of times per run; `<build dir> <out file.jsonl> <preset:track:start:metres:driver.can> ...`; for the medals of a stretch)
 - `can_gain.py <can races> <pace dirs>` (what one Turbodose saves the computer karts, from `stretch_pace.py --cans 5` against the races without. With slow presets the learned driver lifts, 150 cc reaches 198 km/h where a player reaches 220: so the medals use the force model)
 - `pace_passes.py <pace dirs>` (every preset's golds against the best unbroken pass of a computer kart over the same stretch, per pair and for the fastest golds)
 - `challenge_runs.py` (the player's challenge runs in `race_recorder.py` recordings against their medal times)

@@ -641,7 +641,7 @@ GONE_LIST = ((OTHER, DEFAULT, 8.88), (OTHER, GONE, 1.11), (SEED, GONE, 2.22), (5
 
 def gone_files():
     """An own preset of the tuning class kept as the choice, and in the list; an entry with a number that no preset has; their phantoms."""
-    raw = b"".join(struct.pack("<IIfiiiii", 0, seed, best, seed // 100000 - 1, 1200, 40, 250, 3 | 1 << 8 | preset + 1 << 16) for seed, preset, best in GONE_LIST)
+    raw = b"".join(struct.pack("<IIfiiiii", 0, seed, best, seed // 100000 - 1, 1200, 40, 250, 3 | P.challenge_seed_version(seed) << 8 | preset + 1 << 16) for seed, preset, best in GONE_LIST)
     with open(os.path.join(T.GAME, P.STR_CHL_FILE), "wb") as f:
         f.write(raw)
     any_ = next(os.path.join(T.PH, f) for f in sorted(os.listdir(T.PH)) if f.endswith(".mhk2"))

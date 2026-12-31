@@ -170,7 +170,7 @@ def level(g, out):
     expect(g, out, "level2_gold", 0)
     # level 3 has a slow time already, driven by character 5
     shutil.copyfile(os.path.join(T.PH, name(1)), os.path.join(T.PH, name(2)))
-    L.put_file(L.FILE, [struct.pack("<IIfiiiii", d, s, b, slot, 0, 0, 0, c | P.CH_DRAW_VERSION << P.CHL_VER_SHIFT | p + 1 << P.CHL_PRESET_SHIFT) for d, s, p, slot, b, c in
+    L.put_file(L.FILE, [struct.pack("<IIfiiiii", d, s, b, slot, 0, 0, 0, c | P.challenge_seed_version(s) << P.CHL_VER_SHIFT | p + 1 << P.CHL_PRESET_SHIFT) for d, s, p, slot, b, c in
                         rows + [(0,) + L.KEYS[2] + (0, med[2][2] + 2.0, 5)]])
     jump(g, "level 2 -> 3")
     s3 = snap(g)

@@ -60,17 +60,21 @@ def emit_draw(a):
     # one (a daily one sets it here), ebx = GameParameters, ebp = tune_T. Writes the challenge's settings into
     # GameParameters (see challenge_draw). Whoever draws another challenge than the one shown must set CH_DAY and CH_PRESET
     # too, and set them back (chl_build). Clobbers eax, ecx, edx.
-    # r -> p -> the start k (esi) and the length j (edi):
-    ins(a, f"ch_draw:; push esi; push edi; mov [ebp+{at(a, CH_SEED0)}],eax; xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx",
-        "dec eax; and eax,7; mov [ebx+0x20],eax",                              # the track: the first digit - 1
+    ins(a, f"ch_draw:; push esi; push edi; mov [ebp+{at(a, CH_SEED0)}],eax; call ch_split; mov [ebx+0x20],eax; mov ecx,{CH_DRAW_VERSION}; jae ch_draw_long; mov edi,edx; add eax,8; mov ecx,{CH_SHORT_VERSION}",
+        f"ch_draw_long:; cmp [ebp+{at(a, CH_VER)}],{CH_SHORT_VERSION}; ja ch_draw_ver; mov [ebp+{at(a, CH_VER)}],ecx", "ch_draw_ver:",       # (an entry of a version unknown keeps it)
+        f"mov [ebp+{at(a, CH_TMP)}],edi; fild dword [ebp+{at(a, CH_TMP)}]; fmul dword [ebp+eax*8+{at(a, 'ch_len_tab', 4)}]; fadd dword [ebp+eax*8+{at(a, 'ch_len_tab')}]; fstp dword [ebp+{at(a, CH_LEN)}]",
+        f"mov [ebp+{at(a, CH_TMP)}],esi; fild dword [ebp+{at(a, CH_TMP)}]; fdiv dword [ebp+{at(a, 'ch_starts')}]; fstp dword [ebp+{at(a, CH_START)}]; pop edi; pop esi; jmp. ch_draw_rest")
+    # eax = a seed: eax = the track, esi = the start k, edi = the length j; "below": a short stretch, edx = the number of its length (challenge_stretch,
+    # challenge_short). Clobbers ecx. r -> p -> k, j:
+    ins(a, f"ch_split:; xor edx,edx; mov ecx,{CH_TRACK_SEEDS}; div ecx; dec eax; and eax,7; push eax",      # the track: the first digit - 1
         f"imul eax,edx,{CH_R_MUL}; add eax,{CH_R_ADD}; xor edx,edx; div ecx",
         f"mov eax,edx; xor edx,edx; mov ecx,{CH_LENGTHS}; div ecx; mov esi,eax; mov edi,edx",
         "imul eax,esi; add eax,edi; xor edx,edx; div ecx; mov edi,edx",        # j = (j + k * k) % 250
-        f"mov eax,edi; imul eax,edi; add eax,esi; xor edx,edx; mov ecx,{CH_STARTS}; div ecx",     # k = (k + j * j) % 400
-        f"mov [ebp+{at(a, CH_TMP)}],edx; fild dword [ebp+{at(a, CH_TMP)}]; fdiv dword [ebp+{at(a, 'ch_starts')}]; fstp dword [ebp+{at(a, CH_START)}]",
-        f"mov ecx,[ebx+0x20]; mov [ebp+{at(a, CH_TMP)}],edi; fild dword [ebp+{at(a, CH_TMP)}]",
-        f"fmul dword [ebp+ecx*8+{at(a, 'ch_len_tab', 4)}]; fadd dword [ebp+ecx*8+{at(a, 'ch_len_tab')}]; fstp dword [ebp+{at(a, CH_LEN)}]",
-        "pop edi; pop esi")
+        f"mov eax,edi; imul eax,edi; add eax,esi; xor edx,edx; mov ecx,{CH_STARTS}; div ecx; mov esi,edx",     # k = (k + j * j) % 400
+        f"imul eax,edi,{CH_SHORT_MUL}; add eax,{CH_SHORT_ADD}; xor edx,edx; mov ecx,{CH_LENGTHS}; div ecx; pop eax; cmp edx,{CH_SHORT}; ret",
+        # eax = a seed: eax = the version of its times (challenge_seed_version). Clobbers ecx, edx.
+        f"seed_ver:; push esi; push edi; call ch_split; mov eax,{CH_DRAW_VERSION}; jae seed_ver_out; mov eax,{CH_SHORT_VERSION}", "seed_ver_out:; pop edi; pop esi; ret",
+        "ch_draw_rest:")
     # the driver and the tuning: the player's choice, or both from the day
     ins(a, f"mov edx,[ebp+{at(a, CH_DAY)}]; test edx,edx; jne ch_draw_daily; call ch_pick; mov [ebx+0x58],ecx; mov eax,[ebp+{at(a, CH_PRESET)}]",
         f"call ch_known; jb. ch_draw_preset; mov eax,{TUNE_PRESET_DEFAULT}; jmp. ch_draw_preset",               # (an older or damaged list file)
@@ -185,7 +189,9 @@ def emit_draw(a):
     a.call("ch_cum")
     a.raw("DE E9", "fsubp       st(1),st")                                   # share of the lap
     t_mem(a, "8B", 0, CH_SET, "mov         eax,dword ptr %s")
-    ins(a, f"imul ecx,[ebx+0x20],{CH_PACE_COLS}; add ecx,eax")                           # the track's row + the set or the preset
+    ins(a, f"imul ecx,[ebx+0x20],{CH_PACE_COLS}; add ecx,eax",                           # the track's row + the set or the preset
+        # a short stretch: its start loss and the second line of its limit are behind the other columns (positive floats: as integers)
+        f"mov edx,[ebx+0x20]; mov edx,[ebp+edx*8+{at(a, 'ch_len_tab')}]; cmp [ebp+{at(a, CH_LEN)}],edx; jae ch_medals_long; add eax,{CH_PACE_COLS}", "ch_medals_long:")
     disp = tdisp(a, "ch_pace_pair")
     a.raw("D8 8C 8D " + _le(disp), "fmul        dword ptr [ebp+ecx*4+%08Xh]" % disp)
     disp = tdisp(a, "ch_pace_loss")
@@ -196,10 +202,12 @@ def emit_draw(a):
         f"ch_medals_any:; mov ecx,[ebx+0x20]; fld [ebp+{at(a, CH_LEN)}]; fmul [ebp+ecx*4+{at(a, 'ch_paths')}]",
         f"imul ecx,eax,7; add ecx,edx; fmul [ebp+ecx*4+{at(a, 'ch_flat_pace')}]; fadd [ebp+eax*4+{at(a, 'ch_flat_start')}]")
     a.raw("D8 D1", "fcom        st(1)")
+    ins(a, "push eax")
     fpu_flags(a, 0x01)
+    ins(a, "pop eax")
     a.jcc_short("jne", "ch_medals_karts")                                    # the longer one stays
     a.raw("D9 C9", "fxch        st(1)")
-    ins(a, "ch_medals_karts:; fstp st(0)")
+    ins(a, f"ch_medals_karts:; fstp st(0); cmp eax,{CH_PACE_COLS}; jb ch_medals_limits; sub eax,{CH_PACE_COLS}; jmp ch_medals_any", "ch_medals_limits:")   # ... then the line of every stretch
     for k in range(3):
         if k < 2:
             a.raw("D9 C0", "fld         st(0)")

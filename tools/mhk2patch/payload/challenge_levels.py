@@ -227,7 +227,7 @@ def emit_level_scan(a):
     #   frame: +0 the entries left
     near(a, "lv_times:; push esi; push ebx; mov esi,eax; cmp eax,-1; je lv_times_out; call chl_count; push eax; mov eax,esi; xor ecx,ecx; call chl_seek",
          f"lv_times_next:; dec [esp]; js lv_times_end; mov eax,esi; lea edx,[ebp+{m('km_lvent')}]; call chl_read; mov eax,[ebp+{entry(a, 'day')}]; cmp eax,[ebp+{m('km_lvwant')}]; jne lv_times_next",
-         f"movzx eax,byte [ebp+{at(a, 'km_lvent', 29)}]; cmp eax,{CH_DRAW_VERSION}; jne lv_times_next",
+         f"mov eax,[ebp+{entry(a, 'seed')}]; call seed_ver; cmp byte [ebp+{at(a, 'km_lvent', 29)}],al; jne lv_times_next",
          f"mov ebx,[ebp+{entry(a, 'best')}]; test ebx,ebx; je lv_times_next; movzx eax,byte [ebp+{at(a, 'km_lvent', 30)}]; dec eax; shl eax,{LV_KEY_SHIFT}; or eax,[ebp+{entry(a, 'seed')}]; xor ecx,ecx",
          f"lv_times_key:; cmp eax,[ebp+ecx*4+{m('km_lvkey')}]; je lv_times_found; inc ecx; cmp ecx,[ebp+{m('km_lvn')}]; jb lv_times_key; jmp lv_times_next",
          "lv_times_found:; mov edx,[edi+ecx*4]; test edx,edx; je lv_times_take; cmp ebx,edx; jae lv_times_next",

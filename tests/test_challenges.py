@@ -4,16 +4,19 @@ import functools
 import json
 import math
 import os
+import random
 import re
+import struct
 import unittest
 from unittest import mock
 
 import helpers
 from mhk2patch import model
-from mhk2patch.consts import (CH_CHANCE_CAP, CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_FLAT_MARGIN, CH_FLAT_START, CH_LENGTHS, CH_PAIR_OUT,
+from mhk2patch.consts import (CH_CHANCE_CAP, CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_FLAT_MARGIN, CH_FLAT_START, CH_LENGTHS, CH_LEN_TAB, CH_LEVELS, CH_PAIR_OUT,
                               CH_PATHS, CH_SEED_COUNT,
                               CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, CH_N_PRESETS, CH_PACE_OWN, CH_PACE_PRESET, CH_PACE_ROAD_SETS, CH_PRESET_OUT,
-                              CH_PRESETS, CH_PRESET_MIX, CH_PRESET_OUT, CH_SETS_V1, LV_MONTH_BIT, TUNE_PRESETS, WK_BYTES)
+                              CH_PRESETS, CH_PRESET_MIX, CH_PRESET_OUT, CH_SETS_V1, CH_SHORT, CH_SHORT_ADD, CH_SHORT_M, CH_SHORT_MUL, LV_MONTH_BIT, TUNE_PRESETS, WK_BYTES, WK_HEAD,
+                              WK_SHORT, WK_SLOTS)
 
 DAY0 = 155492                       # 2026-09-21
 
@@ -34,6 +37,9 @@ class Draws(unittest.TestCase):
         for key, want in snap["draws"].items():
             seed, day, preset = (int(x) for x in key.split("/"))
             track, start, share, char, values = model.challenge_draw(seed, day, preset)
+            if model.challenge_short(seed) is not None:         # a short stretch since then: only the length is another one
+                self.assertLess(share, CH_LEN_TAB[track][0], seed)
+                share = want[2]
             self.assertEqual([track, start, share, char, list(values)], want, "seed %d, day %d" % (seed, day))
             if day:
                 self.assertEqual(model.challenge_daily_seed(day), seed, day)
@@ -57,13 +63,64 @@ class Draws(unittest.TestCase):
                     shares[j] = model.challenge_draw(seed)[2]
                     if len(shares) == CH_LENGTHS:
                         break
-            metres = [round(shares[j] * path) for j in range(CH_LENGTHS)]
+            short = {j: (j * CH_SHORT_MUL + CH_SHORT_ADD) % CH_LENGTHS for j in range(CH_LENGTHS)}
+            row = sorted((m, shares[j] * path) for j, m in short.items() if m < CH_SHORT)
+            self.assertEqual(len(row), 38)                       # 15.2 % of the seeds
+            self.assertAlmostEqual(row[0][1], CH_SHORT_M[track], 1)
+            self.assertTrue(all(5 < b[1] - a[1] < 15 for a, b in zip(row, row[1:])) or track == 4, track)
+            self.assertEqual(len({round(x, 1) for _, x in row}), 38, track)
+            metres = [round(shares[j] * path) if short[j] >= CH_SHORT else round((lo + j * step) * path) for lo, step in [CH_LEN_TAB[track]] for j in range(CH_LENGTHS)]
             self.assertEqual(metres, sorted(set(metres)), track)
+            self.assertLess(row[-1][1], metres[0] - 2, track)    # every length another one: a seed is still a stretch of its own
             steps = [b - a for a, b in zip(metres, metres[1:])]
             self.assertLessEqual(max(steps) - min(steps), 1, track)
             ends[track] = (metres[0], metres[-1])
         self.assertEqual(ends, {0: (889, 1555), 1: (720, 1259), 2: (1000, 1600), 3: (1000, 1600), 4: (504, 882),
                                 5: (1000, 1600), 6: (1000, 1600), 7: (974, 1600)})
+
+    def test_short_levels(self):
+        """The levels on a short stretch: 7 of the 48, in five of the six groups. A seed keeps its version, a short one has the new one."""
+        hit = [k for k, (seed, _) in enumerate(CH_LEVELS) if model.challenge_short(seed) is not None]
+        self.assertEqual(hit, [6, 10, 15, 22, 25, 40, 45])
+        self.assertEqual({k // 8 for k in hit}, {0, 1, 2, 3, 5})
+        for k, (seed, _) in enumerate(CH_LEVELS):
+            self.assertEqual(model.challenge_seed_version(seed), 2 if k in hit else 1)
+
+    def test_short_gold(self):
+        """Gold of a short stretch takes 5 seconds or about that with every preset, and more than a full-throttle run."""
+        rnd, least = random.Random(5), {}
+        seeds = [s for s in (rnd.randrange(CH_SEED_FIRST, CH_SEED_FIRST + CH_SEED_COUNT) for _ in range(9000)) if model.challenge_short(s) is not None]
+        for seed in seeds:
+            for preset in range(CH_N_PRESETS):
+                gold = model.challenge_medals(seed, 0, preset)[0]
+                if gold:
+                    least[preset] = min(gold, least.get(preset, 99))
+        self.assertGreater(min(least.values()), 4.7, least)
+
+    def test_short_start(self):
+        """The start loss of a short stretch is never less than that of the others, and a normal stretch does not see it."""
+        from mhk2patch.consts import CH_PACE_LOSS, CH_PACE_PRESET_LOSS, CH_PACE_SHORT_LOSS
+        table = CH_PACE_LOSS + CH_PACE_PRESET_LOSS
+        self.assertTrue(all(a >= b for a, b in zip(CH_PACE_SHORT_LOSS, table)))
+        self.assertGreater(CH_PACE_SHORT_LOSS[CH_SET_COUNT + 10], table[CH_SET_COUNT + 10] + 0.5)          # Schwergewicht
+        for share, step in ((CH_LEN_TAB[2][0], 0), (CH_LEN_TAB[2][0] * 0.999, 1)):
+            now = model.challenge_ref(2, 0.485, share, None, CH_SET_COUNT + 10)
+            with mock.patch.object(model, "CH_PACE_SHORT_LOSS", table):
+                self.assertEqual(now > model.challenge_ref(2, 0.485, share, None, CH_SET_COUNT + 10), bool(step))
+
+    def test_week_file_short(self):
+        """A time of the longer stretch that a day had before 1.14-pre471 does not count any more; the other days keep theirs."""
+        days = range(155492, 155492 + WK_SLOTS)
+        data = model.challenge_week_file({d: 20.0 for d in days})
+        self.assertEqual(set(model.challenge_week_times(data)), set(days))
+        old = bytearray(data)
+        for k in range(WK_SLOTS):                                # as a build before it wrote it
+            at = WK_HEAD + 8 * k
+            struct.pack_into("<I", old, at, struct.unpack_from("<I", old, at)[0] & ~WK_SHORT)
+        struct.pack_into("<I", old, WK_BYTES - 4, model.challenge_week_sum(bytes(old)))
+        short = {d for d in days if model.challenge_short(model.challenge_daily_seed(d)) is not None}
+        self.assertTrue(short)
+        self.assertEqual(set(model.challenge_week_times(bytes(old))), set(days) - short)
 
     def test_neighbours_differ(self):
         near = 0
@@ -364,7 +421,7 @@ class Week(unittest.TestCase):
         self.assertEqual(model.challenge_week_days(7, monday + 6, monday + 7), 0)
 
 
-LEVELS_CRC = 0x01C20D91                    # zlib.crc32(repr(CH_LEVELS).encode()): change it together with the table
+LEVELS_CRC = 0xE7408505                    # zlib.crc32(repr(CH_LEVELS).encode()): change it together with the table
 MONTHS_CRC = 0xDF9451E6                    # ... of the stretches of 2026-12 to 2028-11: they are the same for everybody, so never change them
 
 

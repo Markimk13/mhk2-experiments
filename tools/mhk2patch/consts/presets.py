@@ -252,6 +252,39 @@ CH_FLAT_START = (
     0.14, -0.67, -0.71,
 )
 assert len(CH_FLAT_START) == CH_PACE_COLS
+# A short stretch (CH_SHORT) has a second line as its limit, because the start and the Turbodose do not fit into a constant there: seconds per metre at the
+# model's top speed and seconds, through the force model's times over the first metres (can_model.py --short). The longer one of both counts; together
+# they are at most 0.26 s off the model from 350 to 1000 m, CH_FLAT_START alone up to 4.8 s. The limits only make medals slower.
+CH_FLAT_SHORT = (
+    (0.00893, 1.59), (0.00831, 0.74), (0.01090, 0.71), (0.00747, 1.29), (0.01064, 1.24), (0.00813, 1.59),
+    (0.00839, 1.96), (0.00945, 0.60), (0.01413, 0.62), (0.01104, 1.60), (0.00998, 1.43), (0.01058, 1.87),
+    (0.01104, 1.35), (0.01432, 1.05), (0.00852, 1.13), (0.00998, 0.84), (0.01174, 1.40), (0.01176, 0.69),
+    (0.01203, 0.61), (0.00768, 1.15), (0.01520, 1.09), (0.00760, 2.42), (0.00820, 2.14), (0.01063, 2.03),
+    (0.01169, 2.27), (0.00717, 1.42), (0.00900, 2.54), (0.00908, 0.81), (0.00869, 1.39), (0.01352, 0.26),
+    (0.01416, 0.67), (0.00879, 1.14), (0.00954, 0.74), (0.00939, 1.43), (0.00975, 1.95), (0.00847, 2.43),
+    (0.00961, 1.32), (0.01032, 0.64), (0.00975, 0.59), (0.00856, 2.49), (0.01818, 0.51), (0.01141, 1.13),
+    (0.00756, 0.98), (0.01097, 0.83), (0.00769, 1.28), (0.00782, 1.73), (0.01286, 0.63), (0.01117, 1.42),
+    (0.00886, 1.50), (0.01530, -0.13), (0.00848, 1.06), (0.00996, 0.73), (0.01134, 0.46), (0.01266, 0.38),
+    (0.01139, 1.03), (0.00907, 2.62), (0.00843, 1.04), (0.01015, 0.53), (0.01523, 0.49), (0.00933, 0.91),
+    (0.01007, 0.47), (0.00751, 1.02), (0.00909, 1.33), (0.00884, 0.68), (0.02724, -0.35), (0.02200, 0.01),
+    (0.01852, 0.27), (0.01696, 0.48), (0.01625, 0.29), (0.00840, 1.77), (0.00848, 1.83), (0.01324, 0.37),
+    (0.01480, 0.46), (0.01136, 0.66), (0.01515, 1.39), (0.02256, -1.08), (0.00796, 0.90), (0.01187, 0.53),
+    (0.04841, -0.81), (0.00776, 0.90), (0.01568, 0.46), (0.00822, 1.94), (0.01888, -0.60),
+)
+assert len(CH_FLAT_SHORT) == CH_PACE_COLS
+# The standing start on a short stretch, seconds per column: CH_PACE_LOSS and CH_PACE_PRESET_LOSS, but never less than the force model's start up to the
+# karts' average speed (can_model.py --short). The races gave a few columns too little (Schwergewicht 0.69 s, the model 1.34 s; set 24 0.00 and 1.22 s):
+# the shorter the stretch, the more that counts. The normal ones keep their medals.
+CH_PACE_SHORT_MODEL = (
+    0.78, 0.33, 0.37, 0.45, 0.84, 0.60, 0.85, 0.21, 0.70, 0.97, 0.86, 1.03, 0.89, 0.95, 0.37, 0.47,
+    0.82, 0.56, 0.47, 0.43, 2.21, 1.02, 0.71, 1.01, 1.22, 0.54, 1.20, 0.30, 0.55, 0.37, 0.53, 0.57,
+    0.38, 0.61, 0.96, 1.10, 0.67, 0.31, 0.31, 1.17, 0.70, 0.63, 0.35, 0.47, 0.50, 0.74, 0.51, 0.88,
+    0.70, 0.35, 0.49, 0.29, 0.39, 0.39, 0.65, 1.28, 0.43, 0.35, 0.87, 0.44, 0.25, 0.38, 0.69, 0.27,
+    0.85, 1.03, 1.16, 0.84, 0.66, 0.75, 0.79, 0.34, 0.49, 0.61, 1.34, 0.49, 0.26, 0.58, 0.47, 0.32,
+    0.60, 0.83, 0.60,
+)
+CH_PACE_SHORT_LOSS = tuple(map(max, CH_PACE_LOSS + CH_PACE_PRESET_LOSS, CH_PACE_SHORT_MODEL))
+assert len(CH_PACE_SHORT_MODEL) == len(CH_PACE_SHORT_LOSS) == CH_PACE_COLS
 assert len(CH_PACE_PRESET) == len(CH_PACE_REACH) == len(CH_PRESET_OUT) == len(CH_CHAR_OUT) == len(CH_PATHS)
 assert all(len(laps) == CH_N_PRESETS for laps in CH_PACE_PRESET + CH_PACE_REACH + (CH_PACE_PRESET_LOSS,))
 assert all(len(shape) == 64 and (k < 0 or CH_PACE_PRESET[t][k]) for (t, k), shape in CH_PACE_OWN.items())

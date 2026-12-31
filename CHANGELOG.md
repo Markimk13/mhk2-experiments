@@ -317,6 +317,9 @@ versions stay.
 - **Challenges:** they open step by step now. Win *Meisterschaft 2* in 150 cc to open *Level* and *2 Spieler*. Later levels open *Täglich*,
   *Gespeicherte*, *Zufall*, *Seed eingeben* and the levels of the month. Your medals and saved challenges stay, and *Alles freigeschaltet* opens everything.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Unlocking](docs/unlocking.md#challenges)
+- **Challenges:** about one stretch in seven is short now: from 450 m on, on *Fabrik* (Factory) from 350 m on. The seeds of these stretches, among them 7 levels
+  (*1.7, 2.3, 2.8, 3.7, 4.2, 6.1* and *6.6*), lose their best times and phantoms, because they are other stretches now. All other times stay.
+  ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** the new first tab *Level* has 48 fixed challenges in 6 groups, *Level 1.1* to *Level 6.8*: the group, then the track. They get harder and faster, from
   *150 cc* to *Wahnsinn* (madness), and every group has each track once. At least bronze opens the next level. *Alles freigeschaltet* (everything unlocked) opens all of
   them. A locked level says which level needs bronze first. The driver is your choice.

@@ -77,6 +77,17 @@ def challenge_stretch(seed):
     return t - 1 & 7, k, j
 
 
+def challenge_short(seed):
+    """The number 0..37 of the length of a short stretch, None for the other seeds (mirrors ch_split)."""
+    m = (challenge_stretch(seed)[2] * CH_SHORT_MUL + CH_SHORT_ADD) % CH_LENGTHS
+    return m if m < CH_SHORT else None
+
+
+def challenge_seed_version(seed):
+    """The draw version that the times of a seed have (mirrors seed_ver)."""
+    return CH_DRAW_VERSION if challenge_short(seed) is None else CH_SHORT_VERSION
+
+
 def _xorshift(state):
     """The numbers of ch_next from CH_SEED = state on."""
     while True:
@@ -143,7 +154,10 @@ def challenge_draw(seed, day=0, preset=TUNE_PRESET_DEFAULT, char=0):
     character, the eight tuning values. day: of a daily challenge (its character and values come from
     the day), 0 for a random one (they are the player's choice: preset, char)."""
     track, k, j = challenge_stretch(seed)
+    short = challenge_short(seed)
     lo, step = CH_LEN_TAB[track]
+    if short is not None:
+        j, (lo, step) = short, CH_LEN_TAB[len(CH_PATHS) + track]
     share = _f32(_f32(j * _f32(step)) + _f32(lo))
     char, col = challenge_day_tuning(day, track) if day else (char, preset ^ CH_PRESET_MIX)
     return track, _f32(k / CH_STARTS), share, char, challenge_values(col)
@@ -195,6 +209,13 @@ def challenge_flat(col, char=0):
     return _f32(k / (best * min(1.0, _col_top(col, char) / _col_top(col, 0)))), _f32(k * CH_FLAT_START[col])
 
 
+def challenge_flat_short(col, char=0):
+    """The second limit of a short stretch: there the start and the Turbodose do not fit into a constant (CH_FLAT_SHORT)."""
+    k, (pace, start) = CH_FLAT_MARGIN / CH_MEDAL_FACTORS[0], CH_FLAT_SHORT[col]
+    long = challenge_flat(col, char)[0] / k * _col_top(col, 0)          # how much slower the driver is, and faster the karts than the model
+    return _f32(k * pace * long), _f32(k * start)
+
+
 def _f32(x):
     return struct.unpack("<f", struct.pack("<f", x))[0]
 
@@ -225,9 +246,10 @@ def challenge_ref(track, start, share, char, s):
         return cum[j] + (p * 64 - j) * (cum[j + 1] - cum[j])
     e = _f32(start + share)
     part = c(e - 1.0) + 1.0 if e >= 1.0 else c(e)
-    ref = ((part - c(start)) * laps[s] + loss[s]) * (1.0 if char is None else CH_PACE_CHAR[char])
-    pace, begin = challenge_flat(s, char or 0)
-    return max(ref, share * CH_PATHS[track] * pace + begin)
+    short = _f32(share) < _f32(CH_LEN_TAB[track][0])
+    ref = ((part - c(start)) * laps[s] + (CH_PACE_SHORT_LOSS if short else loss)[s]) * (1.0 if char is None else CH_PACE_CHAR[char])
+    limits = [challenge_flat(s, char or 0)] + [challenge_flat_short(s, char or 0)] * short
+    return max([ref] + [share * CH_PATHS[track] * pace + begin for pace, begin in limits])
 
 
 def _draw_set(seed, day=0, preset=TUNE_PRESET_DEFAULT):
@@ -382,7 +404,7 @@ def two_player_reopen(file, points, start):
     """What the page of two players opens with after a start of the game (mirrors tp_enter, tp_load, tp_return): "new" for a new round,
     "second" when the second player is next, "result" when the round is decided now. file: the open round (TPR_FIELDS as a dict) or None,
     points and start: from settings.dat, which has those of a decided round only once it was written after it."""
-    if not file or file["magic"] != TPR_MAGIC or file["version"] != CH_DRAW_VERSION or not file["seed"] or file["state"] > TPR_TURN:
+    if not file or file["magic"] != TPR_MAGIC or not file["seed"] or file["version"] != challenge_seed_version(file["seed"]) or file["state"] > TPR_TURN:
         return "new"
     if (file["points1"], file["points2"], file["start"]) != (*points, start):         # booked, or the points of another save
         return "new"
@@ -409,11 +431,16 @@ def challenge_week_sum(block):
     return h
 
 
+def challenge_week_tag(day):
+    """The day as its slot has it (mirrors wk_tag)."""
+    return day | WK_SHORT if challenge_seed_version(challenge_daily_seed(day)) == CH_SHORT_VERSION else day
+
+
 def challenge_week_file(times, shown=0):
     """The bytes of the week file (STR_WK_FILE) for {day: time}."""
     slots = [(0, 0.0)] * WK_SLOTS
     for day, time in times.items():
-        slots[day % WK_SLOTS] = (day, time)
+        slots[day % WK_SLOTS] = (challenge_week_tag(day), time)
     block = struct.pack("<III", WK_MAGIC, CH_DRAW_VERSION, shown) + b"".join(struct.pack("<If", *s) for s in slots) + bytes(4)
     return block[:-4] + struct.pack("<I", challenge_week_sum(block))
 
@@ -422,7 +449,8 @@ def challenge_week_times(data):
     """{day: time} of the week file (mirrors wk_read); a damaged one is empty."""
     if len(data) < WK_BYTES or struct.unpack_from("<II", data) != (WK_MAGIC, CH_DRAW_VERSION) or challenge_week_sum(data) != struct.unpack_from("<I", data, WK_BYTES - 4)[0]:
         return {}
-    return {day: time for day, time in struct.iter_unpack("<If", data[WK_HEAD:WK_HEAD + 8 * WK_SLOTS]) if time}
+    slots = [(day & ~WK_SHORT, day, time) for day, time in struct.iter_unpack("<If", data[WK_HEAD:WK_HEAD + 8 * WK_SLOTS]) if time]
+    return {day: time for day, tagged, time in slots if tagged == challenge_week_tag(day)}
 
 
 def challenge_week_total(times):

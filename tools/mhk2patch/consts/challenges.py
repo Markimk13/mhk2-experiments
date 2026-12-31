@@ -283,6 +283,14 @@ CH_STRETCH_M, CH_STRETCH_SHARE = (1000.0, 1600.0), (0.4, 0.7)
 CH_LEN_TAB = tuple((min(CH_STRETCH_M[0] / p, CH_STRETCH_SHARE[0]),
                     (min(CH_STRETCH_M[1] / p, CH_STRETCH_SHARE[1]) - min(CH_STRETCH_M[0] / p, CH_STRETCH_SHARE[0])) / (CH_LENGTHS - 1))
                    for p in CH_PATHS)                     # per track: the shortest share of the path, the step to the next
+# Short stretches (1.14, user 2026-12-31: "etwa 15% kurz [...] für gold ruhig etwa mind. 5 sekunden"): the length number j is a short one when
+# m = (j * CH_SHORT_MUL + CH_SHORT_ADD) % 250 is below CH_SHORT (38 of 250). Its length goes in equal steps from CH_SHORT_M of the track to just below
+# the track's shortest other one, so every length stays another one, and all other seeds keep theirs. MUL and ADD were picked so that 7 of the 48
+# levels are short, in five groups on six tracks, each at least a fifth shorter, with medals that recorded and live runs of computer karts confirm. The rows of CH_LEN_TAB behind the eight tracks.
+CH_SHORT, CH_SHORT_MUL, CH_SHORT_ADD = 38, 97, 22
+assert CH_SHORT_MUL % 2 and CH_SHORT_MUL % 5 and CH_SHORT_ADD < CH_LENGTHS
+CH_SHORT_M = (450, 450, 450, 450, 350, 450, 450, 450)
+CH_LEN_TAB += tuple((m / p, (lo - m / p) / CH_SHORT) for m, p, (lo, _) in zip(CH_SHORT_M, CH_PATHS, CH_LEN_TAB))
 # The daily challenge: the day d gives r = d * CH_DAY_MUL % 100000, so no seed comes twice within 100000 days (273 years).
 # The track: every block of eight days has all eight tracks once, (o + i * s) % 8 for its day i, with an even o and an odd s
 # from the block's number (CH_DAILY_MUL); so two days in a row never have the same track, also from one block to the next.
@@ -315,6 +323,9 @@ CH_MIX_SHIFT = (16, 13, 16)
 # (CH_PACE_*) are no part of it, they only move the medal times. Once others play it, a change of the draw is a new
 # version.
 CH_DRAW_VERSION = 1
+# The version of a short stretch (CH_SHORT), also of its entries in the files: until 1.14-pre477 its seed gave a longer one (version 1), and no time of
+# that one may count. ch_draw sets CH_VER; an entry of version 1 loses its time when it is read (chl_fix). All other seeds keep version 1 and their times.
+CH_SHORT_VERSION = 2
 CH_SET_COUNT = 64
 # The 64 sets of draw version 1, a table since 2026-12-01 (1.12-pre). They were drawn by a generator
 # (random.Random(35), random values on each row's grid, gravity 50..200, kept when the tuning page
@@ -639,6 +650,7 @@ WK_DAYS, WK_SLOTS = 7, 14
 STR_WK_FILE = "data\\Phantom\\week1.dat"
 WK_MAGIC = 0x314B4557                                   # "WEK1"
 WK_HEAD, WK_BYTES = 12, 12 + 8 * WK_SLOTS + 4
+WK_SHORT = 0x40000000                                   # in the day of a slot: the time is one of a short stretch (CH_SHORT_VERSION)
 (TXT_LV_LIST_BEFORE, TXT_WK_THIS, TXT_WK_LAST, TXT_WK_ROW) = range(1383, 1387)      # the month before in its picker; the picker of the weeks; a row
 TXT_WK_DAY0 = 1387                                      # 1387..1393: Monday to Sunday with the date
 TXT_WK_DAYS, TXT_WK_TIME, TXT_WK_HIDDEN, TXT_WK_OVER = range(1395, 1399)      # the last row: "5 von 7", the time; "???"; "Weiter" of the last week

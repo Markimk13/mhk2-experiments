@@ -2,7 +2,7 @@
 import struct
 
 from ..consts import *
-from ..model import (challenge_flat, challenge_pace_cum, challenge_pace_laps, challenge_pace_rows, challenge_sets,
+from ..model import (challenge_flat, challenge_flat_short, challenge_pace_cum, challenge_pace_laps, challenge_pace_rows, challenge_sets,
                      limit_table, top_const, trophy_step)
 from ..version import PATCH_VERSION
 from .common import *
@@ -258,7 +258,7 @@ def emit_challenge_data(a):
     a.label("ch_hundred")
     a.data(struct.pack("<f", 100.0), "float 100")
     a.label("ch_len_tab")
-    a.data(b"".join(struct.pack("<2f", *row) for row in CH_LEN_TAB), "float: per track the shortest stretch (share of the path), the step to the next")
+    a.data(b"".join(struct.pack("<2f", *row) for row in CH_LEN_TAB), "float: per track the shortest stretch (share of the path), the step to the next; then those of the short ones")
     a.label("ch_paths")
     a.data(struct.pack("<8f", *CH_PATHS), "float: path length of the eight tracks")
     a.label("ch_sets")
@@ -285,14 +285,15 @@ def emit_challenge_data(a):
     a.label("ch_pair_out")
     a.data(struct.pack("<8Q", *CH_PAIR_OUT), "the sets the draw skips, 64 bits per track (bit = set)")
     a.label("ch_pace_loss")
-    a.data(struct.pack("<%df" % CH_PACE_COLS, *CH_PACE_LOSS, *CH_PACE_PRESET_LOSS), "float: medals, standing start per tuning set, then preset")
+    a.data(struct.pack("<%df" % (2 * CH_PACE_COLS), *CH_PACE_LOSS, *CH_PACE_PRESET_LOSS, *CH_PACE_SHORT_LOSS), "float: medals, standing start per tuning set, then preset; the same for a short stretch")
     a.label("ch_pace_char")
     a.data(struct.pack("<7f", *CH_PACE_CHAR), "float: medals, factor per character")
     a.label("ch_flat_pace")
-    a.data(b"".join(struct.pack("<7f", *(challenge_flat(col, char)[0] for char in range(CHARS))) for col in range(CH_PACE_COLS)),
-           "float: medals, seconds per metre at full throttle, 7 drivers per tuning set, then preset")
+    a.data(b"".join(struct.pack("<7f", *(flat(col, char)[0] for char in range(CHARS))) for flat in (challenge_flat, challenge_flat_short) for col in range(CH_PACE_COLS)),
+           "float: medals, seconds per metre at full throttle, 7 drivers per tuning set, then preset; the same for a short stretch")
     a.label("ch_flat_start")
-    a.data(struct.pack("<%df" % CH_PACE_COLS, *(challenge_flat(col)[1] for col in range(CH_PACE_COLS))), "float: medals, standing start minus one Turbodose, per column")
+    a.data(struct.pack("<%df" % (2 * CH_PACE_COLS), *(flat(col)[1] for flat in (challenge_flat, challenge_flat_short) for col in range(CH_PACE_COLS))),
+           "float: medals, standing start minus one Turbodose, per column; the same for a short stretch")
     a.label("ch_cum_tab")
     a.data(b"".join(struct.pack("<65f", *cum) for cum in challenge_pace_cum()),
            "float: medals, share of the lap time up to each 1/64 of the path, 65 per track, then per pair of CH_PACE_OWN")

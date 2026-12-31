@@ -118,7 +118,7 @@ def draws(g, out, build, part=None):
     hashed = [("gp", 0x20), ("gp", 0x58), ("abs", P.CH_START), ("abs", P.CH_LEN)] + [("gp", P.TUNE_VALUES + 4 * k) for k in range(8)]
     fields = [("abs", P.CH_SET)] + [("abs", P.CH_MEDALS + 4 * k) for k in range(3)]
     presets = (*range(P.CH_N_NAMED), *range(P.CH_PRESET_MIX, P.CH_PRESET_MIX + P.CH_SET_COUNT))
-    for f in ("challenge_pace_cum", "challenge_pace_rows", "challenge_flat"):    # slow, and the same on every call
+    for f in ("challenge_pace_cum", "challenge_pace_rows", "challenge_flat", "challenge_flat_short"):    # slow, and the same on every call
         setattr(model, f, functools.lru_cache(None)(getattr(model, f)))
     F.put_pick(g, 0, 3)                                         # the driver Pumpkin; the preset comes from CH_PRESET
     days = list(all_days)

@@ -63,7 +63,7 @@ def entry(seed, medal, preset=P.TUNE_PRESET_DEFAULT, char=0):
     if medal:
         best = (P.challenge_medals(seed, day, preset)[medal - 1] or 30 + 7 * medal) - 0.37     # (a preset without measured times)
     return struct.pack("<IIfiiiii", day, seed, best, track, round(share * P.CH_PATHS[track]), P.challenge_percent(start),
-                       P.top_kmh(values, char), char | P.CH_DRAW_VERSION << P.CHL_VER_SHIFT | preset + 1 << P.CHL_PRESET_SHIFT)
+                       P.top_kmh(values, char), char | P.challenge_seed_version(seed) << P.CHL_VER_SHIFT | preset + 1 << P.CHL_PRESET_SHIFT)
 
 
 def put_stats(g):
@@ -219,7 +219,7 @@ def put_levels(n=11):
     with open(os.path.join(T.GAME, P.STR_LV_FILE), "wb") as f:
         for k, (seed, preset) in enumerate(P.CH_LEVEL_KEYS[:n]):
             best = P.challenge_medals(seed, 0, preset)[(0, 0, 1, 0, 2, 1, 0)[k % 7]] - 0.31 - 0.13 * k % 0.4
-            f.write(struct.pack("<IIfiiiii", 0, seed, best, 0, 0, 0, 0, k % 7 | P.CH_DRAW_VERSION << P.CHL_VER_SHIFT | preset + 1 << P.CHL_PRESET_SHIFT))
+            f.write(struct.pack("<IIfiiiii", 0, seed, best, 0, 0, 0, 0, k % 7 | P.challenge_seed_version(seed) << P.CHL_VER_SHIFT | preset + 1 << P.CHL_PRESET_SHIFT))
 
 
 

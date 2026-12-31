@@ -31,7 +31,9 @@ def emit_week(a):
     # eax = a day: ecx -> its slot. Clobbers edx.
     ins(a, f"wk_slot:; push eax; xor edx,edx; mov ecx,{WK_SLOTS}; div ecx; pop eax; lea ecx,[ebp+edx*8+{m('km_wk', WK_HEAD)}]; ret")
     # eax = a day: eax = its best time (its bits), 0 for none. Clobbers ecx, edx.
-    near(a, "wk_time:; call wk_slot; cmp [ecx],eax; mov eax,[ecx+4]; je wk_time_out; xor eax,eax", "wk_time_out:; ret")
+    near(a, "wk_time:; call wk_slot; call wk_tag; cmp [ecx],eax; mov eax,[ecx+4]; je wk_time_out; xor eax,eax", "wk_time_out:; ret")
+    # eax = a day: as its slot has it, with WK_SHORT when its stretch is a short one (challenge_week_tag). Clobbers edx.
+    ins(a, f"wk_tag:; push ecx; push eax; call ch_daily_seed; call seed_ver; pop ecx; cmp eax,{CH_SHORT_VERSION}; mov eax,ecx; jne wk_tag_out; or eax,{WK_SHORT}", "wk_tag_out:; pop ecx; ret")
     # eax = the checksum (challenge_week_sum). Clobbers ecx.
     near(a, f"wk_sum:; mov eax,{TRAP_SUM_START}; xor ecx,ecx", f"wk_sum_next:; xor eax,[ebp+ecx*4+{m('km_wk')}]; imul eax,eax,{TRAP_SUM_MUL}; inc ecx; cmp ecx,{SUM // 4}; jb wk_sum_next; ret")
 
@@ -53,7 +55,7 @@ def emit_week(a):
     near(a, "pop ecx; mov eax,esi; call chl_close", "wk_write_out:; popad; ret")
 
     # CH_BEST is a new best time of the daily challenge drawn: its day gets it, when the run began in the same week. Keeps every register.
-    near(a, f"wk_put:; pushad; call wk_read; mov eax,[ebp+{m(CH_DAY)}]; mov ecx,[ebp+{m('km_runday')}]; call wk_open; jae wk_put_out; call wk_slot; mov [ecx],eax; mov eax,[ebp+{m(CH_BEST)}]; mov [ecx+4],eax; call wk_write",
+    near(a, f"wk_put:; pushad; call wk_read; mov eax,[ebp+{m(CH_DAY)}]; mov ecx,[ebp+{m('km_runday')}]; call wk_open; jae wk_put_out; call wk_slot; call wk_tag; mov [ecx],eax; mov eax,[ebp+{m(CH_BEST)}]; mov [ecx+4],eax; call wk_write",
          "wk_put_out:; popad; ret")
     # "equal": the run just driven counts nowhere: a day of another week than the one it began in (a restart after the week's end), and no saved one.
     # Clobbers eax, ecx.
