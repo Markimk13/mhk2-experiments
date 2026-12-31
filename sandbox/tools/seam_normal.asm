@@ -16,6 +16,12 @@
 ; real edge, a drop, a post) keeps its push. The face bit does not matter: the game switches it off at
 ; sharp folds and on pieces with a second side behind them (0x4D19B0), so on all of Insel's bridge decks;
 ; the first version of this code left such triangles alone, and the seams of the bridges still kicked.
+; The contact's place alone is not enough: with three or four points the middle of the first two can lie up to 2 cm
+; inside the triangle. So the edge that the push leans over most counts too, when it is switched off and a point lies at
+; it or outside (Sumpf's crest before the low bridge, 2026-12-31). A contact at the whole face with the face bit off (a
+; bridge deck) is asked the same way, but only when it leans by 0.1 or more (6 degrees):
+; the game keeps the tilt there, mostly below 2 degrees. Without that limit, 15 % of all contacts of a low kart changed, and
+; Kroet with Federleicht drove 10 km/h faster up Burg's climb.
 ; A face seen from behind (the underside of a bridge deck lies on its top side: both touch the box)
 ; gets its normal turned round, to the side the contact already pushes to: the game's own way would
 ; write the normal as it is, and that one pulls.
@@ -44,7 +50,13 @@ S_E     equ 0                 ; the edge (3 floats)
 S_G     equ 0Ch               ; the triangle's normal in the order of its corners, any length
 S_P     equ 18h               ; the contact's place
 S_SIDE  equ 24h               ; above 0: the triangle's normal and the contact's point to the same side
-S_LOC   equ 28h
+S_O     equ 28h               ; the edge's direction out of the triangle, E x G
+S_SIGN  equ 34h               ; the sign of the triangle's normal in the contact
+S_TILT  equ 38h               ; how far the contact leans over the edge it leans over most
+S_OFF   equ 3Ch               ; not 0: that edge is switched off and a point of the contact lies at it or outside
+S_TMP   equ 40h
+S_FACE  equ 44h               ; below 0: a contact at the whole face, whose face bit is off
+S_LOC   equ 48h
 
 seam_mask PROC
     mov     word ptr [esi+54h], 3             ; the two instructions this jump replaces
@@ -69,8 +81,10 @@ sm_write:
     jmp     X_4F5B0A
 
 seam_a::
+    movzx   eax, ax
     cmp     dword ptr [esp+10h], 2
     je      sa_face
+sa_edge:
     mov     ecx, esi
     mov     dx, [esi+0D4h]
     mov     ebp, 80000000h                    ; the first shape's normal goes in with the other sign
@@ -84,11 +98,16 @@ sa_back:
     xor     ebp, ebp
     jmp     s_back
 sa_face:
+    or      eax, 80000000h
+    test    al, 1
+    jz      sa_edge                           ; the face bit is off (a bridge deck): the game would keep the tilt
     jmp     X_4EF9D3
 
 seam_b::
+    movzx   eax, ax
     cmp     dword ptr [esp+14h], 2
     je      sb_face
+sb_edge:
     lea     ecx, [esi+80h]
     mov     dx, [esi+54h]
     xor     ebp, ebp
@@ -102,6 +121,9 @@ sb_back:
     mov     ebp, 80000000h
     jmp     s_back
 sb_face:
+    or      eax, 80000000h
+    test    al, 1
+    jz      sb_edge
     jmp     X_4EFA31
 
 ; the face from behind: the triangle's normal (edx) with the sign (ebp) the game does not give it
@@ -144,6 +166,10 @@ seam_edge:
     xor     ebx, ebp
     sub     esp, S_LOC
     mov     [esp+S_SIDE], ebx
+    mov     [esp+S_SIGN], ebp
+    mov     [esp+S_FACE], eax
+    mov     dword ptr [esp+S_TILT], 0
+    mov     dword ptr [esp+S_OFF], 0
     mov     edx, [ecx+50h]                    ; the corners
     ; the place: the first point, or the middle of the first two
     fld     dword ptr [edi+0Ch]
@@ -219,38 +245,106 @@ se_edge:
     fld     dword ptr [eax+8]
     fsub    dword ptr [ecx+8]
     fstp    dword ptr [esp+S_E+8]
-    ; (P - a) . (E x G) > 0: outside
+    ; O = E x G, out of the triangle
     fld     dword ptr [esp+S_E+4]
     fmul    dword ptr [esp+S_G+8]
     fld     dword ptr [esp+S_E+8]
     fmul    dword ptr [esp+S_G+4]
     fsubp   st(1), st
+    fstp    dword ptr [esp+S_O]
+    fld     dword ptr [esp+S_E+8]
+    fmul    dword ptr [esp+S_G]
+    fld     dword ptr [esp+S_E]
+    fmul    dword ptr [esp+S_G+8]
+    fsubp   st(1), st
+    fstp    dword ptr [esp+S_O+4]
+    fld     dword ptr [esp+S_E]
+    fmul    dword ptr [esp+S_G+4]
+    fld     dword ptr [esp+S_E+4]
+    fmul    dword ptr [esp+S_G]
+    fsubp   st(1), st
+    fstp    dword ptr [esp+S_O+8]
+    ; (P - a) . O > 0: outside
     fld     dword ptr [esp+S_P]
     fsub    dword ptr [ecx]
-    fmulp   st(1), st
-    fld     dword ptr [esp+S_E+8]
-    fmul    dword ptr [esp+S_G]
-    fld     dword ptr [esp+S_E]
-    fmul    dword ptr [esp+S_G+8]
-    fsubp   st(1), st
+    fmul    dword ptr [esp+S_O]
     fld     dword ptr [esp+S_P+4]
     fsub    dword ptr [ecx+4]
-    fmulp   st(1), st
+    fmul    dword ptr [esp+S_O+4]
     faddp   st(1), st
-    fld     dword ptr [esp+S_E]
-    fmul    dword ptr [esp+S_G+4]
-    fld     dword ptr [esp+S_E+4]
-    fmul    dword ptr [esp+S_G]
-    fsubp   st(1), st
     fld     dword ptr [esp+S_P+8]
     fsub    dword ptr [ecx+8]
-    fmulp   st(1), st
+    fmul    dword ptr [esp+S_O+8]
     faddp   st(1), st
     fldz
     fcomip  st, st(1)
     fstp    st
-    jae     se_next
+    jae     se_lean
     or      ebp, [ecx+0Ch]
+    ; the lean over this edge: the contact's normal . O / |O|, the normal from the triangle to the box
+se_lean:
+    fld     dword ptr [esp+S_O]
+    fmul    st, st
+    fld     dword ptr [esp+S_O+4]
+    fmul    st, st
+    faddp   st(1), st
+    fld     dword ptr [esp+S_O+8]
+    fmul    st, st
+    faddp   st(1), st
+    fsqrt                                     ; |O|
+    fld     dword ptr [edi]
+    fmul    dword ptr [esp+S_O]
+    fld     dword ptr [edi+4]
+    fmul    dword ptr [esp+S_O+4]
+    faddp   st(1), st
+    fld     dword ptr [edi+8]
+    fmul    dword ptr [esp+S_O+8]
+    faddp   st(1), st
+    fdiv    st, st(1)
+    fstp    dword ptr [esp+S_TMP]
+    push    eax
+    mov     eax, [esp+4+S_TMP]
+    xor     eax, [esp+4+S_SIGN]
+    cmp     eax, [esp+4+S_TILT]               ; not negative: floats compare like integers
+    jle     se_less
+    mov     [esp+4+S_TILT], eax
+    mov     dword ptr [esp+4+S_OFF], 0
+    mov     eax, [ecx+0Ch]
+    test    eax, ebx
+    jz      se_less                           ; a real edge
+    ; is a point of the contact outside, or less than 1 mm inside?
+    fld     st(0)
+    mov     dword ptr [esp+4+S_TMP], 0BA83126Fh   ; -0.001
+    fmul    dword ptr [esp+4+S_TMP]
+    push    edx
+    push    esi
+    mov     edx, [edi+0ACh]                   ; the points
+    lea     esi, [edi+0Ch]
+se_point:
+    fld     dword ptr [esi]
+    fsub    dword ptr [ecx]
+    fmul    dword ptr [esp+0Ch+S_O]
+    fld     dword ptr [esi+4]
+    fsub    dword ptr [ecx+4]
+    fmul    dword ptr [esp+0Ch+S_O+4]
+    faddp   st(1), st
+    fld     dword ptr [esi+8]
+    fsub    dword ptr [ecx+8]
+    fmul    dword ptr [esp+0Ch+S_O+8]
+    faddp   st(1), st
+    fcomip  st, st(1)
+    jbe     se_inside
+    mov     [esp+0Ch+S_OFF], eax
+se_inside:
+    add     esi, 28h
+    dec     edx
+    jg      se_point
+    pop     esi
+    pop     edx
+    fstp    st
+se_less:
+    fstp    st
+    pop     eax
 se_next:
     cmp     eax, edx                          ; the third edge is done: back at the first corner
     je      se_done
@@ -265,6 +359,13 @@ se_next:
     jmp     se_edge
 se_done:
     mov     ecx, [esp+S_SIDE]
+    or      ebp, [esp+S_OFF]
+    cmp     dword ptr [esp+S_FACE], 0
+    jge     se_out
+    cmp     dword ptr [esp+S_TILT], 3DCCCCCDh ; 0.1 = 6 degrees
+    jge     se_out
+    xor     ebp, ebp
+se_out:
     add     esp, S_LOC
     test    ebx, ebp
     ret

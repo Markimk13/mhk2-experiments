@@ -118,6 +118,19 @@ def build(tris, two_sided=True):
     return flags, normals
 
 
+def fold_off(tris, flags):
+    """The one edge that the patch switches off itself (FOLD_EDGE, Sumpf), as payload/water.py does; how many it was."""
+    from mhk2patch.consts import FOLD_EDGE
+    n = 0
+    for i, t in enumerate(tris):
+        for e in range(3):
+            a, b = ((v[0], v[2]) for v in (t[e], t[(e + 1) % 3]))
+            if all(math.dist(p, q) < 1e-4 for p, q in zip(sorted((a, b)), sorted(FOLD_EDGE))):
+                flags[i] &= ~(2 << e)
+                n += 1
+    return n
+
+
 def _second_sides(tris, normals, flags):
     """Bit 0 (0x4D19B0): off when a triangle that looks the other way (d < -0.99) comes within 1.2 incircle
     radii of T's incentre and its first corner lies on or behind T's plane."""

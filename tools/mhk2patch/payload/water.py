@@ -16,6 +16,7 @@ than in a time trial (user, 2026-12-20). Addresses: consts/game.py, WATER_*, PLA
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import ins
 
 
 def emit_water(a):
@@ -112,3 +113,53 @@ def emit_water(a):
     a.label("plane_low_done")
     a.raw("61", "popad")
     a.jmp(EDGE_FLAGS)
+
+
+def emit_road_flags(a):
+    # In place of the call that builds the edge flags of a level (cdecl, the RpWorld): hide_faces, which goes on
+    # into it, then on Sumpf the edge FOLD_EDGE off, in both triangles that meet there (issue #32).
+    a.label("road_flags")
+    ins(a, "push dword [esp+4]")
+    a.call("hide_faces")
+    ins(a, "pop ecx; push ebp; push eax")
+    a.call("tune_base")
+    disp = tdisp(a, LEVEL_NUMBER)
+    a.raw("83 BD %s %02X" % (_le(disp), LEVEL_SUMPF), "cmp         dword ptr [ebp+%08Xh],%s" % (disp, _imm(LEVEL_SUMPF)))
+    ins(a, "jne road_flags_done; push 0")
+    a.raw("8D 85 " + _le(tdisp(a, "road_sector")), "lea         eax,[ebp+%08Xh]" % tdisp(a, "road_sector"))
+    ins(a, "push eax; push dword [esp+0x14]")
+    a.call(ALL_SECTORS)
+    ins(a, "add esp,0xC")
+    a.label("road_flags_done")
+    ins(a, "pop eax; pop ebp; ret")
+
+    # The callback (sector, data) -> sector. Every edge of every triangle, corner A to corner B.
+    a.label("road_sector")
+    ins(a, "pushad")
+    a.call("tune_base")
+    ins(a, "mov esi,[esp+0x24]")
+    disp = tdisp(a, SECTOR_FLAGS)
+    a.raw("8B 9D " + _le(disp), "mov         ebx,dword ptr [ebp+%08Xh]" % disp)
+    ins(a, "mov ebx,[esi+ebx]; test ebx,ebx; je. road_sector_done; xor ecx,ecx")            # ecx: triangle * 4 + edge
+    a.label("road_edge")
+    ins(a, "mov eax,ecx; shr eax,2; movzx edx,word [esi+0x84]; cmp eax,edx; jae. road_sector_done")
+    ins(a, "mov edi,[esi+4]; lea edi,[edi+eax*8]")
+    ins(a, "mov eax,ecx; and eax,3; movzx edx,word [edi+eax*2]; inc eax; cmp eax,3; jb road_second; xor eax,eax")
+    a.label("road_second")
+    ins(a, "movzx eax,word [edi+eax*2]; lea eax,[eax+eax*2]; lea edx,[edx+edx*2]; mov edi,[esi+8]")
+    ins(a, "lea eax,[edi+eax*4]; lea edx,[edi+edx*4]")
+    (ax, az), (bx, bz) = FOLD_EDGE
+    ins(a, "cmp dword [edx],%d; je road_same" % f32_bits(ax))
+    ins(a, "mov edi,eax; mov eax,edx; mov edx,edi")                                       # the other triangle: from B to A
+    ins(a, "cmp dword [edx],%d; jne road_next" % f32_bits(ax))
+    a.label("road_same")
+    ins(a, "cmp dword [edx+8],%d; jne road_next" % f32_bits(az))
+    ins(a, "cmp dword [eax],%d; jne road_next" % f32_bits(bx))
+    ins(a, "cmp dword [eax+8],%d; jne road_next" % f32_bits(bz))
+    # bit triangle * 4 + 1 + edge off
+    ins(a, "lea eax,[ecx+1]; mov edx,ecx; mov ecx,eax; shr eax,5; and ecx,0x1F; mov edi,1; shl edi,cl; not edi")
+    ins(a, "and [ebx+eax*4+8],edi; mov ecx,edx")
+    a.label("road_next")
+    ins(a, "inc ecx; mov eax,ecx; and eax,3; cmp eax,3; jne. road_edge; inc ecx; jmp. road_edge")
+    a.label("road_sector_done")
+    ins(a, "popad; mov eax,[esp+4]; ret")

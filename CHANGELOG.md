@@ -467,8 +467,8 @@ versions stay.
   with an NVIDIA graphics chip.
 - **Races:** fast karts jump or turn away far less often on smooth road with nothing in sight.
   The kart's body hit the seam between two road pieces like a ramp. This works on every track,
-  also in time trials, and on the bridges of *Insel*. Bumps and edges that are really in the
-  road still shake the kart.
+  also in time trials, on the bridges of *Insel* and in front of the low bridge on *Sumpf*.
+  Bumps and edges that are really in the road still shake the kart.
   ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
 - **Races:** karts are no longer put back on the road while they drive over the low bridge on
   *Sumpf*, through the shortcut there, past its start, over one piece of road on *Ägypten*, past the

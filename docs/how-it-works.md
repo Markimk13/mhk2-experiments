@@ -1105,10 +1105,17 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   At 0x4EF9CC and 0x4EFA2A, the patch finds the edge at which the contact lies. If the game has
   switched this edge off, the contact gets the direction of the triangle. The decks of
   *Insel*'s bridges have a top side and an underside in the same place. For such triangles, the
-  game also switches off the face bit (0x4D19B0). The patch does not look at this bit. If the
-  triangle faces away from the kart, as an underside does, the patch turns the direction
-  around. So the contact still pushes the kart up. Real edges, walls, posts and the wheels keep
-  their contacts. The patch does this in every race, also in time trials.
+  game also switches off the face bit (0x4D19B0). The patch corrects the contacts of these
+  triangles too. The place of a contact is the middle of its first two points. This place can lie
+  inside the triangle while another point lies on the edge. So the patch also checks the edge over
+  which the contact leans most. That edge counts when it is off and a contact point lies less than
+  1 mm inside it, or outside. A contact with a whole triangle whose face bit is off changes only
+  when it leans by more than 6°. If the triangle faces away from the kart, as an underside does,
+  the patch turns the direction around. So the contact still pushes the kart up. Real edges, walls, posts and the wheels keep
+  their contacts. The patch does this in every race, also in time trials. In front of the low bridge on
+  *Sumpf*, the road folds by 14.3°. The game switches an edge off only up to 11.5°. After the game
+  has built the edge flags (0x408DBF), `road_flags` in `payload/water.py` also switches off this one
+  edge (`FOLD_EDGE`).
 - **Lap count** (1.11, issue #34). The game counts a lap when the kart passes the start box
   and its wrap counter car+230h has the expected value. A kart that flew over the start box
   never had this value again. So the lap count stopped for the rest of the race. At 0x43068E,

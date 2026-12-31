@@ -19,9 +19,16 @@ class SeamNormal(unittest.TestCase):
     """The table of seam_normal.asm (issue #32); needs no exe."""
     texts = [" ".join(text.split()) for _, _, text, _ in SEAM_NORMAL]
 
-    def test_face_bit_is_not_asked(self):
-        # the game switches it off on bridge decks with a second side; the seams there must be mended too
-        self.assertFalse([t for t in self.texts if t.startswith("test al,") or t.startswith("test ax,")])
+    def test_face_bit_off_asks_the_edges(self):
+        # the game switches it off on bridge decks with a second side; the seams there must be mended too: the bit is
+        # read only for a contact at the whole face, and off leads to the edges, not past them
+        at = [i for i, t in enumerate(self.texts) if t.startswith("test al,") or t.startswith("test ax,")]
+        self.assertEqual([self.texts[i] for i in at], ["test al,1"] * 2)
+        offsets = [row[0] for row in SEAM_NORMAL]
+        for i, shape in zip(at, ("mov ecx,esi", "lea ecx,[esi+00000080h]")):
+            self.assertTrue(self.texts[i + 1].startswith("je"))
+            kind, target = SEAM_NORMAL[i + 1][3]
+            self.assertEqual((kind, self.texts[offsets.index(target)]), ("local", shape))
 
     def test_face_from_behind_is_turned_round(self):
         # the triangle's normal goes into the contact with a sign: the other one for each of the two shapes

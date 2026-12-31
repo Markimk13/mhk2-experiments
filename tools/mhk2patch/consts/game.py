@@ -164,6 +164,11 @@ PLANE_SITE = 0x00442B65
 EDGE_FLAGS = 0x00469FA0
 LEVEL_NUMBER = 0x005E84A4      # the number of the level that loads or runs (level01 = 1)
 LEVEL_SUMPF = 8
+# The edge between two road triangles at the west end of Sumpf's low bridge: (x, z) of its corners. The road folds there by
+# 14.3 degrees, more than the 11.5 up to which the game switches an edge off, so a kart's box ran into it (issue #32).
+FOLD_EDGE = ((-252.51759338378906, -90.3666000366211), (-253.8538055419922, -94.5436019897461))
+SECTOR_FLAGS = 0x005D4360      # the offset of a world sector's pointer to its edge flags (+8: 4 bits per triangle)
+ALL_SECTORS = 0x005283B0       # RpWorldForAllWorldSectors(world, callback, data)
 LEVEL_EGYPT = 4                # its collision_drop: 16 triangles over the pits, 0.27 under the road at (-25..30, -1.43, 293)
 LEVEL_WINTER = 2               # 0 to 0.4 under the road round the pond at (-168, 7, 4)
 LEVEL_MINE = 6                 # 0.19 under the foot of the wooden ramp (191, 0.18, -64), 0.1 to 0.4 at eleven other places

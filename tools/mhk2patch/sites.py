@@ -191,7 +191,7 @@ def site_patches(labels):
     jump(MUSIC_FREE_SITE, "8B 46 40 83 C4 04", "music_free", "music: the timer stops before its buffer goes")
 
     # hidden side faces of the level (issue #32): a pass before the edge flags are built
-    retarget(0x00408DBF, 0x004D1BE0, "hide_faces", "race setup: remove the hidden side faces of level.bsp")
+    retarget(0x00408DBF, 0x004D1BE0, "road_flags", "race setup: remove the hidden side faces of level.bsp, the edge flags, one more edge off")
     # the seam between two road pieces does not push (issue #32): a contact at a switched-off edge gets
     # the triangle's own normal also when the axis was near the triangle's normal (seam_normal.asm)
     jump(0x004F5AFE, "66 C7 46 54 03 00 66 C7 46 56 00 00", "seam_mask", "contacts: which edge starts at each corner")

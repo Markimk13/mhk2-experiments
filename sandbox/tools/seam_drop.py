@@ -11,7 +11,8 @@ physics' shortest step (5 ms) and it runs every second frame only.
 before or behind that place and --side (0.01) beside it (a fixed series, the same for every build). The
 process stands still while all copies of the body's matrix and its speed are written; a write that a
 running physics step undoes is repeated. A kick: a turn of more than 5 degrees or a rise of more than
-8 units/s above the recorded row's within 0.04 s. Stops after --limit (80) seconds.
+8 units/s above the recorded row's within 0.04 s; the last line gives the change of the speed (a real bump turns the kart, a
+false push also takes its speed). Stops after --limit (80) seconds.
 """
 import argparse, ctypes, math, os, struct, subprocess, sys, time
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -130,7 +131,7 @@ def main():
         def calm(row):
             return dot(vec(fr + 0x20), row[2][1]) > 0.9998 and math.dist(vec(car + P.CAR_VELOCITY), row[1]) < 1.5
 
-        kicks, n, writes, rest, row_bad, worst = 0, 0, 0, 0, 0, []
+        kicks, n, writes, rest, row_bad, worst, change = 0, 0, 0, 0, 0, [], []
         t_all = time.time()
         while n < a.tries and time.time() - t_all < a.limit:
             if struct.unpack("<i", g.read(car + P.CAR_ANIM, 4))[0] >= 15:
@@ -150,23 +151,28 @@ def main():
             s, w = a.ahead * (2 * (n * 0.618034 % 1) - 1), a.side * (2 * (n * 0.754878 % 1) - 1)
             if not put(last, s, w):
                 continue
-            t0, turn, rise = g.race_time(), 0.0, -99.0
+            t0, turn, rise, dv = g.race_time(), 0.0, -99.0, 0.0
             while g.race_time() - t0 < 0.04:
                 u, v = vec(fr + 0x20), vec(car + P.CAR_VELOCITY)
                 turn = max(turn, math.degrees(math.acos(max(-1, min(1, dot(u, last[2][1]))))))
                 rise = max(rise, v[1] - last[1][1])
+                dv = max(dv, math.dist(v, last[1]))
             n += 1
             k = turn > 5 or rise > 8
             kicks += k
             if k:
-                print("  kick: %+.1f mm ahead, %+.0f mm beside, turn %.1f, rise %.1f" % (s * 1000, w * 1000, turn, rise), flush=True)
+                print("  kick: %+.1f mm ahead, %+.0f mm beside, turn %.1f, rise %.1f, speed changed by %.1f" % (s * 1000, w * 1000, turn, rise, dv), flush=True)
             worst.append((round(turn, 1), round(rise, 1)))
+            change.append(dv)
         print("%d writes, %d times not calm yet" % (writes, rest))
         if not worst:
             raise SystemExit("the kart never stood calm at the start")
         worst.sort(reverse=True)
         print("%s: %d tries, %d kicks; turn and rise of the worst: %s; the middle one %s" % (
             os.path.basename(os.path.normpath(a.build)), n, kicks, worst[:6], worst[len(worst) // 2]), flush=True)
+        change.sort()
+        print("change of the speed (units/s, any direction): median %.1f, 90 %% %.1f, most %.1f; over 10: %d of %d" % (
+            change[n // 2], change[n * 9 // 10], change[-1], sum(c > 10 for c in change), n), flush=True)
     finally:
         g.kill()
         T.restore()
