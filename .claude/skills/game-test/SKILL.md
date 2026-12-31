@@ -79,7 +79,7 @@ By module of `tools/mhk2patch/payload/` (2026-12-30), when the change is inside 
 | `opponents.py`, `karts.py` | `classtest.py gegner`, `karts_champ.py`, `figl_test.py` |
 | `kart_size.py` | `kart_size_test.py`, `strength_test.py`, `size_start.py`, `size_steer.py` |
 | `laps.py`, `finish_times.py`, `water.py` | `finish_test.py`, `resets_look.py`, `water_test.py` |
-| `routes.py`, `geo_driver.asm` | `route_champ.py`, `hole_box_test.py`, `ai_race.py` with `route_report.py` |
+| `routes.py`, `geo_driver.asm` | `route_champ.py`, `challenge_gaps.py`, `hole_box_test.py`, `ai_race.py` with `route_report.py` |
 | `physics.py`, `limit.py`, `classes.py` | `jobs.py races straight`, `topspeed_check.py`, `classtest.py tunelimit`, `phys_check.py` (short) |
 | `kart_size.py`, `water.py`, `hide_faces.asm`, `seam_normal.asm`: anything in the driving or collision code | `phys_check.py plan short`, `run`, `report`, `drives` against `phys_v18` and `phys_orig` (about 10 minutes on three lanes; before the commit) |
 | `tuning_input.py`, `tuning_pages.py`, `options.py` | `pick_test.py`, `classtest.py tuning tunepick tunekart`, `ghosttest.py options` |
@@ -91,7 +91,7 @@ By module of `tools/mhk2patch/payload/` (2026-12-30), when the change is inside 
 | `challenges.py`: `ch_grid`, `grid_point` (the grid of a challenge) | `challenge_grid.py`, `challenge_two.py` (`round`) |
 | `screenshot.py` | `screenshot_test.py` |
 | `tour.py` | `tour_test.py` |
-| `challenge_unlock.py` | `challenge_unlock.py`, `challenge_tabs.py`, `challenge_two.py levels`, `ach_lists_test.py` |
+| `challenge_unlock.py` | `challenge_unlock.py`, `challenge_tabs.py`, `challenge_two.py levels`, `ach_lists_test.py`, `old_save_open.py` |
 | `highscores.py`, `driver_list.py`, `driver_trial.py` | `hs_presets_test.py`, `hs_version_test.py`, `driver_scores.py`, `driver_trial.py` |
 | `phantoms.py`, `second_phantom.py` | `ghosttest.py`, `phantom_timing.py`, `phantom_two.py` |
 | `race_state.py` | `race_state_test.py`, `challenge_next.py`, `finish_test.py` |
@@ -101,7 +101,7 @@ By module of `tools/mhk2patch/payload/` (2026-12-30), when the change is inside 
 | `challenge_drivers.py`, `challenge_result.py` | `challenge_drivers.py`, `challenge_times.py`, `challenge_next.py` |
 | `challenge_levels.py`, `challenge_level_page.py`, `challenge_map.py` | `challenge_levels.py`, `challenge_layout.py` |
 | `challenge_week.py` | `challenge_week.py` |
-| `challenges.py`, `challenge_pages.py`, `challenge_rows.py` | `challenge_flow.py`, `challenge_presets.py`, `challenge_offers.py`, `challenge_seeds.py`, `challenge_layout.py`, `challenge_tabs.py`; the draw or its versions: `challenge_short.py` |
+| `challenges.py`, `challenge_pages.py`, `challenge_rows.py` | `challenge_flow.py`, `challenge_presets.py`, `challenge_offers.py`, `challenge_seeds.py`, `challenge_layout.py`, `challenge_tabs.py`; the draw or its versions: `challenge_short.py`, `challenge_gaps.py` |
 | a value or marker in `settings.dat` | `combos_save.py <build> <out> 1,2,3`, `classtest.py oldsave` |
 | `common.py`, `ops.py`, a clean-up | `build_identical.py`; the same bytes need no game test |
 

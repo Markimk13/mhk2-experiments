@@ -75,6 +75,26 @@ None known since 2026-12-28 (`jobs.py classtest`: 19 scenarios, 0 failed).
 - **A page built anew every frame has no list of items for a moment** (`grey_focus.py locked`, "read 0x174 failed: 299", 1 of 6): `spot` reads again.
 - **`ai_race.py` without `--karts` and `--chars-on` did not start** ("No module named 'patch_200cc'", since 95238a7): the path is set at the top now.
 - **`E2E_PLANNERS` forgotten** (`items_fall.py`): every run stops at the start with an AssertionError in `write`. Not flaky, the call is wrong.
+- **A failed check could end with exit code 0** (2026-12-31): 40 scripts printed `FAIL` and ended with 0. They end with 1 now (dea86aa).
+  `repeat_test.py` always counted the FAIL lines too; a watcher that looks only at "rc" did not see them. Without any verdict, always 0,
+  to be read or looked at: `finish_line.py`, `finish_test.py` ("order or time wrong: N"), `items_hit.py` ("NO HIT", "no item"), `hole_box_test.py`,
+  `page_tour.py`, `logo_look.py`, `result_look.py`, `result_class_look.py`, `trophy_look.py`.
+- **`zufall_test.py`, "figl race with Rempler: the sizes"**: the stored size of a driver has the strength in its second byte. Only red when
+  *Zufall* draws Rempler, so now and then. Both are compared on their own now.
+- **`ghosttest.py stock`** needs the phantom that `main` leaves; another scenario in between restores the fixtures. The script now runs it right
+  behind `main`. **`ghosttest.py version`** did not switch *V1.1-Daten* on. `jobs.py` runs neither of the two, so nobody saw it.
+- **`driver_trial.py imported`** made a new highscore on Winter; `select` refuses the name page since 7584846. Slower times now.
+- **`phantom_two.py timing`, phantom 2 after a restart**: one frame late (0.0167 s) is right, measured as 0.0193 to 0.0208 s, limit was 0.02. Now 0.025
+  (two frames: 0.033).
+- **`combos_save.py --old`** left *Größe / Treffer / Dauer* of all items in the old save but took the variants' marker out; the patch then clears the whole
+  block, rightly. Taken out as well now.
+- **`items_fall.py hits`**: 2 of 3 runs again without a computer kart's Glibberkugel, "0 wrong" in all.
+- **`items_hit.py ball`**, open: `PU_TAB` has no ball of a computer kart any more ("no item ball"), and a throw without that check misses mostly.
+  `variants_race.py` and `items_fall.py` measure the Glibberkugel.
+- **A test in an exported tree** (`git archive`): `stats_test.py boxes` needs `sandbox/work/l01..l08`, `hs_version_test.py` a `build.log` beside the build.
+- `language_test.py pages_*`: the page of two players shows "1124859904 : 1123024896" and seed 0, because the test opens it without a round. No fault.
+- `old_save_open.py`: `challenge_flow.press` does nothing on the main menu; use `g.page(P.PAGE_MODE)`. The real Enter there: `load_input_test.py`.
+- A waiting shell must not wait for text in a log that can stay empty (`phys_check.py run` prints nothing): two of mine waited for each other for 2 h 40 min.
 
 `items_fall.py hits`, open: in 4 of 7 runs on 2026-12-30 a computer kart's case never came (mostly the Glibberkugel) before the 170 s (`FALL_SECS`) were over; "0 wrong" in all 7.
 `hud_look.py --track`, open: it drives on Fabrik whatever the number (1, 3, 4 and 6 tried, 2026-12-30). For picture 16 it needs `--seconds 2.5` (at 4 s the kart hits a pillar).

@@ -1524,3 +1524,12 @@ User: "ziellinie reicht glaub ich" (no start line, no game files changed). Two r
 - `hole_face` (items.py) also drops the walls for this projector (blend 5), not for the karts' shadows.
 - The game's own painted line is part of the ground texture (`Boden_Start_UV` in level.bsp): it stays. It looks brown and worn, ours is black and white.
 - Costs nothing measurable (2.17 ms per frame with it, 2.17 without). Test: `finish_line.py`.
+
+## Tests of short stretches and old saves (1.14, 2026-12-31)
+
+- `challenge_gaps.py <build> <out> [seed ...]` (new): short stretches with the recorder and with the shortcuts. *Abkürzungen* on: the computer's driver takes
+  none in a challenge. Made to take one (car+308h, "a human drives", set to 0; `routes_on` answers yes), the race ends once with the clock's time.
+  A line inside a shortcut (seed 137904, Moorhuhn X): the kart passes beside the line, the way stands at 0.544 and jumps to 0.615 where the kart
+  comes back to the road; the race ends in that frame, 36 m behind the line. Slower than the road (14.1 s against 13.1 s).
+- `old_save_open.py` with `old_save_make.py` (new): real saves of the build before the step-by-step opening.
+- `challenge_tabs.where` does not know the active tab when tabs are locked (their grey is another one).
