@@ -83,6 +83,8 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
     arrow does too, the selection stays on its button; they stop at the first and last page; one page has no number. Decided 2026-12-28 ("orange pfeile und nicht selektierbar"). Test `result_pages_look.py`.
 31. No two own presets of one kind (Tuning, Fahrer, Items) with the same name; the name page says so in orange and stays. Decided 2026-12-30 ("2x derselbe name (also vom selben typ) sollte das
     spiel nicht erlauben, würde nur verwirren"). Not for variants, drivers and challenges. Test `preset_names.py`.
+32. A key always wins over a resting mouse pointer and hides it; the next mouse move shows it again; a click right after the key hits what is under the pointer (after up / down: the item
+    selected, the game's own way). Built 2026-12-31, not yet looked at by the user. Test `mouse_pages.py <out> rest` and `rest_more`.
 
 ## Built in more than one way
 

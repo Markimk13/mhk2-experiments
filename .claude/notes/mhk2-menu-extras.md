@@ -47,7 +47,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x8850C4..0x8850FB | SHOT (1.14): the key F12: held, note, its time, count and duration (tests), the rest only while a picture is taken |
 | 0x885100..0x8851FF | challenge block CH_DATA (1.12: +90h..+ACh saved challenges, +B0h..+DCh stats runtime RT_*, ST_POP_*, +E0h..+F0h this race for the result line RT_N_CRASH, RT_TOP, RT_N_USED, RT_N_GIVEN, RT_N_HIT; 1.14: +F4h CH_PRESET, +F8h CH_BESTCHAR) |
 | 0x885200..0x88521F | update check |
-| 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit (0..31, debug display), +0Ch unused since 1.14 (laps per kart: `km_lapmask`), +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
+| 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit (0..31, debug display), +0Ch KEY_SEEN (1.14: a key the menu took this frame; before: laps per kart, now `km_lapmask`), +10h MOUSE_LET (1.14), +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
 | 0x885404 | hide_faces counter (tests) |
 | 0x885410..0x88542F | debug display (1.13): DBG_CRASH_T, _ANIM, _PREV, DBG_USED_T, _ITEM, DBG_HIT_T, _TYPE, DBG_GIVEN_T (race clocks of the last counted event; the race recorder reads them) |
 | 0x885430..0x88547F | achievements of one race (1.13): RT_LAPS, RAM_T and RAM_ANIM (unused since 1.14: `km_ram_t`, `km_ram_anim`), RT_BEHIND_T, RT_CAN_T, Geschenkesammler BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK; 0x885444..0x88544F the held top speed (1.14: RT_LOW0, RT_LOW1, RT_LOW_T); 0x885450 FIN_RASTER, the picture of a challenge's finish line (1.14); free: 0x885454..0x885467 (`finish_line.py` uses 0x885458..0x885463 as scratch) |
@@ -1047,6 +1047,14 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
 - **Closed or open is the item's type:** the selected closed cell gets type 1 (drawn » «, and `nav_pre` hands left /
   right over as NAV_PEND), an open one type 3 (◀ ▶). When the selection moves, the old cell gets 3 back
   (`grid_adopt`). So a tool that reads the types sees 1 on the selected cell.
+- **A key wins over the resting mouse (#45, 224f9e6):** for 3 s after a move (menu+150h) Navigate selects the item under the mouse
+  again in every frame. In the game only up / down end that time. Now every key that the menu takes does: `nav_pre` (Q, E, R, Entf,
+  Bild auf / ab, Pos1, Ende, "menu back", Enter on a button) and `tune_pressed` note it in KEY_SEEN, and `nav_wrap` calls the game's own
+  0x411040 (time to 0, pointer hidden) at the end of the frame, unless `ch_click` says it was a click. A click before the next move
+  (MOUSE_LET) shows the mouse again in `nav_pre`, so it hits the item under it. After up / down a click is for the item selected, as in
+  the game. A new page needs nothing of its own; the older `mov [esi+0x150],0x358637BD` in single pages do the same within their frame.
+  `nav_pre` may hold only one look at a key with a `jne` behind it: `prep_class5.py` finds the one at "menu select" by it.
+  Test: `mouse_pages.py <out> rest` and `rest_more`.
 - **The mouse** opens the cell it moves onto: any selection that no key made counts as the mouse, also one that a test
   writes to menu+148h. So the older tests, which write the item and press left / right, still change values. While the
   mouse is shown (menu+150h, 3 s after a move) Navigate sets the selection anew in every frame; after left / right
