@@ -57,9 +57,9 @@ Keep the file names. Release pages and issues link to them.
 | `README.md` | Player | The overview, see below |
 | `CHANGELOG.md` | Player (+ developer part) | What changed in each version, see below |
 | `docs/README.md` | All | The index: the same two tables as in `README.md` |
-| `docs/engine-classes.md` | Player | 200 cc and 250 cc, how to unlock every class |
+| `docs/engine-classes.md` | Player | What 200 cc and 250 cc change |
 | `docs/tuning-class.md` | Player | The tuning class: pages, values, presets, *Pushing the limits*, *Top speed* |
-| `docs/walkthrough.md` | Player | The walkthrough (1.14): how the new settings open step by step |
+| `docs/unlocking.md` | Player | The one page about unlocking: *Everything unlocked*, the map of what opens when, classes, settings, challenges, hidden achievements, old saves. Every other page has one line and a link to it |
 | `docs/advanced.md` | Player | The page *Advanced* (1.14): the settings of a championship at a glance, *Randomize all*, *All default* |
 | `docs/opponents.md` | Player | The page *Opponents* (since 1.10): *Pace*, *Improved drivers*, how the computer karts drive in each class |
 | `docs/60fps-physics.md` | Player | The switch *60 FPS driving physics* |

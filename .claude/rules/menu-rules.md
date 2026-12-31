@@ -15,6 +15,7 @@ A new kind of menu part that no rule covers: take the nearest one, and name it i
 2. Order of the tabs: Tuning, Gegner, Items, Strecke. Decided 2026-12-20 / 22 (ME).
 3. Q / E change the tab; a button selected below stays selected. Decided 2026-12-23 (ME, CH).
 4. Challenges: Enter on the open tab works like down. Decided 2026-12-23 (CH). Rows with arrows: rule 29.
+   A tab that is locked is grey as a button that is off (rule 17) and is passed by keys and clicks; the line above the tabs says what opens the next one. Built 2026-12-31, not yet looked at by the user.
 5. *Zufall* and *Standardwerte* change only the open tab. Decided 2026-12-22 (ME).
 6. *Standardwerte* = the game's values; *Zurücksetzen* = back to the preset or the saved state. Decided 2026-12-23 (ME).
 7. Own presets save themselves when the page is left; only *Löschen* asks. Decided 2026-12-21 (ME).

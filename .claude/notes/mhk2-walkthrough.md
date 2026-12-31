@@ -10,9 +10,9 @@ about Herausforderungen and other things)"; "if he sees the tuning page the firs
 new things at once". So: each step opens after a championship won with something of the step before.
 Any changed value counts, easier ones too, except
 *Tempo* in step 1: it has to be faster than the class's own (user, 2026-12-20: "left side 2nd node should be
-with faster pace (not just changed pace)"). *Herausforderungen*, stats and phantoms are never locked; two tips
-(first achievement, first record) point to them. The player map (mermaid) is in `docs/walkthrough.md`, the
-code in `docs/how-it-works.md` (Walkthrough).
+with faster pace (not just changed pace)"). Stats and phantoms are never locked; two tips
+(first achievement, first record) point to them. *Herausforderungen* open step by step too since 2026-12-31 (below). The player map (mermaid) is in `docs/unlocking.md`, the
+code in `docs/how-it-works.md` (Unlocking).
 
 ## The order (user, 2026-12-20: "first all Gegner, then Items, so editing Gegner also unlocks one step earlier")
 
@@ -60,6 +60,20 @@ changed values now (`model.erw_parts`, `erw_line`); "Geändert" (with the base s
 - A locked setting races at the game's value, the save keeps its value. A new setting of *Gegner* or
   *Items* needs `t_tour` in its reader in the race, in its row (`opp_hidden`), `ch_custom` and the line
   under *Erweitert* (`erw_opp`, `erw_items`, `model.erw_parts`). The grey line there follows `ch_custom` by itself.
+
+## The challenges open step by step (1.14, #35, #45, 2026-12-31, `payload/challenge_unlock.py`)
+
+- `TOUR_CH` (13): the button *Herausforderung*, *Level* and *2 Spieler*, from class level 3 (championship 2 of 150 cc; the tuning class is not needed). `CH_STAGES` 14 to 18: *Täglich* (level 2.1 open),
+  *Gespeicherte* and *Speichern* (3.1), *Zufall* (4.1), *Seed eingeben* (5.1), the months (6.1).
+- Nothing new is saved but bits 13 to 18 of `TOUR_DONE`: 13 the intro page was due, 14 to 18 "this part was used" (so it is not new any more, and it never closes again). The stage itself comes from the
+  medals: `lv_look` fills `km_lvopen` when *Rennmodus*, a challenge page or *Statistik* is built, `tour_open(14..18)` reads it: open with the first level of its group or of a later one. Never ask it in a race for another purpose without that.
+- `sv_open`: *Gespeicherte* and *Speichern* also stay open while there is a saved challenge (`km_lvopen` byte 7).
+- The intro page is skipped when the save has driven a challenge (`ST["ch"]`); the open parts then count as used (`ch_seen`).
+- Two players: `tp_levels` (the open groups and the next one, from 6.1 all with the months), `preset_lim` / `preset_ok` (before 2.1 the classes and `TOUR_PRESETS`; from 2.1 all with a name; from 4.1 *Maximale Energie* and *Mix*).
+  `offers_make` ORs the locked ones into the presets already taken, so the draw is unchanged when all is open. Mirror: `challenge_stage`, `challenge_two_levels`, `challenge_presets_out`, `challenge_roll_offers(..., stage)`.
+- A locked tab is a label with the text of a grey button (`TXT_CHU_TAB0`): `tab_place` counts it by its colour, `tab_side` goes past it. The line above the tabs (`ch_news`, left of the logo: x `CH_X_NEWS`): what is new, green until it was used, else what opens next.
+- `ACH_CHALLENGES` in `ACH_NEED`: those achievements show *?* until their part is open. `lvall` (*Alle Level geschafft*) needs any medal in all 48 levels.
+- `TOUR_DONE_ALL` has all bits (tests, `--unlock-tuning`), `TOUR_DONE_START` what an old save with the tuning class gets: no challenge bits.
 
 ## Hidden rows have no effect (1.14, user 2026-12-23: "ja, ausgeblendete sollten keine auswirkungen haben")
 

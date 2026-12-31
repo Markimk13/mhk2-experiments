@@ -87,8 +87,10 @@ By module of `tools/mhk2patch/payload/` (2026-12-30), when the change is inside 
 | `grid.py`, `hotkeys.py`, `menu_input.py`, `question_page.py` | `grid_test.py`, `hotkeys_test.py`, `mouse_pages.py`, `grey_focus.py`, `nav_test.py`, `enter_test.py`, `click_test.py` |
 | `menu.py`, `update_check.py`, `language.py`, `font_letters.py` | `load_input_test.py`, `classtest.py update`, `language_test.py` |
 | `pics.py`, `logo.py` | `challenge_pics.py`, `logo_look.py` |
+| `finish_line.py` (the finish line on the road) | `finish_line.py` (`--drive`, `--things`), `challenge_two.py` (the way back to the menu) |
 | `screenshot.py` | `screenshot_test.py` |
 | `tour.py` | `tour_test.py` |
+| `challenge_unlock.py` | `challenge_unlock.py`, `challenge_tabs.py`, `challenge_two.py levels`, `ach_lists_test.py` |
 | `highscores.py`, `driver_list.py`, `driver_trial.py` | `hs_presets_test.py`, `hs_version_test.py`, `driver_scores.py`, `driver_trial.py` |
 | `phantoms.py`, `second_phantom.py` | `ghosttest.py`, `phantom_timing.py`, `phantom_two.py` |
 | `race_state.py` | `race_state_test.py`, `challenge_next.py`, `finish_test.py` |

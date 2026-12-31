@@ -50,7 +50,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit (0..31, debug display), +0Ch unused since 1.14 (laps per kart: `km_lapmask`), +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
 | 0x885404 | hide_faces counter (tests) |
 | 0x885410..0x88542F | debug display (1.13): DBG_CRASH_T, _ANIM, _PREV, DBG_USED_T, _ITEM, DBG_HIT_T, _TYPE, DBG_GIVEN_T (race clocks of the last counted event; the race recorder reads them) |
-| 0x885430..0x88547F | achievements of one race (1.13): RT_LAPS, RAM_T and RAM_ANIM (unused since 1.14: `km_ram_t`, `km_ram_anim`), RT_BEHIND_T, RT_CAN_T, Geschenkesammler BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK; 0x885444..0x88544F the held top speed (1.14: RT_LOW0, RT_LOW1, RT_LOW_T); free: 0x885450..0x885467 |
+| 0x885430..0x88547F | achievements of one race (1.13): RT_LAPS, RAM_T and RAM_ANIM (unused since 1.14: `km_ram_t`, `km_ram_anim`), RT_BEHIND_T, RT_CAN_T, Geschenkesammler BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK; 0x885444..0x88544F the held top speed (1.14: RT_LOW0, RT_LOW1, RT_LOW_T); 0x885450 FIN_RASTER, the picture of a challenge's finish line (1.14); free: 0x885454..0x885467 (`finish_line.py` uses 0x885458..0x885463 as scratch) |
 | 0x885480 | RT_VTOP (1.13): player 1's speed for the top speeds, its rise limited (TOP_RISE) |
 | 0x885484 | HS_MUSIC (1.13): the highscore music object the result pages started (the restart fix) |
 | 0x885488..0x885493 | the cheer of an achievement (1.14, #41 point 5): CHEER_N (cheers played), CHEER_OBJ (the last sound object), CHEER_SKIP (left out: player 1's kart shouted itself); tests |
@@ -125,7 +125,7 @@ The rest is free. Check this table before taking memory for saved challenges or 
 - **Saved for *Gut gemixt*** (the user allowed 64 bits, "ja merken"): `ACH_MIX` = gp+0x2BEC (file 0x2BE8) behind `LANG_MARK`: `MIX0` = the look at old times is still to come, `MIX1` = done; then 64 bits,
   bit n = Mix preset n (`CH_SET`), to gp+0x2BF8. An older build ignores the block, but counts all earned bits in its "n von 39".
 - **"Finished"** = `st_challenge`: any challenge of one player over the finish line, a day with a Mix too. Two players never.
-- **Reset:** *Erfolge zurücksetzen* clears the 64 bits, the marker stays `MIX1`. The first three come back with the next gold medal / time trial, not from opening the page.
+- **Reset:** *Erfolge zurücksetzen* clears the 64 bits, the marker stays `MIX1`. The achievements of the levels (`lv48`, `lvall`, `lvmonth`) come back as soon as ONE level or level of a month is driven to its end, with any time, from any tab (`ach_level_run`; user, 2026-12-31: "dann reicht es vermutlich, nochmal eines dieser level zu fahren, weil die zeiten würde ich nicht mit resetten"). Not from opening a page (`lv_look` counts the medals but gives none), a level given up or a daily challenge. *Alle am Steuer* comes back with the next time trial in a complete list. Test: `ach_lists_test.py first`.
 - **Test** `ach_lists_test.py <build> <out> [levels month first short drivers mix daily two older:<build before> look]`; unit tests `tests/test_ach_lists.py`. Text ids 1520..1583 are the explanations' now (names 600..663).
 
 ## Two-player races and the resets (built 2026-12-02, 1.13; user: "check for inconsistencies ...

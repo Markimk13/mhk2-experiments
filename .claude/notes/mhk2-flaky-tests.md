@@ -68,6 +68,8 @@ None known since 2026-12-28 (`jobs.py classtest`: 19 scenarios, 0 failed).
 - **An element that lies on the road takes the item of the test's own kart** (`items_number.py box`, `each`; now and then): the test repeats that box.
 
 - **A check behind the patch**: `ach_lists_test.py levels` wanted the next level selected after the first gold; since f83e1de the level driven stays selected.
+- **Checks behind the patch, 2026-12-31:** `challenge_week.py next` started a race with one Enter on the row (two since 3a3024b); `ach_lists_test.py drivers` set a new highscore, whose name page `select` refuses since 7584846 (slower times now).
+- **A script that imports `ghosttest` holds its game folder until it ends.** A wrapper that prepares a folder and then starts the test as a child waits for itself (an hour lost, 2026-12-31): prepare in a process that ends, or run the test in the same one (`runpy`).
 - **The grid read 0.3 s after the start** (`karts_champ.py`, `route_champ.py`): two karts side by side had already changed places, `km_order` was right.
   Two neighbours swapped are a note now, no problem.
 - **A page built anew every frame has no list of items for a moment** (`grey_focus.py locked`, "read 0x174 failed: 299", 1 of 6): `spot` reads again.

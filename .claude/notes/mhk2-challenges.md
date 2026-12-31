@@ -1315,7 +1315,7 @@ User: "unter gespeichert sollte man mmN alles (vorlage+fahrer) auswählen könne
 - **Seed or date** (ba7d5b1; user: "der sollte schon bei der strecke stehen z.b. über dem bild der strecke"): `CH_Y_SEED` 286, `CH_X_SEED` = the middle of the track's picture, on every page. For it the picture went from 292 to 306 and the map from 388 to 399:
   at the old height the seed would have touched the longest line of values and the head of the list. The seed reaches from 10 to 122 units, its letters begin about 6 below those of the head, so "◀ Vormonat 11/2026 ▶" (package 10) fits above it.
 - **Locked level** (ba7d5b1): "Gesperrt: erst Bronze in Level 2.4" (`TXT_LV_WHY`, `CH_LEVEL` - 1: the level right before it, which is the rule) in the line of the medal times, drawn by `ch_lines` while `km_lvlock` is set. *Speichern* is a grey label (`TXT_LV_NOSAVE` 1373).
-  The only reason there is: the levels of a month are never locked, and the walkthrough has no text there.
+  The only reason there is: the levels of a month are locked only until level 6.1 is open (since 2026-12-31, [Walkthrough](mhk2-walkthrough.md)), and the walkthrough has no text there.
 - **Head of the lists** (a76342f; menu rule 20; user: "orange nur wenn ein rechts/links druck grad diesen picker verändert"): the texts of the choice and the pager always have their arrows ("[", "]"). The pager's colour is written by `ch_rows_look` into
   its text before each picture: orange with the cursor on a row, else white. The choice of the list needs nothing: the menu draws the item selected orange, arrows too. One group: no arrows, as before.
 - **Medals above every list** (a76342f; user: "kann glaub auch bei den monatlichen (statt "bis 31.12") und gespeichert angezeigt werden"): `ch_counts` (eax gold, ecx silver, edx bronze; esi = menu) draws them at `CH_Y_STATUS`, `LV_X_COUNTS`; from 100 on at `LV_X_COUNTS_WIDE`,
@@ -1450,7 +1450,7 @@ Built point by point in sub-sessions; a point that is built has its own section.
    The sender picks one, the receiver drives the same preset, the driver is open.
 5. **Tab "Level"** (first tab): built, section above. 50 fixed levels (seed + preset, driver free, harder with time); at least bronze opens the next,
    no skips; the user re-sorts them after driving, so the order is one simple table and medals belong to seed + preset. Second list:
-   30 monthly stretches, all open at once.
+   30 monthly stretches, all open at once (since 2026-12-31 they open with level 6.1).
 6. **Two players on one PC**, one after the other, 1:30 per player, best time counts, a running try may be finished; the second
    player drives the same preset against the first one's phantom. A total score in the save, with a reset (question first); in the
    score line "3 : 2" is larger than "Spieler 1" and "Spieler 2".
@@ -1475,3 +1475,18 @@ Built point by point in sub-sessions; a point that is built has its own section.
 - `theme_band` (race_hud, before the texts, same fade): measures both texts (`TEXT_RECT`), at least THEME_HALF_MIN. A fixed place did not work: a month's name is 1.7 times as wide as a level's.
 - `KART_MEM` is full to the byte again (`km_themes` took the 4 bytes of `km_chback`). The planners moved to 903000 (E2E_PLANNERS).
 - Symbols: `sandbox/tools/pack_symbols.py [preview.png]`; test `challenge_themes.py`, passed in 7 languages; pictures of the list looked at in all but Italian (there only the race start). In Japanese its part `start` stops in the test's own `way_out_of` (it compares the kana as cp1252).
+
+## The finish line on the road (1.14, #35, 2026-12-31, `payload/finish_line.py`)
+
+User: "ziellinie reicht glaub ich" (no start line, no game files changed). Two rows of 8 squares, the clock stops at the seam between the rows.
+
+- `finish_world` takes the place of the call RpWorldRender (0x527E30) in World::Draw (0x481698, its only caller, once per camera): so the line lies on the track and under shadows, items and karts.
+- **The menu draws a world too** (0x415BCF), with the race's CarManager, path and rasters already freed: without the test for the game state (`RACE_STATE_VT` 0x595D44 at [[MAIN_PROGRAM]+4]) the game crashed at 0x4438E5 on the way back to the menu.
+- It uses the game's projector (PT_PAINT 0x47A300 thiscall (matrix, box, fade), a ProjectedTexture of 0x60 bytes, here on the stack): collects the triangles of the track in the box, draws them again with the picture, `D3D_ZBIAS` 1 around it. Nothing is made or freed, so restart, pause, next level and two players need nothing.
+  Picture: `finish_load` in `ch_grid` -> `pic_tex` -> `logo_read` sees "mhkl" -> `finish_image` (128 x 32, an empty edge: the projector clamps the edge over the rest of a triangle).
+- Place: the path point fn 0x4438D0 (out, place, across, 0) at frac(CH_START + CH_LEN); straight across the middle line, because the clock takes the nearest point of that line. Measured: the clock stops 0.2 to 0.7 units behind the line (a frame's way plus the game's steps of 0.67).
+- Height: three rays down (0x4923C0) from 3 units above the path; the path's own height is up to 4 units off on Burg. In a gap (jump) no ground, no line: Bergwerk 0.334, Ägypten 0.746, Fabrik 0.812, some others, under 1 % of the places.
+- **The path has a kink at the lap line** of Moorhuhn X and Sumpf (place 0.9955 to 0.9995 stands almost still and runs back; weaker on Ägypten, Fabrik, Bergwerk): the direction there comes from points further off (`FIN_NEAR`). The GRID has the same fault, not fixed: a challenge that starts there (seed with k = 399, start 0.9975: 1 in 400) puts the kart the wrong way round on Moorhuhn X (seen in the game; at 0.9965 it looks at the fence; Sumpf is right).
+- `hole_face` (items.py) also drops the walls for this projector (blend 5), not for the karts' shadows.
+- The game's own painted line is part of the ground texture (`Boden_Start_UV` in level.bsp): it stays. It looks brown and worn, ours is black and white.
+- Costs nothing measurable (2.17 ms per frame with it, 2.17 without). Test: `finish_line.py`.
