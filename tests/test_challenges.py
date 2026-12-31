@@ -12,7 +12,7 @@ import helpers
 from mhk2patch import model
 from mhk2patch.consts import (CH_CHANCE_CAP, CH_CHAR_OUT, CH_DAY_PRESETS, CH_DRAW_VERSION, CH_FLAT_MARGIN, CH_FLAT_START, CH_LENGTHS, CH_PAIR_OUT,
                               CH_PATHS, CH_SEED_COUNT,
-                              CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, CH_N_PRESETS, CH_PACE_OWN, CH_PACE_PRESET, CH_PRESET_OUT,
+                              CH_SEED_FIRST, CH_SET_COUNT, CH_STARTS, CH_N_PRESETS, CH_PACE_OWN, CH_PACE_PRESET, CH_PACE_ROAD_SETS, CH_PRESET_OUT,
                               CH_PRESETS, CH_PRESET_MIX, CH_PRESET_OUT, CH_SETS_V1, LV_MONTH_BIT, TUNE_PRESETS, WK_BYTES)
 
 DAY0 = 155492                       # 2026-09-21
@@ -195,13 +195,21 @@ class Draws(unittest.TestCase):
             self.assertEqual(min(pace), pace[0])
 
     def test_pace_rows(self):
-        """The row of ch_cum_tab: the track's own for each set and most presets, a row of its own per pair of CH_PACE_OWN."""
+        """The row of ch_cum_tab: the track's own for most sets and presets, a row of its own per pair of CH_PACE_OWN."""
         rows, cum = model.challenge_pace_rows(), model.challenge_pace_cum()
         self.assertEqual(len(cum), 8 + len(CH_PACE_OWN))
         self.assertTrue(all(c[0] == 0 and c[-1] == 1 and list(c) == sorted(c) for c in cum))
         own = [rows[t][CH_SET_COUNT + k] for t, k in CH_PACE_OWN]
         self.assertEqual(own, list(range(8, len(cum))))
         self.assertEqual(sum(row != t for t in range(8) for row in rows[t]), len(own))
+
+    def test_pace_road(self):
+        """Ägypten: whoever has too little grip for the line into the cave (geo_driver.asm, RT_GRIP) has the pace of the road."""
+        slippery = lambda v: v[2] * v[7] < 7500
+        self.assertEqual([s for s, v in enumerate(model.challenge_sets()) if slippery(v)], list(CH_PACE_ROAD_SETS))
+        for k in range(CH_N_PRESETS):
+            if slippery(TUNE_PRESETS[k][1]):
+                self.assertGreater(CH_PACE_OWN[3, k][12], 300)                      # the box at the cave: no gain there
 
     def test_percent(self):
         self.assertEqual([model.challenge_percent(model._f32(k / 400)) for k in (0, 1, 3, 4, 200, 399)], [0, 0, 1, 1, 50, 100])

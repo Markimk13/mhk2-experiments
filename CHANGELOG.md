@@ -308,6 +308,9 @@ versions stay.
   than a run at full speed with one *Powerdose* (power can). *Täglich* skips presets that do not work on its
   track, and the Schneemann on *Sumpf* (swamp).
   ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
+- **Challenges:** on *Ägypten* (Egypt), the medal times of stretches with the way into the cave are about 1 to 1.5 s faster for most tuning values, because
+  the improved computer karts are faster there. *Level 3.4* now needs 24.40 s for gold (before 25.78 s), *Level 5.4* 23.11 s (before 24.04 s).
+  ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** the new first tab *Level* has 48 fixed challenges in 6 groups, *Level 1.1* to *Level 6.8*: the group, then the track. They get harder and faster, from
   *150 cc* to *Wahnsinn* (madness), and every group has each track once. At least bronze opens the next level. *Alles freigeschaltet* (everything unlocked) opens all of
   them. A locked level says which level needs bronze first. The driver is your choice.
