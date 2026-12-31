@@ -74,12 +74,13 @@ the two passes of build_payload resolve labels that are defined further down (a.
     language             the language of the texts: which files the game loads, the row "Sprache"
     font_letters         the letters with accents that the game's fonts lack, and the kana
     logo                 the word EXPERIMENTS on the main menu's logo and the loading screens
+    screenshot           the key F12: the picture as a PNG file, the note, the hint on the start page (1.14)
     data                 the tables, numbers and strings behind the code
 """
 from . import (
     ach_lists, advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_result, challenge_rows, challenge_saved, challenge_rules_page, challenge_two, challenge_two_page, challenge_week, challenges, chars_list, classes, common, data,
     debug_hud, driver_list, driver_trial, finish_times, font_letters, gegner_ach, highscores, hud, items, items_list, kart_size, language, laps, limit, list_slots, logo, menu,
-    grid, hotkeys, menu_input, opponents, options, own_names, phantoms, physics, pics, powerups, presets, question_page, race_state, result_own, routes, second_phantom, stats, tab_look,
+    grid, hotkeys, menu_input, opponents, options, own_names, phantoms, physics, pics, powerups, presets, question_page, race_state, result_own, routes, screenshot, second_phantom, stats, tab_look,
     stats_finish, stats_pages, tabs, themes, tour, traps, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
@@ -311,6 +312,8 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     items_list.emit_itemd_page(a)
     items_list.emit_itemx_page(a)
     logo.emit_logo(a)
+    screenshot.emit_screenshot(a)
+    screenshot.emit_shot_take(a)
     emit_more_karts(a, crash_log)                   # in front of the data, behind all other code
     data.emit_kart_data(a, factors, pulls)
     data.emit_stats_data(a)
@@ -323,6 +326,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     tour.emit_tour_data(a)
     logo.emit_logo_data(a)
     themes.emit_data(a)
+    screenshot.emit_data(a)
     # the writable section behind the code (KART_SECTION, added by patch_exe)
     mem = base + section_size(len(a.buf))
     for name, size in KART_MEM:

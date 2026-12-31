@@ -218,6 +218,9 @@ versions stay.
   Italian, Swedish or Japanese. Japanese is in kana only, without kanji and with spaces between the words, so it is good for learning.
   There is one zip for all languages, and you can add one with a text file of your own. No native speaker has read
   the last five yet, so corrections are welcome. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Languages](docs/translating.md)
+- **Screenshots:** *F12* saves a picture of the game in the menus, in a race and on the pause page. The picture
+  is a PNG file in the new folder `screenshots` in the game folder.
+  → [Good to know](docs/good-to-know.md#limits)
 
 ### Changed
 

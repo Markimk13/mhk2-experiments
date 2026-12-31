@@ -1168,6 +1168,24 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
 - **Test builds.** The byte behind `MHK2UPD` in `.mod200` switches the check off.
   `pu_noinst.apply` sets it to 0 in every test build.
 
+## Screenshots
+
+- **Where.** `payload/screenshot.py` (1.14). Every picture goes to the screen through App::Show (0x47CED0).
+  Its call at 0x47CF4A goes to `shot_show`, which saves the picture, draws the note and then shows the
+  picture. So the note and the hint on the start page are never in a file.
+- **Key.** The patch asks the game's own map of held keys (0x5E8534), and only while the game's window is
+  active. The game's keys are fixed in the exe, and none of them is *F12*. The map does not change on a
+  loading screen, so the key does nothing there.
+- **Picture.** `GetRenderTarget`, `CreateImageSurface` and `CopyRects` of Direct3D 8 copy the back buffer.
+  Only formats with 32 bits per pixel work. The game always takes the highest color depth. With another
+  format, the note says that nothing was saved.
+- **File.** The exe reads PNG files but cannot write them. The patch writes the pixels uncompressed, in one
+  stored deflate block per row. The check sums come from the exe's zlib (0x4FEEF0, 0x506A60). `CREATE_NEW`
+  never overwrites a file: more pictures in one second get ` (2)`, ` (3)` and so on.
+- **Time.** A picture took 6 to 15 ms in test windows of up to 900 x 528. The patch adds this time to the
+  frame loop's clock (0x87B110). So the next physics step is as long as any other, and the race clock
+  stands still meanwhile.
+
 ## Stats and achievements
 
 - **Where.** The stats are 44 dwords in the highscore entry of 50 cc, track 9 (offset 0x7D0 of

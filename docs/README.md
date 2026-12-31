@@ -18,7 +18,7 @@
 | [60 FPS physics switch](60fps-physics.md) | Why the game drives differently at 200 FPS, and what the switch changes |
 | [Race recorder](recording.md) | The window that records your races as video with sound, and the data of every kart; how to report a problem with a recording |
 | [Languages](translating.md) | How to choose the language of the game, and how to translate it into a new one |
-| [Good to know](good-to-know.md) | Speed display, limits, the V1.1 data, things not tested, where to report problems |
+| [Good to know](good-to-know.md) | Speed display, screenshots, limits, the V1.1 data, things not tested, where to report problems |
 | [Changelog](../CHANGELOG.md) | What changed in each version |
 
 **For developers**

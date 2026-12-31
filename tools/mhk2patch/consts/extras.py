@@ -1151,3 +1151,31 @@ LOGO_CROP = 224 / 256
 LOGO_CROPS = ((0x0041110B, 350.0, "credits"), (0x0041114A, 128.0, "sub-menus"))   # push height (float)
 LOGO_CROP_UV = (0x00411128, 0x00411167)                                             # push 1.0: the height in the picture
 LOGO_UV_CALL, RECT_SET = 0x00411100, 0x0050A800     # the main menu's picture part; Rect::Rect(x, y, w, h), thiscall
+
+# The key F12 (1.14, user 2026-12-31): a picture of the game as a PNG file (payload/screenshot.py). App::Show (0x47CED0) is the one way
+# every picture takes to the screen, its call at SHOT_SITE the one of the function around RwCameraShowRaster (thiscall, the camera).
+SHOT_SITE, CAMERA_SHOW = 0x0047CF4A, 0x0042B1C0
+SHOT_FROM_MENU, SHOT_FROM_RACE = 0x00415CF3, 0x00405F6F     # where App::Show returns to: the menu's frame, the race's (the pause page too)
+CAMERA_WIDTH, CAMERA_HEIGHT, CAMERA_BEGIN, CAMERA_END = 0x24, 0x28, 0x30, 0x34      # the camera's functions: floats; BeginUpdate (al = 0: no picture), EndUpdate
+HUD_AREA = 0x3C                     # of the text renderer (HUD_FONT): x, y, width, height of the part of the screen it writes to, then its scale (x, y)
+VK_F12, KB_POINTER = 0x7B, 0x005E8534          # (KB_POINTER: the keyboard, 0 before the first frame)
+SHOT_BIT = 12                       # of REP_INJ: F12 for the tests
+D3D_DEVICE = 0x0087CBD0             # IDirect3DDevice8*, and the functions used of it, of its surfaces and of every COM object
+D3D_CREATEIMAGE, D3D_COPYRECTS, D3D_GETTARGET = 0x6C, 0x70, 0x80
+SURF_GETDESC, SURF_LOCK, SURF_UNLOCK, COM_RELEASE = 0x20, 0x24, 0x28, 0x08
+D3DFMT_A8R8G8B8 = 21                # (22: X8R8G8B8)
+ZLIB_CRC32, ZLIB_ADLER32 = 0x004FEEF0, 0x00506A60           # cdecl (sum, bytes, length)
+FRAME_CLOCK = 0x0087B110            # the frame loop's time of the last frame (QueryPerformanceCounter, 8 bytes)
+IMP_QPC, IMP_VIRTUALALLOC, IMP_VIRTUALFREE = 0x005951A0, 0x00595134, 0x0059515C
+IMP_LASTERROR, IMP_GETMODULEHANDLE, ERROR_FILE_EXISTS = 0x00595224, 0x00595264, 80
+SHOT_DIR = "screenshots"
+SHOT_SAME_MAX = 99                  # pictures of one second: "... (2).png" and so on
+SHOT_IDAT, SHOT_ROWS, SHOT_HEAD = 33, 43, 44                # in the file: the length of IDAT, the first row; the head as whole dwords
+SHOT_EXTRA = 63                     # the file's bytes beside its rows
+SHOT_NOTE_MS = 2500
+SHOT_X, SHOT_Y = 16.0, 572.0        # the note and the hint (800 x 600), below and left of every button
+TXT_SHOT_HINT, TXT_SHOT_SAVED, TXT_SHOT_FAILED = 1175, 1176, 1177
+# Its fields in the free part of the runtime page: the key in the last frame, the note's text (0: none) and its time, for the tests the number
+# of pictures and the time of the last one (ticks of the performance counter); the rest only while a picture is taken.
+SHOT = {name: 0x008850C4 + 4 * k for k, name in enumerate(("held", "note", "t", "n", "ticks", "surf", "img", "buf", "size", "t0", "t0_high", "pitch", "bits", "adler"))}
+assert max(SHOT.values()) < 0x00885100

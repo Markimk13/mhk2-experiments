@@ -11,6 +11,10 @@ Short answers about the patch. The pages of the features have more.
   kart.
 
   ![speed in the race](../screenshots/16-race-speed.png)
+- **Screenshots.** Press *F12* to save a picture of the game. It works in the menus, in a race and on the
+  pause page, but not on a loading screen. The picture is a PNG file in the folder `screenshots` of the
+  game folder. Its name is the date and time. A note at the bottom left tells you that the file is saved.
+  The note is never in a picture. A picture in Full HD has 6 MB.
 - **Laps after a jump over the start line.** The game counts a lap only when your kart drives
   through the start line. If your kart flies over it, that lap does not count. The next pass
   through the line counts one lap, with the time of both laps. So the jump costs you one lap.

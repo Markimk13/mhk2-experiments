@@ -133,6 +133,7 @@ def site_patches(labels):
     retarget(0x00413E20, PAGE_BUILD_LAST, "page_build", "menu: builder of the tuning page")
     jump(INPUT_READ, "51 53 55 56 57", "read_hook", "input: held menu arrow keys repeat")
     retarget(KB_UPDATE_CALL, KB_UPDATE, "kb_sync", "input: no key press from the loading (first frames)")
+    retarget(SHOT_SITE, CAMERA_SHOW, "shot_show", "every picture on its way to the screen: the key F12 (screenshot), its note")
     retarget(MOUSE_UPDATE_CALL, MOUSE_UPDATE, "mouse_sync", "input: no mouse click from the loading (first frames)")
     jump(SND_HOOK, SND_ORIG, "snd_hook", "sound: count the menu's click and toggle sounds")
     retarget(0x004149B2, OPTIONS_UPDATE, "nav_first", "menu: left / right on buttons, read before every page input")

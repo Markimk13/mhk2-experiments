@@ -22,7 +22,7 @@ TEXTS = {
     "pick_changed": "へんこう", "edit": "へんしゅう",
     "erw_values": ("ペース %d %%", "かしこい %d", "カート %s", "いちばん うしろ", "スペシャル %d %%", "ボックス %s"),
     "all_presets": "プリセット いちらん", "erw": "くわしく", "erw_random": "ランダム", "erw_std": "ひょうじゅん",
-    "erw_hint": "Enter: へんしゅう", "hot_r": "R: ランダム", "hot_std": "Del: ひょうじゅん", "hot_preset": "Del: プリセットの あたい", "hot_saved": "Del: ほぞんした あたい",
+    "erw_hint": "Enter: へんしゅう", "shot": ("F12: スクリーンショット", "スクリーンショットを ほぞんしました", "ほぞん できませんでした"), "hot_r": "R: ランダム", "hot_std": "Del: ひょうじゅん", "hot_preset": "Del: プリセットの あたい", "hot_saved": "Del: ほぞんした あたい",
     "chg_more": "+ あと %d", "chg_all": "ぜんぶ", "chg_du": "じぶんの カート", "chg_changed": "%s (へんこう)",
     "chg_only": ("%s だけ", "%s なし", "わな", "ぜんいん", "ぜんぶの アイテム"),
     "reset_vals": ("ひょうじゅん", "すぐに"), "reset_rows": ("みず / がけ", "コースの はし", "リセット キー"),
