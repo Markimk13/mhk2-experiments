@@ -968,6 +968,7 @@ HSV_ALL = False                     # the default of build_payload's hsv_all. Te
 HSV_BUF = 0x008854A0                # 60h bytes of runtime memory: the row's name with the version,
                                     # then each grey string of a row
 HSV_GREY = "<color 160 160 160 255>%s</color>"   # no button: as CH_TAB_GREY
+HSV_GREEN = "<color 120 230 120 255>%s</color>"  # the row of the driver chosen (result_own.py), as long as HSV_GREY
 
 
 HSV_PRE_MAX = 254                   # one byte, FFh is a release: every later pre version is stored as this one, so

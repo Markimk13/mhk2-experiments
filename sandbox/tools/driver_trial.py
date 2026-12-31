@@ -1,6 +1,6 @@
 """The best time of each driver in the time trial, with its phantom and the second phantom (1.14, issue #45, payload/driver_trial.py), in a sandbox game.
 No keyboard, focus or mouse.
-usage: driver_trial.py <build dir> <out dir> [rules] [imported] [names] [timing] [preset] [many]     (German or English build; all without a word)
+usage: driver_trial.py <build dir> <out dir> [rules] [imported] [names] [timing] [preset] [many] [list]     (German or English build; all without a word)
 
 rules     the own file after each finish: a first run, a slower and a faster one, another driver who beats the best and one who does not; the own time and
           the cars of the next try and of the next race; the build before's own phantom goes to its driver
@@ -9,6 +9,7 @@ names     nothing of ours begins with "phantom-", as the tracks' phantoms do; ev
 timing    both phantoms on their own recording in time, also after restarts (the check of phantom_two.py)
 many      15 races in one game, each with a second try: memory, handles, both phantoms
 preset    the tuning class: the file of a preset
+list      the result list: the driver chosen in green among the five best times, else in a seventh row with his best time
 """
 import os
 import shutil
@@ -237,6 +238,64 @@ def preset(g):
     now(g, "preset_two", [1, 2], 510.0, drivers=[2, 3])
 
 
+def rows(g):
+    """The rows of the result list: {y: its cells from left to right}."""
+    import driver_scores as DS
+    got = {}
+    for typ, y, text in DS.items(g, g.overlay()):
+        if typ == 0 and text and 215 <= y < 365:
+            got.setdefault(y, []).append(text)
+    return dict(sorted(got.items()))
+
+
+def result_list(g, name, typed=False):
+    """From the first page of the result to the list, with a new highscore over the page for the name."""
+    g.select(0)
+    time.sleep(1.0)
+    if typed:
+        g.select(0)
+        time.sleep(1.0)
+    g.shot(os.path.join(OUT, name + ".png"))
+    got = rows(g)
+    print("    %s: %r" % (name, got))
+    return got
+
+
+def before_list():
+    stamped(0, 20.23, "Marki13")
+
+
+def list(g):
+    green = "<color 120 230 120 255>"
+    g.write(g.gp + P.NAME_OFFSET, b"Marki13".ljust(16, b"\0"))              # as after the first name typed
+    g.write(g.gp + P.NAME_MARK_OFFSET, struct.pack("<I", P.NAME_MARK))
+    race(g, 5)
+    run(g, 40.0)
+    got = result_list(g, "list_new")
+    ys = [*got]
+    check("not among the five: seven rows, 21 apart", ys == [220 + 21 * k for k in range(7)], repr(ys))
+    check("... only the last one green, with the time and as new", [green in "".join(got[y]) for y in ys] == [False] * 6 + [True] and "00:40:00" in "".join(got[ys[-1]]) and len(got[ys[-1]]) >= 4, repr(got[ys[-1]]))
+    new = len(got[ys[-1]])
+    g.select(0)
+    T.wait_racing(g)
+    run(g, 45.0)
+    got = result_list(g, "list_slower")
+    ys = [*got]
+    check("a slower run: the best time stays, not new", "00:40:00" in "".join(got[ys[-1]]) and len(got[ys[-1]]) == new - 1, repr(got[ys[-1]]))
+    g.select(0)
+    T.wait_racing(g)
+    run(g, 21.45)
+    got = result_list(g, "list_in", typed=True)
+    ys = [*got]
+    check("among the five: six rows, 25 apart", ys == [220 + 25 * k for k in range(6)], repr(ys))
+    check("... that row alone is green", [y for y in ys if green in "".join(got[y])] == [y for y in ys if "00:21:45" in "".join(got[y]) ], repr(got))
+    g.select(0)
+    T.wait_racing(g)
+    run(g, 50.0)
+    got = result_list(g, "list_in_slower")
+    check("a slower run after it: the same", [y for y in got if green in "".join(got[y])] == [y for y in got if "00:21:45" in "".join(got[y])] and len(got) == 6, repr(got))
+
+
 def main():
     global OUT
     build, OUT = sys.argv[1:3]
@@ -247,7 +306,7 @@ def main():
     subprocess.run([sys.executable, os.path.join(TOOLS, "prep_class5.py"), os.path.join(build, "MHK2-XXL.exe"), C.MOUSE_EXE, "60", "--mouse"], check=True, stdout=subprocess.DEVNULL)
     kept_texts = gametexts.install(build, T.GAME)
     try:
-        for part in sys.argv[3:] or ["rules", "imported", "names", "timing", "preset", "many"]:
+        for part in sys.argv[3:] or ["rules", "imported", "names", "timing", "preset", "many", "list"]:
             T.restore(tour=True)
             for f in os.listdir(T.PH):                      # no phantom of a track: every time starts empty
                 if f.startswith("phantom-"):

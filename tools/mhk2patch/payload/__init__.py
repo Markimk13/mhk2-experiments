@@ -53,6 +53,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
     driver_trial         the best time and phantom of each driver in the time trial
     ach_lists            the achievements that follow from saved times and from the Mix presets (1.14)
     driver_list          ... their times in the highscores
+    result_own           the driver chosen in the result list of the time trial
     second_phantom       the own best run of the driver chosen as a second phantom
     challenge_list_keys  the input that the tabs Level, Täglich and Gespeicherte have in common
     challenge_rows       the rows of their lists
@@ -77,7 +78,7 @@ the two passes of build_payload resolve labels that are defined further down (a.
 from . import (
     ach_lists, advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_result, challenge_rows, challenge_saved, challenge_rules_page, challenge_two, challenge_two_page, challenge_week, challenges, chars_list, classes, common, data,
     debug_hud, driver_list, driver_trial, finish_times, font_letters, gegner_ach, highscores, hud, items, items_list, kart_size, language, laps, limit, list_slots, logo, menu,
-    grid, hotkeys, menu_input, opponents, options, own_names, phantoms, physics, pics, powerups, presets, question_page, race_state, routes, second_phantom, stats, tab_look,
+    grid, hotkeys, menu_input, opponents, options, own_names, phantoms, physics, pics, powerups, presets, question_page, race_state, result_own, routes, second_phantom, stats, tab_look,
     stats_finish, stats_pages, tabs, tour, traps, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
@@ -199,6 +200,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     second_phantom.emit_second(a)
     driver_trial.emit_trial(a)
     driver_list.emit_driver_list(a)
+    result_own.emit_result_own(a)
     challenge_two.emit_two_names(a)
     challenge_two.emit_two(a)
     challenge_two.emit_two_file(a)

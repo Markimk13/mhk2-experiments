@@ -6,7 +6,7 @@ from ..consts import *
 from ..version import patch_version
 from .challenge_levels import near
 from .common import *
-from .ops import ins
+from .ops import at, ins
 
 XCHG = {"ecx": "91", "edx": "92", "edi": "97"}
 
@@ -333,7 +333,9 @@ def emit_versions(a, version):
 
     # A string of a row in grey (HSV_GREY): ecx = the std::string (+4 its text or, from a
     # capacity [+18h] of 10h, a pointer to it), ebp = tune_T. Keeps ebx, esi, edi, ebp.
+    ins(a, f"hsv_green:; lea edx,[ebp+{at(a, 'hsv_fmt_green')}]; jmp hsv_tint")     # ... in green
     a.label("hsv_grey")
+    ins(a, f"lea edx,[ebp+{at(a, 'hsv_fmt_grey')}]", "hsv_tint:")
     a.raw("56", "push        esi")
     a.raw("8B F1", "mov         esi,ecx")
     a.raw("8D 46 04", "lea         eax,[esi+4]")
@@ -342,8 +344,7 @@ def emit_versions(a, version):
     a.raw("8B 00", "mov         eax,dword ptr [eax]")
     a.label("hsv_grey_text")
     a.raw("50", "push        eax")
-    t_lea(a, "eax", "hsv_fmt_grey")
-    a.raw("50", "push        eax")
+    ins(a, "push edx")
     t_lea(a, "eax", HSV_BUF)
     a.raw("50", "push        eax")
     t_call_import(a, IMP_WSPRINTF)

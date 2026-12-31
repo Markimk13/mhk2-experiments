@@ -276,6 +276,10 @@ TXT_PH_TRANSFER = 377      # the result list's "Phantom Kart übertragen" (onlin
 # which opened a page of the game's server; the head of the names in the view of the drivers; that view's seven rows between the game's two lines
 TXT_HS_VIEW, TXT_HS_DRIVER = 1359, 1361        # 1359, 1360: the two views
 HS_Y_VIEW, HS_VIEW_Y0, HS_VIEW_STEP = 500, 220, 21
+# The time trial's result list (page 0Fh, result_own.py): the call that fills its six rows, the step to the next one, the line below them.
+TT_ROWS, RL_ROWS_CALL, RL_STEP = 0x004207D0, 0x004236A9, 25
+RL_STEP_HOOK, RL_STEP_ORIG = 0x00423AD6, "83 C5 19 81 C1 8C 00 00 00 81 FD 72 01 00 00"
+RL_OWN_HOOK, RL_OWN_ORIG, RL_OWN_BACK = 0x00423B08, "68 80 02 00 00", 0x00423B0D
 # Both highscore pages: the row of the class stops at its ends (menu rule 16, user 2026-12-27; the game went round), that of the track goes round. Where the game begins a
 # step, with its sound: the address, the row, the step, and where the page goes on when nothing happens. The championship's own
 # row has two entries and turns over.

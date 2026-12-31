@@ -359,6 +359,8 @@ versions stay.
 - **Time trial:** each driver keeps their own best run on every track and in every class. When another driver has the best run, your driver's best run drives
   with you as a second phantom.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Phantom karts](docs/phantom-karts.md#a-phantom-for-each-driver)
+- **Time trial:** the list behind a race shows your driver in green. When the driver is not among the five best times, a row of its own below them
+  has the driver's best time. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Phantoms](docs/phantom-karts.md)
 - **Highscores:** in the time trial, the new row *Rangliste* (ranking) switches to *Pro Fahrer* (per driver): the best time of each driver on the track, the fastest
   on top. It replaces the grey button *Lade Phantom Kart* (load phantom kart), which only opened a web page that no longer exists.
   The row of the class stops at its first and last entry now, also in the championships. Hold an arrow key to get there.

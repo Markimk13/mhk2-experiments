@@ -67,12 +67,12 @@ def view(g):
     return L.km(g, "km_hsview")
 
 
-def items(g):
+def items(g, menu=None):
     """(type, y, text with its tags) of every item, once two reads agree."""
     last = None
     for _ in range(20):
         try:                                            # (the page may be built anew right now)
-            begin, end = struct.unpack("<II", g.read(g.menu + 0x134, 8))
+            begin, end = struct.unpack("<II", g.read((menu or g.menu) + 0x134, 8))
             now = [(i32(g, at), round(struct.unpack("<f", g.read(at + 0x28, 4))[0]), O.read_str(g.h, at + 8)) for at in range(begin, end, 0x54)]
         except OSError:
             now = None

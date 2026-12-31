@@ -55,6 +55,9 @@ Each driver keeps their own best run on every track and in every class, beside t
   other values together, so these times can come from different settings.
 - **Start.** The view starts with the runs since version 1.14. An older best run counts too when it is your own and still the phantom of the track.
 
+The list behind a time trial race shows the driver of that race in green. When the driver is not among the five best
+times, a row of its own below them has the driver's best time.
+
 ## Good to know
 
 - **The phantom is in step with its run.** At every moment it stands where the run stood at
