@@ -45,10 +45,10 @@ def emit_level_page(a):
          f"mov edx,{CH_Y_DRIVER}; mov eax,1; call ch_row_add")
     # the choice of the list, the pager
     near(a, f"cmp [ebp+{m('km_lvlist')}],0; jne lv_build_month")
-    add_text(a, TXT_LV_LIST, [], CH_Y_HEAD, 3, LV_X_LIST)
+    add_text(a, TXT_LV_LIST, [], CH_Y_HEAD, 3, LV_X_LIST - (THEME_HEAD_SYMBOL + THEME_HEAD_GAP) * THEME_HEAD_RIGHT)
     near(a, "jmp lv_build_pager", f"lv_build_month:; mov eax,[ebp+{m('km_lvmonth')}]; xor edx,edx; mov ecx,12; div ecx; inc edx; mov [esp+{NUM}],edx; mov [esp+{TRACK}],eax",
          f"mov ecx,{TXT_LV_LIST_MONTH}; cmp [ebp+{m('km_lvlist')}],1; je lv_build_month_text; mov ecx,{TXT_LV_LIST_BEFORE}", "lv_build_month_text:")
-    add_text(a, "ecx", [(NUM,), (TRACK,)], CH_Y_HEAD, 3, LV_X_LIST)
+    add_text(a, "ecx", [(NUM,), (TRACK,)], CH_Y_HEAD, 3, LV_X_LIST - (THEME_HEAD_SYMBOL + THEME_HEAD_GAP) * THEME_HEAD_RIGHT)
     # "2.1-2.8 (2 von 6)": the group shown and how many there are, all of them whole
     near(a, f"lv_build_pager:; call lv_total; shr eax,{CHL_ROWS.bit_length() - 1}; mov [esp+{TRACK}],eax; mov eax,[ebp+{m('km_lvlist')}]; mov eax,[ebp+eax*4+{m('km_lvtop')}]; inc eax; call lv_nums; mov [esp+{NUM}],eax")
     add_text(a, TXT_LV_PAGER_LEVELS, [(NUM,), (NUM,), (NUM,), (TRACK,)], CH_Y_HEAD, 3, LV_X_PAGER)

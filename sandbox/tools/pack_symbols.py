@@ -4,7 +4,7 @@ usage: pack_symbols.py [preview.png]      write tools/mhk2patch/pack_symbols.py;
 
 A symbol is a list of shapes in a box of 100 x 100 (y down), each drawn over the ones before it: a function (x, y) -> inside?, and its opacity, 0 cuts
 a hole. The game shows them white over a tile in the pack's colour (THEMES in consts/challenges.py). The picture (payload/themes.py makes it when the
-game asks for its texture): THEME_CELLS cells of 64 x 64, eight in a row, and the same cells once more in 32 x 32 below them, for the small tile.
+game asks for its texture): THEME_CELLS cells of 64 x 64, eight in a row, and the same cells once more in 32 x 32 below them, for the head of the list.
 """
 import base64
 import math
@@ -161,10 +161,6 @@ def rain():
     return [(oval(30, 42, 19), 1), (oval(53, 30, 23), 1), (oval(74, 43, 17), 1), (box(28, 38, 76, 61, 8), 1), *((line(x, 72, x - 9, 93, 7), 1) for x in (33, 54, 75))]
 
 
-def tile():
-    return [(box(2, 2, 98, 98, 18), 1)]
-
-
 def fade():
     """The band at the race start: full in the middle, away to both ends."""
     return None
@@ -174,8 +170,8 @@ def bolt():
     return [(poly((60, 3), (20, 56), (46, 56), (36, 97), (80, 40), (54, 40), (70, 3)), 1)]
 
 
-# In the order of THEMES: the packs 1 to 6, January to December; then the tile and the band
-SYMBOLS = (flag, flask, barbell, bolt, rocket, tornado, flake, snowman, sprout, flower, butterfly, cherry, sun, ice, apple, leaf, rain, tree, tile, fade)
+# In the order of THEMES: the packs 1 to 6, January to December; then the band
+SYMBOLS = (flag, flask, barbell, bolt, rocket, tornado, flake, snowman, sprout, flower, butterfly, cherry, sun, ice, apple, leaf, rain, tree, fade)
 
 
 def cell(shapes, size):
@@ -228,13 +224,13 @@ def preview(name, big, small):
 
     def draw(k, x0, y0, size, cells, inner):
         src = len(cells[0])
-        for of, at, side, colour in ((18, 0, size, c.THEMES[k]), (k, (size - inner) // 2, inner, (255, 255, 255))):
+        for of, at, side, colour in ((None, 0, size, c.THEMES[k]), (k, (size - inner) // 2, inner, (255, 255, 255))):
             step = src / side
             for y in range(side):
                 for x in range(side):
                     ys = range(int(y * step), max(int((y + 1) * step), int(y * step) + 1))
                     xs = range(int(x * step), max(int((x + 1) * step), int(x * step) + 1))
-                    v = sum(cells[of][b][a] for b in ys for a in xs) / len(ys) / len(xs) / 15
+                    v = 1 if of is None else sum(cells[of][b][a] for b in ys for a in xs) / len(ys) / len(xs) / 15
                     row = out[y0 + at + y]
                     row[x0 + at + x] = tuple(round(o + (n - o) * v) for o, n in zip(row[x0 + at + x], colour))
     for k in range(18):

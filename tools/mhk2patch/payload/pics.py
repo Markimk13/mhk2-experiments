@@ -47,7 +47,7 @@ def emit_pics(a):
     ins(a, "add esp,32", "pic_draw_out:; add esp,16; popad; ret 20")
 
     # In place of the call that draws the menu's items and texts (MENU_ITEMS_CALL, ecx = menu): then the page's pictures.
-    ins(a, "menu_pics:; call ch_rows_look; push ecx")
+    ins(a, f"menu_pics:; call ch_rows_look; cmp [ecx+0x140],{PAGE_LV}; jne menu_pics_items; call theme_head", "menu_pics_items:; push ecx")
     a.call(MENU_ITEMS_DRAW)
     ins(a, f"pop ecx; call tab_lines; cmp [ecx+0x140],{PAGE_VARS}; je. vars_pics; cmp [ecx+0x140],{PAGE_CH}; je ch_pics; cmp [ecx+0x140],{PAGE_CHL}; je ch_pics; cmp [ecx+0x140],{PAGE_LV}; je ch_pics; cmp [ecx+0x140],{PAGE_WK}; je ch_pics; cmp [ecx+0x140],{PAGE_TP}; je ch_pics; cmp [ecx+0x140],{PAGE_CONF}; je ch_pics; ret")
 
@@ -57,7 +57,7 @@ def emit_pics(a):
     for k in range(2):
         ins(a, f"push {f32(1.0)}; lea eax,[ebp+{at(a, 'mark_rgb')}]; push eax; lea eax,[ebp+{at(a, 'pic_full')}]; push eax; lea eax,[ebp+{at(a, 'ch_pic_rects', 16 * k)}]",
             f"push eax; push [ebp+{at(a, 'km_chpics', 4 * k)}]; call pic_draw")
-    ins(a, f"call ch_map_draw; cmp [esi+0x140],{PAGE_LV}; jne ch_pics_out; call theme_tile", "ch_pics_out:; popad; ret")
+    ins(a, "call ch_map_draw; popad; ret")
 
     # The page of an item's variants: the item's icon in each row as the race shows it (glow_icon): the size, with a colour
     # the tile behind it and the layer over it, its black box in the middle of the column.

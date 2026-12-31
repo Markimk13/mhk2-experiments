@@ -2,7 +2,7 @@
 
 usage: challenge_themes.py <build dir> <out dir> [list] [months] [start] [two]          (all without a word, about 6 minutes; MHK2_LANG=<language> for its texts)
 
-list:   the tile in the head of the list of each pack: its colour in the picture is the theme's (challenge_theme).
+list:   the band behind the choice of the list for each pack: its colour in the picture is the theme's (challenge_theme).
 months: the same for the twelve months, and for the list of the month before.
 start:  the band at the race start of the levels 2.8 and 3.1, of a middle and an outer month and of the month before; gone after the GO; none for a random challenge.
 two:    two players: the band of the level that has the round's stretch, none for a round without one.
@@ -40,12 +40,18 @@ def near(got, want, off=14):
     return all(abs(a - b) <= off for a, b in zip(got, want))
 
 
-def tile(g, out, name):
+def head_at():
+    """The middle of the band behind the choice of the list, above its letters."""
+    return 400 + P.LV_X_LIST, P.THEME_HEAD_Y + 1.5
+
+
+def head(g, out, name):
+    """The page's background moves and is another one each time: the band's colour with any background shining through."""
     L.shot(g, out, name)
-    x, y, w, h = P.THEME_TILE_RECT
     theme = P.challenge_theme(g.u32(P.CH_LEVEL))
-    got = spot(os.path.join(out, name + ".png"), x + 2.5, y + h / 2)               # beside the symbol
-    check("%s: the tile of theme %d" % (name, theme), near(got, P.THEMES[theme]), repr((got, P.THEMES[theme])))
+    got = spot(os.path.join(out, name + ".png"), *head_at())
+    low = [v * P.THEME_BAND_ALPHA for v in P.THEMES[theme]]
+    check("%s: the band of theme %d behind the choice of the list" % (name, theme), all(-6 <= a - b <= 255 * (1 - P.THEME_BAND_ALPHA) + 6 for a, b in zip(got, low)), repr((got, P.THEMES[theme])))
 
 
 def band(g, out, name, theme, button=None):
@@ -96,15 +102,15 @@ def main():
             L.open_level(g)
             for pack in range(6) if "list" in parts else ():
                 L.goto(g, 8 * pack + 1)
-                tile(g, out, "pack_%d" % (pack + 1))
+                head(g, out, "pack_%d" % (pack + 1))
             for month in range(1, 13) if "months" in parts else ():
                 L.set_day(g, L.day_of(2027, month, 9))
                 L.open_level(g)
                 L.to_list(g, 1)
-                tile(g, out, "month_%02d" % month)
+                head(g, out, "month_%02d" % month)
             if "months" in parts:
                 L.to_list(g, 2)
-                tile(g, out, "month_before")
+                head(g, out, "month_before")
             if "start" in parts:
                 L.to_list(g, 0)
                 for n in (16, 17):

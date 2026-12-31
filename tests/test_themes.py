@@ -41,13 +41,13 @@ class Themes(unittest.TestCase):
         """Every cell has something in it, no symbol touches its cell's edge, the large and the small ones."""
         flat = pixels()
         self.assertEqual(len(flat), c.THEME_W * c.THEME_H)
-        self.assertEqual(len(c.THEMES), c.THEME_TILE)
+        self.assertEqual(len(c.THEMES), c.THEME_BAND)
         for size, top in ((64, 0), (32, c.THEME_SMALL_Y)):
             for k in range(c.THEME_CELLS):
                 x, y = k % (c.THEME_W // size) * size, top + k // (c.THEME_W // size) * size
                 rows = [flat[(y + j) * c.THEME_W + x:(y + j) * c.THEME_W + x + size] for j in range(size)]
                 self.assertEqual(max(map(max, rows)), 15, (size, k))
-                if k < c.THEME_TILE:
+                if k < c.THEME_BAND:
                     self.assertFalse(any(rows[0]) or any(rows[-1]) or any(r[0] or r[-1] for r in rows), (size, k))
         self.assertLessEqual(c.THEME_SMALL_Y + 64, c.THEME_H)
 

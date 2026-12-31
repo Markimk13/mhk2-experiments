@@ -163,8 +163,8 @@ choice. The levels come in 6 groups of 8, from *Level 1.1* to *Level 6.8*. The f
 - **Everything unlocked.** This switch ([*Alles freigeschaltet*](unlocking.md#everything-unlocked)) opens all levels.
 - **The list.** It shows one group at a time: 1.1-1.8, 2.1-2.8 and so on. Each row has the track, the preset and your best time in the colour of its medal.
   The page opens on the next level to do. The chosen level is orange, with its track and preset. While you are elsewhere on the page, it is green. Above the list are your medals of each kind.
-- **The symbols.** Each group of 8 levels has its own symbol and colour: flag, flask, barbell, lightning, rocket, tornado. You see the symbol at the top right of the list.
-  At the start of a race, it stands on a coloured band beside the name of the level. So you see at once when *Next level* brings you to a new group.
+- **The symbols.** Each group of 8 levels has its own symbol and colour: flag, flask, barbell, lightning, rocket, tornado. You see them at the top left of the list, on the choice *Levels*.
+  At the start of a race, the symbol stands on a coloured band beside the name of the level. So you see at once when *Next level* brings you to a new group.
 - **The next level.** The result page and the pause page have the button *Next level* (*Nächstes Level*). It starts the next level at
   once, with the same driver. While that level is locked, the button is grey, and also after the last level.
 
@@ -179,7 +179,7 @@ On the choice of the list (*Levels*), press → for the 24 levels of the month (
 month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for all players. All of them open with *Level 6.1*. They have 3 groups, from *Level 1.1* to *Level 3.8*, so each track comes three times in a month.
 
 - **The preset.** Each level of a month has one fixed preset, as the 48 levels do. The driver is your choice. A row shows the track, the preset and your best time in the colour of its medal.
-- **The symbol.** Each of the 12 months has its own symbol and colour, for example a snowflake for January and a sun for July.
+- **The symbol.** Each of the 12 months has its own symbol and colour, for example a snowflake for January and a sun for July. You see them on the choice of the list.
 - **The next level.** On the result page and the pause page, the button *Next level* (*Nächstes Level*) starts the next level of the same month at once. After the last one it is grey.
 - **The end of the month.** The levels stay until the last day of the month, in UTC like the day of the daily challenge. Then 24 new levels come.
   The old ones stay for one more month, as the month before, with their times and phantoms. Press *Save* to keep a level for longer: it stays on *Saved list*

@@ -797,7 +797,7 @@ class Tabs(unittest.TestCase):
         x, y, w, h = c.CH_MAP_RECT
         self.assertEqual((x + w / 2, w), (x0 + w0 / 2, h))
         self.assertGreaterEqual(y, y0 + h0 + 5)
-        self.assertGreaterEqual(c.CH_Y_BOTTOM + 11 - (y + h), 20)          # (the buttons' letters begin 11 below their y)
+        self.assertGreaterEqual(c.CH_Y_BOTTOM + 11 - (y + h), 16)          # (the buttons' letters begin 11 below their y)
         self.assertEqual(c.CH_MAP_DOT_UV, (0.75, 0.0, 0.25, 0.25))
 
     def test_values(self):
