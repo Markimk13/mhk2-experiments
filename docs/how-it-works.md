@@ -202,6 +202,10 @@ and data in a new section, `.mod200`.
 - **Shortcuts** (1.14). `sandbox/tools/geo_driver.asm`, "Routes", holds the code and the format. The
   ways are a table in the code section (`geo_routes.inc`, about 5 KB): points every 5 units with an
   absolute place and a speed. Path progress and lateral are of no use beside the road.
+  - The table also holds one piece of the learned way: the cave entry of Ägypten, 15 to 23 % of the
+    lap. Its byte `RH_WHO` is 1: improved karts take it in every race, also with *Nur Du*. In the
+    tuning class, *Haftung* · *Schwerkraft* must be at least 75 %. Its speeds go with the fourth
+    root of the gearing. The shortcut at the same place has 2 there: it is for the other karts only.
   - Both drivers, the game's and the learned one, steer along the planner's ten nodes. The hook at
     0x439F08 puts the nodes of a kart on a shortcut onto the points of the table. The speed limit
     of the kart (car+33Ch) becomes the speed of the table.

@@ -431,6 +431,9 @@ versions stay.
 - **Computer karts:** on *Sumpf* (swamp), improved computer karts keep clear of the post at the low bridge, the
   stone in the bend and the boulder before the jump. Before, they often hit them and lost time.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
+- **Computer karts:** on *Ägypten* (Egypt), improved computer karts take the two turns before the cave on a line of
+  their own, at up to 115 km/h instead of 72 km/h in *250 cc*. They stay on the road there with very little grip.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Opponents](docs/opponents.md#shortcuts)
 - **Power-ups:** the *Wurfloch* thrown forward flies with the speed of the kart that throws it,
   plus 19 units/s (68 km/h), and lands about 12 m ahead of the kart, in every class. Before, it
   always flew at 60 units/s and got faster above 150 cc, so in the faster classes the kart drove

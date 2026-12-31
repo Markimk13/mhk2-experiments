@@ -66,7 +66,7 @@ def encode(route, exact=False):
     b256 = lambda key, std=0.0: min(255, int(round(256 * route.get(key, std))))
     blob = struct.pack("<4B3f8B", route["track"], len(pts), b256("chance", 1 / 3), int(route.get("vmin", 0)), route["entry"], route["tmax"], end,
                        int(route.get("vmax", 0)), b256("caution"), b256("chance_clear"), b256("caution_clear"),
-                       size_code(route.get("largest", 0)), size_code(route.get("smallest", 0)), 0, 0)
+                       size_code(route.get("largest", 0)), size_code(route.get("smallest", 0)), int(route.get("who", 0)), int(route.get("root", 0)))
     checks = {int(k): v for k, v in route.get("checks", {}).items()}
     assert not checks or exact, "the checks belong to points: exact only"
     for k, (x, y, z, v) in enumerate(pts):
@@ -78,10 +78,10 @@ def encode(route, exact=False):
 def decode(blob):
     out, p = [], 0
     while p + HEADER <= len(blob) and blob[p + 1]:
-        track, n, chance, vmin, entry, tmax, end, vmax, caution, chance2, caution2, largest, smallest = struct.unpack_from("<4B3f6B", blob, p)
+        track, n, chance, vmin, entry, tmax, end, vmax, caution, chance2, caution2, largest, smallest, who, root = struct.unpack_from("<4B3f8B", blob, p)
         pts = [struct.unpack_from("<3h2B", blob, p + HEADER + 8 * i) for i in range(n)]
         out.append(dict(track=track, chance=chance / 256, vmin=vmin, entry=entry, tmax=tmax, end=end, vmax=vmax,
-                        caution=caution / 256, chance_clear=chance2 / 256, caution_clear=caution2 / 256, largest=size_pct(largest), smallest=size_pct(smallest),
+                        caution=caution / 256, chance_clear=chance2 / 256, caution_clear=caution2 / 256, largest=size_pct(largest), smallest=size_pct(smallest), who=who, root=root,
                         points=[(x / 32, y / 32, z / 32, v / 2) for x, y, z, v, _ in pts],
                         checks={k: q[4] for k, q in enumerate(pts) if q[4]}))
         p += HEADER + 8 * n

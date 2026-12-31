@@ -22,10 +22,10 @@ def routes():
     raw = bytes(int(v) for line in re.findall(r"^\s+db\s+(.*)$", text, re.M) for v in line.split(","))
     out, at = [], 0
     while at + 1 < len(raw) and raw[at + 1]:
-        track, n, chance, vmin, entry, tmax, end, vmax, caution, clear, caution_clear, largest, smallest = struct.unpack_from("<4B3f6B", raw, at)
+        track, n, chance, vmin, entry, tmax, end, vmax, caution, clear, caution_clear, largest, smallest, who, root = struct.unpack_from("<4B3f8B", raw, at)
         points = [struct.unpack_from("<4h", raw, at + HEADER + 8 * k) for k in range(n)]
         out.append((dict(track=track, chance=chance, vmin=vmin, entry=entry, tmax=tmax, end=end, vmax=vmax, caution=caution,
-                         clear=clear, caution_clear=caution_clear, largest=largest, smallest=smallest), points))
+                         clear=clear, caution_clear=caution_clear, largest=largest, smallest=smallest, who=who, root=root), points))
         at += HEADER + 8 * n
     return out
 
@@ -43,6 +43,15 @@ class Table(unittest.TestCase):
             self.assertTrue(r["clear"] == 0 or r["clear"] >= r["chance"], r)  # a free way never makes it rarer
             self.assertTrue(r["largest"] == 0 or r["largest"] in K.SIZE_CODES and r["largest"] >= K.SIZE_STD, r)
             self.assertLessEqual(r["smallest"], K.SIZE_STD, r)
+
+    def test_learned_piece(self):
+        """The cave entry of Ägypten: a line of its own for the improved karts in every race, the shortcut there for the others."""
+        special = [(r["track"], r["who"], r["root"], round(r["entry"], 4)) for r, _ in routes() if r["who"] or r["root"]]
+        self.assertEqual(special, [(3, 1, 1, 0.1543), (3, 2, 0, 0.1543)])
+        r, points = next(x for x in routes() if x[0]["who"] == 1)
+        self.assertEqual((r["chance"], r["caution"], K.size_pct(r["largest"])), (254, 0, 150))     # whatever the kart's place is
+        speeds = [(p[3] & 255) / 2 * 1.1 * 3.6 for p in points]                                     # km/h as driven in 250 cc
+        self.assertEqual((round(min(speeds[:16])), round(min(speeds[16:]))), (115, 111))            # the two turns
 
     def test_checks(self):
         """The checks on the way (the last byte of a point): the three jumps, and Fabrik's least speed with a free way."""

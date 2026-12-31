@@ -147,7 +147,8 @@ A computer kart does not take a shortcut each time:
 - *Mine* (*Bergwerk*) has a long shortcut, from about 20 % to 50 % of the lap. Most karts get through, but
   on average it saves them no time. A kart there can stand in your way.
 - On *Egypt* (*Ägypten*), improved karts drive through the first shortcut in any case. It is part of their
-  racing line. There, the setting changes only the other karts.
+  racing line. There, the setting changes only the other karts. Improved karts stay on the road there when they
+  have very little grip, as in *Black Ice* (*Glatteis*), *Rally* (*Rallye*) and *Moon Ride*, or are larger than 150 %.
 - Before a jump, the kart computes its own flight from its speed, weight, downforce and gravity. If it would
   not land safely, it stays on the road. This also covers extreme tuning values. A kart that is pushed
   after that can still fall.
@@ -586,6 +587,7 @@ came to the end of the shortcut. *Sizes* are the kart sizes that take it.
 
 - The share on Factory is above the meant one because the chance rises when the way is free.
 - The share on Mine at 12 % counts a kart as turned in when it starts to line up for the jump on the road.
+- The row of Egypt at 15 % is from before the improved karts had a line of their own there.
 
 **Sizes.** Each shortcut had races with 50 karts of 25, 50, 70, 100, 200, 300 and 400 %, without
 contact between the karts. Where 200 % did not work, 130 and 160 % followed. A size may take

@@ -88,7 +88,7 @@
 ; first point (car+224h), most seconds on it, distance at which the normal driver takes over; bytes: highest
 ; speed at the entry (0: any), caution in 1/256 (what the first place takes off the chance in the last lap), chance and caution
 ; once the movable things are out of the way (0: the same), largest kart as a code of km_size (0: any), smallest (0: any),
-; two bytes 0;
+; for which karts (0: a shortcut, 1: a piece of the learned way, 2: a shortcut for the not improved karts; rt_who), 1 when its speeds go with the fourth root of the gearing;
 ; then the points, 5 units apart, 8 bytes each: x, y, z in 1/32 unit (int16), 2 * speed, the check.
 ; The check of a point: 0 none, 1..119 the least speed (units/s) a kart needs there, 128 + v the highest, 120 + k: the jump
 ; in row k of rt_jumps: the kart computes its flight from its speed, mass, downforce and the gravity (rt_fly). Else it goes
@@ -117,6 +117,8 @@ LOC     equ 114h
 F       equ LOC + 20h          ; the caller's [esp+0] (behind pushad and the locals)
 NP      equ 31                 ; dwords per parameter set
 GEARV   equ 2E4Ch              ; game parameters: the tuning class' "Uebersetzung" in hundredths (155 = 250 cc)
+GRIPV   equ 2E54h              ; ... its "Haftung" and "Schwerkraft" in percent
+GRAVV   equ 2E68h
 P_D0    equ 0                  ; least point spacing (units)
 P_DV    equ 4                  ; spacing per unit/s of speed
 P_K     equ 8                  ; number of points - 1 (int, 2..24)
@@ -159,6 +161,8 @@ C_TM    equ 0D4h               ; seconds on it
 C_LP    equ 0D8h               ; car+224h of the last frame
 C_BL    equ 0DCh               ; no route before this place (car+220h)
 RH      equ 24                 ; a route's header
+RH_WHO  equ 22                 ; for which karts (rt_who)
+RH_ROOT equ 23                 ; 1: its speeds go with the fourth root of the gearing
 
 ; locals
 T_OUT   equ 0                  ; point out (16 bytes)
@@ -413,7 +417,20 @@ geo_tset:
     fmul    dword ptr [ebp+P_PF]
     mov     eax, [esp+T_GP]
     cmp     dword ptr [eax+10h], 5
-    jne     geo_tgear                         ; the tuning class: the tables are 250 cc laps, so the
+    jne     geo_tgear
+    mov     ecx, [esi+C_RT]                   ; through narrow turns (RH_ROOT) with its fourth root:
+                                              ; 360 gives 1.23 times the speed there, not 2.3 times
+    test    ecx, ecx
+    jz      geo_tscale
+    cmp     byte ptr [ecx+RH_ROOT], 0
+    je      geo_tscale
+    fild    dword ptr [eax+GEARV]
+    fmul    dword ptr [ebx+(geo_g155-geo_pc)]
+    fsqrt
+    fsqrt
+    fmulp   st(1), st
+    jmp     geo_tgear
+geo_tscale:                                   ; the tuning class: the tables are 250 cc laps, so the
     fimul   dword ptr [eax+GEARV]             ; speed goes with the gearing (155 = 250 cc)
     fmul    dword ptr [ebx+(geo_g155-geo_pc)]
 geo_tgear:
@@ -1260,9 +1277,8 @@ route_step:
     sub     esp, 20h
     call    rt_pcb
     mov     edi, [esi+10h]
-    call    rt_active
-    test    eax, eax
-    jz      rt_zero
+    cmp     byte ptr [ebx+(rt_on-rt_pcn)], 0
+    je      rt_zero
     cmp     byte ptr [edi+308h], 0            ; a human drives it
     jne     rt_zero
     cmp     dword ptr [edi+2D0h], 2           ; the race runs?
@@ -1470,6 +1486,8 @@ rt_next:
     fnstsw  ax
     test    ah, 41h
     jz      rt_skip
+    call    rt_who
+    jz      rt_skip
     mov     eax, edi                          ; too large or too small for it?
     mov     ecx, [ebp+20]
     call    L_route_fits
@@ -1650,6 +1668,42 @@ rt_height:
     fmul    st(0), st(1)
     fadd    dword ptr [edx+Y_VY]
     fmulp   st(1), st
+    ret
+;
+; rt_who: ebp = route, edi = the car -> "zero" when the route is not for this kart: a shortcut (RH_WHO 0) needs shortcuts for
+; the computer karts (rt_active), RH_WHO 1 is a piece of the learned way: for the improved karts, in every race, and RH_WHO 2 a
+; shortcut for the others only (the improved ones have a better way there). Changes eax.
+RT_GRIP equ 7500
+rt_who:
+    cmp     byte ptr [ebp+RH_WHO], 0
+    je      rt_w1
+    mov     eax, edi
+    call    L_opp_smart
+    test    eax, eax
+    setz    al
+    inc     al                                ; 1: improved, 2: not
+    cmp     al, [ebp+RH_WHO]
+    jne     rt_w0
+    cmp     al, 1
+    jne     rt_w1
+    call    X_403790                          ; its turns need grip: not with Haftung * Schwerkraft below RT_GRIP
+    cmp     dword ptr [eax+10h], 5
+    jne     rt_w2
+    push    ecx
+    mov     ecx, [eax+GRIPV]
+    imul    ecx, [eax+GRAVV]
+    cmp     ecx, RT_GRIP
+    pop     ecx
+    jl      rt_w0
+rt_w2:
+    or      al, 1
+    ret
+rt_w0:
+    xor     eax, eax
+    ret
+rt_w1:
+    call    rt_active
+    test    eax, eax
     ret
 ;
 ; rt_chance: ebp = route, edi = the car, ebx = base -> eax = its chance to take the route in 1/256: the route's,
