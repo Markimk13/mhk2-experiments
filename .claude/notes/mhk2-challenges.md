@@ -943,7 +943,7 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 | 1 | 110478 | 150 cc | Moorhuhn X | 1159 | 23.46 | 26.07 | 29.19 | 143 km/h | 174 km/h | 1.21 | 6 |
 | 2 | 279680 | 250 cc | Winter | 800 | 16.46 | 18.28 | 20.48 | 141 km/h | 211 km/h | 1.25 | 10 |
 | 3 | 313537 | 150 cc | Insel | 1210 | 24.98 | 27.76 | 31.09 | 140 km/h | 174 km/h | 1.23 | 6 |
-| 4 | 408024 | 200 cc | Ägypten | 1094 | 20.72 | 23.02 | 25.78 | 153 km/h | 198 km/h | 1.17 | 12 |
+| 4 | 408024 | 200 cc | Ägypten | 1094 | 20.82 | 23.13 | 25.91 | 153 km/h | 198 km/h | 1.17 | 12 |
 | 5 | 582488 | Jupiter | Fabrik | 610 | 13.72 | 15.25 | 17.08 | 129 km/h | 185 km/h | 1.19 | 8 |
 | 6 | 606780 | Jupiter | Bergwerk | 1096 | 20.25 | 22.50 | 25.20 | 157 km/h | 185 km/h | 1.31 | 12 |
 | 7 | 799437 | 150 cc | Burg | 1043 | 22.16 | 24.62 | 27.57 | 136 km/h | 174 km/h | 1.16 | 8 |
@@ -951,7 +951,7 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 | 9 | 124928 | 200 cc | Moorhuhn X | 1306 | 24.67 | 27.41 | 30.70 | 153 km/h | 198 km/h | 1.25 | 12 |
 | 10 | 257412 | 300 cc | Winter | 873 | 14.19 | 15.77 | 17.66 | 178 km/h | 222 km/h | 1.18 | 8 |
 | 11 | 356716 | Schwergewicht | Insel | 1012 | 19.08 | 21.19 | 23.74 | 153 km/h | 213 km/h | 1.23 | 10 |
-| 12 | 467148 | Bremsversagen | Ägypten | 1227 | 21.52 | 23.91 | 26.78 | 165 km/h | 223 km/h | 1.26 | 10 |
+| 12 | 467148 | Bremsversagen | Ägypten | 1227 | 21.59 | 23.98 | 26.86 | 165 km/h | 223 km/h | 1.26 | 10 |
 | 13 | 555586 | Federleicht | Fabrik | 592 | 12.14 | 13.49 | 15.11 | 141 km/h | 244 km/h | 1.16 | 8 |
 | 14 | 676142 | Rallye | Bergwerk | 1027 | 18.39 | 20.43 | 22.88 | 162 km/h | 193 km/h | 1.21 | 9 |
 | 15 | 727496 | 200 cc | Burg | 1202 | 22.69 | 25.21 | 28.24 | 153 km/h | 198 km/h | 1.20 | 9 |
@@ -959,7 +959,7 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 | 17 (until 2026-12-31; now Formel 1, 15.81 / 17.57 / 19.68) | 187944 | Mondfahrt | Moorhuhn X | 1215 | 22.19 | 24.65 | 27.61 | 158 km/h | 211 km/h | 1.13 | 5 |
 | 18 | 282477 | Bremsversagen | Winter | 1051 | 20.93 | 23.25 | 26.04 | 145 km/h | 223 km/h | 1.18 | 5 |
 | 19 | 301416 | 250 cc | Insel | 1347 | 26.55 | 29.50 | 33.04 | 147 km/h | 211 km/h | 1.23 | 12 |
-| 20 | 441878 | Schwergewicht | Ägypten | 1255 | 25.78 | 28.64 | 32.08 | 141 km/h | 213 km/h | 1.15 | 10 |
+| 20 | 441878 | Schwergewicht | Ägypten | 1255 | 24.40 | 27.11 | 30.36 | 141 km/h | 213 km/h | 1.15 | 10 |
 | 21 (until 2026-12-31; now Mondfahrt, 23.93 / 26.59 / 29.78) | 575846 | Formel 1 | Fabrik | 774 | 15.04 | 16.71 | 18.72 | 149 km/h | 317 km/h | 1.11 | 5 |
 | 22 | 660037 | Schwergewicht | Bergwerk | 1147 | 20.54 | 22.82 | 25.56 | 162 km/h | 213 km/h | 1.19 | 9 |
 | 23 | 752344 | Rallye | Burg | 1161 | 20.30 | 22.55 | 25.26 | 166 km/h | 193 km/h | 1.22 | 12 |
@@ -967,7 +967,7 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 | 25 | 118457 | 300 cc | Moorhuhn X | 1320 | 18.78 | 20.86 | 23.37 | 203 km/h | 222 km/h | 1.23 | 11 |
 | 26 | 205845 | Rallye | Winter | 1038 | 19.90 | 22.11 | 24.76 | 151 km/h | 193 km/h | 1.20 | 9 |
 | 27 | 342803 | Bremsversagen | Insel | 1304 | 23.67 | 26.30 | 29.46 | 159 km/h | 223 km/h | 1.17 | 8 |
-| 28 | 491049 | Formel 1 | Ägypten | 1260 | 18.18 | 20.19 | 22.62 | 201 km/h | 317 km/h | 1.29 | 14 |
+| 28 | 491049 | Formel 1 | Ägypten | 1260 | 18.03 | 20.03 | 22.43 | 201 km/h | 317 km/h | 1.29 | 14 |
 | 29 | 510422 | Mondrakete | Fabrik | 568 | 10.79 | 11.99 | 13.43 | 152 km/h | 333 km/h | 1.14 | 6 |
 | 30 | 657869 | Federleicht | Bergwerk | 1029 | 13.22 | 14.69 | 16.45 | 225 km/h | 244 km/h | 1.19 | 9 |
 | 31 | 737004 | 300 cc | Burg | 1202 | 17.80 | 19.78 | 22.15 | 195 km/h | 222 km/h | 1.16 | 10 |
@@ -975,7 +975,7 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 | 33 | 169591 | Bremsversagen | Moorhuhn X | 1304 | 21.09 | 23.44 | 26.25 | 179 km/h | 223 km/h | 1.17 | 10 |
 | 34 | 200401 | Mondrakete | Winter | 1105 | 16.26 | 18.06 | 20.23 | 197 km/h | 333 km/h | 1.12 | 8 |
 | 35 | 354742 | Rakete | Insel | 1424 | 21.83 | 24.25 | 27.16 | 189 km/h | 322 km/h | 1.15 | 11 |
-| 36 | 462138 | Federleicht | Ägypten | 1400 | 24.04 | 26.71 | 29.91 | 169 km/h | 244 km/h | 1.11 | 11 |
+| 36 | 462138 | Federleicht | Ägypten | 1400 | 23.11 | 25.67 | 28.75 | 169 km/h | 244 km/h | 1.11 | 11 |
 | 37 | 520706 | Wahnsinn | Fabrik | 525 | 8.59 | 9.54 | 10.68 | 177 km/h | 276 km/h | 1.24 | 10 |
 | 38 | 640680 | Rakete | Bergwerk | 1133 | 18.38 | 20.42 | 22.87 | 178 km/h | 322 km/h | 1.14 | 9 |
 | 39 | 741034 | Mondfahrt | Burg | 1347 | 24.49 | 27.22 | 30.48 | 159 km/h | 211 km/h | 1.23 | 10 |
@@ -983,7 +983,7 @@ richtig sortiert (wie in erweitert page)"; "tuning die werte unten nur geändert
 | 41 | 186769 | Formel 1 | Moorhuhn X | 1309 | 17.12 | 19.02 | 21.30 | 221 km/h | 317 km/h | 1.19 | 9 |
 | 42 | 292248 | Wahnsinn | Winter | 774 | 14.63 | 16.25 | 18.20 | 153 km/h | 276 km/h | 1.17 | 5 |
 | 43 | 309943 | Formel 1 | Insel | 1467 | 22.76 | 25.29 | 28.32 | 187 km/h | 317 km/h | 1.17 | 8 |
-| 44 | 405446 | Rakete | Ägypten | 1443 | 20.37 | 22.64 | 25.35 | 205 km/h | 322 km/h | 1.22 | 10 |
+| 44 | 405446 | Rakete | Ägypten | 1443 | 20.37 | 22.63 | 25.34 | 205 km/h | 322 km/h | 1.22 | 10 |
 | 45 | 598183 | Glatteis | Fabrik | 786 | 16.88 | 18.75 | 21.00 | 135 km/h | 211 km/h | 1.17 | 15 |
 | 46 | 685685 | Mondrakete | Bergwerk | 1000 | 15.02 | 16.69 | 18.70 | 193 km/h | 333 km/h | 1.20 | 9 |
 | 47 | 776554 | Glatteis | Burg | 1176 | 22.23 | 24.70 | 27.66 | 153 km/h | 211 km/h | 1.24 | 10 |
@@ -1463,6 +1463,8 @@ Built point by point in sub-sessions; a point that is built has its own section.
   finish and stay.
 - **Levels 3.1 and 3.5** (1178f0b) swapped their presets: 17 = 187944 Formel 1, 14 passes; 21 = 575846 Mondfahrt. `level_table.py` marks 21 with "!": no clean pass, most karts fall at 55/64
   of the lap. In two races with *Verbesserte Fahrer* all 24 passes got through, 23.3 to 42 s, median about 29 s with the falls. `LEVELS_CRC` 0x01C20D91.
+
+- **Ägypten** (314ded1): Ägypten since 1.14-pre463: laps, shape and REACH are the old ones minus the gain of the improved karts' line into the cave (cells 10 to 15 of 64). Eight slippery sets and Rallye keep the old shape (`CH_PACE_ROAD`, `CH_PACE_ROAD_SETS`; a key (3, s - CH_SET_COUNT) is a set). `test_pace_road` holds this list against `RT_GRIP`. Rakete has a shape of its own (old shape minus its gain). The columns "Bronze / best pass" of the level table compare with karts on the old line.
 
 **Themes** (6106b30):
 
