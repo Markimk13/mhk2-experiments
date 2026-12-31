@@ -103,6 +103,22 @@ Why it was traced: in the user's tuning-class championship of 2026-11-26 (Insel,
   - **Axis trap:** in `race_recorder.py` files the columns `fx fy fz` hold the kart's side axis, not forward (the velocity is at right angles to them); forward = up x side. `hit_tris.py` took them as forward until 2026-12-19, so its box was turned by 90 degrees for the user's recordings (fixed; `ai_race.py` files have the correct forward). In doubt, not re-run: its counts for the user's recordings of 2026-12-05 above ("the other hard hits of the evening": visible walls, 5 with nothing near, 2 low steps). The results from `ai_race.py` files stand.
 - **Steering jumps of the computer karts.** 131 of 328 hard hits of the computer karts on level07 had a steering jump > 0.5 one frame before (base rate 0.4 % of frames), mostly 1 -> -1 or 1 -> 0, but at the visible walls (x 269 z 250, x -350 z 90): the AI swerves as it meets the wall, so cause and effect are not separated. The player's hits show no link (2 of 98, base rate 1.8 %). karts.txt "extra steering torque" (3) is a torque while steering; the impulse term is 0 (0x43F848).
 
+### Sumpf in the user's races of 2026-12-30 (38:49, 39:02, 39:16; 32e61b9)
+
+- 38:49 (222625, t 8.655): the fold at (-252.5..-253.9, -90.4..-94.5), 14.3 degrees; the game switches edges off up to 11.5. False contact asked 0.200, the real one beside it 0.051. Now off (`FOLD_EDGE`, `road_flags` in payload/water.py, Sumpf only).
+- 39:02 (222640, t 7.84): a flat triangle whose edge was off; the middle of the first two points lay 17 mm inside, another point on the edge. `seam_edge` now also asks the edge the contact leans over most.
+- 223725 t 8.3675: a contact at the whole face, face bit off, leaning 34 degrees. Now asked too, only from a lean of 0.1 (6 degrees) up: with 0.2, 115 of 400 placements round 39:02 still had a false contact (lean 0.19), with 0.1 it is 1 (old build 143).
+- 39:16: only the post. (-52, -104): a real kink of 26 degrees (18 kicks of the user, median 33 km/h).
+- The user's recordings since 2026-12-21: 419 kicks in 1.0 million steady steps, nearly all at real road faces. Burg's climb has none: #32 does not explain it.
+- `contact_host.py` tracks 01..08: 1.84 million contacts, 17,322 changed, 0 unexpected; all edges on: 0 changed. On five of the user's drives (Burg three, Sumpf two) 1 to 3 of about 700 to 2900 contacts change.
+- In the game: `seam_drop.py` at 39:02 (t 7.8467, tuning 155,200,100,...): 23 jumps in 97 tries -> 1 in 43. The hard hit of 38:49 did not come in the replay with either build, so that spot is checked only offline
+  (false contacts in 25 of 400 placements -> 0) and by the live flags (exactly the two bits of the fold differ, 127,182 triangles read). A small real bump stays there: the fold itself.
+- Climb with the final build: Kröt 243/193/215/188, Moorhuhn 247/213/230/210, 150 cc 163/151/146/133: as before. Races on Sumpf, Insel, Burg (55 s, 6 computer karts, 200 FPS, Sumpf and Burg also 60 FPS): laps, resets,
+  depth in the road within the spread; kicks counted as false 1 + 3 on Sumpf (old 2 + 2), 0 on Insel (2), 6 on Burg (5). With the variant without the limit, those left in Burg's and Sumpf's races stood beside a real contact of about the same size; not looked at one by one for the final build.
+  Time trial on Sumpf, computer at the wheel, one run each: 0 kicks both, 2.04 -> 1.82 laps (3 resets instead of 1), not repeated.
+- **Trap:** a test build of `bsp_edge_flags.py`'s flags needs `FOLD_OFF=1` in `seam_cause.py` since this commit. The live flags differ from the copy in about 2,200 of 126,000 triangles of Sumpf (as before).
+- Tools: `climb_test.py`, `seam_cause.py --list`, `seam_drop.py` prints the change of the speed.
+
 ## Archives
 
 - `data\mhk2-NN.dat`, mounted newest first, later files replace earlier ones (V1.1 = `mhk2-01.dat`). Format (`datlist.py`): 0x40 header (magic "Moorhuhn Kart 2" padded to 0x20, count, alignment 0x100), then per entry 0x80 bytes (name to 0x68, offset, size, rest zero), data aligned to 0x100. The writer `datpack.py` exists (used for the Insel post test, see above).
@@ -157,3 +173,41 @@ Variants as a setting (see "Track variants" above; files only if the setting rou
 - **Other tracks** (`road_gaps.py` over the recordings: the gap under driven places; then races at 200 % with Formel 1): Ägypten (level04) has its water 0.27 under the road at x -28..30, z 285..302 (y -1.43): 48 falls there in 75 s -> 0 in 70 s. Its mesh is 16 triangles over the pits, all lowered by 0.25 (87 of 13412 points are shallower than that). level02 at (-166, 7.08, 0) 0.20 but only 4 places, level03 0.28 and level06 at (195, 0.25, -66) 0.25: no fall at these places in a race at 200 % (level02 one, 10 units away), not changed. The others have no gap under 0.28. The border plane lies close under the road on Sumpf only.
 - **Every mode and class since the follow-up** (user, 2026-12-20: "time trials can get that fix too, so 100% size in championship should never be different from time trials in such physics things"). `water_on` asks only for the level. **The general rule: a kart of 100 % never has another track or other physics of this kind in a championship than in a time trial, duel or challenge.** A fix of the track or the physics gets no condition on the mode. Checked on that day: no other fix has one. What only championships have are settings (*Gegner*, *Größe*, *Items*), what only the tuning class has are its values and their rules (`downforce_cap`, `drive_grip`, gravity).
   - Measured (`water_test.py drop 100 --mode 0 --cls 4` and `--mode 4`, V1.0 data, one kart set down 0.6 above the place): fell on the road (bridge, shortcut, start; the rest drove on), game's meshes -> lowered: 250 cc time trial 5 of 26 -> 0 of 26 (bridge 4 of 5 -> 0 of 5), random challenge on Sumpf (tuning set of the draw) 7 of 14 -> 0 of 34. Open water the same with both: deep 1 and 3 fell every time, deep 2 and "0.41 deep" partly not (the kart lands on the bank there, also with the game's water). `water_test.py mesh`: the meshes are lowered in modes 0 and 1, classes 2, 4 and 5. The test's computer driver moves the kart, and the far set-downs of a first try were undone by the physics in the next frame: only places near the kart's path progress work (the step `drop`).
+- **Bergwerk and Winter** (2026-12-30, user: "bergwerk stelle bei der rundbrücke wenn zu schnell, fällt man ins nichts wie früher bei sumpf").
+  Bergwerk's water (`collision_drop`, y -0.01) lies 0.17 to 0.19 under the foot of the wooden ramp (191, 0.18, -64). In the user's race (50 karts,
+  400 %) 56 falls there with wheels down, 3 of them the player's, at 70 to 500 km/h: the size, not the speed. Winter's pond at (-168, 6.2, 4) lies 0
+  to 0.4 under the road round it: 15 falls in a race at 400 %. `WATER_LEVELS` lowers both by `WATER_LOW`, in every mode.
+- Measured (`water_test.py race`, Rakete values of the user, 40 karts; falls / visits, before -> after): ramp 400 % 13 of 60 -> 0 of 99 (two races),
+  200 % 3 of 54 -> 0 of 50, 100 % 0 of 58 -> 0 of 61. Pond 400 % 3 of 79 -> 0 of 66. `dash` (100 to 500 km/h, level and landing): no
+  fall at 100 and 200 % even with the game's water. Shallow water (< 0.25) on both tracks lies only beside deeper water. Karts of 50 % set down in Winter's open
+  water: 12 fell before, 10 after. Falls into open water in `combos_fall.py`: Bergwerk 44 -> 54, Winter 40 -> 36.
+- **Do not make `DEEP_ROOM` smaller**: at 0.2 karts of 400 % stood in Sumpf's open water ("deep 2": 16 falls -> 0).
+- **Open: the low bridge of Sumpf at 400 %** with the heavy values of `water_test.py` (180,325,50,...): 10 falls and 19 to 33 put-backs in about 50
+  visits, the same before and after. Not changed.
+- `water_test.py drop`: a kart set down far from its place is sometimes put back by the physics in the same frame; the tool now tries again.
+
+## Burg: the roundabout and the climb (2026-12-30, nothing changed)
+
+- **The roundabout's outer rim is a normal wall** (2026-12-30, user: "wurde man auf diesem kreisel extrem abgelenkt"): the parapet, material 20, a flat face from (80, 235.55) to
+  (102.7, 235.0), about 0.8 high. 25 hits of the user there: the speed left is the part along the wall (median 1.00 of it, elsewhere 1.01), the kart
+  turns by 27 degrees (median, elsewhere 28). No hidden face or seam. Not changed.
+  Two of the 25 lost clearly more (20261230_222958: 404 -> 227 km/h, 66 % of the part along the wall; 20261226_183218: 77 %). In the first, the kart was pressed into the road
+  (wheel load 810 instead of 130) and lifted its rear wheels, while it touched the slanted lower edge of the parapet (normal y -0.83). Other hits touched that edge
+  without an extra loss. Not followed further.
+
+### The climb without Turbo
+
+- User, 2026-12-30: "unten hab ich 250 und dann ist es gefühlt hügelig ... und man hat dann nicht mal mehr 200 drauf"; suspected #32 or the size code. **Not a regression.**
+  `climb_test.py` (new; path 0.19 to 0.30, Kröt, Federleicht, 200 FPS, entry 240 km/h, 10 runs each, medians km/h at path 0.20 / 0.24 / 0.28 / lowest):
+  1.10 244/198/214/184; 1.13 243/195/222/189; before 5d54b11 244/200/219/194; 4d53ec9 245/199/222/192; before 5274ec7 244/199/221/193; b1dc363 243/200/218/195;
+  before f82014e 245/194/216/187; f82014e 244/197/219/193; before b93d92f 244/199/220/194; 9d1c383 244/195/222/191; 629c917 243/198/217/190; without the seam fix 243/194/220/188; without hide_faces
+  243/194/217/189; without seam, faces and size code 244/198/217/190. Runs of 629c917: 188 to 204 at 0.24. 1.10 is also "before 3aeda04".
+- 150 cc: original at 60 FPS 159/142/140/121, 629c917 at 60 FPS 158/143/139/122, at 200 FPS 163/150/146/134, 1.10 at 200 FPS 164/150/145/133. The original at 200 FPS left the line in all 10 runs; 629c917
+  with the physics switch off, the stand-in for it: 129/121/120/95.
+- **Frame rate:** at 60 FPS the light kart keeps its speed: 246/248/267/226 and 253/259/269/228 (two series, 7 and 4 finished runs), 100 FPS 245/204/227/200, 144 FPS 245/201/225/195. Moorhuhn 200 FPS 246/212/231/207.
+  250 cc: no difference (200 FPS 182/172/170/158, 60 FPS 185/171/170/157). The 60-FPS switch makes the springs equal, not the chassis contact; why the jump lies between 60 and 100 FPS was not traced.
+- **Where the thrust goes** (model of the top speed, Kröt, Federleicht, 200 km/h, units/s²): thrust 219; chassis on the road 161; air 14; slope 4 to 5 (gravity 150 %); left for curve, dips and bumps 20 to 48, most at path 0.23 to 0.24 where the
+  road bends upward. Gewicht 25 % has a quarter of the springs' force while the downforce stays, so the box lies on the road. At Gewicht 100 % the rubbing is 29 of 55. The gear is not the limit: 3187 rpm. The split between curve and bumps was not measured.
+- Choices for the user, nothing changed: more Gewicht or less Anpressdruck in Federleicht, or the medal time.
+- A lead, not used: contacts at the whole face of a triangle whose face bit is off keep the box's own direction (mostly under 2 degrees off). Giving them the triangle's normal changes 15 % of the contacts and makes Kröt
+  faster on the climb: 252/208/221/203 (6 runs, no overlap with the old build at 0.20). It would shift top speeds and lap times everywhere, so it is not in the fix.

@@ -49,7 +49,7 @@ and the update button" -> button at y 515, version line 540 -> 552.
 | 0x885220..0x8853DF | power-up hits HT (1.12): +0 popup queue (64 bits), +8 karts hit (0..31, debug display), +0Ch unused since 1.14 (laps per kart: `km_lapmask`), +14h rocket that reached the player, +18h..+20h last hit (tests), +24h..+2Ch page of achievements, +30h..+3Ch left / right on buttons (NAV_PEND, NAV_PAGE, NAV_ITEM, NAV_MENU), +40h PU_TAB (12 x 20h) |
 | 0x885404 | hide_faces counter (tests) |
 | 0x885410..0x88542F | debug display (1.13): DBG_CRASH_T, _ANIM, _PREV, DBG_USED_T, _ITEM, DBG_HIT_T, _TYPE, DBG_GIVEN_T (race clocks of the last counted event; the race recorder reads them) |
-| 0x885430..0x88547F | achievements of one race (1.13): RT_LAPS, RAM_T and RAM_ANIM (unused since 1.14: `km_ram_t`, `km_ram_anim`), RT_BEHIND_T, RT_CAN_T, Geschenkesammler BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK |
+| 0x885430..0x88547F | achievements of one race (1.13): RT_LAPS, RAM_T and RAM_ANIM (unused since 1.14: `km_ram_t`, `km_ram_anim`), RT_BEHIND_T, RT_CAN_T, Geschenkesammler BOX_FULL, BOX_MASK, BOX_LAP, BOX_OK; 0x885444..0x88544F the held top speed (1.14: RT_LOW0, RT_LOW1, RT_LOW_T); free: 0x885450..0x885467 |
 | 0x885480 | RT_VTOP (1.13): player 1's speed for the top speeds, its rise limited (TOP_RISE) |
 | 0x885484 | HS_MUSIC (1.13): the highscore music object the result pages started (the restart fix) |
 | 0x885488..0x885493 | the cheer of an achievement (1.14, #41 point 5): CHEER_N (cheers played), CHEER_OBJ (the last sound object), CHEER_SKIP (left out: player 1's kart shouted itself); tests |
@@ -694,6 +694,11 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   with RT_VTOP = min(v, RT_VTOP + TOP_RISE * step), TOP_RISE 15 units/s per s; distance keeps
   the raw v. Check (`runs/topfix_*.log`, Rakete, physics60): Winter raw 305.7, RT_TOP 304.3;
   Insel two players raw 409 (crash with the can), RT_TOP 313; `stats_test.py` 89/89.
+  - **The held speed** (2026-12-30, user: "spitze nicht über 400 km/h?"): RT_VTOP = min(v, max(RT_VTOP + 15 x step, held)), held = the lowest speed of the
+    current window of `TOP_HOLD` 0.1 s and the one before (`RT_LOW0`, `RT_LOW1`, `RT_LOW_T` at 0x885444..0x88544F; `model.counted_speed`).
+    The user's races, real / old / new: 461 / 358 / 457, 363 / 268 / 354, 376 / 310 / 374, 364 / 320 / 364, 471 / 415 / 471. Mean of 719 recordings: 52 -> 5 km/h below the
+    real one. A higher TOP_RISE alone (60) lets short pushes add to the top speed. Jolts in the user's recordings: median 0.07 s, 90 % under 0.17 s; one that lasts longer than
+    0.1 s can count. Check: `speed_spike.py`, every frame equals the model (about 18,900 frames, 60 and 200 FPS); 250 cc on track 3: raw 360 in a crash, counted 218.
 - One game exit while a duel loaded (100 cc, Bergwerk, V1.1 data, 200 FPS, after a 200 cc
   championship in the same process; R3a). No WER report, log overwritten; not seen again in 11
   later duel / 2P loads of the same setup. `e2e_race.py` now keeps the log (`<nn>_crash_log.txt`).
