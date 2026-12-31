@@ -37,11 +37,11 @@ CH_LEVELS = (
     (727496, "200 cc"),
     (846854, "200 cc"),
     # pack 3: levels 17 to 24, shown as 3.1 to 3.8
-    (187944, "Mondfahrt"),
+    (187944, "Formel 1"),
     (282477, "Bremsversagen"),
     (301416, "250 cc"),
     (441878, "Schwergewicht"),
-    (575846, "Formel 1"),
+    (575846, "Mondfahrt"),                 # (level_table.py finds no clean pass: most karts fall at 55/64 of the lap; 23.3 to 42 s with that)
     (660037, "Schwergewicht"),
     (752344, "Rallye"),
     (809474, "250 cc"),

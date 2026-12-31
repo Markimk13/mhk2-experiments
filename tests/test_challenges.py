@@ -356,7 +356,7 @@ class Week(unittest.TestCase):
         self.assertEqual(model.challenge_week_days(7, monday + 6, monday + 7), 0)
 
 
-LEVELS_CRC = 0xC2656D19                    # zlib.crc32(repr(CH_LEVELS).encode()): change it together with the table
+LEVELS_CRC = 0x01C20D91                    # zlib.crc32(repr(CH_LEVELS).encode()): change it together with the table
 MONTHS_CRC = 0xDF9451E6                    # ... of the stretches of 2026-12 to 2028-11: they are the same for everybody, so never change them
 
 
