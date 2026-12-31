@@ -477,6 +477,19 @@ these races, it knows:
 - the time that the standing start costs with each set (0 to 3 seconds),
 - a factor for each driver (within 2 %).
 
+The factor of the driver counts only in a daily challenge, where the draw chooses the driver. A player loses more time with a slow
+driver than the computer karts do. So the medals give some drivers more time than these races did:
+
+| Driver | Factor in the races | Factor for the medals |
+| --- | --- | --- |
+| *Moorhuhn* | 0.988 | 0.988 |
+| *Lesshuhn* | 0.992 | 1.010 |
+| *Moorfrosch* | 1.011 | 1.040 |
+| *Pumpkin* | 1.003 | 1.020 |
+| *Snowman* (*Schneemann*) | 0.983 | 1.000 |
+| *Kröt* | 1.012 | 1.050 |
+| *Hank* | 1.011 | 1.011 |
+
 For the 19 presets, the patch ran 152 more races, one for each preset on each track. The pairs with unsure times got more races.
 28 of these pairs have their own spread of the lap time over the track, because very slow and very fast karts lose their
 time in other bends. When the other races of a pair predict a race, the time over a stretch is 2.2 % off in the middle.

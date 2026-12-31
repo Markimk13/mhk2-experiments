@@ -100,6 +100,14 @@ class Draws(unittest.TestCase):
             self.assertLessEqual(gold, silver)
             self.assertLessEqual(silver, bronze)
 
+    def test_medals_of_the_drivers(self):
+        """The factors of the drivers count only in a daily challenge, and give none less time than the computer karts' races did (user, 2026-12-30)."""
+        measured = (0.988, 0.992, 1.011, 1.003, 0.983, 1.012, 1.011)
+        self.assertTrue(all(new >= old for new, old in zip(model.CH_PACE_CHAR, measured)))
+        ref = [model.challenge_ref(0, 0.1, 0.5, char, 0) for char in (0, 5)]
+        self.assertAlmostEqual(ref[1] / ref[0], 1.050 / 0.988, 3)
+        self.assertAlmostEqual(model.challenge_ref(0, 0.1, 0.5, None, 0) * 0.988, ref[0], 3)
+
     def test_medals_of_a_preset(self):
         """A lap time in CH_PACE_PRESET is all that a preset's medals need; the player's driver does not count."""
         laps = tuple(tuple(50.0 if (t, k) == (2, 5) else 0.0 for k in CH_PRESETS) for t in range(8))

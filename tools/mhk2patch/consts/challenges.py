@@ -435,7 +435,10 @@ CH_PACE_LOSS = (0.73, 0.49, 0.44, 0.66, 0.72, 0.71, 0.49, 0.90, 0.57, 0.81, 1.96
     0.77, 1.11, 0.43, 0.92, 0.91, 1.19, 1.06, 0.61, 0.60, 1.03, 0.93, 1.07, 0.21, 0.82, 0.87,
     0.91, 0.43, 1.15, 0.65, 0.04, 0.35, 0.28, 0.41, 0.73, 1.16, 1.12, 0.42, 0.19, 0.54, 0.84,
     0.49, 1.35, 0.90, 0.41)
-CH_PACE_CHAR = (0.988, 0.992, 1.011, 1.003, 0.983, 1.012, 1.011)
+# No longer the pure measurement (0.988, 0.992, 1.011, 1.003, 0.983, 1.012, 1.011, which pace_fit.py and pace_pairs.py --tables still print):
+# in the user's runs of saved daily challenges with several drivers the slower ones lost more than the computer karts do, so all but
+# Moorhuhn and Hank have more time since 2026-12-31 (0 to 3.8 %). No medal became harder.
+CH_PACE_CHAR = (0.988, 1.010, 1.040, 1.020, 1.000, 1.050, 1.011)
 CH_PACE_SHAPE = (
     (147, 178, 176, 149, 173, 153, 164, 163, 180, 184, 156, 157, 152, 148, 146, 144, 144, 117,
      113, 121, 128, 109, 130, 145, 143, 144, 140, 109, 141, 171, 155, 154, 134, 173, 163, 165,

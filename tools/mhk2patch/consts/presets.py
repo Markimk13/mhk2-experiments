@@ -220,7 +220,7 @@ CH_PACE_COLS = CH_SET_COUNT + CH_N_PRESETS          # a row of the table in the 
 # metres / speed + CH_FLAT_START, and gold is at least CH_FLAT_MARGIN times it. Speed: the driver's top speed on the flat; where the
 # computer karts drive faster than that (light karts with a strong engine: 300 cc, Rallye, Jupiter), their fastest lap average / CH_FLAT_KARTS. A
 # random challenge counts the Moorhuhn (none is faster), a daily one the driver drawn: with 150 cc the Kröt needs 13 % longer at full
-# throttle, CH_PACE_CHAR has 2 %. The user's best runs of levels 1 to 5 took 1.00 to 1.06 times this run, level 2 1.03.
+# throttle, CH_PACE_CHAR has 6 % (by the measurement 2 %). The user's best runs of levels 1 to 5 took 1.00 to 1.06 times this run, level 2 1.03.
 # CH_FLAT_START: per set, then per preset, the seconds that the standing start costs minus what one Turbodose saves (can_model.py --tables).
 CH_FLAT_MARGIN, CH_FLAT_KARTS = 1.035, 0.97
 CH_FLAT_START = (

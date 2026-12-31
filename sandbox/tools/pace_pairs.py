@@ -26,7 +26,7 @@ CH_PACE_PRESET_LOSS. More folders after the first: repeated runs, merged with th
 and with its own.
 --tables: the patcher's lines CH_PACE_PAIR (lap per track and set), CH_PAIR_OUT (per track a
 64-bit mask, bit s = set s out), CH_PACE_LOSS (standing start per set, median over the pairs in
-the draw), CH_PACE_CHAR, CH_PACE_SHAPE (mean shape over the pairs in the draw).
+the draw), CH_PACE_CHAR (as measured; the patcher's has more time for the slow drivers), CH_PACE_SHAPE (mean shape over the pairs in the draw).
 """
 import glob
 import json

@@ -15,7 +15,8 @@ stretch, CH_PACE_SHAPE[t]), plus the standing start CH_PACE_LOSS[s], times CH_PA
   the geometric mean over all karts, divided by the mean over the characters.
 --check: leave-one-out over the tracks other than 0 and 4: each such run predicted with F fitted
 without it, the error of the lap and of random stretches (share 0.3..0.7, as the draw).
-Prints the Python lines CH_PACE_LAP, CH_PACE_SET, CH_PACE_LOSS, CH_PACE_CHAR, CH_PACE_SHAPE.
+Prints the Python lines CH_PACE_LAP, CH_PACE_SET, CH_PACE_LOSS, CH_PACE_CHAR, CH_PACE_SHAPE (CH_PACE_CHAR as measured; the patcher's has more
+time for the slow drivers).
 """
 import glob
 import json

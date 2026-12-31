@@ -301,6 +301,9 @@ versions stay.
 - **Challenges:** *Täglich* has one of the presets every other day, and a *Mix* on the other days. Its driver
   is still the same for everybody.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
+- **Challenges:** the medals of *Täglich* (daily) give five drivers more time: *Kröt* 3.8 %, *Moorfrosch* 2.9 %, *Lesshuhn*,
+  *Pumpkin* and *Schneemann* about 1.8 %. No medal became harder, and your times of earlier days can have a better medal now.
+  ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#medals)
 - **Challenges:** challenges with a preset have medals too, with their own times for each preset and track. No gold time is faster
   than a run at full speed with one *Powerdose* (power can). *Täglich* skips presets that do not work on its
   track, and the Schneemann on *Sumpf* (swamp).
