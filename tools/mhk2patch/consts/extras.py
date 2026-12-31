@@ -1157,6 +1157,29 @@ LOGO_CROPS = ((0x0041110B, 350.0, "credits"), (0x0041114A, 128.0, "sub-menus")) 
 LOGO_CROP_UV = (0x00411128, 0x00411167)                                             # push 1.0: the height in the picture
 LOGO_UV_CALL, RECT_SET = 0x00411100, 0x0050A800     # the main menu's picture part; Rect::Rect(x, y, w, h), thiscall
 
+# The finish line of a challenge (1.14, #35, user 2026-12-31: "ziellinie reicht glaub ich"; payload/finish_line.py): FIN_ROWS x FIN_COLS squares across
+# the road at the place of the path where the clock stops, drawn behind the track in every frame (FIN_SITE) the way the game draws a kart's shadow.
+# The clock stops when the kart's own point is FIN_LEN on, and the game takes the nearest point of the road's middle line for it (0x443D00, in steps of
+# 0.67 units), so the line is straight across that middle line. The picture has an empty edge, because the game stretches the edge of a picture over the rest of a triangle.
+FIN_SITE, WORLD_RENDER = 0x00481698, 0x00527E30         # World::Draw's call of RpWorldRender (cdecl: the world)
+PATH_POINT, FIN_PATH = 0x004438D0, 0x1C                 # TrackPath::Point (thiscall: out, place 0..1 (any float), across 0 left .. 1 right, tangent or 0); the path in CarManager
+GROUND_RAY = 0x004923C0                                 # (from, to, hit), callee pops: al = 1 and hit = point, normal, part of the way
+PT_PAINT = 0x0047A300                                   # ProjectedTexture: (matrix, box, fade distance), thiscall
+PT_RASTER, PT_ALPHA, PT_BLEND = 0x2C, 0x44, 0x58        # ... its picture, its opacity, the blend of source and target
+BLEND_ALPHA, BOX_KIND = 5, 4                            # rwBLENDSRCALPHA (the next one is its inverse), rpINTERSECTBOX
+D3D_STATE, D3D_ZBIAS = 0x0053E960, 0x2F                 # (state, value), cdecl: a little nearer than the road, as the shadows
+RACE_STATE_VT = 0x00595D44                              # the vtable of the race among the game states (MAIN_PROGRAM +4)
+FIN_RASTER = 0x00885450                                 # the picture's raster (finish_load)
+FIN_PICTURE = "mhkline"
+FIN_W, FIN_H, FIN_COLS, FIN_ROWS, FIN_CELL = 128, 32, 8, 2, 8      # the picture, its squares, the pixels of a square
+FIN_X, FIN_Y = (FIN_W - FIN_COLS * FIN_CELL) // 2, (FIN_H - FIN_ROWS * FIN_CELL) // 2
+FIN_LIGHT, FIN_DARK, FIN_EMPTY = 0xE0F0F0F0, 0xE0101010, 0x00808080         # A R G B
+FIN_STEP, FIN_NEAR, FIN_STEP_MAX = 0.0004, 0.5, 0.05    # so far before and behind the line two points of the path give its direction, twice as far while they are nearer than FIN_NEAR to each other
+FIN_DEEP_MIN = 0.7                                      # half its depth on a narrow road (else the squares are square)
+FIN_UP, FIN_DOWN = 3.0, 15.0                            # the ray down to the road: from so far above the path, so long (from 5 it hits roads above; from 3 the right road at 99 % of all places)
+FIN_SIDE, FIN_SIDE_MAX, FIN_ROOM = 0.6, 2.5, 0.8        # the rays beside the middle, how far from its height they count; room above and below the ground
+assert FIN_X % (2 * FIN_CELL) == 0 and FIN_Y % FIN_CELL == 0
+
 # The key F12 (1.14, user 2026-12-31): a picture of the game as a PNG file (payload/screenshot.py). App::Show (0x47CED0) is the one way
 # every picture takes to the screen, its call at SHOT_SITE the one of the function around RwCameraShowRaster (thiscall, the camera).
 SHOT_SITE, CAMERA_SHOW = 0x0047CF4A, 0x0042B1C0

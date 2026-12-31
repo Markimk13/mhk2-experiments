@@ -199,6 +199,9 @@ month before (*Last month 11/2026*, *Vormonat 11/2026*). They are the same for a
   1000 to 1600 m long. On a short track it is shorter, at most 70 % of the track: on *Factory* (*Fabrik*) 504 to
   882 m. At 200 to 250 km/h, most stretches take 15 to 30 seconds.
 - **Metres to go.** The top left shows *340 m to go* (*Noch 340 m*) instead of the lap.
+- **The finish line.** Black and white squares lie across the road where the stretch ends. The clock stops when the middle of your
+  kart is over the line between the two rows. In the middle of a jump there is no road, so there are no squares. The
+  painted start line of the track stays where it is and does not count.
 - **The times.** The top right shows three lines: *Time* (*Zeit*), the time of the next medal and *Best Time*
   (*Bestzeit*), your best time of the challenge. The next medal is the one above your best time: *Bronze*, *Silver*
   or *Gold*. After you win gold, this line is gone. A challenge without medals never has it. There is no *Lap* (*Runde*), because a challenge has no laps.

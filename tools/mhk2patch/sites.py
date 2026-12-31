@@ -303,6 +303,7 @@ def site_patches(labels):
              "the drop of item %d: a special one farther back (Items)" % kind)
     jump(BALL_AHEAD_SITE, "68 " + struct.pack("<f", BALL_AHEAD).hex(" ").upper(), "ball_ahead",
          "a Glibberkugel thrown forward: farther before a big kart (Fahrer, Größe)")
+    retarget(FIN_SITE, WORLD_RENDER, "finish_world", "behind the track: the finish line of a challenge")
     call(HOLE_GROW, HOLE_GROW_ORIG, "hole_box", "Wurfloch: the box of its drawing grows with it")
     call(HOLE_FACE, HOLE_FACE_ORIG, "hole_face", "Wurfloch: no walls in its drawing")
     call(HOLE_ABOVE, HOLE_ABOVE_ORIG, "hole_above", "Wurfloch: its drawing goes uphill too")

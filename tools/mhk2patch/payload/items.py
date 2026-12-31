@@ -662,7 +662,7 @@ def emit_hole_look(a):
     a.jcc_short("je", "hole_face_done")
     a.raw("8B 47 %02X" % HOLE_FACE_CTX, "mov         eax,dword ptr [edi+%s]" % _imm(HOLE_FACE_CTX))
     a.raw("80 78 %02X 01" % PT_KEEP, "cmp         byte ptr [eax+%s],1" % _imm(PT_KEEP))
-    a.jcc_short("jne", "hole_face_done")                  # ZF clear: keep it
+    a.jcc_short("jne", "hole_face_line")
     a.raw("D9 03", "fld         dword ptr [ebx]")
     a.raw("D8 0F", "fmul        dword ptr [edi]")
     for off in (4, 8):
@@ -701,6 +701,10 @@ def emit_hole_look(a):
     a.label("hole_face_in")
     a.raw("5D", "pop         ebp")
     a.label("hole_face_done")
+    a.raw("C3", "ret")
+    a.label("hole_face_line")                             # a challenge's finish line: no walls; the karts' shadows keep all (ZF clear)
+    ins(a, f"cmp [eax+{PT_BLEND}],{BLEND_ALPHA}; jne hole_face_done; push {_f32(HOLE_STEEP)}; fld [esp]; pop eax; fcomp [ebx+4]")
+    fpu_flags(a, 0x41)
     a.raw("C3", "ret")
 
     # "All three corners above the texture's origin" (PF clear) drops a triangle: not for one that

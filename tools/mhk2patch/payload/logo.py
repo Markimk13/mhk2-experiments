@@ -11,7 +11,7 @@ def emit_logo(a):
     the image, and when LOGO_PICTURES has its name and height, blends the word into its pixels. logo.png
     becomes twice as high before: the logo, and below it the logo with the word."""
     a.label("logo_read")                        # cdecl: (name, mask) -> RwImage* or 0
-    ins(a, f"mov eax,[esp+4]; cmp [eax],{int.from_bytes(THEME_PICTURE[:4].encode(), 'little')}; je. theme_image")
+    ins(a, f"mov eax,[esp+4]; cmp [eax],{int.from_bytes(THEME_PICTURE[:4].encode(), 'little')}; je. theme_image; cmp [eax],{int.from_bytes(FIN_PICTURE[:4].encode(), 'little')}; je. finish_image")
     a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
     a.raw("FF 74 24 08", "push        dword ptr [esp+8]")
     a.call(IMAGE_READ)

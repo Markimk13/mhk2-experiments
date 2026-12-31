@@ -395,6 +395,9 @@ versions stay.
 - **Pause page:** it is shorter and has the same order in every mode: the class or the preset and the top speed, then a small gap, then the best time and the medal
   times or the changed settings of a championship. The tuning values, the track and the driver are gone, and *60-FPS-Fahrphysik* shows only when it is off. A challenge has the name
   that you see at the start of the race, or its seed. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Tuning class](docs/tuning-class.md#the-pause-page)
+- **Challenges:** a finish line of black and white squares lies on the road where the stretch ends. It is as wide as the road, and
+  the clock stops when the middle of your kart is over it. ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35))
+  → [Challenges](docs/challenges.md#the-race)
 - **Challenges:** the length of a stretch changes on every track now. Before, *Fabrik* (factory) always had 882 m, and
   now it has 504 to 882 m. *Täglich* has another track every day. ([#44](https://github.com/Markimk13/mhk2-experiments/issues/44))
   → [Challenges](docs/challenges.md#the-race)
