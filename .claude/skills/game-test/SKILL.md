@@ -88,6 +88,7 @@ By module of `tools/mhk2patch/payload/` (2026-12-30), when the change is inside 
 | `menu.py`, `update_check.py`, `language.py`, `font_letters.py` | `load_input_test.py`, `classtest.py update`, `language_test.py` |
 | `pics.py`, `logo.py` | `challenge_pics.py`, `logo_look.py` |
 | `finish_line.py` (the finish line on the road) | `finish_line.py` (`--drive`, `--things`), `challenge_two.py` (the way back to the menu) |
+| `challenges.py`: `ch_grid`, `grid_point` (the grid of a challenge) | `challenge_grid.py`, `challenge_two.py` (`round`) |
 | `screenshot.py` | `screenshot_test.py` |
 | `tour.py` | `tour_test.py` |
 | `challenge_unlock.py` | `challenge_unlock.py`, `challenge_tabs.py`, `challenge_two.py levels`, `ach_lists_test.py` |
