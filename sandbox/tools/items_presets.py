@@ -263,6 +263,7 @@ def main(out, parts):
         else:
             look(out) if x[0] == "look" else save(out, [int(e) for e in x[1:]] or [1, 3, 7, 8, 11])
     print("RESULT", "ok" if not FAILS else "FAIL: %d %s" % (len(FAILS), FAILS))
+    sys.exit(1 if FAILS else 0)
 
 
 if __name__ == "__main__":

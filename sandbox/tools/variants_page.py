@@ -458,6 +458,7 @@ def main(out, what):
     if "mouse" in what:
         mouse(out)
     print("RESULT", "ok" if OK[0] else "FAIL")
+    sys.exit(1 if not OK[0] else 0)
 
 
 if __name__ == "__main__":

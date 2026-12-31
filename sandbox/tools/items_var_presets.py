@@ -183,3 +183,4 @@ if __name__ == "__main__":
         name, _, entry = part.partition(":")
         {"list": test_list, "locked": test_locked, "race": test_race}[name](sys.argv[1], *([(int(entry.split(":")[0]),), *map(int, entry.split(":")[1:])] if entry else ()))
     print("RESULT", "ok" if not O.FAILS else "FAIL: %d %s" % (len(O.FAILS), O.FAILS))
+    sys.exit(1 if O.FAILS else 0)

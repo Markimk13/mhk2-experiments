@@ -83,3 +83,4 @@ os.makedirs(sys.argv[2], exist_ok=True)
 for n in sys.argv[3:] or ("0", "1", "2"):
     case(sys.argv[1], sys.argv[2], int(n))
 print("RESULT", "ok" if V.OK[0] else "FAIL")
+sys.exit(1 if not V.OK[0] else 0)

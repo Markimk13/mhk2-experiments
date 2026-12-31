@@ -443,7 +443,8 @@ def main():
     print("\n%d problem(s)" % len(problems))
     for p in problems:
         print("  -", p)
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

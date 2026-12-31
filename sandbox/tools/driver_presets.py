@@ -96,3 +96,4 @@ if __name__ == "__main__":
         name, *rest = part.split(":")
         {"list": test_list, "race": test_race}[name](sys.argv[1], *rest)
     print("RESULT", "ok" if not O.FAILS else "FAIL: %d %s" % (len(O.FAILS), O.FAILS))
+    sys.exit(1 if O.FAILS else 0)

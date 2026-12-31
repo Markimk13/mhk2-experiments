@@ -162,6 +162,7 @@ def main(out):
         g.kill()
     mouse_check(out)
     print("RESULT", "ok" if OK[0] else "FAIL")
+    sys.exit(1 if not OK[0] else 0)
 
 
 def mouse_check(out):

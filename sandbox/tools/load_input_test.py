@@ -119,11 +119,14 @@ def main():
     a = sys.argv[1:]
     mouse = "--mouse" in a
     builds = [x for x in a if not x.startswith("--")]
+    bad = 0
     for b in builds:
         page, sync, later = run(b, mouse)
         print("%-14s %s held in the first frames (sync frame %d): page %d -> %s; pressed again later: page %d -> %s" % (
             b, "left button" if mouse else "Enter", sync, page, "ok, main menu" if page == 0 else "OPENED page %d" % page,
             later, "ok, Rennmodus" if later == 4 else "NOT opened"), flush=True)
+        bad += page != 0 or later != 4
+    sys.exit(1 if bad else 0)
 
 
 if __name__ == "__main__":

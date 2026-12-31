@@ -46,6 +46,7 @@ def main():
     finally:
         C.restore()
     print("RESULT", "ok" if not T.OK[1] else "%d FAILED" % T.OK[1])
+    sys.exit(1 if T.OK[1] else 0)
 
 
 if __name__ == "__main__":

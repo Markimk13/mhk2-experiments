@@ -168,3 +168,4 @@ try:
 finally:
     T.restore()
 print("RESULT", "ok" if not bad else "FAIL %d" % bad)
+sys.exit(1 if bad else 0)

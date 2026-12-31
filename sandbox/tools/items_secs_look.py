@@ -219,6 +219,7 @@ def main(out, steps):
     finally:
         g.kill()
     print("RESULT", "ok" if OK[0] else "FAIL")
+    sys.exit(1 if not OK[0] else 0)
 
 
 if __name__ == "__main__":

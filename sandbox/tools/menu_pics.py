@@ -45,3 +45,4 @@ def main(out):
 os.makedirs(sys.argv[1], exist_ok=True)
 main(sys.argv[1])
 print("RESULT", "ok" if V.OK[0] else "FAIL")
+sys.exit(1 if not V.OK[0] else 0)

@@ -59,6 +59,7 @@ def main():
               % ("ok  " if good else "FAIL", name, char, got, got * 3.6, P.top_kmh(values, char), 100 * err, 100 * tol))
         ok, bad = ok + good, bad + (not good)
     print("%d checks ok, %d failed" % (ok, bad), flush=True)
+    sys.exit(1 if bad else 0)
 
 
 if __name__ == "__main__":

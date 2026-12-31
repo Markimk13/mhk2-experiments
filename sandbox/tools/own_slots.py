@@ -621,6 +621,7 @@ def main(out, parts):
         else:
             test_list(kind, out)
     print("RESULT", "ok" if not FAILS else "FAIL: %d" % len(FAILS))
+    sys.exit(1 if FAILS else 0)
 
 
 if __name__ == "__main__":

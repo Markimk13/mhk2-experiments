@@ -573,6 +573,7 @@ def main(out, what):
     for w in what:
         globals()[w](out)
     print("RESULT", "ok" if V.OK[0] else "FAIL")
+    sys.exit(1 if not V.OK[0] else 0)
 
 
 if __name__ == "__main__":

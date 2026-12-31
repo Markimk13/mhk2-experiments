@@ -228,7 +228,12 @@ def test_list(g, out, L, kind):
         sizes = list(g.read(km("km_size"), len(cs)))      # (as codes, like the preset's values)
         vals = P.char_preset_values(p)
         want = [vals[-1] if k == 0 else vals[3 * P.CHARS + c] for k, c in enumerate(chars)]
+        strs = list(g.read(km("km_str"), len(cs)))
+        want_str = [P.STR_CODES[v >> 8] for v in want]    # (the second byte of a stored size; STR_FOLLOW: nothing of its own to check)
+        want = [v & 0xFF for v in want]
         check("figl race with %s: the sizes %s, expected %s" % (L[name0 + p], sizes, want), sizes == want)
+        check("figl race with %s: the strengths %s, expected %s (0: as the size)" % (L[name0 + p], strs, want_str),
+              all(w in (P.STR_FOLLOW, s) for s, w in zip(strs, want_str)))
     else:
         cs = start_race(g, 2, 1)
         cells = P.item_preset_values(p)
@@ -266,6 +271,7 @@ def main(out, parts):
         finally:
             g.kill()
     print("RESULT", "ok" if not FAILS else "FAIL: %d" % len(FAILS))
+    sys.exit(1 if FAILS else 0)
 
 
 if __name__ == "__main__":

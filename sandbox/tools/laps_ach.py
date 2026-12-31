@@ -124,3 +124,4 @@ finally:
     g.kill()
     T.restore()
 print("RESULT", "FAIL %d" % bad if bad else "ok")
+sys.exit(1 if bad else 0)

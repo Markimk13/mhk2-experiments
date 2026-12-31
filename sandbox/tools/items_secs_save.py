@@ -93,3 +93,4 @@ finally:
     g.kill()
     C.restore()
 print("RESULT", "ok" if ok else "FAIL")
+sys.exit(1 if not ok else 0)

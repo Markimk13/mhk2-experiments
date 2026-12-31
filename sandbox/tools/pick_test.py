@@ -262,6 +262,7 @@ def main(out=None):
         g.kill()
     fails = [n for n, ok in results if not ok]
     print("%d checks, %d failed" % (len(results), len(fails)))
+    sys.exit(1 if fails else 0)
 
 
 if __name__ == "__main__":

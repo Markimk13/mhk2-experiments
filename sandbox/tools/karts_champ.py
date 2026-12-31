@@ -324,8 +324,8 @@ def main():
     real_drive = E.drive_race
     E.run_spec = run_spec
     sys.argv = [sys.argv[0], build, out] + specs
-    E.main()
+    return E.main()
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

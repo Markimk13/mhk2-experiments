@@ -59,4 +59,4 @@ def grid_check(g, km, stem):
 
 E.setup, KC.grid_check = setup, grid_check
 if __name__ == "__main__":
-    KC.main()
+    sys.exit(KC.main())

@@ -50,3 +50,4 @@ finally:
     g.kill()
     B.T.restore()
 print("RESULT", "ok" if not bad else "FAIL")
+sys.exit(1 if bad else 0)

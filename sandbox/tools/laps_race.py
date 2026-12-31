@@ -179,3 +179,4 @@ finally:
     gametexts.restore(kept_texts)
 fails += E.problems
 print("RESULT", "FAIL %s" % fails if fails else "ok")
+sys.exit(1 if fails else 0)

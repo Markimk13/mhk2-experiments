@@ -503,6 +503,7 @@ def main():
             except BaseException:
                 pass
     print("%d checks ok, %d failed" % tuple(OK), flush=True)
+    sys.exit(1 if OK[1] else 0)
 
 
 if __name__ == "__main__":

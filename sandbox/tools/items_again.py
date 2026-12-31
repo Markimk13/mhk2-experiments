@@ -122,6 +122,7 @@ def main(build, out, cases):
         O.check("settings.dat keeps its size", os.path.getsize(path), size)
     C.restore()
     print("RESULT", "ok" if not O.FAILS else "FAIL: %d" % len(O.FAILS))
+    sys.exit(1 if O.FAILS else 0)
 
 
 if __name__ == "__main__":

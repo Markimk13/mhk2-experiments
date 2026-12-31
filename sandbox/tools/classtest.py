@@ -2734,6 +2734,7 @@ def main():
             except BaseException:
                 pass
     print("%d checks ok, %d failed" % tuple(T.OK), flush=True)
+    sys.exit(1 if T.OK[1] else 0)
 
 
 if __name__ == "__main__":

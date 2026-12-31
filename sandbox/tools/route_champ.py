@@ -53,7 +53,7 @@ def main():
     made = []
     K.Km.__init__ = init
     try:
-        K.main()
+        return K.main()
     finally:
         for k in made:
             k.stop.set()
@@ -61,4 +61,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

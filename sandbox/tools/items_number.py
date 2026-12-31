@@ -410,3 +410,4 @@ if __name__ == "__main__":
         g.kill()
         B.T.restore()
     print("RESULT", "ok" if not R.bad else "FAIL %d" % len(R.bad))
+    sys.exit(1 if R.bad else 0)

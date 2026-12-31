@@ -93,6 +93,7 @@ def main():
     check("CHANGELOG.md has a section for %s" % version, section in changelog)
     check("... with its line \"In short\" (it comes at the release)", short)
     print("%d checks ok, %d failed" % tuple(OK))
+    sys.exit(1 if OK[1] else 0)
 
 
 if __name__ == "__main__":

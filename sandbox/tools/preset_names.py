@@ -210,3 +210,4 @@ if __name__ == "__main__":
         print("== " + part, flush=True)
         test(part, sys.argv[1])
     print("RESULT", "ok" if not O.FAILS else "FAIL: %d" % len(O.FAILS))
+    sys.exit(1 if O.FAILS else 0)

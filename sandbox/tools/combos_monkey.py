@@ -147,3 +147,4 @@ finally:
     g.kill()
     B.T.restore()
 print("game alive at the end:", alive)
+sys.exit(1 if bad or not alive else 0)
