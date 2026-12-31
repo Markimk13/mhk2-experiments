@@ -125,8 +125,8 @@ def emit_week_page(a):
     near(a, f"mov eax,[esp+{CENTS}]; test eax,eax; je wk_build_rows; xor edx,edx; mov ecx,6000; div ecx; push eax; mov eax,edx; xor edx,edx; mov ecx,100; div ecx; mov ecx,eax; pop eax")       # eax minutes, ecx seconds, edx hundredths
     text(R_TIME, TXT_WK_TIME, "eax", "ecx", "edx")
     # the four buttons, as on the tab Level; in the last week "Weiter" is a grey label
-    near(a, f"wk_build_rows:; mov eax,{TXT_WK_ROW}; call ch_rows; mov eax,{TXT_CHL_SEED}; mov edx,{CH_Y_BOTTOM}; call tune_button; mov eax,{f32(CH_X_BOTTOM[0])}; call st_last_x",
-         f"mov edx,{CH_Y_BOTTOM}; mov eax,{TXT_CH_SAVED}; push eax; call sv_saved; pop eax; jns wk_build_nosave; mov eax,{TXT_CH_SAVE}; call tune_button; jmp wk_build_go", "wk_build_nosave:; call tune_label",
+    near(a, f"wk_build_rows:; mov eax,{TXT_WK_ROW}; call ch_rows; call seed_button; mov eax,{f32(CH_X_BOTTOM[0])}; call st_last_x",
+         f"mov edx,{CH_Y_BOTTOM}; mov eax,{TXT_CH_SAVED}; push eax; call sv_saved; pop eax; jns wk_build_nosave; mov eax,{TXT_LV_NOSAVE}; call sv_open; jb wk_build_nosave; mov eax,{TXT_CH_SAVE}; call tune_button; jmp wk_build_go", "wk_build_nosave:; call tune_label",
          f"wk_build_go:; mov eax,{f32(CH_X_BOTTOM[1])}; call st_last_x; mov edx,{CH_Y_BOTTOM}; cmp {last},0; jne wk_build_over; mov eax,{TXT_NEXT}; call tune_button; jmp wk_build_back",
          f"wk_build_over:; mov eax,{TXT_WK_OVER}; call tune_label", f"wk_build_back:; mov eax,{f32(CH_X_BOTTOM[2])}; call st_last_x",
          f"mov eax,{TXT_BACK}; mov edx,{CH_Y_BACK}; call tune_button; mov eax,{CH_TAB_DAILY}; call ch_tabs; mov edx,{CH_Y_DRIVER}; mov eax,1; call ch_row_label",
@@ -134,7 +134,7 @@ def emit_week_page(a):
          f"mov eax,{TXT_WK_THIS}; add eax,{last}")
     add_text(a, "eax", [], CH_Y_HEAD, 3, LV_X_LIST)
     ins(a, f"xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_label", f"mov eax,[esp+{CNT + 12}]; mov ecx,[esp+{CNT + 8}]; mov edx,[esp+{CNT + 4}]; call ch_counts",
-        f"call ch_lines; call ch_row_cells; mov eax,{TXT_CH_TITLE}; call tune_title; mov eax,{PAGE_WK}; call tab_place; call hot_hint", f"call wk_next; mov {SEL},eax; add esp,{FRAME}; popad; ret 4")
+        f"call ch_lines; call ch_row_cells; mov eax,{TXT_CH_TITLE}; call tune_title; call ch_news; mov eax,{PAGE_WK}; call tab_place; call hot_hint", f"call wk_next; mov {SEL},eax; add esp,{FRAME}; popad; ret 4")
     assert TXT_WK_LAST == TXT_WK_THIS + 1
 
     # eax = "Weiter", or "Zurück" in the last week. Clobbers nothing else.
@@ -156,7 +156,7 @@ def emit_week_input(a):
          f"wk_update_go:; cmp [ebp+{m('km_wklast')}],0; jne wk_update_out; call ch_today; mov ecx,eax; mov eax,[ebp+{m('km_wkday')}]; call wk_open; jae wk_tab; mov eax,{PAGE_WK}; call ch_start; jmp wk_update_out")
 
     # The tab "Täglich" chosen (from ch_tab_go, with the registers of a page's input pushed).
-    ins(a, "wk_tab:; call wk_enter")
+    ins(a, f"wk_tab:; mov eax,{TOUR_CH_DAILY}; call tour_seen; call wk_enter")
     open_page(a, PAGE_WK)
     select_item(a, CHL_ITEM_TAB0 + CH_TAB_DAILY)
     ins(a, "call ch_keep; jmp. tune_out")

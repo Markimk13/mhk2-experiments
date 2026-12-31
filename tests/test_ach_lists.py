@@ -9,15 +9,15 @@ from mhk2patch.texts import text_overrides
 
 class AchLists(unittest.TestCase):
     def test_what_they_need(self):
-        self.assertEqual(K.ACH_LISTS, {"lv48": 48, "lvmonth": 24, "drivers7": K.CHARS, "mix10": 10})
-        self.assertFalse(set(K.ACH_LISTS) & set(K.ACH_NEED))                     # never hidden: challenges and time trials are open from the start
+        self.assertEqual(K.ACH_LISTS, {"lv48": 48, "lvmonth": 24, "drivers7": K.CHARS, "mix10": 10, "lvall": 48})
+        self.assertEqual(set(K.ACH_LISTS) - set(K.ACH_NEED), {"drivers7"})        # hidden until their challenges are open; a time trial always is
         self.assertTrue(all(thr is None for key, thr in K.ACHIEVEMENTS if key in K.ACH_LISTS))
 
     def test_bits(self):
         # a save of an older version has none of them
         for key in K.ACH_LISTS:
             self.assertEqual({K.ACH_REMAP[K.ACH[key]], K.ACH_REMAP3[K.ACH[key]], K.ACH_REMAP4[K.ACH[key]]}, {0xFF})
-        self.assertGreaterEqual(K.ACH["lv48"], len(K.ACHIEVEMENTS) - 4)
+        self.assertGreaterEqual(K.ACH["lv48"], len(K.ACHIEVEMENTS) - len(K.ACH_LISTS))
 
     def test_save_block(self):
         # behind everything else of its highscore entry, and inside it

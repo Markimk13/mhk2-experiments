@@ -5,7 +5,7 @@ import unittest
 
 import helpers  # noqa: F401 - puts tools on sys.path
 import mhk2patch.consts as K
-from mhk2patch.model import (tour_convert, tour_convert2, tour_faster, tour_goal, tour_keeps_values, tour_open, tour_start, tour_win,
+from mhk2patch.model import (challenge_presets_out, challenge_roll_offers, challenge_stage, challenge_two_levels, tour_convert, tour_convert2, tour_faster, tour_goal, tour_keeps_values, tour_open, tour_start, tour_win,
                              tour_win_tune, tour_win_vars)
 from mhk2patch.texts import TEXTS, text_overrides
 
@@ -14,9 +14,10 @@ class Tour(unittest.TestCase):
     def test_start_of_an_old_save(self):
         self.assertEqual(tour_start(0, 0), (0, 0))
         self.assertEqual(tour_start(2, 0b11), (1, 0))                  # championships won before: "Gegner" is open
-        self.assertEqual(tour_start(5, 0x3F), (K.TOUR_STEPS, K.TOUR_DONE_ALL))
+        self.assertEqual(tour_start(5, 0x3F), (K.TOUR_STEPS, K.TOUR_DONE_START))
         step, done = tour_start(5, 0x3F)
         self.assertTrue(all(tour_open(n, step, done, 5) for n in range(1, K.TOUR_PAGES + 1)))
+        self.assertFalse(any(tour_open(n, step, done, 5) for n in K.CH_STAGES))     # the challenges go by their medals
         self.assertEqual(tour_start(4, 0x20), (0, 0))                  # bit 5 comes from the tuning values
 
     def test_open(self):
@@ -156,8 +157,48 @@ class Tour(unittest.TestCase):
                 self.assertLessEqual(max(map(len, lines)), 62, (lang, k, max(lines, key=len)))
 
     def test_hidden_achievements(self):
-        self.assertEqual(set(K.ACH_NEED), set(K.ACH_TUNING))
-        self.assertTrue(all(1 <= n <= K.TOUR_PAGES for n in K.ACH_NEED.values()))
+        self.assertEqual(set(K.ACH_NEED), {*K.ACH_TUNING, *K.ACH_CHALLENGES})
+        self.assertTrue(all(1 <= n <= K.CH_STAGES[-1] for n in K.ACH_NEED.values()))
+
+    def test_challenges(self):
+        self.assertEqual([n for n in range(6) if tour_open(K.TOUR_CH, 0, 0, n)], [3, 4, 5])      # championship 2 of 150 cc; no tuning class
+        self.assertTrue(tour_open(K.TOUR_CH, 0, 1 << K.TOUR_CH, 0))
+        self.assertTrue(tour_open(K.TOUR_CH, 0, 0, 0, free=True))
+        self.assertEqual([challenge_stage(range(n)) for n in (1, 8, 9, 16, 17, 25, 33, 41, 48)], [0, 0, 1, 1, 2, 3, 4, 5, 5])
+        self.assertEqual(challenge_stage((0, 32)), 4)                   # a later group is open: those before it too
+        self.assertEqual(challenge_stage((0,), 1 << K.TOUR_CH_RANDOM), 3)
+        self.assertEqual(challenge_stage((0,), 0, True), 5)
+        for stage in range(6):
+            levels = range(8 * stage + 1)
+            self.assertEqual([n for n in K.CH_STAGES if tour_open(n, 0, 0, 3, levels=levels)], list(K.CH_STAGES[:stage]))
+        # an old save's mark opens every step of the settings, none of the challenges
+        self.assertEqual([n for n in range(1, 19) if K.TOUR_DONE_START >> n & 1], [7, 8, 9, 10, 11, 12])
+        self.assertEqual([n for n in range(1, 19) if K.TOUR_DONE_ALL >> n & 1], list(range(7, 19)))
+
+    def test_two_players(self):
+        self.assertEqual([challenge_two_levels(s) for s in range(6)], [16, 24, 32, 40, 48, K.LV_ALL])
+        names = [k for k in range(K.CH_N_NAMED) if not challenge_presets_out(0) >> k & 1]
+        self.assertEqual(sorted(TEXTS["de"]["presets"][k] for k in names),
+                         sorted([TEXTS["de"]["presets"][k] for k in K.TOUR_PRESETS] + ["50 cc", "100 cc", "150 cc", "200 cc", "250 cc"]))
+        self.assertEqual([k for k in range(32) if challenge_presets_out(1) >> k & 1 and k < K.CH_N_NAMED], [k for k in range(K.CH_N_NAMED) if TEXTS["de"]["presets"][k:k + 1] == ("Maximale Energie",)])
+        self.assertTrue(challenge_presets_out(2) >> K.CH_LIM_MIX & 1)
+        self.assertEqual(challenge_presets_out(3), 0)
+        for track in range(8):
+            for state in range(1, 200, 7):
+                first = challenge_roll_offers(track, 0, state, 0)
+                self.assertEqual(len(set(first)), 3)
+                self.assertTrue(set(first) <= set(names), (track, state, first))
+                self.assertEqual(challenge_roll_offers(track, 2, state, 3), challenge_roll_offers(track, 2, state))
+
+    def test_challenge_texts(self):
+        for lang in TEXTS:
+            t = dict(text_overrides(lang))
+            for k in range(K.TXT_CHU_TAB0, K.TXT_CHU_WON0 + 5):
+                self.assertIn(k, t, (lang, k))
+                self.assertNotIn(";", t[k])
+                self.assertEqual(t[k].count("%"), 2 if k >= K.TXT_CHU_WON0 else 0, (lang, t[k]))
+            for k in range(3):                                          # a locked tab: the look of a grey button, so that tab_place counts it
+                self.assertTrue(t[K.TXT_CHU_TAB0 + k].startswith("<color %s>" % K.BUTTON_GREY))
 
 
 if __name__ == "__main__":

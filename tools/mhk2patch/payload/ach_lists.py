@@ -1,7 +1,7 @@
-"""The achievements that follow from saved times and presets (1.14, #45): gold in all 48 levels ("lv48"), in all levels of one month
-("lvmonth"), a time of every driver in one list of the time trial ("drivers7"), ten different Mix presets ("mix10").
+"""The achievements that follow from saved times and presets (1.14, #45): gold in all 48 levels ("lv48"), a medal in all of them ("lvall"), gold in
+all levels of one month ("lvmonth"), a time of every driver in one list of the time trial ("drivers7"), ten different Mix presets ("mix10").
 
-The first three need nothing saved of their own. They are looked at when a run can have given them (ach_gold_run, ach_drivers_run), and once
+All but the last need nothing saved of their own. They are looked at when a run can have given them (ach_level_run, ach_drivers_run), and once
 for what a save had before this version (ach_first). Nothing of two players comes here: tp_promote and wk_run leave ch_promote before it.
 """
 from ..asm import _le as le
@@ -14,7 +14,7 @@ from .ops import at, ins
 def emit_ach_lists(a):
     m = lambda name, off=0: at(a, name, off)
     # -- the levels ----------------------------------------------------------------
-    # km_achg: how many of the 48 levels have gold; the same for this month or the one before, whichever has more. Both 0 without a file of the
+    # km_achg: how many of the 48 levels have gold, in the second byte how many have a medal; behind it the gold ones of this month or the one before, whichever has more. Both 0 without a file of the
     # levels (none is made). In the menu and in a challenge's race: there the challenge drawn, its settings in GameParameters and what lv_scan
     # knows of the list shown are as before, and so is every value of the draw (`race`). ebx = GameParameters, ebp = tune_T. Keeps every register.
     keep = (CH_DAY, CH_PRESET, CH_VER, "km_lvlist", "km_lvmonth", CH_ACTIVE)
@@ -27,7 +27,7 @@ def emit_ach_lists(a):
          *(f"mov eax,[ebx+{off}]; mov [esp+{SWAP + 4 * n}],eax" for n, off in enumerate(CH_SWAP)),
          *(f"mov eax,[ebp+{m(k)}]; mov [esp+{RACE + 4 * n}],eax" for n, k in enumerate(race)),
          f"call ch_arm; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; xor esi,esi",
-         f"ach_golds_list:; mov [ebp+{m('km_lvlist')}],esi; call lv_month; call lv_scan; mov eax,[ebp+{m('km_lvcnt', 12)}]; xor ecx,ecx; test esi,esi; je ach_golds_max; inc ecx",
+         f"ach_golds_list:; mov [ebp+{m('km_lvlist')}],esi; call lv_month; call lv_scan; mov eax,[ebp+{m('km_lvcnt', 12)}]; xor ecx,ecx; mov edx,[ebp+{m('km_lvcnt')}]; shl edx,8; test esi,esi; je ach_golds_all; inc ecx; jmp ach_golds_max", "ach_golds_all:; or eax,edx",
          f"ach_golds_max:; cmp eax,[ebp+ecx*4+{m('km_achg')}]; jbe ach_golds_next; mov [ebp+ecx*4+{m('km_achg')}],eax", f"ach_golds_next:; inc esi; cmp esi,{LV_LISTS}; jb ach_golds_list",
          *(f"mov eax,[esp+{KEPT + 4 * keep.index(k)}]; mov [ebp+{m(k)}],eax" for k in ("km_lvlist", "km_lvmonth")),
          f"cmp [esp+{KEPT + 4 * keep.index(CH_ACTIVE)}],0; jne ach_golds_race; call ch_disarm; call ach_golds_back; jmp ach_golds_end",
@@ -38,19 +38,20 @@ def emit_ach_lists(a):
          f"ach_golds_end:; add esp,{frame}", "ach_golds_out:; popad; ret")
     near(a, "ach_golds_back:", *(f"mov eax,[esp+{4 + KEPT + 4 * keep.index(k)}]; mov [ebp+{m(k)}],eax" for k in (CH_DAY, CH_PRESET, CH_VER)), "ret")
 
-    # The achievements of the levels, unless both are earned. ebx = GameParameters, ebp = tune_T. Keeps every register.
+    # The achievements of the levels, unless all three are earned. ebx = GameParameters, ebp = tune_T. Keeps every register.
     assert 32 <= ACH["lv48"] < ACH["lvmonth"] and ST["ach2"] == ST["ach"] + 4
-    both = (1 << ACH["lv48"] - 32) | (1 << ACH["lvmonth"] - 32)
+    both = sum(1 << ACH[key] - 32 for key in ("lv48", "lvmonth", "lvall"))
     near(a, f"ach_levels:; push eax; mov eax,[ebx+{ST['ach2']}]; and eax,{both}; cmp eax,{both}; je ach_levels_out; call ach_golds")
-    for k, key in enumerate(("lv48", "lvmonth")):
-        near(a, f"cmp [ebp+{m('km_achg', 4 * k)}],{ACH_LISTS[key]}; jb ach_levels_{key}; mov eax,{ACH[key]}; call st_unlock", f"ach_levels_{key}:")
+    for off, key in ((0, "lv48"), (1, "lvall"), (4, "lvmonth")):
+        near(a, f"cmp byte [ebp+{m('km_achg', off)}],{ACH_LISTS[key]}; jb ach_levels_{key}; mov eax,{ACH[key]}; call st_unlock", f"ach_levels_{key}:")
     ins(a, "ach_levels_out:; pop eax; ret")
 
-    # A challenge of one player is finished and its time is in the lists (ch_promote_done): with gold, it can be the last level. ebp = tune_T. Keeps
-    # every register.
-    ins(a, "ach_gold_run:; pushad")
+    # A challenge of one player is finished and its time is in the lists (ch_promote_done). With any time, when it is a level or one of a month, also
+    # when it was started on another tab (lv_which): after "Erfolge zurücksetzen" one level is enough, the medals stay (user, 2026-12-31).
+    # ebp = tune_T. Keeps every register.
+    ins(a, "ach_level_run:; pushad")
     t_mov(a, "ebx", GP_POINTER)
-    near(a, f"mov eax,[ebx+{PHANTOM_RUN + 0x58}]; call lv_medal; cmp eax,3; jne ach_gold_run_out; call ach_levels", "ach_gold_run_out:; popad; ret")
+    near(a, f"cmp [ebp+{m(CH_DAY)}],0; jne ach_level_run_out; cmp [ebp+{m(CH_LEVEL)}],0; jne ach_level_run_look; call lv_which; test eax,eax; je ach_level_run_out", "ach_level_run_look:; call ach_levels", "ach_level_run_out:; popad; ret")
 
     # -- the drivers ---------------------------------------------------------------
     # How many drivers have a time in a list of the time trial: ecx = the track (1 ..), edx = the class (0 .. 5), eax = the preset of the list or 0,
@@ -94,9 +95,9 @@ def emit_ach_lists(a):
     near(a, f"call st_init; cmp [ebx+{ACH_MIX}],{ACH_MIX_NEW}; jne ach_first_out; mov [ebx+{ACH_MIX}],{ACH_MIX_MAGIC}; call ach_levels; call ach_drivers_most; cmp eax,{ACH_LISTS['drivers7']}; jb ach_first_out; mov eax,{ACH['drivers7']}; call st_unlock",
          "ach_first_out:; popad; ret")
 
-    # The state on the page of achievements: ecx = one of the four: eax = how far it is, edx = what it needs. ebx = GameParameters, ebp = tune_T.
+    # The state on the page of achievements: ecx = one of the five: eax = how far it is, edx = what it needs. ebx = GameParameters, ebp = tune_T.
     # Clobbers ecx.
     a.label("ach_state")
     for key, call in (("drivers7", "ach_drivers_most"), ("mix10", "ach_mixes")):
         near(a, f"cmp ecx,{ACH[key]}; jne ach_state_{key}; call {call}; mov edx,{ACH_LISTS[key]}; ret", f"ach_state_{key}:")
-    near(a, f"call ach_golds; mov eax,[ebp+{m('km_achg')}]; mov edx,{LV_LEVELS}; cmp ecx,{ACH['lv48']}; je ach_state_out; mov eax,[ebp+{m('km_achg', 4)}]; mov edx,{LV_MONTHLY}", "ach_state_out:; ret")
+    near(a, f"call ach_golds; movzx eax,byte [ebp+{m('km_achg')}]; mov edx,{LV_LEVELS}; cmp ecx,{ACH['lv48']}; je ach_state_out; movzx eax,byte [ebp+{m('km_achg', 1)}]; cmp ecx,{ACH['lvall']}; je ach_state_out; mov eax,[ebp+{m('km_achg', 4)}]; mov edx,{LV_MONTHLY}", "ach_state_out:; ret")

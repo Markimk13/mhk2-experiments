@@ -28,6 +28,8 @@ def emit_data(a):
 
 
 def emit_tab_place(a):
+    # ecx = an item: "equal" when it is no tab: a label, but not a tab that is still locked, which is a grey button (item_grey). Keeps every register.
+    ins(a, "tab_there:; cmp [ecx],0; jne tab_there_out; push eax; call item_grey; pop eax; jne tab_there_no; test esp,esp; ret", "tab_there_no:; cmp eax,eax", "tab_there_out:; ret")
     # ecx = an item: its text's rectangle in pixels to edx. The renderer as tab_font sets it. Clobbers eax, ecx, edx.
     ins(a, f"tab_text:; push edx; add ecx,8; call {STR_CSTR}; pop edx; push eax; push edx; call {HUD_FONT}; mov ecx,eax; call {TEXT_RECT}; ret",
         f"tab_font:; call {HUD_FONT}; mov [eax+0x34],2; push {STR_FONT_WHITE}; mov ecx,eax; call {FONT_SET}; ret")
@@ -38,7 +40,7 @@ def emit_tab_place(a):
     ins(a, f"tab_place:; pushad; call tune_base; lea edi,[ebp+{at(a, 'tab_look')}]",
         f"tab_place_find:; mov ecx,[edi]; test ecx,ecx; je. tab_place_out; cmp ecx,eax; je tab_place_row; add edi,{ROW_SIZE}; jmp tab_place_find",
         f"tab_place_row:; sub esp,0x1C; call tab_font; fldz; fsub [edi+{GAP_}]; fstp [esp+{x}]; xor ebx,ebx")
-    item = lambda out: f"mov ecx,ebx; imul ecx,[edi+{STEP_}]; add ecx,[edi+{ITEM_}]; imul ecx,ecx,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; cmp [ecx],0; je {out}"
+    item = lambda out: f"mov ecx,ebx; imul ecx,[edi+{STEP_}]; add ecx,[edi+{ITEM_}]; imul ecx,ecx,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; call tab_there; je {out}"
     ins(a, f"tab_place_sum:; {item('tab_place_none')}; lea edx,[esp]; call tab_text",
         f"fld [esp+8]; fdiv [esi+{MENU_SCALE_X}]; fadd [edi+{GAP_}]; fadd [esp+{x}]; fstp [esp+{x}]",
         f"tab_place_none:; inc ebx; cmp ebx,[edi+{COUNT_}]; jb tab_place_sum",
@@ -57,7 +59,7 @@ def emit_tab_lines(a):
         f"tab_lines_find:; mov eax,[edi]; test eax,eax; je. tab_lines_out; cmp eax,ecx; je tab_lines_row; add edi,{ROW_SIZE}; jmp tab_lines_find",
         f"tab_lines_row:; mov eax,[edi+{COUNT_}]; dec eax; imul eax,[edi+{STEP_}]; add eax,[edi+{ITEM_}]; inc eax; imul eax,eax,{MENU_ITEM_SIZE}; add eax,[esi+0x134]; cmp eax,[esi+0x138]; ja. tab_lines_out",
         f"sub esp,{FRAME}; mov [esp+{RIGHT}],0; call tab_font; xor ebx,ebx")
-    ins(a, f"tab_lines_tab:; mov eax,ebx; imul eax,[edi+{STEP_}]; add eax,[edi+{ITEM_}]; imul eax,eax,{MENU_ITEM_SIZE}; add eax,[esi+0x134]; cmp [eax],0; je. tab_lines_next",
+    ins(a, f"tab_lines_tab:; mov eax,ebx; imul eax,[edi+{STEP_}]; add eax,[edi+{ITEM_}]; imul eax,eax,{MENU_ITEM_SIZE}; add eax,[esi+0x134]; mov ecx,eax; call tab_there; je. tab_lines_next",
         f"push eax; mov ecx,eax; lea edx,[esp+{TEXT + 4}]; call tab_text; pop eax",
         f"fld [eax+0x24]; fmul [esi+{MENU_SCALE_X}]; fadd [esp+{TEXT}]; cmp [esp+{RIGHT}],0; jne tab_lines_between; fst [esp+{FIRST}]; jmp. tab_lines_right",
         # the upright line: the texture turned by a quarter

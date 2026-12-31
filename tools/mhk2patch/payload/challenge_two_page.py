@@ -57,7 +57,7 @@ def emit_two_page(a):
     # CHL_ITEM_SEED..: the four buttons, in the places they have on the other challenge pages; empty labels in place of the tabs there, the driver, the
     # button "Regeln" above its line, the offers (TP_ITEM_OFFER0..). "Seed eingeben" is grey for who drives second,
     # it and "Neue Strecke" with the result
-    near(a, f"mov eax,{TXT_CHL_SEED}; mov edx,{CH_Y_BOTTOM}; call tune_button; cmp {phase},{TP_FIRST}; je tp_build_seed_x; call grey_last; tp_build_seed_x:; mov eax,{f32(CH_X_BOTTOM[0])}; call st_last_x",
+    near(a, f"call seed_button; cmp {phase},{TP_FIRST}; je tp_build_seed_x; call grey_last; tp_build_seed_x:; mov eax,{f32(CH_X_BOTTOM[0])}; call st_last_x",
          f"mov eax,{TXT_TP_NEW}; mov ecx,{f32(TP_X_NEW)}; cmp {phase},{TP_SECOND}; jne tp_build_middle; mov eax,{TXT_TP_GIVEUP}; mov ecx,{f32(TP_X_GIVEUP)}",
          f"tp_build_middle:; push ecx; mov edx,{CH_Y_BOTTOM}; call tune_button; cmp {phase},{TP_RESULT}; jne tp_build_middle_x; call grey_last", "tp_build_middle_x:; pop eax; call st_last_x",
          f"mov eax,{TXT_NEXT}; mov edx,{CH_Y_BOTTOM}; call tune_button; mov eax,{f32(CH_X_BOTTOM[2])}; call st_last_x",
@@ -74,7 +74,7 @@ def emit_two_page(a):
     add_text(a, TXT_TP_LEVEL, [(PRESET,)], CH_Y_HEAD)
     near(a, "tp_build_lines:; call ch_lines",
          f"cmp {phase},{TP_RESULT}; jne tp_build_title; mov [ebp+{m('km_chpics', 4)}],0",           # (nobody's driver)
-         f"tp_build_title:; mov eax,{TXT_CH_TITLE}; call tune_title; call hot_hint",
+         f"tp_build_title:; mov eax,{TXT_CH_TITLE}; call tune_title; cmp {phase},{TP_FIRST}; jne tp_build_keys; push {TOUR_CH_SEED}; call tour_open; jae tp_build_keys; mov eax,{TXT_CHU_WHY0 + 3}; call ch_news_add", "tp_build_keys:; call hot_hint",
          f"call tp_first; mov {SEL},eax; add esp,{FRAME}; popad; ret 4")
     # eax = the item selected when the page opens: "Weiter", or the first offer while the player still has to choose one. Clobbers nothing else.
     near(a, f"tp_first:; mov eax,{CHL_ITEM_NEXT}; call tp_ask; je tp_first_out; mov eax,{TP_ITEM_OFFER0}", "tp_first_out:; ret")

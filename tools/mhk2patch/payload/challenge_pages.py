@@ -149,7 +149,7 @@ def emit_draw(a):
     # What the player chose for random challenges (CH_PICK): eax = the preset (CH_PRESET_MIX: a Mix, any), ecx = the driver.
     # ebx = GameParameters, ebp = tune_T. Clobbers nothing else.
     ins(a, f"ch_pick:; call ch_pick_get; movzx eax,cl; cmp eax,{CH_PRESET_MIX}; je ch_pick_driver; cmp eax,{CH_N_NAMED}; jb ch_pick_driver; mov eax,{TUNE_PRESET_DEFAULT}",
-        "ch_pick_driver:; movzx ecx,ch; cmp ecx,7; jb ch_pick_out; mov ecx,[ebx+0x58]")               # the player's own
+        f"ch_pick_driver:; call preset_ok; je ch_pick_allowed; mov eax,{TUNE_PRESET_DEFAULT}", "ch_pick_allowed:; movzx ecx,ch; cmp ecx,7; jb ch_pick_out; mov ecx,[ebx+0x58]")               # the player's own
     t_active(a)
     ins(a, f"je ch_pick_out; mov ecx,[ebp+{at(a, CH_SAVE + 4 * CH_SWAP.index(0x58))}]", "ch_pick_out:; ret")
     # ecx = CH_PICK (with two players what that player picked, km_tpoff), or its default without the marker. Clobbers eax.
@@ -268,7 +268,7 @@ def emit_pages(a):
     a.raw("8B F1", "mov         esi,ecx")
     a.call("tune_base")
     t_mov(a, "eax", MAIN_PROGRAM)
-    ins(a, "test eax,eax; je. mode_build_done; cmp esi,[eax+4]; jne. mode_build_done; call ch_disarm")
+    ins(a, "test eax,eax; je. mode_build_done; cmp esi,[eax+4]; jne. mode_build_done; call ch_disarm; call lv_look")
     ins(a, f"mov ecx,[esi+0x138]; sub ecx,[esi+0x134]; cmp ecx,{MODE_ITEM_TAB2 * MENU_ITEM_SIZE}; jne. mode_build_done")
     item = lambda k, off=0: f"[ecx+{k * MENU_ITEM_SIZE + off}]"
     ins(a, f"mov eax,{MODE_ITEM_CH}; mov edx,{TXT_CH_MODE}; call ch_item_text",
@@ -277,6 +277,8 @@ def emit_pages(a):
         *(f"mov {item(k, 0x28)},{f32(y)}" for pair in MODE_ITEMS for k, y in zip(pair, MODE_Y)),
         f"mov edi,{MODE_ITEMS[1][0]}; cmp [ebp+{at(a, 'km_mode2')}],0; je mode_build_hide; mov edi,{MODE_ITEMS[0][0]}",
         "mode_build_hide:; mov eax,edi; call tp_no_item; lea eax,[edi+1]; call tp_no_item",
+        # not open yet: grey, the reason at the bottom of the page
+        f"push {TOUR_CH}; call tour_open; jae mode_build_open; mov eax,{MODE_ITEM_CH}; call grey_item", "mode_build_open:",
         # the selection
         f"mov eax,[ebp+{at(a, 'km_modeit')}]; cmp [ebp+{at(a, CH_FROM)}],0; je mode_build_last; mov [ebp+{at(a, CH_FROM)}],0; mov eax,{MODE_ITEM_CH}",
         f"mode_build_last:; test eax,eax; je mode_build_first; imul ecx,eax,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; cmp [ecx],1; je mode_build_select", f"mode_build_first:; mov eax,{sum(p[0] for p in MODE_ITEMS)}; sub eax,edi",      # (the first of the pair)
@@ -285,7 +287,7 @@ def emit_pages(a):
         f"mov eax,{TXT_MODE_PLAYERS_OFF + 1}; cmp [ebp+{at(a, 'km_mode2')}],0; je mode_build_tab2; mov eax,{TXT_MODE_PLAYERS + 1}",
         f"mode_build_tab2:; mov edx,{MODE_Y_TABS}; call tune_button",
         f"mov edx,{TXT_MODE_PLAYERS}; cmp [ebp+{at(a, 'km_mode2')}],0; je mode_build_tab1; mov edx,{TXT_MODE_PLAYERS_OFF}", f"mode_build_tab1:; mov eax,{MODE_ITEM_PLAYERS}; call ch_item_text",
-        f"mov eax,{PAGE_MODE}; call tab_place")
+        f"mov eax,{PAGE_MODE}; call tab_place; push {TOUR_CH}; call tour_open; jae mode_build_done; mov eax,{TXT_CHU_OFF}; mov edx,{MODE_Y_WHY}; call tune_label")
     a.label("mode_build_done")
     a.raw("61", "popad")
     a.raw("C2 04 00", "ret         4")
@@ -302,7 +304,7 @@ def emit_pages(a):
     a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
     a.call(ITEMS_CLEAR)
     ins(a, f"mov eax,{CH_TAB_RANDOM}; call ch_tabs")   # items 0..3: the tabs
-    ins(a, f"mov eax,{TXT_CHL_SEED}; mov edx,{CH_Y_BOTTOM}; call tune_button")
+    a.call("seed_button")
     # CH_ITEM_SAVE: "Speichern" after a draw, "Gespeichert" (a label) once saved, else an empty label
     a.raw("BA " + _le(CH_Y_BOTTOM), "mov         edx,%s" % _imm(CH_Y_BOTTOM))
     a.raw("B8 " + _le(TXT_OPT_EMPTY), "mov         eax,%s" % _imm(TXT_OPT_EMPTY))
@@ -368,7 +370,7 @@ def emit_pages(a):
     a.label("ch_lines_topped")
     ch_label(a, CH_Y_VALUES, CH_BUF)
     # the medals: three times into the strings at +0, +20h, +40h, their texts at +70h..+78h
-    ins(a, f"cmp [ebp+{at(a, 'km_lvlock')}],0; je ch_lines_medals; mov eax,[ebp+{at(a, CH_LEVEL)}]; dec eax; call lv_nums; push ecx; push eax; push {TXT_LV_WHY}; lea eax,[esp+{CH_BUF + 12}]; push eax; call tune_printf; add esp,16")
+    ins(a, f"cmp [ebp+{at(a, 'km_lvlock')}],0; je ch_lines_medals; mov eax,[ebp+{at(a, CH_LEVEL)}]; cmp eax,{1 << LV_MONTH_ID}; jb ch_lines_why; mov eax,{8 * len(CH_STAGES) + 1}; ch_lines_why:; dec eax; call lv_nums; push ecx; push eax; push {TXT_LV_WHY}; lea eax,[esp+{CH_BUF + 12}]; push eax; call tune_printf; add esp,16")
     ch_label(a, CH_Y_MEDALS, CH_BUF)
     ins(a, "jmp. ch_lines_done", f"ch_lines_medals:; cmp [ebp+{at(a, CH_MEDALS)}],0; je. ch_lines_done")
     medal_times(a, 0x70)
@@ -430,7 +432,7 @@ def emit_pages(a):
     a.label("ch_build_title")
     a.raw("B8 " + _le(TXT_CH_TITLE), "mov         eax,%s" % _imm(TXT_CH_TITLE))
     a.call("tune_title")
-    ins(a, f"mov eax,{PAGE_CH}; call tab_place")      # "Q / E", behind the items that have a number
+    ins(a, f"call ch_news; mov eax,{PAGE_CH}; call tab_place")      # "Q / E", behind the items that have a number
     select_item(a, CH_ITEM_RANDOM)
     t_active(a)
     a.jcc_short("je", "ch_build_done")
@@ -480,6 +482,7 @@ def emit_pages(a):
     a.raw("8B F8", "mov         edi,eax")
     a.raw("33 DB", "xor         ebx,ebx")
     a.label("ch_tabs_one")
+    ins(a, f"mov ecx,ebx; call ch_tab_open; jae ch_tabs_open; lea eax,[ebx+{TXT_CHU_TAB0 - 1}]; mov edx,{CH_Y_TABS}; call tune_label; jmp ch_tabs_next", "ch_tabs_open:")
     a.raw("8D 83 " + _le(TXT_CH_TAB), "lea         eax,[ebx+%08Xh]" % TXT_CH_TAB)
     a.raw("3B DF", "cmp         ebx,edi")
     a.jcc_short("jne", "ch_tabs_add")
@@ -487,6 +490,7 @@ def emit_pages(a):
     a.label("ch_tabs_add")
     a.raw("BA " + _le(CH_Y_TABS), "mov         edx,%s" % _imm(CH_Y_TABS))
     a.call("tune_button")
+    a.label("ch_tabs_next")
     a.raw("43", "inc         ebx")
     a.raw("83 FB %02X" % CH_TABS, "cmp         ebx,%s" % _imm(CH_TABS))
     a.jcc_short("jb", "ch_tabs_one")
@@ -577,6 +581,7 @@ def emit_input(a):
     # Enter on a row (the preset, the driver, the choice, the chance): as "down"
     ins(a, f"ch_update_down:; call ch_tab_key; jne. tune_out; mov eax,[esi+0x148]; sub eax,{CH_ITEM_ROW0}; mov edi,1; call ch_row_way; mov [esi+0x148],eax; jmp. tune_out")
     a.label("ch_update_random")
+    ins(a, f"mov eax,{TOUR_CH_RANDOM}; call tour_seen")
     t_store(a, CH_DAY, 0)
     a.call("ch_random_seed")
     a.call("lv_off")
@@ -592,7 +597,7 @@ def emit_input(a):
     a.call("ch_keep")
     a.jmp("tune_out")
     a.label("ch_update_list")                      # the list page, its newest entry drawn
-    ins(a, "call chl_newest; call chl_goto")
+    ins(a, f"mov eax,{TOUR_CH_SAVED}; call tour_seen; call chl_newest; call chl_goto")
     open_page(a, PAGE_CHL)
     select_item(a, CHL_ITEM_TAB0 + CH_TAB_LIST)
     a.call("ch_keep")
@@ -616,7 +621,7 @@ def emit_input(a):
         f"ch_keep_level:; cmp eax,{CH_BTN_MIDDLE}; jne ch_keep_level_next; mov ecx,[esi+0x134]; cmp [ecx+{CHL_ITEM_DELETE * MENU_ITEM_SIZE}],1; je ch_keep_there; mov eax,{CH_BTN_NEXT}",
         f"ch_keep_level_next:; cmp eax,{CH_BTN_NEXT}; jne ch_keep_there; mov ecx,[esi+0x134]; cmp [ecx+{CHL_ITEM_NEXT * MENU_ITEM_SIZE}],1; je ch_keep_there; mov eax,{CH_BTN_BACK}; jmp ch_keep_there",
         f"ch_keep_list:; cmp eax,{CH_BTN_MIDDLE}; jne ch_keep_next; mov eax,{CH_BTN_NEXT}",
-        f"ch_keep_next:; cmp eax,{CH_BTN_NEXT}; jne ch_keep_there; cmp [ebp+{at(a, CHL_COUNT)}],0; jne ch_keep_there; xor eax,eax",
+        f"ch_keep_next:; cmp eax,{CH_BTN_NEXT}; jne ch_keep_there; cmp [ebp+{at(a, CHL_COUNT)}],0; jne ch_keep_there; call chl_none; jmp ch_keep_set",
         f"ch_keep_there:; add eax,{CHL_ITEM_SEED}",
         "ch_keep_set:; mov [esi+0x148],eax; mov [esi+0x150],0x358637BD", "ch_keep_out:; ret")
     assert CH_BTN_SEED == 0 and CH_ITEM_BACK - CH_ITEM_SEED == CHL_ITEM_BACK - CHL_ITEM_SEED == CH_BTN_BACK
@@ -723,7 +728,7 @@ def emit_rows(a):
     # On Gespeicherte the preset is one of the entry's: its row begins with the driven ones, the best first (sv_step).
     ins(a, f"ch_pick_here:; call ch_pick; cmp [esi+0x140],{PAGE_CHL}; jne ch_pick_here_out; mov eax,[ebp+{at(a, CH_PRESET)}]; cmp eax,{CH_PRESET_MIX}; jb ch_pick_here_out; mov eax,{CH_PRESET_MIX}", "ch_pick_here_out:; ret")
     ins(a, f"ch_row_input:; push edi; mov edi,eax; call hot_take; test eax,eax; je. ch_row_keys; cmp eax,{HOT_STD}; je. ch_row_std; cmp edi,{CH_ROW_MODE}; je. ch_row_flip; ja. ch_row_chance_r",
-        f"call ch_pick_here; test edi,edi; mov edx,ecx; mov ecx,eax; mov eax,7; jne ch_row_random; cmp ecx,{CH_PRESET_MIX}; je. ch_row_mix; mov edx,ecx; mov eax,{CH_N_NAMED}", "ch_row_random:; call random_preset; jmp. ch_row_set",
+        f"call ch_pick_here; test edi,edi; mov edx,ecx; mov ecx,eax; mov eax,7; jne ch_row_random; cmp ecx,{CH_PRESET_MIX}; je. ch_row_mix; mov edx,ecx", f"ch_row_random_named:; push edx; mov eax,{CH_N_NAMED}; call random_preset; pop edx; call preset_ok; jne ch_row_random_named; jmp. ch_row_set", "ch_row_random:; call random_preset; jmp. ch_row_set",
         f"ch_row_chance_r:; cmp edi,{CH_ROW_TRAPS}; je. ch_row_traps; call mix_chance; mov edx,eax; mov eax,{CH_CHANCES}; call random_preset; jmp. ch_row_chance",
         f"ch_row_std:; cmp edi,{CH_ROW_TRAPS}; mov eax,0; je. ch_row_traps_set; mov eax,{CH_CHANCE_DEFAULT}; cmp edi,{CH_ROW_MODE}; ja. ch_row_chance; mov eax,0; je. ch_row_mode; mov eax,{TUNE_PRESET_DEFAULT}; test edi,edi; je. ch_row_set; mov eax,{CH_PICK_OWN}; jmp. ch_row_set", "ch_row_keys:")
     for name, step in ((STR_MENU_LEFT, -1), (STR_MENU_RIGHT, 1)):
@@ -735,7 +740,7 @@ def emit_rows(a):
         f"ch_row_step:; cmp edi,{CH_ROW_MODE}; je. ch_row_flip; jb ch_row_step_pick; cmp edi,{CH_ROW_TRAPS}; je. ch_row_traps; call mix_chance; add eax,edx; cmp eax,{CH_CHANCES}; jae. ch_row_none; jmp. ch_row_chance", "ch_row_step_pick:; push edx; call ch_pick; pop edx; test edi,edi; je ch_row_step_preset; mov eax,ecx; mov ecx,7; jmp ch_row_step_add",
         # the preset: the next one in the order of its list (CH_PRESET_ORDER, FFh at both ends), round; the driver goes round too
         f"ch_row_step_preset:; cmp [esi+0x140],{PAGE_CHL}; jne ch_row_step_order; call sv_step; cmp eax,255; je. ch_row_none; jmp. ch_row_own", f"ch_row_step_order:; lea ecx,[ebp+{at(a, 'step_order_chal')}]", "ch_row_step_find:; inc ecx; cmp byte [ecx],al; jne ch_row_step_find",
-        f"movzx eax,byte [ecx+edx]; cmp eax,255; jne ch_row_set; mov eax,{CH_PRESET_ORDER[0]}; test edx,edx; jns ch_row_set; mov eax,{CH_PRESET_ORDER[-1]}; jmp ch_row_set",
+        f"movzx eax,byte [ecx+edx]; cmp eax,255; jne ch_row_step_ok; mov eax,{CH_PRESET_ORDER[0]}; test edx,edx; jns ch_row_step_ok; mov eax,{CH_PRESET_ORDER[-1]}", "ch_row_step_ok:; call preset_ok; jne ch_row_step_order; jmp ch_row_set",      # (past what two players cannot choose yet)
         "ch_row_step_add:; add eax,edx; jns ch_row_step_top; lea eax,[ecx-1]", "ch_row_step_top:; cmp eax,ecx; jb ch_row_set; xor eax,eax",
         # eax = the new one: into CH_PICK, and the preset into CH_PRESET
         f"ch_row_set:; test edi,edi; jne ch_row_pick; cmp [esi+0x140],{PAGE_CHL}; je. ch_row_own", "ch_row_pick:; push eax; call ch_pick_get; pop eax; test edi,edi; jne ch_row_set_driver; and ecx,0xFFFFFF00; or ecx,eax; jmp ch_row_store",
@@ -759,8 +764,8 @@ def emit_offers(a):
     # eax = 1: the offers, 0: all presets; two players have their own setting (TP_SET). ebx = GameParameters, ebp = tune_T. Clobbers nothing else.
     ins(a, f"ch_mode:; cmp [ebp+{at(a, 'km_tp')}],0; je ch_mode_one; push ecx; call tp_set_get; pop ecx; movzx eax,al; ret", f"ch_mode_one:; xor eax,eax; cmp [ebx+{CH_MODE}],{CH_MODE_OFFERS}; jne ch_mode_out; inc eax", "ch_mode_out:; ret")
 
-    # eax = the chance of a Mix, 0..4 (CH_MIX_SAVE; two players: TP_SET). ebx = GameParameters, ebp = tune_T. Clobbers nothing else.
-    ins(a, f"mix_chance:; cmp [ebp+{at(a, 'km_tp')}],0; je mix_chance_one; push ecx; call tp_set_get; pop ecx; movzx eax,ah; ret", f"mix_chance_one:; mov eax,[ebx+{CH_MIX_SAVE}]; xor eax,{CH_MIX_MAGIC << 16}; cmp eax,{CH_CHANCES}; jb mix_chance_out; mov eax,{CH_CHANCE_DEFAULT}", "mix_chance_out:; ret")
+    # eax = the chance of a Mix, 0..4 (CH_MIX_SAVE; two players: TP_SET); 0 until TOUR_CH_RANDOM is open. ebx = GameParameters, ebp = tune_T. Clobbers nothing else.
+    ins(a, f"mix_chance:; push {TOUR_CH_RANDOM}; call tour_open; jae mix_chance_open; xor eax,eax; ret", f"mix_chance_open:; cmp [ebp+{at(a, 'km_tp')}],0; je mix_chance_one; push ecx; call tp_set_get; pop ecx; movzx eax,ah; ret", f"mix_chance_one:; mov eax,[ebx+{CH_MIX_SAVE}]; xor eax,{CH_MIX_MAGIC << 16}; cmp eax,{CH_CHANCES}; jb mix_chance_out; mov eax,{CH_CHANCE_DEFAULT}", "mix_chance_out:; ret")
     # ch_next begins anew, from the tick count and what it began with before. Clobbers eax, ecx, edx.
     a.label("roll_new")
     t_call_import(a, IMP_TICKS)
@@ -777,7 +782,7 @@ def emit_offers(a):
     # eax = a seed: new offers for it (km_offers, one byte each), with the chance set (ebx = GameParameters). ebp = tune_T. Clobbers eax, ecx, edx.
     # offers_make: the same with the chance edx, from CH_SEED on.
     #   esi the track, edi how many there are, ebx the presets that are out or taken; frame: +0 the places left for a Mix, +4 the chance
-    ins(a, "offers_roll:; push eax; call roll_new; call mix_chance; mov edx,eax; pop eax", f"offers_make:; push ebx; push esi; push edi; push edx; movzx ecx,byte [ebp+edx+{at(a, 'mix_caps')}]; push ecx; call seed_track; mov esi,eax; mov ebx,[ebp+esi*4+{at(a, 'ch_preset_out')}]; xor edi,edi",
+    ins(a, "offers_roll:; push eax; call roll_new; call mix_chance; mov edx,eax; pop eax", f"offers_make:; push ebx; push esi; push edi; push edx; movzx ecx,byte [ebp+edx+{at(a, 'mix_caps')}]; push ecx; call seed_track; mov esi,eax; mov ebx,[ebp+esi*4+{at(a, 'ch_preset_out')}]; call preset_lim; or ebx,edx; xor edi,edi",
         "offers_place:; dec [esp]; js offers_named; call ch_next; and eax,3; cmp eax,[esp+4]; jae offers_place", "offers_mix:; call mix_any; xor ecx,ecx",
         f"offers_same:; cmp ecx,edi; jae offers_put; cmp byte [ebp+ecx+{at(a, 'km_offers')}],al; je offers_mix; inc ecx; jmp offers_same", f"offers_put:; mov byte [ebp+edi+{at(a, 'km_offers')}],al; inc edi; jmp offers_place",
         f"offers_named:; cmp edi,{CH_N_OFFERS}; jae offers_shuffle")

@@ -86,7 +86,7 @@ def emit_levels(a):
     near(a, f"lv_goto:; pushad; mov ecx,[ebp+{m('km_lvlist')}]; mov [ebp+ecx*4+{m('km_lvsel')}],eax; and eax,{-CHL_ROWS}; mov [ebp+ecx*4+{m('km_lvtop')}],eax; call lv_load; popad; ret")
 
     # The tab opens: the month, the medals, and the list on the next one to do. Keeps every register.
-    ins(a, f"lv_enter:; pushad; call lv_off; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; call ch_arm; call lv_month; call lv_scan; mov eax,[ebp+{m('km_lvnext')}]; call lv_goto; popad; ret")
+    ins(a, f"lv_enter:; pushad; call lv_off; mov [ebp+{m(CH_DAY)}],0; mov [ebp+{m(CH_VER)}],{CH_DRAW_VERSION}; call ch_arm; call lv_month; cmp [ebp+{m('km_lvlist')}],0; je lv_enter_scan; mov eax,{TOUR_CH_MONTHS}; call tour_seen", f"lv_enter_scan:; call lv_scan; mov eax,[ebp+{m('km_lvnext')}]; call lv_goto; popad; ret")
 
     # Back from the race of a level: its medals anew, the same level selected. When the
     # month ended meanwhile, the list of its race is the one of the month before now, with the same place. A list that is gone leads to this
@@ -241,7 +241,7 @@ def emit_level_scan(a):
     # The whole list: km_lvbest and km_lvmed per place, LV_LOCKED for a level that is not open: it is open
     # when it is the first, when it has a medal, when the one before has one, or with "Alles freigeschaltet". A faster time of the
     # same challenge under Gespeicherte counts for an open one: it goes into the file with its phantom, so it stays when that
-    # entry is deleted. km_lvcnt: how many medals, then bronze, silver, gold. km_lvnext:
+    # entry is deleted. The levels of a month are locked until TOUR_CH_MONTHS is open, but for those with a medal. km_lvcnt: how many medals, then bronze, silver, gold. km_lvnext:
     # the first open one without a medal (0 when all have one). The settings must be armed (ch_arm). ebx = GameParameters,
     # ebp = tune_T. The challenge drawn is the same behind it. Keeps every register.
     #   frame: +0 the name of a phantom file (40h), +40h what the challenge drawn had
@@ -255,8 +255,9 @@ def emit_level_scan(a):
          f"call lv_open; lea edi,[ebp+{m('km_lvbest')}]; call lv_times; mov [ebp+{m('km_lvwant')}],0; call chl_open; lea edi,[ebp+{m('km_lvsav')}]; call lv_times",
          # the medals, one after the other
          *(f"mov [ebp+{m('km_lvcnt', 4 * k)}],0" for k in range(4)), f"xor esi,esi", f"lv_scan_medal:; mov eax,[ebp+esi*4+{m('km_lvkey')}]; mov ecx,eax; shr ecx,{LV_KEY_SHIFT}; mov [ebp+{m(CH_PRESET)}],ecx; and eax,{(1 << LV_KEY_SHIFT) - 1}; call ch_draw",
-         f"cmp [ebp+{m('km_lvlist')}],0; jne lv_scan_open; test esi,esi; je lv_scan_open; test byte [ebp+esi+{m('km_lvmed', -1)}],3; jne lv_scan_open",
-         f"cmp [ebx+{UNLOCK_MARK}],{UNLOCK_MAGIC}; je lv_scan_open; mov eax,[ebp+esi*4+{m('km_lvbest')}]; call lv_medal; test eax,eax; jne lv_scan_open",
+         f"cmp [ebp+{m('km_lvlist')}],0; jne lv_scan_month; test esi,esi; je lv_scan_open; test byte [ebp+esi+{m('km_lvmed', -1)}],3; jne lv_scan_open",
+         f"cmp [ebx+{UNLOCK_MARK}],{UNLOCK_MAGIC}; je lv_scan_open; jmp lv_scan_own", f"lv_scan_month:; push {TOUR_CH_MONTHS}; call tour_open; jae lv_scan_open",
+         f"lv_scan_own:; mov eax,[ebp+esi*4+{m('km_lvbest')}]; call lv_medal; test eax,eax; jne lv_scan_open",
          f"mov [ebp+esi*4+{m('km_lvbest')}],0; mov eax,{LV_LOCKED}; jmp lv_scan_store",
          f"lv_scan_open:; mov eax,[ebp+esi*4+{m('km_lvsav')}]; test eax,eax; je lv_scan_have; mov ecx,[ebp+esi*4+{m('km_lvbest')}]; test ecx,ecx; je lv_scan_take; cmp eax,ecx; jae lv_scan_have",
          f"lv_scan_take:; mov [ebp+esi*4+{m('km_lvbest')}],eax; mov eax,esi; call lv_id; mov [ebp+{m(CH_LEVEL)}],eax; push [ebp+{m(CH_PRESET)}]; push [ebp+{m(CH_SEED0)}]; lea eax,[ebp+{m('ch_chal_fmt')}]; push eax; lea eax,[esp+12]; push eax")

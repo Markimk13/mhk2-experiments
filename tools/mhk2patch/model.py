@@ -94,9 +94,10 @@ def challenge_roll_mix(track, numbers):
             return CH_PRESET_MIX + s
 
 
-def challenge_roll_offers(track, chance, state):
-    """The three presets that Zufall offers, in the order of the page: chance 0..4 of a Mix, `state` where ch_next begins (mirrors offers_make)."""
-    numbers, taken, out = _xorshift(state), CH_PRESET_OUT[track], []
+def challenge_roll_offers(track, chance, state, stage=len(CH_STAGES)):
+    """The three presets that Zufall and two players offer, in the order of the page: chance 0..4 of a Mix, `state` where ch_next begins (mirrors
+    offers_make); stage: how far the challenges are open (challenge_stage), which offers_roll makes a chance of 0 of before Zufall is open."""
+    numbers, taken, out = _xorshift(state), CH_PRESET_OUT[track] | challenge_presets_out(stage), []
     for _ in range(CH_CHANCE_CAP[chance]):
         if next(numbers) % (CH_CHANCES - 1) < chance:
             mix = challenge_roll_mix(track, numbers)
@@ -1032,7 +1033,7 @@ def tour_start(level, mask):
     unlocked class, mask: a bit per class whose championship 1 was won. With the tuning class everything
     stays open."""
     if level >= 5:
-        return TOUR_STEPS, TOUR_DONE_ALL
+        return TOUR_STEPS, TOUR_DONE_START
     return int(bool(mask & 0x1F)), 0
 
 
@@ -1046,15 +1047,38 @@ def tour_convert(step, pend):
     return step + (step == TOUR_OLD_ITEMS), pend | items << TOUR_ITEMS | chars << TOUR_CHARS
 
 
-def tour_open(n, step, done, level, free=False):
-    """Is step n of the walkthrough open (tour_open)? free: "Alles freigeschaltet" is on."""
+def tour_open(n, step, done, level, free=False, levels=(0,)):
+    """Is step n of the walkthrough open (tour_open)? free: "Alles freigeschaltet" is on; levels: the levels that are open (0..47)."""
     if free:
         return True
     if n <= TOUR_STEPS:
         return step >= n
     if n == TOUR_TUNE:
         return level >= 5
+    if n == TOUR_CH:
+        return level >= TOUR_CH_LEVEL or bool(done >> n & 1)
+    if n > TOUR_CH:
+        return challenge_stage(levels, done) >= n - TOUR_CH
     return bool(done >> n & 1) or (n == TOUR_TUNE_MORE and bool(done >> TOUR_TUNE_ALL & 1))
+
+
+def challenge_stage(levels, done=0, free=False):
+    """How many of CH_STAGES are open (ch_stage): stage s with the first level of group s + 1 or of a later one, or with its bit or a later one's
+    in TOUR_DONE. levels: the open ones (0..47)."""
+    if free:
+        return len(CH_STAGES)
+    return max([0, *(k // 8 for k in levels if k % 8 == 0), *(s for s, n in enumerate(CH_STAGES, 1) if done >> n & 1)])
+
+
+def challenge_two_levels(stage):
+    """From how many levels, in the order of challenge_level_id, two players draw (tp_levels): the open groups and the next one, then all with the
+    months."""
+    return LV_ALL if stage >= len(CH_STAGES) else min(LV_LEVELS, 8 * (stage + 2))
+
+
+def challenge_presets_out(stage):
+    """The presets that two players cannot choose yet, a bit each, CH_LIM_MIX a Mix (preset_lim)."""
+    return CH_LIM_FIRST if stage < 1 else CH_LIM_NAMED if stage < TOUR_CH_RANDOM - TOUR_CH else 0
 
 
 def tour_convert2(step, done, pend):

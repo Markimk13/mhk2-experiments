@@ -105,11 +105,11 @@ versions stay.
   other settings as in the game), *Profis* (win a 250 cc race against 49 computer karts with
   the preset *Profis* of *Fahrer*) and *David gegen Goliath* (win a championship race with your kart at
   50 % against at least 6 computer karts that are all at 200 %). Like *Kopf an Kopf*,
-  they show as *?* until the walkthrough opens the settings that they need.
+  they show as *?* until the settings that they need are open.
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
-- **Achievements:** four new ones for challenges and time trials (43 in all): *Goldsammler* (gold in all 48 levels), *Goldener
+- **Achievements:** five new ones for challenges and time trials (44 in all): *Goldsammler* (gold in all 48 levels), *Alle Level geschafft* (a medal in all of them), *Goldener
   Monat* (gold in all 24 levels of one month), *Alle am Steuer* (a time trial with each of the 7 drivers on the same track, in the
-  same class) and *Gut gemixt* (challenges with 10 different *Mix* presets). For the first three, your earlier times and medals
+  same class) and *Gut gemixt* (challenges with 10 different *Mix* presets). For the first four, your earlier times and medals
   count. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Stats](docs/stats.md#the-achievements)
 - **Items:** a new page *Items*, a tab of the page *Erweitert*, sets
   the items of your championships: how soon an item box comes back (*Neue Box*, 1 s to 5 s, the
@@ -167,12 +167,12 @@ versions stay.
   *Items*. Each championship that you win with a setting of the last step opens the next ones, and
   a page explains them. The page *Meisterschaft wählen* shows the next goal. Saves with the tuning
   class open keep everything open, and *Alles freigeschaltet* skips the walkthrough. A map shows
-  what opens when. → [Walkthrough](docs/walkthrough.md)
+  what opens when. → [Unlocking](docs/unlocking.md)
 - **Tuning class:** it starts with five presets in one list, *300 cc* already chosen, and a sentence
   about each. A championship that you win there with a preset opens all built-in presets, and
   *Bearbeiten* with *Übersetzung* and *Motorkraft*. The next win, with one of these two changed,
   opens the other seven values and the own presets.
-  → [Walkthrough](docs/walkthrough.md)
+  → [Unlocking](docs/unlocking.md)
 - **Tuning class:** the page of *Bearbeiten* has its buttons in two lines. With a built-in preset, *Kopie
   speichern* and *Zurück* are left and right, and *Zurücksetzen* is in the middle below them. With an own
   preset, *Umbenennen* and *Löschen* join them. The pages of *Fahrer* and *Items* look the same.
@@ -314,13 +314,16 @@ versions stay.
 - **Challenges:** on *Ägypten* (Egypt), the medal times of stretches with the way into the cave are about 1 to 1.5 s faster for most tuning values, because
   the improved computer karts are faster there. *Level 3.4* now needs 24.40 s for gold (before 25.78 s), *Level 5.4* 23.11 s (before 24.04 s).
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35)) → [Challenges](docs/challenges.md#medals)
+- **Challenges:** they open step by step now. Win *Meisterschaft 2* in 150 cc to open *Level* and *2 Spieler*. Later levels open *Täglich*,
+  *Gespeicherte*, *Zufall*, *Seed eingeben* and the levels of the month. Your medals and saved challenges stay, and *Alles freigeschaltet* opens everything.
+  ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Unlocking](docs/unlocking.md#challenges)
 - **Challenges:** the new first tab *Level* has 48 fixed challenges in 6 groups, *Level 1.1* to *Level 6.8*: the group, then the track. They get harder and faster, from
   *150 cc* to *Wahnsinn* (madness), and every group has each track once. At least bronze opens the next level. *Alles freigeschaltet* (everything unlocked) opens all of
   them. A locked level says which level needs bronze first. The driver is your choice.
   ([#35](https://github.com/Markimk13/mhk2-experiments/issues/35), [#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
 - **Challenges:** each group of 8 levels and each month has its own symbol and colour, for example a flask for 2.1-2.8 and a snowflake for January. You see them in the list and at the
   start of the race. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels)
-- **Challenges:** the tab *Level* also has 24 *levels of the month*: the same for all players, new ones every month, all open.
+- **Challenges:** the tab *Level* also has 24 *levels of the month*: the same for all players, new ones every month. They open with *Level 6.1*.
   Each has a fixed preset, as the other levels do. The levels of the month before stay open too, in their own list (*Vormonat 11/2026*).
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45)) → [Challenges](docs/challenges.md#levels-of-the-month)
 - **Challenges:** *Täglich* (daily) lists the challenges of this week, Monday to Sunday, with your times and their sum. You can drive a missed day until the

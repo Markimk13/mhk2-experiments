@@ -106,7 +106,7 @@ def emit_save_delete(a):
     (chl_delete)."""
     # "Speichern". The runs since the last challenge may have been with another preset of this seed (chal-current): they are saved first, so no time
     # is lost, and the preset chosen stays the one chosen. ebx = GameParameters, ebp = tune_T. Keeps all registers.
-    ins(a, f"ch_save:; pushad; cmp [ebp+{at(a, CH_ACTIVE)}],0; je ch_save_this; cmp [ebp+{at(a, CH_DAY)}],0; jne ch_save_this; cmp [ebp+{at(a, CH_SAVED)}],0; jge ch_save_this",
+    ins(a, f"ch_save:; pushad; mov eax,{TOUR_CH_SAVED}; call tour_seen; cmp [ebp+{at(a, CH_ACTIVE)}],0; je ch_save_this; cmp [ebp+{at(a, CH_DAY)}],0; jne ch_save_this; cmp [ebp+{at(a, CH_SAVED)}],0; jge ch_save_this",
         f"mov eax,[ebp+{at(a, 'km_cuseed')}]; cmp eax,[ebp+{at(a, CH_SEED0)}]; jne ch_save_this; call chl_key; mov edx,[ebp+{at(a, 'km_cukey')}]; cmp eax,edx; je ch_save_this",
         f"mov edi,[ebp+{at(a, CH_PRESET)}]; shr edx,{CHL_PRESET_SHIFT}; dec edx; mov [ebp+{at(a, CH_PRESET)}],edx; mov esi,[ebp+{at(a, CH_LEVEL)}]; mov [ebp+{at(a, CH_LEVEL)}],0; call chl_find; cmp [ebp+{at(a, CH_BEST)}],0; je ch_save_other; call ch_save_one",
         f"ch_save_other:; mov [ebp+{at(a, CH_LEVEL)}],esi; mov [ebp+{at(a, CH_PRESET)}],edi; call chl_find", "ch_save_this:; popad")

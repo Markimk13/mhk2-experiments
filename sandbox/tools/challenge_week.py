@@ -464,7 +464,10 @@ def next_day(g, out):
     L.shot(g, out, "back_tuesday")
     check("back: Tuesday", state(g) == at(MON + 1, 1), repr(state(g)))
     TB.key(g, "down")
-    check("down, Enter: Wednesday runs", state(g) == at(MON + 2, 2) and L.start(g, 2) and runs(MON + 2), repr(g.u32(P.CH_DAY)))
+    ok = state(g) == at(MON + 2, 2)
+    TB.press(g, 2, wait=0.5)
+    check("down, Enter: on 'Weiter', no race yet", ok and state(g) == at(MON + 2, P.CHL_ITEM_NEXT), repr(state(g)))
+    check("Enter again: Wednesday runs", L.start(g) and runs(MON + 2), repr(g.u32(P.CH_DAY)))
     N.by_pause(g, out, "wednesday", True)
     check("back: Wednesday", state(g) == at(MON + 2, 2), repr(state(g)))
     # 2026-12-31 -> 2027-01-01

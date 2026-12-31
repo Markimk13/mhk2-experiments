@@ -72,6 +72,8 @@ assert CHL_ROWS & (CHL_ROWS - 1) == 0 and CHL_ROW_SIZE & (CHL_ROW_SIZE - 1) == 0
 # medal times; the buttons. A page without a list has that room free: Zufall for "Auswahl", both pages of 22h for the best time, which a row has.
 CH_Y_TABS = 116
 CH_Y_PRESET, CH_Y_DRIVER = 146, 174
+CH_X_NEWS = -140.0                      # (left of the logo)
+CH_Y_NEWS = 88                          # above the tabs: what opened last, or what opens next (ch_news)
 CH_Y_VALUES = 204
 CH_Y_HEAD, CH_Y_STATUS = 268, 270
 CH_Y_ROW0, CH_Y_ROW_STEP = 294, 22
@@ -182,6 +184,7 @@ MODE_ITEMS = ((1, 2), (4, 5))                    # the game's pair for one playe
 MODE_ITEM_BACK, MODE_ITEM_LINE_BACK = 6, 9
 MODE_Y = (230, 275, 320)                         # the pair, Herausforderung
 MODE_Y_TABS, MODE_Y_LINE_TABS = 160, 205         # the tabs and the line below them, in the places of the game's label "Ein Spieler" and its line
+MODE_Y_WHY = 440                                 # why Herausforderung is grey
 MODE_Y_LINE_BACK, MODE_Y_BACK = 381, 391         # as far below Herausforderung as the pair is below its line (the game: 510, 520)
 TXT_MODE_PLAYERS = 1310                          # 1310 "1 Spieler", 1311 "2 Spieler": the open tab
 TXT_MODE_PLAYERS_OFF = 1346                      # 1346, 1347: the other one, grey
@@ -235,6 +238,7 @@ TXT_CH_R_GOLD, TXT_CH_R_NONE = 173, 176                 # the headlines: 173..17
 TXT_CH_R_TIME, TXT_CH_R_TIME_NEW, TXT_CH_R_NEW = 1340, 1430, 1431      # a time, a new best one; the line of a new best time
 TXT_CH_R_NAME = 1433                                    # the names of the times: this try, player 1, player 2, the best one
 TXT_CH_R_MEDAL, TXT_CH_R_NEW_HEAD = 1439, 1442          # ... 1439..1441: gold, silver, bronze; "Neue Bestzeit" as the headline
+CH_WON_STAGE = 0x100                                    # km_chwon: ... and the next part of the challenges (TXT_CHU_WON0)
 TXT_CH_R_WON = 1443                                     # a new medal; 1444: which also opens a level
 TXT_CH_R_TIME_MEDAL = 1445                              # 1445..1447: a time in the colour of gold, silver, bronze
 TXT_CH_R_STARS, CH_R_X_STARS = 1567, 572.0              # 1567..1569: its stars, in a column of their own behind the times (one player), as in the lists
@@ -760,3 +764,11 @@ TXT_TP_HUD_BEAT = 1312                                  # 1312, 1313: the time t
 TXT_RACE_AGAIN = 1317                                   # "Rennen wiederholen" behind the finish line (TXT_RACE_DONE: "Fertig")
 TXT_RACE_OFF = (1305, 1306)                              # "Rennen wiederholen" and "Nächstes Level" there, grey: the time is up, or none is open
 TXT_RACE_PAIR = ((TXT_RACE_AGAIN, 1345), (1316, 1315))  # ... and "Nächstes Level": each one selected (orange, » «) and not (white)
+# The challenges open step by step (payload/challenge_unlock.py): the grey tabs behind Level, why "Herausforderungen" is grey, per stage 1..5 what
+# opens it, that it is new, the line on the result pages
+TXT_CHU_TAB0 = 1178
+TXT_CHU_OFF = TXT_CHU_TAB0 + CH_TABS - 1
+TXT_CHU_WHY0 = TXT_CHU_OFF + 1
+TXT_CHU_NEW0 = TXT_CHU_WHY0 + 5
+TXT_CHU_WON0 = TXT_CHU_NEW0 + 5
+assert TXT_CHU_WON0 + 5 <= 1197                  # (TXT_SHOT_HINT)

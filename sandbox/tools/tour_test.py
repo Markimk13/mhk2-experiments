@@ -631,7 +631,7 @@ def test_old(out):
         try:
             check("old step %d: now step %d" % (step, want[0]), (v(g, P.TOUR_STEP), g.u32(g.gp + P.TOUR_MARK)), (want[0], P.TOUR_MAGIC))
             check("... its pages", [v_km(g, "km_tour")] * (g.menu_state() == P.PAGE_TOUR) + pages_left(g),
-                  [n for n in range(1, 11) if want[1] >> n & 1])
+                  [n for n in range(1, 11) if want[1] >> n & 1] + [P.TOUR_CH])     # (no challenge driven yet: their page too)
             lost = [x for n in range(1, step + 1) for x in opened[n].split() if v(g, P.TOUR_STEP) < need[x]]
             check("... nothing it had opened is locked", lost, [])
             if step == 3:
@@ -722,8 +722,8 @@ def test_tips(out):
 
 def test_saves(out):
     """Old saves, the switch "Alles freigeschaltet", saving and loading."""
-    for what, level, mask, want in (("the tuning class is open", 5, 0x3F, (P.TOUR_STEPS, P.TOUR_DONE_ALL, 0)),
-                                    ("championships won, no tuning class", 3, 0x07, (1, 0, 0)),
+    for what, level, mask, want in (("the tuning class is open", 5, 0x3F, (P.TOUR_STEPS, P.TOUR_DONE_START | 1 << P.TOUR_CH, 0)),   # (this save has driven challenges: no page of them)
+                                    ("championships won, no tuning class", 3, 0x07, (1, 1 << P.TOUR_CH, 0)),
                                     ("nothing won", 0, 0, (0, 0, 0))):
         save(level, mask, KARTS_MARK=P.KARTS_MAGIC, KARTS_VALUE=20)
         g = C.G.Game(C.NEW_EXE)

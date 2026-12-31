@@ -4,6 +4,7 @@ one player the stars of each one's medal in a third, this try's first, the other
 One player: the medal of this try, below it what is new (a medal and the level that it opens, or a best time), the next medal's time, how much is missing;
 the times driven in the colour of their medals with the stars, the medal's time white (only its name has the colour). Two players, seen by the one who drives: whose turn it is, or that the second one has lost; the time
 left, the best time of the turn and in the second turn the other player's, what the try was good for."""
+from ..asm import _le as le
 from ..consts import *
 from .challenge_levels import near
 from .common import *
@@ -30,10 +31,14 @@ def emit_result_lines(a):
     # The run is a new best time of one player (from ch_promote; esi = its header, CH_BEST is still the one before; ebp = tune_T): km_chwon. The first
     # medal of a level opens the one behind it, when that one was locked (lv_scan); a medal opens nothing else. Keeps every register.
     near(a, f"ch_won:; pushad; mov eax,[esi+0x58]; call lv_medal; mov edi,eax; mov eax,[ebp+{m(CH_BEST)}]; call lv_medal; cmp edi,eax; jbe ch_won_out; mov [ebp+{m('km_chwon')}],1; test eax,eax; jne ch_won_out",
-         f"mov eax,[ebp+{m(CH_LEVEL)}]; lea ecx,[eax-1]; cmp ecx,{LV_LEVELS - 1}; jae ch_won_out; cmp [ebp+{m('km_lvlist')}],0; jne ch_won_out; test byte [ebp+eax+{m('km_lvmed')}],{LV_LOCKED}; je ch_won_out; inc eax; mov [ebp+{m('km_chwon')}],eax",
+         f"mov eax,[ebp+{m(CH_LEVEL)}]; lea ecx,[eax-1]; cmp ecx,{LV_LEVELS - 1}; jae ch_won_out; cmp [ebp+{m('km_lvlist')}],0; jne ch_won_out; test byte [ebp+eax+{m('km_lvmed')}],{LV_LOCKED}; je ch_won_out; inc eax",
+         # (the first level of a group opens a part of the challenges; open from now on, as lv_scan will see it)
+         f"mov edi,eax; lea ecx,[eax-1]; test ecx,{CHL_ROWS - 1}; jne ch_won_level; shr ecx,{CHL_ROWS.bit_length() - 1}; add ecx,{TOUR_CH}; push ecx; call tour_open; jae ch_won_level; or eax,{CH_WON_STAGE}", f"ch_won_level:; mov [ebp+{m('km_chwon')}],eax; lea eax,[edi-1]")
+    a.raw("0F AB 85 " + le(tdisp(a, "km_lvopen")), "bts         dword ptr [ebp+%08Xh],eax" % tdisp(a, "km_lvopen"))
+    near(a,
          "ch_won_out:; popad; ret")
     # edx -> the text "Neue Medaille, Level 1.8 freigeschaltet" for the try just driven, else "equal". Clobbers eax, ecx.
-    near(a, f"ch_won_text:; mov eax,[ebp+{m('km_chwon')}]; test eax,eax; je ch_won_text_out; call lv_nums; push ecx; push eax; mov eax,{TXT_CH_R_WON}; cmp [ebp+{m('km_chwon')}],1; je ch_won_text_print; inc eax", "ch_won_text_print:; push eax; push edx; call tune_printf; add esp,16; test esp,esp", "ch_won_text_out:; ret")
+    near(a, f"ch_won_text:; mov eax,[ebp+{m('km_chwon')}]; test eax,eax; je ch_won_text_out; movzx eax,al; call lv_nums; push ecx; push eax; mov ecx,[ebp+{m('km_chwon')}]; test ecx,{CH_WON_STAGE}; lea eax,[eax+{TXT_CHU_WON0 - 2}]; jne ch_won_text_print; mov eax,{TXT_CH_R_WON}; cmp ecx,1; je ch_won_text_print; inc eax", "ch_won_text_print:; push eax; push edx; call tune_printf; add esp,16; test esp,esp", "ch_won_text_out:; ret")
 
     # esi = menu; keeps every register. ebx = GameParameters, ebp = tune_T, edi = the y of the next line.   frame: +0 a std::string, +40h a text,
     # +140h another one

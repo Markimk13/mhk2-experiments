@@ -284,11 +284,12 @@ def result_lines(g, name):
     clock = lambda t: "%02d:%02d:%02d" % (t // 60, t % 60, cents(t) % 100)
     won = next((k for k in range(3) if run <= medals[k]), 3)
     rows = [(best, TEXT[P.TXT_CH_R_NAME + 3], next((k for k in range(3) if best <= medals[k]), 3))]
-    got_medal = i32(g, C.km_field("km_chwon"))                      # 1: a new medal, else also the level that it opens
+    got_medal = i32(g, C.km_field("km_chwon"))                      # 1: a new medal, else also the level that it opens (CH_WON_STAGE: and a part of the challenges)
+    stage, got_medal = got_medal & P.CH_WON_STAGE, got_medal & ~P.CH_WON_STAGE
     if medals[0]:
         head, line = [TEXT[P.TXT_CH_R_GOLD + won]], []
         if got_medal or new:
-            head.append(TEXT[P.TXT_CH_R_WON + 1] % P.challenge_level_number(got_medal) if got_medal > 1 else TEXT[P.TXT_CH_R_WON if got_medal else P.TXT_CH_R_NEW])
+            head.append(TEXT[P.TXT_CHU_WON0 + P.challenge_level_number(got_medal)[0] - 2 if stage else P.TXT_CH_R_WON + 1] % P.challenge_level_number(got_medal) if got_medal > 1 else TEXT[P.TXT_CH_R_WON if got_medal else P.TXT_CH_R_NEW])
         if won:
             rows.append((medals[won - 1], TEXT[P.TXT_CH_R_MEDAL + won - 1], 3))                    # (the limit is no time of the player's: white, no stars)
             gap = max(cents(run) - cents(medals[won - 1]), 1)
@@ -300,7 +301,7 @@ def result_lines(g, name):
     want = head + [s for r in rows for s in cells(*r)] + line
     texts = overlay_texts(g)
     ours = {TEXT[n] for n in (P.TXT_CH_R_NEW, P.TXT_CH_R_NEW_HEAD, P.TXT_CH_R_WON, *range(P.TXT_CH_R_GOLD, P.TXT_CH_R_NONE + 1), *range(P.TXT_CH_R_NAME, P.TXT_CH_R_NAME + 4), *range(P.TXT_CH_R_MEDAL, P.TXT_CH_R_MEDAL + 3), *range(P.TXT_CH_R_STARS, P.TXT_CH_R_STARS + 3))}
-    pattern = re.compile("|".join(re.escape(TEXT[n]).replace("%d", "[0-9]+").replace("%02d", "[0-9]+").replace("%s", "[0-9:-]+") for n in (P.TXT_CH_R_WON + 1, P.TXT_CH_R_TIME, P.TXT_CH_R_TIME_NEW, *range(P.TXT_CH_R_TIME_MEDAL, P.TXT_CH_R_TIME_MEDAL + 3), *range(P.TXT_CH_R_LACK, P.TXT_CH_R_LACK + 3))))
+    pattern = re.compile("|".join(re.escape(TEXT[n]).replace("%d", "[0-9]+").replace("%02d", "[0-9]+").replace("%s", "[0-9:-]+") for n in (P.TXT_CH_R_WON + 1, *range(P.TXT_CHU_WON0, P.TXT_CHU_WON0 + 5), P.TXT_CH_R_TIME, P.TXT_CH_R_TIME_NEW, *range(P.TXT_CH_R_TIME_MEDAL, P.TXT_CH_R_TIME_MEDAL + 3), *range(P.TXT_CH_R_LACK, P.TXT_CH_R_LACK + 3))))
     got = [t for t in texts if t in ours or pattern.fullmatch(t)]
     check("%s: %s" % (name, " | ".join(map(C.untag, want))), got == want, repr((texts, run, best, medals, new)) if got != want else "")
     return won

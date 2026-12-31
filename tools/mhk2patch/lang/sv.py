@@ -48,8 +48,7 @@ TEXTS = {
          "<br><br>*Tempo*: hur snabbt datorkartarna kör"
          "<br>*Bättre förare*: hur många som kör en bättre linje"
          "<br><br>Vinn med ett snabbare *Tempo* än standard eller med"
-         "<br>*Bättre förare*. Då öppnas fler inställningar."
-         "<br><br>Prova också: *Tävlingsläge*, *Utmaning*"),
+         "<br>*Bättre förare*. Då öppnas fler inställningar."),
         ("Nytt: fler kartar", "Under *Avancerat*, *Motståndare* finns tre nya rader:"
          "<br><br>*Datorkartar*: upp till 49 motståndare i ett lopp"
          "<br>*Startplats*: starta längst bak i mästerskapet"
@@ -106,7 +105,17 @@ TEXTS = {
          "<br><br>*Normal* och *Special* finns redan. Öppna *Redigera*"
          "<br>för föremålen och välj ett föremål under *Varianter*."
          "<br><br>*Symbol* visar i loppet"
-         "<br>vilken variant du har. Ha så kul!")),
+         "<br>vilken variant du har. Ha så kul!"),
+     ("Nytt: Utmaningar", "*Tävlingsläge* har nu *Utmaning*:"
+         "<br>korta sträckor mot klockan, med medaljer."
+         "<br>"
+         "<br>*Nivåer*: 48 uppgifter. Brons öppnar nästa nivå."
+         "<br>"
+         "<br>*2 spelare*: ni kör samma sträcka efter varandra,"
+         "<br>den snabbaste får poängen."
+         "<br>"
+         "<br>När du kommer längre i nivåerna"
+         "<br>öppnas nya sorters utmaningar.")),
     "tour_goals": ("Vinn ett mästerskap, sedan kan du ställa in motståndarna.",
                    "Nästa mål: vinn med snabbare Tempo eller Bättre förare.",
                    "Nästa mål: ändra Datorkartar, Startplats eller Genvägar och vinn.",
@@ -136,7 +145,7 @@ TEXTS = {
     "first": "första", "second": "andra",
     "winter": "Vinter", "class_unlocked": "Du har låst upp klassen %s cc!",
     "tuning_unlocked": "Du har låst upp trimningsklassen!",
-    "ach_hidden": ("?", "En dold prestation. Den visas<br>när du låser upp inställningen för den."),
+    "ach_hidden": ("?", "En dold prestation. Den visas<br>så snart du kan klara den."),
     "erw_last": ("Inga egna inställningar", "Räknas som standard i rekordlistorna"),
     "hs_tune": "Trimning: %s", "hs_tune_other": "andra värden", "ch_custom": "%s: egna inställningar",
     "res_custom": "%s, egna inställningar", "res_custom2": "%s<br>egna inställningar",
@@ -146,6 +155,10 @@ TEXTS = {
     "lv_tab": "Nivåer", "lv_month": "Månad %d/%d", "lv_month_before": "Förra månaden %d/%d", "lv_pager": "%d-%d av %d", "lv_pager_levels": "%d.1-%d.8 (%d av %d)",
     "wk_this": "Den här veckan", "wk_last": "Förra veckan", "wk_date": "%s %%02d/%%02d", "wk_days": ("Må", "Ti", "On", "To", "Fr", "Lö", "Sö"),
     "wk_of": "%d av 7", "wk_over": "Förbi",
+    # the challenges open step by step: per part what opens it, that it is new, the line at the medal
+    "chu_off": "Vinn först mästerskap 2 i 150 cc", "chu_why": "%s: vinn först brons på nivå %d.8",
+    "chu_new": ("Nytt: Dagens, en sträcka varje dag", "Nytt: Spara sträckor", "Nytt: Slump, alltid nya sträckor", "Nytt: Ange kod", "Nytt: Månad och förra månaden"),
+    "chu_won": "Ny medalj, nivå %%d.%%d och %s upplåsta", "chu_won_what": ("Dagens", "Spara", "Slump", "kod", "Månad"),
     "lv_locked": "Låst", "lv_why": "Låst: vinn först brons på nivå %d.%d",
     "lv_name": "Nivå %d.%d", "lv_name_month": "Månad %d/%d, nivå %d.%d", "ch_next": "Nästa nivå", "ch_next_day": "Nästa dag",
     "mode_players": ("1 spelare", "2 spelare"), "tp_player": "Spelare %d", "tp_starts": "Spelare %d börjar", "tp_next": "Det är spelare %d:s tur",
@@ -232,6 +245,7 @@ TEXTS = {
             "pros": ("Proffs", "Vinn ett lopp i 250 cc mot %d datorkartar<br>med mallen Proffs för Per förare." % ACH_OPP),
             "david": ("David och Goljat", "Vinn ett mästerskapslopp i storlek %d %% mot minst %d datorkartar,"
                       " alla i storlek %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP)),
+            "lvall": ("Alla nivåer klara", "Vinn en medalj på var och en av de %d nivåerna." % ACH_LISTS["lvall"]),
             "lv48": ("Guldsamlare", "Vinn guld på var och en av de %d nivåerna." % ACH_LISTS["lv48"]),
             "lvmonth": ("Gyllene månad", "Vinn guld på var och en av de %d nivåerna i en månad." % ACH_LISTS["lvmonth"]),
             "drivers7": ("Alla får köra", "Sätt en tid i tidslopp med var och en av de 7 förarna,<br>alla på samma bana och i samma klass."),

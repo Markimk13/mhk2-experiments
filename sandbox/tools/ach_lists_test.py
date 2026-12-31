@@ -6,8 +6,8 @@ usage: ach_lists_test.py <build dir> <out dir> [levels] [month] [first] [short] 
 levels   46 levels with gold, then a 47th (not earned) and the 48th (earned); the popup, the result page.
 month    22 of this month and 23 of the one before; the 23rd (not earned), the 24th (earned).
 first    a save of an older version with everything done: the three at the first main menu, no Mix; saved and loaded; "Erfolge zurücksetzen": they
-         stay away on the page and after a restart, and come back with the next gold medal.
-short    the same save with 47, 23 and 6: none of them; the numbers on the page of achievements.
+         stay away on the pages, after a restart and after a level given up, and come back with one level finished slower than bronze.
+short    the same save with 47, 23 and 6: only "Alle Level geschafft"; the numbers on the page of achievements.
 drivers  six drivers in one list, times on another track and in another class, one driver twice (not earned), the seventh (earned); a preset's list.
 mix      ten Mix presets: the same one twice, another preset, the ninth (not earned), the tenth (earned).
 daily    a daily challenge with gold: the look at the levels leaves the race's settings and its draw as they were; a day with a Mix counts.
@@ -24,6 +24,7 @@ import time
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 import challenge_flow as F
+import challenge_back as BK   # noqa: E402
 import challenge_levels as L
 import challenge_tabs as TB
 import challenge_two as TWO
@@ -45,7 +46,7 @@ def earned(g):
 
 
 def is_earned(g, name, want):
-    check("%s: %s" % (name, ", ".join(want) or "none of the four"), earned(g) == list(want), repr(earned(g)))
+    check("%s: %s" % (name, ", ".join(want) or "none of them"), earned(g) == list(want), repr(earned(g)))
 
 
 def mix_bits(g):
@@ -131,10 +132,10 @@ def levels(g):
     says(g, lv48=46)
     L.open_level(g)
     level(g, 2, "levels_47")
-    is_earned(g, "47 levels", ())
+    is_earned(g, "47 levels with gold, level 1 with silver", ("lvall",))
     leave(g)
     level(g, 1, "levels_48")
-    is_earned(g, "48 levels", ("lv48",))
+    is_earned(g, "48 levels", ("lv48", "lvall"))
     leave(g)
     check("the page of the levels: 48 gold", L.medals_of(g, 48) == [3] * 48, repr(L.medals_of(g, 48)))
 
@@ -190,7 +191,7 @@ def restarted(g):
 
 
 def first(g):
-    want = ("lv48", "lvmonth", "drivers7")
+    want = ("lv48", "lvmonth", "drivers7", "lvall")
     is_earned(g, "a save from before, everything done, at the main menu", want)
     check("... their popups wait", all(g.u32(P.ST_POP_Q + 4 * (P.ACH[k] >> 5)) >> (P.ACH[k] & 31) & 1 for k in want))
     check("... the marker, no Mix", (g.u32(g.gp + P.ACH_MIX), mix_bits(g)) == (P.ACH_MIX_MAGIC, 0))
@@ -208,8 +209,17 @@ def first(g):
     g = restarted(g)
     is_earned(g, "... nor does a restart", ())
     L.open_level(g)
-    level(g, 5, "first_again")
-    is_earned(g, "the next gold medal does", ("lv48", "lvmonth"))
+    is_earned(g, "... nor does the page of the levels", ())
+    L.goto(g, 5)
+    check("the race of level 5", L.start(g))
+    BK.by_pause(g, OUT[0], "given_up", True)
+    is_earned(g, "... nor a level given up", ())
+    L.open_level(g)
+    L.goto(g, 5)
+    check("the race of level 5 again", L.start(g))
+    L.drive(g, "level 5, too slow for a medal", f32(g, P.CH_MEDALS + 8) + 1.0)
+    check("... slower than bronze", f32(g, g.gp + P.PHANTOM_RUN + 0x58) > f32(g, P.CH_MEDALS + 8), "%.2f" % f32(g, g.gp + P.PHANTOM_RUN + 0x58))
+    is_earned(g, "one level driven to its end does, with any time", ("lv48", "lvmonth", "lvall"))
     leave(g)
     return g
 
@@ -221,7 +231,7 @@ def before_short():
 
 
 def short(g):
-    is_earned(g, "a save from before with 47, 23 and 6", ())
+    is_earned(g, "a save from before with 47, 23 and 6", ("lvall",))
     says(g, lv48=47, lvmonth=23, drivers7=6, mix10=0)
 
 
@@ -233,8 +243,8 @@ def drivers(g):
     for char in range(5):
         time_of(char)
     is_earned(g, "five drivers", ())
-    time_of(5, track=1)
-    time_of(6, cls=1)
+    time_of(5, track=1, secs=500.0)                      # (no new highscore, here and below: that page asks for a name)
+    time_of(6, cls=1, secs=500.0)
     time_of(4, secs=70.0)
     is_earned(g, "... two on another track and in another class, one twice", ())
     says(g, drivers7=5)

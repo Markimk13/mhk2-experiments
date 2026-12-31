@@ -9,8 +9,9 @@ import struct
 
 from ..asm import _imm, _le
 from ..consts import *
+from .challenge_levels import near
 from .common import *
-from .ops import ins
+from .ops import at, ins
 
 
 def or_bit(a, off, bit):                # or dword ptr [ebx+off],1 << bit (ebx = GameParameters)
@@ -54,7 +55,7 @@ def emit_tour_state(a):
         f"jne tour_convert2_no; or ecx,{1 << TOUR_VARS}; ret", "tour_convert2_no:; cmp eax,eax; ret")
     a.label("tour_state_none")
     a.raw("BA " + _le(TOUR_STEPS), "mov         edx,%s" % _imm(TOUR_STEPS))
-    a.raw("B9 " + _le(TOUR_DONE_ALL), "mov         ecx,%s" % _imm(TOUR_DONE_ALL))
+    a.raw("B9 " + _le(TOUR_DONE_START), "mov         ecx,%s" % _imm(TOUR_DONE_START))
     a.raw("83 B8 08 FD 00 00 05", "cmp         dword ptr [eax+0000FD08h],5")
     a.jcc_short("jge", "tour_state_done")
     a.raw("33 C9", "xor         ecx,ecx")
@@ -65,38 +66,44 @@ def emit_tour_state(a):
     a.label("tour_state_done")
     a.raw("C3", "ret")
 
-    # Is step [esp+4] open (1..TOUR_STEPS, TOUR_TUNE the tuning class, TOUR_TUNE_MORE, TOUR_TUNE_ALL its page, TOUR_VARS)?
+    # Is step [esp+4] open (1..TOUR_STEPS, TOUR_TUNE the tuning class, TOUR_TUNE_MORE, TOUR_TUNE_ALL its page, TOUR_VARS, TOUR_CH, CH_STAGES)?
     # "below" if it is not (model.tour_open); "Alles freigeschaltet" opens everything. Keeps every
     # register, takes its argument from the stack.
     a.label("tour_open")
     a.raw("60", "pushad")
     a.raw("A1 " + _le(GP_POINTER), "mov         eax,dword ptr ds:[%08Xh]" % GP_POINTER)
     a.raw("85 C0", "test        eax,eax")
-    a.jcc_short("je", "tour_open_no")
+    a.jcc_near("je", "tour_open_no")
     a.raw("81 B8 %s %s" % (_le(UNLOCK_MARK), _le(UNLOCK_MAGIC)),
           "cmp         dword ptr [eax+%08Xh],%s" % (UNLOCK_MARK, _imm(UNLOCK_MAGIC)))
-    a.jcc_short("je", "tour_open_done")                   # (equal: not below)
+    a.jcc_near("je", "tour_open_done")                   # (equal: not below)
     a.call("tour_state")
     a.raw("8B 5C 24 24", "mov         ebx,dword ptr [esp+24h]")
     a.raw("83 FB %02X" % TOUR_STEPS, "cmp         ebx,%s" % _imm(TOUR_STEPS))
-    a.jcc_short("ja", "tour_open_tune")
+    a.jcc_near("ja", "tour_open_tune")
     a.raw("3B D3", "cmp         edx,ebx")
-    a.jmp_short("tour_open_done")
+    a.jmp("tour_open_done")
+    # The challenges: the class that opens them or their bit; a stage: a bit from its own on, or its group's first level or a later one's
+    # (km_lvopen, as lv_look or lv_scan saw it last)
+    near(a, f"tour_open_ch:; jne tour_open_stage; cmp [eax+0xFD08],{TOUR_CH_LEVEL}; jae tour_open_done; test ecx,{1 << TOUR_CH}; jne tour_open_done; jmp tour_open_no",
+         "tour_open_stage:; mov edx,ecx; mov ecx,ebx; shr edx,cl; test edx,edx; jne tour_open_done; call tune_base",
+         f"tour_open_group:; test byte [ebp+ebx+{at(a, 'km_lvopen', -TOUR_CH)}],1; jne tour_open_done; inc ebx; cmp ebx,{CH_STAGES[-1]}; jbe tour_open_group; jmp tour_open_no")
     a.label("tour_open_tune")
+    ins(a, f"cmp ebx,{TOUR_CH}; jae tour_open_ch")
     a.raw("83 FB %02X" % TOUR_TUNE, "cmp         ebx,%s" % _imm(TOUR_TUNE))
-    a.jcc_short("jne", "tour_open_whole")
+    a.jcc_near("jne", "tour_open_whole")
     a.raw("83 B8 08 FD 00 00 05", "cmp         dword ptr [eax+0000FD08h],5")      # (the class follows the level)
-    a.jmp_short("tour_open_done")
+    a.jmp("tour_open_done")
     a.label("tour_open_whole")
     ins(a, f"cmp ebx,{TOUR_VARS}; mov ebx,{1 << TOUR_VARS}; je tour_open_bits; mov ebx,[esp+0x24]")
     a.raw("83 FB %02X" % TOUR_TUNE_ALL, "cmp         ebx,%s" % _imm(TOUR_TUNE_ALL))
     a.raw("BB " + _le(1 << TOUR_TUNE_ALL), "mov         ebx,%s" % _imm(1 << TOUR_TUNE_ALL))
-    a.jcc_short("je", "tour_open_bits")
+    a.jcc_near("je", "tour_open_bits")
     both = 1 << TOUR_TUNE_ALL | 1 << TOUR_TUNE_MORE
     a.raw("BB " + _le(both), "mov         ebx,%s" % _imm(both))
     a.label("tour_open_bits")
     a.raw("85 CB", "test        ebx,ecx")                  # (not below)
-    a.jcc_short("jne", "tour_open_done")
+    a.jcc_near("jne", "tour_open_done")
     a.label("tour_open_no")
     a.raw("F9", "stc")
     a.label("tour_open_done")
@@ -128,6 +135,9 @@ def emit_tour_state(a):
     a.raw("89 93 " + _le(TOUR_STEP), "mov         dword ptr [ebx+%08Xh],edx" % TOUR_STEP)
     a.raw("89 8B " + _le(TOUR_DONE), "mov         dword ptr [ebx+%08Xh],ecx" % TOUR_DONE)
     a.raw("83 A3 %s 00" % _le(TOUR_PEND), "and         dword ptr [ebx+%08Xh],0" % TOUR_PEND)
+    ins(a, f"cmp [ebx+{ST['ch']}],0; je tour_init_mark")   # challenges driven before: they stay open, and nothing of them is new
+    or_bit(a, TOUR_DONE, TOUR_CH)
+    a.call("ch_seen")
     a.label("tour_init_mark")
     a.raw("C7 83 %s %s" % (_le(TOUR_MARK), _le(TOUR_MAGIC)),
           "mov         dword ptr [ebx+%08Xh],%s" % (TOUR_MARK, _imm(TOUR_MAGIC)))
@@ -201,6 +211,19 @@ def emit_tour_state(a):
     or_bit(a, TOUR_DONE, TOUR_TUNE)
     or_bit(a, TOUR_PEND, TOUR_TUNE)
     a.label("tour_due_notune")
+    # The challenges: their page for who has driven none yet
+    cmp_gp(a, 0xFD08, TOUR_CH_LEVEL)
+    a.jcc_short("jl", "tour_due_noch")
+    done_test(a, TOUR_CH)
+    a.jcc_short("jne", "tour_due_noch")
+    or_bit(a, TOUR_DONE, TOUR_CH)
+    cmp_gp(a, ST["ch"], 0)
+    a.jcc_short("jne", "tour_due_ch_old")
+    or_bit(a, TOUR_PEND, TOUR_CH)
+    a.jmp_short("tour_due_noch")
+    a.label("tour_due_ch_old")
+    a.call("ch_seen")
+    a.label("tour_due_noch")
     done_test(a, TOUR_TIP_ACH)
     a.jcc_short("jne", "tour_due_noach")
     a.raw("8B 93 " + _le(ST["ach"]), "mov         edx,dword ptr [ebx+%08Xh]" % ST["ach"])

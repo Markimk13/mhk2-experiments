@@ -389,7 +389,13 @@ TOUR_MAGIC_OLD = 0x52554F54     # "TOUR"
 TOUR_STEP, TOUR_DONE, TOUR_PEND = TOUR_MARK + 4, TOUR_MARK + 8, TOUR_MARK + 12
 assert TOUR_PEND + 4 <= TUNE_VALUES - 0x80
 (TOUR_OPP, TOUR_KARTS, TOUR_CHARS, TOUR_ITEMS, TOUR_PERITEM, TOUR_EVERYTHING, TOUR_TUNE, TOUR_TUNE_ALL,
- TOUR_TIP_ACH, TOUR_TIP_REC, TOUR_TUNE_MORE, TOUR_VARS) = range(1, 13)
+ TOUR_TIP_ACH, TOUR_TIP_REC, TOUR_TUNE_MORE, TOUR_VARS, TOUR_CH) = range(1, 14)
+# The challenges (1.14, user 2026-12-31) open with championship 2 of 150 cc (TOUR_CH, with a page), then with the groups of the levels: the
+# stage s = 1..5 with level s+1.1 (CH_STAGES; model.challenge_stage). Which levels are open follows from their medals (km_lvopen, lv_look), so
+# nothing is saved but the bits of TOUR_DONE: TOUR_CH the challenges were opened, the others that their part was used (tour_seen: its line
+# "Neu" goes). A bit keeps its stage open.
+CH_STAGES = TOUR_CH_DAILY, TOUR_CH_SAVED, TOUR_CH_RANDOM, TOUR_CH_SEED, TOUR_CH_MONTHS = tuple(range(TOUR_CH + 1, TOUR_CH + 6))
+TOUR_CH_LEVEL = 3               # GameParameters +FD08h: the highest class, 3 = 200 cc, which championship 2 of 150 cc opens
 # TOUR_VARS, the variants of the items (1.14): behind the last step of "Erweitert", but a bit of TOUR_DONE, as the numbers
 # behind it are taken. A championship won with "Pro Item" and own values ("Bearbeiten") opens it. A save of before that
 # had everything open (TOUR_DONE_OLD) gets it with its page (tour_init).
@@ -413,8 +419,9 @@ RESET_MAGIC_OLD = 0x54455352    # "RSET": 1.14-pre164 to pre207, the three reset
 LAPS_VALUE = RESET_VALUES + 4 * len(RESET_ROWS)     # ROW_LAPS: the laps of a championship race, 1 to LAPS_MAX (anything else: LAPS_STD)
 FALL_OLD, FALL_OLD_MAGIC, FALL_OLD_STD = TOUR_PEND + 4, 0x4C4C4146, 100         # "FALL"
 assert FALL_OLD + 4 == TUNE_VALUES - 0x80 and LAPS_VALUE + 4 <= RESET_MARK
-TOUR_PAGES = TOUR_VARS
-TOUR_DONE_ALL = sum(1 << n for n in range(TOUR_TUNE, TOUR_PAGES + 1))
+TOUR_PAGES = TOUR_CH
+TOUR_DONE_START = sum(1 << n for n in range(TOUR_TUNE, TOUR_VARS + 1))      # what a save from before the walkthrough with the tuning class has
+TOUR_DONE_ALL = TOUR_DONE_START | sum(1 << n for n in range(TOUR_CH, CH_STAGES[-1] + 1))
 TOUR_DONE_OLD = 1 << TOUR_TUNE | 1 << TOUR_TUNE_ALL      # (of TOUR_MAGIC2: the whole tuning page is open)
 # Per character (issue #41): the row "Pro Fahrer" and the 14 rows of the page "Fahrer" in a
 # highscore entry the game never reaches (50 cc, track 59; HS_USED): the marker, then one dword
@@ -696,6 +703,12 @@ CH_PRESET_ORDER = tuple(p for p in TUNE_ORDER if p < CH_N_NAMED) + (CH_PRESET_MI
 SV_RANKS = CH_N_NAMED + CH_SET_COUNT      # every preset of a random challenge: the named ones in this order, the Mixes (sv_rank)
 assert SV_RANKS % 4 == 0
 assert sorted(CH_PRESET_ORDER) == [*range(CH_N_NAMED), CH_PRESET_MIX] and CH_N_NAMED + OWN_SLOTS <= CH_PRESET_MIX
+# What two players can choose while the challenges open step by step (preset_lim; model.challenge_presets_out), a bit per preset, bit 31 a Mix:
+# before TOUR_CH_DAILY only 50 cc to 250 cc and TOUR_PRESETS, before TOUR_CH_RANDOM neither a Mix nor "Maximale Energie".
+CH_LIM_MIX = 31
+CH_LIM_NAMED = 1 << CH_LIM_MIX | sum(1 << k for k in range(CH_N_NAMED) if k not in CH_PRESETS)
+CH_LIM_FIRST = 1 << CH_LIM_MIX | sum(1 << k for k in range(CH_N_NAMED) if k > TUNE_PRESET_DEFAULT and k not in TOUR_PRESETS)
+assert CH_LIM_FIRST & CH_LIM_NAMED == CH_LIM_NAMED and CH_N_NAMED < CH_LIM_MIX
 
 
 def pick_nav():

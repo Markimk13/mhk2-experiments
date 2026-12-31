@@ -48,8 +48,7 @@ TEXTS = {
          "<br><br>*Ritmo*: quanto vanno veloci i kart del computer"
          "<br>*Piloti migliori*: quanti seguono una traiettoria migliore"
          "<br><br>Vinci con un *Ritmo* più veloce del predefinito o con"
-         "<br>*Piloti migliori*. Poi si aprono altre opzioni."
-         "<br><br>Prova anche: *Modalità gara*, *Sfida*"),
+         "<br>*Piloti migliori*. Poi si aprono altre opzioni."),
         ("Novità: più kart", "Sotto *Avanzate*, *Avversari* ci sono tre righe nuove:"
          "<br><br>*Kart del computer*: fino a 49 avversari in una gara"
          "<br>*Partenza*: parti in fondo nel campionato"
@@ -106,7 +105,17 @@ TEXTS = {
          "<br><br>*Normale* e *Speciale* ci sono già. Per gli oggetti,"
          "<br>apri *Modifica* e scegli un oggetto sotto *Varianti*."
          "<br><br>L'*icona* ti mostra in gara"
-         "<br>quale variante hai. Divertiti a provare!")),
+         "<br>quale variante hai. Divertiti a provare!"),
+     ("Novità: Sfide", "La *Modalità gara* ora ha *Sfida*:"
+         "<br>brevi tratti contro il tempo, con medaglie."
+         "<br>"
+         "<br>*Livelli*: 48 prove. Il bronzo apre il livello successivo."
+         "<br>"
+         "<br>*2 giocatori*: guidate lo stesso tratto uno dopo l'altro,"
+         "<br>il più veloce prende il punto."
+         "<br>"
+         "<br>Andando avanti nei livelli"
+         "<br>si aprono nuovi tipi di sfide.")),
     "tour_goals": ("Vinci un campionato, poi potrai regolare gli avversari.",
                    "Prossima meta: vinci con un Ritmo più veloce o Piloti migliori.",
                    "Prossima meta: cambia Kart, Partenza o Scorciatoie e vinci.",
@@ -136,7 +145,7 @@ TEXTS = {
     "first": "primo", "second": "secondo",
     "winter": "Inverno", "class_unlocked": "Hai sbloccato la classe %s cc!",
     "tuning_unlocked": "Hai sbloccato la classe Tuning!",
-    "ach_hidden": ("?", "Un obiettivo nascosto. Appare<br>quando sblocchi la sua impostazione."),
+    "ach_hidden": ("?", "Un obiettivo nascosto. Appare<br>appena puoi raggiungerlo."),
     "erw_last": ("Nessuna impostazione personale", "Nei record vale come predefinito"),
     "hs_tune": "Tuning: %s", "hs_tune_other": "altri valori", "ch_custom": "%s: personalizzato",
     "res_custom": "%s, personalizzato", "res_custom2": "%s<br>personalizzato",
@@ -146,6 +155,10 @@ TEXTS = {
     "lv_tab": "Livelli", "lv_month": "Mese %d/%d", "lv_month_before": "Mese scorso %d/%d", "lv_pager": "%d-%d di %d", "lv_pager_levels": "%d.1-%d.8 (%d di %d)",
     "wk_this": "Questa settimana", "wk_last": "Settimana scorsa", "wk_date": "%s %%02d/%%02d", "wk_days": ("Lu", "Ma", "Me", "Gi", "Ve", "Sa", "Do"),
     "wk_of": "%d su 7", "wk_over": "Finita",
+    # the challenges open step by step: per part what opens it, that it is new, the line at the medal
+    "chu_off": "Prima vinci il campionato 2 in 150 cc", "chu_why": "%s: prima il bronzo nel livello %d.8",
+    "chu_new": ("Novità: Del giorno, uno ogni giorno", "Novità: Salva i tuoi tratti", "Novità: A caso, sempre diverso", "Novità: Inserisci codice", "Novità: Mese e mese scorso"),
+    "chu_won": "Nuova medaglia: livello %%d.%%d e %s aperti", "chu_won_what": ("Del giorno", "Salva", "A caso", "codice", "Mese"),
     "lv_locked": "Bloccato", "lv_why": "Bloccato: prima vinci il bronzo nel livello %d.%d",
     "lv_name": "Livello %d.%d", "lv_name_month": "Mese %d/%d, livello %d.%d", "ch_next": "Livello successivo", "ch_next_day": "Giorno successivo",
     "mode_players": ("1 giocatore", "2 giocatori"), "tp_player": "Giocatore %d", "tp_starts": "Comincia il giocatore %d", "tp_next": "Tocca al giocatore %d",
@@ -232,6 +245,7 @@ TEXTS = {
             "pros": ("Pro", "Vinci una gara in 250 cc contro %d kart del computer<br>con il modello Pro di Per pilota." % ACH_OPP),
             "david": ("Davide e Golia", "Vinci una gara di campionato con taglia %d %% contro almeno %d kart"
                       " del computer, tutti con taglia %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP)),
+            "lvall": ("Tutti i livelli", "Vinci una medaglia in ognuno dei %d livelli." % ACH_LISTS["lvall"]),
             "lv48": ("Collezionista d'oro", "Vinci l'oro in ognuno dei %d livelli." % ACH_LISTS["lv48"]),
             "lvmonth": ("Mese d'oro", "Vinci l'oro in ognuno dei %d livelli di un mese." % ACH_LISTS["lvmonth"]),
             "drivers7": ("Tutti al volante", "Fai un tempo nella prova a tempo con ognuno dei 7 piloti,<br>tutti sulla stessa pista e nella stessa classe."),

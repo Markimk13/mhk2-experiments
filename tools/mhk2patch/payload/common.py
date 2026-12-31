@@ -253,6 +253,8 @@ def tab_side(a, prefix, tab0, tab):              # tab: the page's one
     a.jcc_short("jb", prefix + "_tab_go")
     a.raw("33 C9", "xor         ecx,ecx")
     a.label(prefix + "_tab_go")
+    # (past the tabs that are still locked; back at the page's own one: nothing)
+    ins(a, f"call ch_tab_open; jb {prefix}_tab_add; cmp ecx,{tab}; jne {prefix}_tab_other; mov [ebp+{at(a, 'km_chbtn')}],0; mov eax,[ebp+{at(a, CHL_PREV)}]; mov [esi+0x148],eax; jmp {prefix}_notab", f"{prefix}_tab_other:")
     a.raw("51", "push        ecx")
     a.call("play_toggle")
     a.raw("59", "pop         ecx")

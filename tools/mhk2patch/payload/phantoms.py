@@ -265,7 +265,7 @@ def emit_stamp_promote(a):
     a.jcc_near("jl", "ch_promote_done")
     a.call("chl_set_best")
     a.label("ch_promote_done")
-    a.call("ach_gold_run")                        # gold in every level (after the time is in its lists)
+    a.call("ach_level_run")                       # the achievements of the levels (after the time is in its lists)
     a.jmp("phantom_promote_done")
 
 

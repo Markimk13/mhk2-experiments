@@ -80,11 +80,11 @@ def emit_two(a):
     ins(a, "tp_keep:", *(f"mov eax,[ebp+{m(shown)}]; mov [ebp+{m(own)}],eax" for own, shown in TP_KEPT), "ret")
     # What ch_pick_get reads is the choice of the player whose turn it is. Clobbers eax.
     ins(a, f"tp_off:; call tp_now; shl eax,2; add eax,{TP_PICKS - CH_PICK}; mov [ebp+{m('km_tpoff')}],eax; ret")
-    # A new round: tp_new on the stretch of a random level, another one than now; tp_round on the seed eax. The preset is the starter's
+    # A new round: tp_new on the stretch of a random level (tp_levels), another one than now; tp_round on the seed eax. The preset is the starter's
     # choice or the first of new offers (ch_pick_new), "Fallen" from the settings. Keeps every register.
     near(a, "tp_new:; pushad")
     t_call_import(a, IMP_TICKS)
-    near(a, f"call ch_mix; xor edx,edx; mov ecx,{LV_ALL}; div ecx; mov eax,edx", f"tp_new_next:; push eax; call lv_all; call lv_of; pop ecx; cmp eax,[ebp+{m('km_tpseed')}]; jne tp_new_have; lea eax,[ecx+1]; cmp eax,{LV_ALL}; jb tp_new_next; xor eax,eax; jmp tp_new_next",
+    near(a, f"call ch_mix; push eax; call tp_levels; pop eax; xor edx,edx; div ecx; mov eax,edx", f"tp_new_next:; push eax; call lv_all; call lv_of; pop ecx; cmp eax,[ebp+{m('km_tpseed')}]; jne tp_new_have; lea eax,[ecx+1]; push eax; call tp_levels; pop eax; cmp eax,ecx; jb tp_new_next; xor eax,eax; jmp tp_new_next",
          "tp_new_have:; call tp_round; popad; ret",
          f"tp_round:; call trap_clear; pushad; mov [ebp+{m('km_tpseed')}],eax; call tp_level; xor eax,eax",
          *(f"mov [ebp+{m(name, off)}],eax" for name, off in (("km_tpphase", 0), ("km_tptime", 0), ("km_tptime", 4), ("km_tpchar", 0), ("km_tpchar", 4))),

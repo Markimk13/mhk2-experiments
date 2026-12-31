@@ -53,8 +53,7 @@ TEXTS = {
              "<br><br>*Tempo*: wie schnell die Computer-Karts fahren"
              "<br>*Verbesserte Fahrer*: wie viele eine bessere Linie fahren"
              "<br><br>Gewinne mit schnellerem *Tempo* als Standard oder mit"
-             "<br>*Verbesserten Fahrern*. Dann geht es hier weiter."
-             "<br><br>Probier auch: *Rennmodus*, *Herausforderung*"),
+             "<br>*Verbesserten Fahrern*. Dann geht es hier weiter."),
             ("Neu: mehr Karts", "Unter *Erweitert*, *Gegner* kommen drei Zeilen dazu:"
              "<br><br>*Computer-Karts*: bis zu 49 Gegner in einem Rennen"
              "<br>*Startplatz*: starte in der Meisterschaft ganz hinten"
@@ -111,7 +110,17 @@ TEXTS = {
              "<br><br>*Normal* und *Spezial* gibt es schon. Öffne bei den Items"
              "<br>*Bearbeiten* und wähle unter *Varianten* ein Item."
              "<br><br>Das *Symbol* zeigt Dir im Rennen,"
-             "<br>welche Variante Du hast. Viel Spaß beim Ausprobieren!")),
+             "<br>welche Variante Du hast. Viel Spaß beim Ausprobieren!"),
+         ("Neu: Herausforderungen", "Unter *Rennmodus* gibt es jetzt *Herausforderung*:"
+             "<br>kurze Strecken gegen die Uhr, mit Medaillen."
+             "<br>"
+             "<br>*Level*: 48 Aufgaben. Mit Bronze geht das nächste Level auf."
+             "<br>"
+             "<br>*2 Spieler*: Ihr fahrt nacheinander dieselbe Strecke,"
+             "<br>der Schnellere bekommt den Punkt."
+             "<br>"
+             "<br>Wenn Du in den Leveln weiterkommst,"
+             "<br>kommen neue Arten von Herausforderungen dazu.")),
         "tour_goals": ("Gewinne eine Meisterschaft, dann kannst Du die Gegner einstellen.",
                        "Nächstes Ziel: Gewinne mit schnellerem Tempo oder Verbesserten Fahrern.",
                        "Nächstes Ziel: Ändere Karts, Startplatz oder Abkürzungen und gewinne.",
@@ -142,7 +151,7 @@ TEXTS = {
         "first": "erste", "second": "zweite",
         "winter": "Winter", "class_unlocked": "Du hast die Klasse %s cc freigeschaltet!",
         "tuning_unlocked": "Du hast die Tuning-Klasse freigeschaltet!",
-        "ach_hidden": ("?", "Ein versteckter Erfolg. Er erscheint,<br>wenn Du die Einstellung dafür freischaltest."),
+        "ach_hidden": ("?", "Ein versteckter Erfolg. Er erscheint,<br>sobald Du ihn schaffen kannst."),
         "erw_last": ("Keine eigenen Einstellungen", "Zählt in den Bestenlisten als Standard"),
         "hs_tune": "Tuning: %s", "hs_tune_other": "andere Werte", "ch_custom": "%s: eigene Einstellungen", "res_custom": "%s, eigene Einstellungen", "res_custom2": "%s<br>eigene Einstellungen",
         "opp": "Gegner", "resets": "Strecke", "opp_row": "Tempo", "std": "Standard", "random": "Zufall", "class": "Klasse", "top": "Top speed:", "top_about": "ca. %d km/h", "top_two": "ca. %d / %d km/h",
@@ -150,6 +159,10 @@ TEXTS = {
         "lv_tab": "Level", "lv_month": "Monat %d/%d", "lv_month_before": "Vormonat %d/%d", "lv_pager": "%d-%d von %d", "lv_pager_levels": "%d.1-%d.8 (%d von %d)",
         "wk_this": "Diese Woche", "wk_last": "Letzte Woche", "wk_date": "%s %%02d.%%02d.", "wk_days": ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"),
         "wk_of": "%d von 7", "wk_over": "Vorbei",
+        # the challenges open step by step: per part what opens it, that it is new, the line at the medal
+        "chu_off": "Erst Meisterschaft 2 in 150 cc gewinnen", "chu_why": "%s: erst Bronze in Level %d.8",
+        "chu_new": ("Neu: Täglich, jeden Tag eine Strecke", "Neu: Speichern hebt Strecken auf", "Neu: Zufall, immer neue Strecken", "Neu: Seed eingeben", "Neu: Monat und Vormonat bei Level"),
+        "chu_won": "Neue Medaille: Level %%d.%%d und %s sind offen", "chu_won_what": ("Täglich", "Speichern", "Zufall", "Seed eingeben", "Monat"),
         "lv_locked": "Gesperrt", "lv_why": "Gesperrt: erst Bronze in Level %d.%d",
         "lv_name": "Level %d.%d", "lv_name_month": "Monat %d/%d, Level %d.%d", "ch_next": "Nächstes Level", "ch_next_day": "Nächster Tag",
         "mode_players": ("1 Spieler", "2 Spieler"), "tp_player": "Spieler %d", "tp_starts": "Spieler %d fängt an", "tp_next": "Spieler %d ist dran", "tp_wins": "Spieler %d gewinnt die Runde",
@@ -237,6 +250,7 @@ TEXTS = {
                 "pros": ("Profis", "Gewinne ein Rennen in 250 cc gegen %d Computer-Karts<br>mit der Vorlage Profis bei Pro Fahrer." % ACH_OPP),
                 "david": ("David gegen Goliath", "Gewinne ein Rennen einer Meisterschaft mit Größe %d %% gegen mindestens"
                           " %d Computer-Karts, alle mit Größe %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP)),
+                "lvall": ("Alle Level geschafft", "Gewinne in jedem der %d Level eine Medaille." % ACH_LISTS["lvall"]),
                 "lv48": ("Goldsammler", "Gewinne Gold in jedem der %d Level." % ACH_LISTS["lv48"]),
                 "lvmonth": ("Goldener Monat", "Gewinne Gold in jedem der %d Level eines Monats." % ACH_LISTS["lvmonth"]),
                 "drivers7": ("Alle am Steuer", "Fahre im Zeitfahren mit jedem der 7 Fahrer eine Zeit,<br>alle auf derselben Strecke und in derselben Klasse."),
@@ -477,8 +491,7 @@ TEXTS = {
              "<br><br>*Pace*: how fast the computer karts drive"
              "<br>*Improved drivers*: how many drive a better line"
              "<br><br>Win with a faster *Pace* than the default or with"
-             "<br>*Improved drivers*. Then the next settings open."
-             "<br><br>Also try: *Race Mode*, *Challenge*"),
+             "<br>*Improved drivers*. Then the next settings open."),
             ("New: more karts", "Under *Advanced*, *Opponents* there are three new rows:"
              "<br><br>*Computer karts*: up to 49 opponents in a race"
              "<br>*Starting position*: start a championship at the back"
@@ -535,7 +548,17 @@ TEXTS = {
              "<br><br>*Normal* and *Special* are there already. For the items,"
              "<br>open *Edit* and choose an item under *Variants*."
              "<br><br>The *Icon* shows you in the race"
-             "<br>which variant you have. Have fun trying things out!")),
+             "<br>which variant you have. Have fun trying things out!"),
+         ("New: Challenges", "*Race Mode* now has *Challenge*:"
+             "<br>short stretches against the clock, with medals."
+             "<br>"
+             "<br>*Level*: 48 tasks. Bronze opens the next level."
+             "<br>"
+             "<br>*2 players*: you drive the same stretch one after"
+             "<br>the other, the faster one gets the point."
+             "<br>"
+             "<br>As you get further in the levels,"
+             "<br>new kinds of challenges open.")),
         "tour_goals": ("Win a championship, then you can change the opponents.",
                        "Next goal: win with a faster Pace or Improved drivers.",
                        "Next goal: change Karts, Starting position or Shortcuts and win.",
@@ -565,7 +588,7 @@ TEXTS = {
         "first": "first", "second": "second",
         "winter": "Winter", "class_unlocked": "You have unlocked the %s cc class!",
         "tuning_unlocked": "You have unlocked the tuning class!",
-        "ach_hidden": ("?", "A hidden achievement. It appears<br>when you unlock the setting for it."),
+        "ach_hidden": ("?", "A hidden achievement. It appears<br>as soon as you can earn it."),
         "erw_last": ("No custom settings", "Counts as default in the highscore lists"),
         "hs_tune": "Tuning: %s", "hs_tune_other": "other values", "ch_custom": "%s: custom settings", "res_custom": "%s, custom settings", "res_custom2": "%s<br>custom settings",
         "opp": "Opponents", "resets": "Track", "opp_row": "Pace", "std": "default", "random": "Random", "class": "Class", "top": "Top speed:", "top_about": "about %d km/h", "top_two": "about %d / %d km/h",
@@ -573,6 +596,10 @@ TEXTS = {
         "lv_tab": "Levels", "lv_month": "Month %d/%d", "lv_month_before": "Last month %d/%d", "lv_pager": "%d-%d of %d", "lv_pager_levels": "%d.1-%d.8 (%d of %d)",
         "wk_this": "This week", "wk_last": "Last week", "wk_date": "%s %%02d/%%02d", "wk_days": ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
         "wk_of": "%d of 7", "wk_over": "Over",
+        # the challenges open step by step: per part what opens it, that it is new, the line at the medal
+        "chu_off": "First win championship 2 in 150 cc", "chu_why": "%s: first win bronze in level %d.8",
+        "chu_new": ("New: Daily, a stretch for each day", "New: Save keeps stretches", "New: Random, always new stretches", "New: Enter seed", "New: Month and last month at Level"),
+        "chu_won": "New medal, level %%d.%%d and %s unlocked", "chu_won_what": ("Daily", "Save", "Random", "Enter seed", "Month"),
         "lv_locked": "Locked", "lv_why": "Locked: first win bronze in level %d.%d",
         "lv_name": "Level %d.%d", "lv_name_month": "Month %d/%d, level %d.%d", "ch_next": "Next level", "ch_next_day": "Next day",
         "mode_players": ("1 player", "2 players"), "tp_player": "Player %d", "tp_starts": "Player %d starts", "tp_next": "Player %d is next", "tp_wins": "Player %d wins the round",
@@ -659,6 +686,7 @@ TEXTS = {
                 "pros": ("Pros", "Win a 250 cc race against %d computer karts<br>with the preset Pros of Per driver." % ACH_OPP),
                 "david": ("David and Goliath", "Win a championship race at size %d %% against at least %d computer karts,"
                           " all at size %d %%." % (DAVID_DU, DAVID_MIN, DAVID_OPP)),
+                "lvall": ("All levels done", "Win a medal in each of the %d levels." % ACH_LISTS["lvall"]),
                 "lv48": ("Gold collector", "Win gold in each of the %d levels." % ACH_LISTS["lv48"]),
                 "lvmonth": ("Golden month", "Win gold in each of the %d levels of one month." % ACH_LISTS["lvmonth"]),
                 "drivers7": ("Everyone drives", "Set a time with each of the 7 drivers in time trials,<br>all on the same track and in the same class."),
@@ -1082,6 +1110,13 @@ def text_overrides(lang="de", version=None):
         (base + k, "<scale %s><marker> %s <marker></scale>" % (CH_TAB_SCALE, look % t[name]))
         for base, look in ((TXT_CH_TAB, TAB_OFF), (TXT_CH_TAB_ON, TAB_ON))
         for k, name in enumerate(("lv_tab", "ch_daily", "ch_random", "ch_list"))
+    ] + [
+        # ... one that is locked: a grey button (item_grey: the colour comes first)
+        *((TXT_CHU_TAB0 + k, "<color %s><scale %s><marker> %s <marker></scale></color>" % (BUTTON_GREY, CH_TAB_SCALE, t[name])) for k, name in enumerate(("ch_daily", "ch_random", "ch_list"))),
+        (TXT_CHU_OFF, "<scale 0.6>%s</scale>" % (DESC_GREY % t["chu_off"])),
+        *((TXT_CHU_WHY0 + k, "<scale 0.6>%s</scale>" % (DESC_GREY % (t["chu_why"] % (what, k + 1)))) for k, what in enumerate(t["chu_won_what"])),
+        *((TXT_CHU_NEW0 + k, CH_R_NEW_COLOR % ("<scale 0.6>%s</scale>" % text)) for k, text in enumerate(t["chu_new"])),
+        *((TXT_CHU_WON0 + k, CH_R_NEW_COLOR % ("<scale 0.7>%s</scale>" % (t["chu_won"] % what))) for k, what in enumerate(t["chu_won_what"])),
     ] + [
         (base + k, "<scale %s><marker> %s <marker></scale>" % (CH_TAB_SCALE, look % t[name]))
         for base, look in ((TXT_TAB0, TAB_OFF), (TXT_TAB_ON0, TAB_ON))

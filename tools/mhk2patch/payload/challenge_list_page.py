@@ -21,7 +21,7 @@ def emit_list_page(a):
 
     # Item ecx of the page (esi = menu) says "Speichern" or, once the challenge is saved (sv_saved),
     # "Gespeichert", a label then. ebp = tune_T. Keeps all registers.
-    ins(a, f"ch_save_text:; pushad; mov edi,ecx; imul ecx,ecx,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; mov [ecx],1; call sv_saved; mov eax,{TXT_CH_SAVE}; js ch_save_text_set; mov [ecx],0; mov eax,{TXT_CH_SAVED}")
+    ins(a, f"ch_save_text:; pushad; mov edi,ecx; imul ecx,ecx,{MENU_ITEM_SIZE}; add ecx,[esi+0x134]; mov [ecx],1; call sv_saved; mov eax,{TXT_CH_SAVE}; js ch_save_text_open; mov [ecx],0; mov eax,{TXT_CH_SAVED}; jmp ch_save_text_set", f"ch_save_text_open:; call sv_open; jae ch_save_text_set; mov [ecx],0; mov eax,{TXT_LV_NOSAVE}")
     a.label("ch_save_text_set")
     a.raw("83 EC 1C", "sub         esp,1Ch")
     a.raw("8B D4", "mov         edx,esp")
@@ -79,28 +79,29 @@ def emit_list_page(a):
          f"chl_build_next:; inc edi; cmp edi,{CHL_ROWS}; jb chl_build_row; cmp [esp+{COUNT}],0; je chl_build_names; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_names",
          f"call chl_counts; mov eax,[esp+{DAY}]; mov {day},eax; mov eax,[esp+{PRE}]; mov {preset},eax; mov eax,[esp+{SEED}]; call ch_draw; call chl_find", f"chl_build_names:; mov eax,{TXT_CHL_ROW}; call ch_rows")
     for k, text_id in enumerate((TXT_CHL_SEED, TXT_CHL_DELETE, TXT_NEXT)):                  # items CHL_ROWS..
-        ins(a, f"mov eax,{text_id}; mov edx,{CH_Y_BOTTOM}; call tune_button")
+        ins(a, f"mov eax,{text_id}; mov edx,{CH_Y_BOTTOM}; call tune_button" if k else "call seed_button")
         if k:                                                              # no entry: "Löschen" and "Weiter" are grey
             ins(a, f"cmp [esp+{COUNT}],0; jne chl_build_use{k}; call grey_last; chl_build_use{k}:")
         ins(a, f"mov eax,{f32(CH_X_BOTTOM[k])}; call st_last_x")
     near(a, f"mov eax,{TXT_BACK}; mov edx,{CH_Y_BACK}; call tune_button; mov eax,{CH_TAB_LIST}; call ch_tabs; cmp [esp+{COUNT}],0; jne chl_build_have")
     add_text(a, TXT_CHL_EMPTY, [], CH_Y_ROW0)                                  # no entry at all
-    select_item(a, CHL_ITEM_SEED)
+    ins(a, "call chl_none; mov [esi+0x148],eax")
     # CHL_ITEM_DRIVER, CHL_ITEM_PRESET (where Level has the choice of its list), LV_ITEM_PAGER
     near(a, "jmp chl_build_title", f"chl_build_have:; mov eax,1; mov edx,{CH_Y_DRIVER}; call ch_row_add; xor eax,eax; mov edx,{CH_Y_PRESET}; call ch_row_add",
          f"mov eax,[ebp+{m(CHL_TOP)}]; mov ecx,[esp+{COUNT}]; call ch_pager; cmp [ebp+{m(CH_ACTIVE)}],0; je chl_build_cells; mov eax,[ebp+{m('km_svcnt', 12)}]; mov ecx,[ebp+{m('km_svcnt', 8)}]; mov edx,[ebp+{m('km_svcnt', 4)}]; call ch_counts; call ch_lines", "chl_build_cells:; call ch_row_cells")
     select_item(a, CHL_ITEM_NEXT)                        # as on the other pages; whoever opens it may choose another item
-    ins(a, f"chl_build_title:; mov eax,{TXT_CH_TITLE}; call tune_title; mov eax,{PAGE_CHL}; call tab_place; call hot_hint; add esp,{FRAME + CHL_ENTRY}; popad; ret 4")
+    ins(a, f"chl_build_title:; mov eax,{TXT_CH_TITLE}; call tune_title; call ch_news; mov eax,{PAGE_CHL}; call tab_place; call hot_hint; add esp,{FRAME + CHL_ENTRY}; popad; ret 4")
 
 
 def emit_list_input(a):
     """The list page's input: list_input with its own ways, "Löschen", "Weiter", "Seed eingeben"."""
     m = lambda name, off=0: at(a, name, off)
     count = f"[ebp+{m(CHL_COUNT)}]"
-    # What list_input asks for: the list, the oldest first. No entry: "Seed eingeben", all that works then. Clobbers ecx.
+    # What list_input asks for: the list, the oldest first. No entry (chl_none): "Seed eingeben", all that works then, or "Zurück" while that is locked. Clobbers ecx.
     near(a, f"chl_cur:; mov eax,[ebp+{m(CHL_SEL)}]; ret", f"chl_total:; mov eax,{count}; ret",
          f"chl_goto:; pushad; mov [ebp+{m(CHL_SEL)}],eax; and eax,{-CHL_ROWS}; mov [ebp+{m(CHL_TOP)}],eax; call chl_load; popad; ret",
-         f"chl_row:; mov eax,{CHL_ITEM_SEED}; cmp {count},0; je chl_row_out; mov eax,[ebp+{m(CHL_SEL)}]; sub eax,[ebp+{m(CHL_TOP)}]", "chl_row_out:; ret",
+         f"chl_none:; mov eax,{CHL_ITEM_SEED}; push {TOUR_CH_SEED}; call tour_open; jae chl_none_out; mov eax,{CHL_ITEM_BACK}", "chl_none_out:; ret",
+         f"chl_row:; call chl_none; cmp {count},0; je chl_row_out; mov eax,[ebp+{m(CHL_SEL)}]; sub eax,[ebp+{m(CHL_TOP)}]", "chl_row_out:; ret",
          f"chl_next:; mov eax,{CHL_ITEM_NEXT}; ret", f"chl_above:; cmp {count},0; jne chl_row", f"chl_tab:; mov eax,{CHL_ITEM_TAB0 + CH_TAB_LIST}; ret", f"chl_over:; mov eax,{CHL_ITEM_PRESET}; ret",
          # below the tabs the preset, then the driver, then the rows; for a daily one, whose day fixes both, only the row and the tab
          f"chl_driver:; cmp {count},0; je chl_driver_none; mov ecx,[esi+0x134]; cmp [ecx+{CHL_ITEM_DRIVER * MENU_ITEM_SIZE}],3; mov eax,{CHL_ITEM_DRIVER}; ret", "chl_driver_none:; or eax,1; ret",
@@ -127,7 +128,7 @@ def emit_list_input(a):
     near(a, f"chl_delete_yes:; cmp {count},0; je tune_out; mov ecx,[ebp+{m(CHL_SEL)}]; call chl_delete; call play_toggle; dec {count}; je chl_delete_show; mov eax,[ebp+{m(CHL_SEL)}]; cmp eax,{count}; jb chl_delete_goto; dec eax",
          "chl_delete_goto:; call chl_goto", "chl_delete_show:; call chl_row; jmp chl_update_show")
     a.label("chl_update_seed")                           # the game's name page takes the seed (ch_update comes here too)
-    ins(a, f"mov eax,[esi+0x140]; mov [ebp+{at(a, 'km_chseed')}],eax")
+    ins(a, f"mov eax,{TOUR_CH_SEED}; call tour_seen; mov eax,[esi+0x140]; mov [ebp+{at(a, 'km_chseed')}],eax")
     open_page(a, PAGE_NAME)
     a.raw("C7 83 %s %s" % (_le(OWN_FLAG), _le(OWN_FLAG_SEED)),
           "mov         dword ptr [ebx+%08Xh],%s" % (OWN_FLAG, _imm(OWN_FLAG_SEED)))

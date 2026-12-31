@@ -23,7 +23,7 @@ def emit_rules_page(a):
     ins(a, "lea ecx,[esi+0x130]")
     a.call(ITEMS_CLEAR)
     near(a, f"cmp {phase},{TP_FIRST}; jne tr_build_fixed; mov eax,{CH_ROW_MODE}; mov edx,{y_mode}; call ch_row_add",
-         f"call ch_mode; test eax,eax; mov eax,{CH_ROW_CHANCE}; mov edx,{y_chance}; je tr_build_nochance; call ch_row_add; jmp tr_build_traps", "tr_build_nochance:; call ch_row_label",      # (all presets: no offers, no chance)
+         f"call ch_mode; test eax,eax; mov eax,{CH_ROW_CHANCE}; mov edx,{y_chance}; je tr_build_nochance; push {TOUR_CH_RANDOM}; call tour_open; jb tr_build_nochance; call ch_row_add; jmp tr_build_traps", "tr_build_nochance:; call ch_row_label",      # (all presets: no offers, no chance; no Mix yet)
          f"tr_build_traps:; mov eax,[ebp+{m('km_trapon')}]; add eax,{TXT_TRAP_ROW}; mov edx,{y_traps}; call tune_button; mov eax,[esi+0x138]; mov [eax-{MENU_ITEM_SIZE}],3; jmp tr_build_reset",
          f"tr_build_fixed:; mov eax,{CH_ROW_MODE}; mov edx,{y_mode}; call ch_row_label; mov eax,{CH_ROW_CHANCE}; mov edx,{y_chance}; call ch_row_label; mov eax,[ebp+{m('km_trapon')}]; add eax,{TXT_TRAP_LABEL}; mov edx,{y_traps}; call tune_label",
          # between the two turns no reset

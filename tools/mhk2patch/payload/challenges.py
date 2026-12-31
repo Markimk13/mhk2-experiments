@@ -366,8 +366,7 @@ def emit_result(a):
     # A day (its text: + TXT_CH_NEXT_DAY) once it is there (wk_after). Two players, Zufall: nothing. ebp = tune_T. Clobbers ecx.
     near(a, f"ch_after:; mov edx,{TXT_CH_NEXT}; mov eax,[ebp+{at(a, 'km_chpage')}]; cmp eax,{PAGE_LV}; je ch_after_level; cmp eax,{PAGE_WK}; je ch_after_day; cmp eax,{PAGE_CHL}; jne ch_after_none",
          f"mov eax,[ebp+{at(a, CHL_SEL)}]; inc eax; cmp eax,[ebp+{at(a, CHL_COUNT)}]; jae ch_after_end; ret",
-         f"ch_after_level:; call lv_cur; inc eax; mov ecx,eax; call lv_total; cmp ecx,eax; jae ch_after_end; mov eax,ecx; mov edx,{TXT_CH_NEXT}; cmp [ebp+{at(a, 'km_lvlist')}],0; jne ch_after_out",
-         f"test byte [ebp+eax+{at(a, 'km_lvmed')}],{LV_LOCKED}; je ch_after_out",
+         f"ch_after_level:; call lv_cur; inc eax; mov ecx,eax; call lv_total; cmp ecx,eax; jae ch_after_end; mov eax,ecx; mov edx,{TXT_CH_NEXT}; test byte [ebp+eax+{at(a, 'km_lvmed')}],{LV_LOCKED}; je ch_after_out; cmp [ebp+{at(a, 'km_lvlist')}],0; jne ch_after_end",
          f"push eax; mov eax,[ebp+{at(a, CH_BEST)}]; call lv_medal; mov ecx,eax; pop eax; mov edx,{TXT_CH_NEXT}; test ecx,ecx; jne ch_after_out", f"ch_after_end:; mov edx,{TXT_CH_NEXT_LOCKED}; ret",
          f"ch_after_day:; call wk_after; mov edx,{TXT_CH_NEXT + TXT_CH_NEXT_DAY}; jb ch_after_out; mov edx,{TXT_CH_NEXT_LOCKED + TXT_CH_NEXT_DAY}; ret", "ch_after_none:; xor eax,eax", "ch_after_out:; ret",
          # "equal": the text edx of ch_after is a grey one

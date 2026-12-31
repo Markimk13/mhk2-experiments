@@ -282,6 +282,7 @@ def emit_stats_page(a):
     t_mov(a, "ebx", GP_POINTER)
     a.raw("8D 8E 30 01 00 00", "lea         ecx,[esi+00000130h]")
     a.call(ITEMS_CLEAR)
+    a.call("lv_look")                                     # (which achievements of the challenges are hidden)
     a.call("st_init")
     a.raw("81 EC " + _le(ST_FRAME), "sub         esp,%s" % _imm(ST_FRAME))
 

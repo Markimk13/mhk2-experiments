@@ -870,10 +870,12 @@ ACHIEVEMENTS = (    # (key, threshold for the table st_table: (field, value) or 
     # 1.14 (#45, user 2026-12-28), one player only: payload/ach_lists.py. The first three follow from the times that are
     # saved anyway, the last one has its own bits (ACH_MIX)
     ("lv48", None), ("lvmonth", None), ("drivers7", None), ("mix10", None),
+    # 1.14 (user 2026-12-31): a medal in every level
+    ("lvall", None),
 )
 # ... what each of them needs: gold in every level, in every level of one month, a time of every driver in one list of the time
-# trial, so many different Mix presets
-ACH_LISTS = {"lv48": LV_LEVELS, "lvmonth": LV_MONTHLY, "drivers7": 7, "mix10": 10}
+# trial, so many different Mix presets, a medal in every level
+ACH_LISTS = {"lv48": LV_LEVELS, "lvmonth": LV_MONTHLY, "drivers7": 7, "mix10": 10, "lvall": LV_LEVELS}
 assert [key for key, _ in ACHIEVEMENTS[-len(ACH_LISTS):]] == list(ACH_LISTS)
 # In settings.dat behind LANG_MARK: a marker, then a bit per Mix preset (CH_SET 0..63) with which player 1 has finished a challenge.
 # Without a marker all bits are 0. ACH_MIX_NEW: the look at the times that were there before this version (ach_first) is still to come.
@@ -914,7 +916,7 @@ assert ACH_V14.index("tempo200") == [k for k, _ in ACHIEVEMENTS].index("rival200
 ACH_ORDER = ("m50", "m100", "m150", "m200", "m250", "mtune", "grand",          # championships
              "kmh250", "kmh500", "km100", "km1000",                              # speed and distance
              "records10", "drivers7",                                            # time trial
-             "gold", "lv48", "lvmonth", "dgold10", "week", "ch50", "mix10",      # challenges
+             "gold", "lvall", "lv48", "lvmonth", "dgold10", "week", "ch50", "mix10",      # challenges
              "noitems", "boxes", "perfect", "comeback", "photo", "crashes15",    # races
              "f1", "presets",                                                    # the tuning class
              "used100", "hits500", "allhit", "lapshit", "ram", "shield", "escape", "sniper", "xfield",
@@ -932,8 +934,11 @@ PRESET_F1 = [name for name, _ in TUNE_PRESETS].index("Formel 1")
 # that step is open, unless earned. 500 km/h is out of reach without the tuning class.
 ACH_TUNING = ("mtune", "kmh500", "f1", "presets", "hundred49", "rival200", "pros", "david")
 ACH_NEED = {"mtune": TOUR_TUNE, "kmh500": TOUR_TUNE, "f1": TOUR_TUNE_MORE, "presets": TOUR_TUNE_MORE,
-            "hundred49": TOUR_KARTS, "rival200": TOUR_KARTS, "pros": TOUR_CHARS, "david": TOUR_CHARS}
-assert set(ACH_NEED) == set(ACH_TUNING)
+            "hundred49": TOUR_KARTS, "rival200": TOUR_KARTS, "pros": TOUR_CHARS, "david": TOUR_CHARS,
+            "gold": TOUR_CH, "lvall": TOUR_CH, "lv48": TOUR_CH, "ch50": TOUR_CH, "dgold10": TOUR_CH_DAILY, "week": TOUR_CH_DAILY,
+            "mix10": TOUR_CH_RANDOM, "lvmonth": TOUR_CH_MONTHS}
+ACH_CHALLENGES = ("gold", "lvall", "lv48", "lvmonth", "dgold10", "week", "ch50", "mix10")
+assert set(ACH_NEED) == {*ACH_TUNING, *ACH_CHALLENGES}
 # One highscore list per built-in preset from Rakete on (1.13, issue #7): the tuning class's
 # races use the list of the preset whose values equal its eight values; any other values (the
 # classes' presets, own presets, changed values) keep the class's own list (row 20h). The lists
@@ -1174,7 +1179,7 @@ SHOT_IDAT, SHOT_ROWS, SHOT_HEAD = 33, 43, 44                # in the file: the l
 SHOT_EXTRA = 63                     # the file's bytes beside its rows
 SHOT_NOTE_MS = 2500
 SHOT_X, SHOT_Y = 16.0, 572.0        # the note and the hint (800 x 600), below and left of every button
-TXT_SHOT_HINT, TXT_SHOT_SAVED, TXT_SHOT_FAILED = 1175, 1176, 1177
+TXT_SHOT_HINT, TXT_SHOT_SAVED, TXT_SHOT_FAILED = 1197, 1198, 1199
 # Its fields in the free part of the runtime page: the key in the last frame, the note's text (0: none) and its time, for the tests the number
 # of pictures and the time of the last one (ticks of the performance counter); the rest only while a picture is taken.
 SHOT = {name: 0x008850C4 + 4 * k for k, name in enumerate(("held", "note", "t", "n", "ticks", "surf", "img", "buf", "size", "t0", "t0_high", "pitch", "bits", "adler"))}
