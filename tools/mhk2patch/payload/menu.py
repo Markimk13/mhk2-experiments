@@ -175,7 +175,9 @@ def emit_action_pressed(a):
     """Was an action pressed in this frame (tune_pressed)?"""
     # Was the action pressed in this frame? eax = its name. Returns "equal" if it was.
     # Never "menu select" while a button that has just turned grey is selected (km_gheld).
-    ins(a, f"tune_pressed:; cmp [ebp+{at(a, 'km_gheld')}],0; je tune_pressed_read")
+    # A key is noted in KEY_SEEN: the resting mouse lets go at the end of the frame (nav_wrap).
+    ins(a, f"tune_pressed:; call tune_pressed_ask; jne tune_pressed_out; mov [ebp+{at(a, KEY_SEEN)}],1", "tune_pressed_out:; ret")
+    ins(a, f"tune_pressed_ask:; cmp [ebp+{at(a, 'km_gheld')}],0; je tune_pressed_read")
     t_lea(a, "ecx", STR_MENU_SELECT)
     ins(a, "cmp eax,ecx; jne tune_pressed_read; test esp,esp; ret", "tune_pressed_read:")
     a.raw("50", "push        eax")

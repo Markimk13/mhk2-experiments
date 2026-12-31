@@ -292,6 +292,9 @@ SET_TITLE = 0x00413CE0         # MenuItem* Menu::SetTitle(const char* text)
 INPUT_GET = 0x004016A0         # InputController* InputController::Instance()
 INPUT_READ = 0x0045C890        # float InputController::Read(const char* action): not zero = pressed
 CAR_REBUILD = 0x0042BFF0       # Car: drops the physics objects before they are built again from the values
+MENU_MOUSE_OFF = 0x00411040     # void Menu::HideMouse(): ends the time that the mouse is shown (+150h) and hides it, as up / down do in Navigate
+MOUSE_TIME = 0x40400000         # 3.0 s: menu+150h after a move of the mouse
+MOUSE_SHOWN, IMP_SHOWCURSOR = 0x005C3B95, 0x00595580      # a byte: the pointer is visible; Navigate calls ShowCursor only when it changes
 STR_MENU_BACK = 0x00597570     # "menu back"
 STR_MENU_SELECT = 0x00595F1C   # "menu select"
 STR_MARK_LEFT, STR_MARK_RIGHT = 0x00596AE8, 0x00596AF0     # "&gt; ", " &lt;": the » « of a selected button (a text of the CSV cannot hold a ";")

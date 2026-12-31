@@ -61,7 +61,10 @@ def emit_nav_wrap(a):
     a.label("nav_wrap_done")
     t_store(a, NAV_PEND, 0)
     t_store(a, REP_FIRE, 0)                                  # no repeat outside the menu's frame
-    ins(a, "mov esi,[esp+0x20]; call sel_fix")               # the menu; a grey button that is selected
+    # A key was taken in this frame (KEY_SEEN; "menu select" may be a click: not that one): the mouse, shown for 3 s after a move, lets go.
+    # Else Navigate selects the item under it again in the next frame, and the key had no effect. It takes over again when it moves.
+    ins(a, f"mov esi,[esp+0x20]; cmp [ebp+{at(a, KEY_SEEN)}],0; je nav_wrap_mouse; cmp [esi+0x150],0; jle nav_wrap_mouse; call ch_click; jne nav_wrap_mouse; mov [ebp+{at(a, MOUSE_LET)}],1; mov ecx,esi; call {MENU_MOUSE_OFF}", "nav_wrap_mouse:")
+    ins(a, "call sel_fix")               # the menu; a grey button that is selected
     a.raw("61", "popad")
     a.raw("59", "pop         ecx")
     a.raw("C2 04 00", "ret         4")
@@ -296,6 +299,22 @@ def emit_read_and_click(a):
     a.call("tune_base")
     t_store(a, NAV_PEND, 0)
     t_store(a, CLK_PEND, 0)
+    # KEY_SEEN: Q, E, R, Entf and the keys for more steps here, "menu back" too, which the game's pages read themselves; the rest in tune_pressed
+    ins(a, *(f"{'mov' if not k else 'or'} edi,[ebp+{at(a, name)}]" for k, name in enumerate(("km_tabkey", "km_hotkey", "km_keys"))))
+    # (no jne behind a look: prep_class5.py finds the one at "menu select" below by it)
+    for name, key in (("back", STR_MENU_BACK), ("up", STR_MENU_UP), ("down", STR_MENU_DOWN)):
+        t_lea(a, "eax", key)
+        ins(a, f"push eax; call {INPUT_GET}; mov ecx,eax; call {INPUT_READ}")
+        a.raw("D9 EE", "fldz")
+        a.raw("DA E9", "fucompp")
+        fpu_flags(a, 0x40)
+        ins(a, f"je nav_pre_{name}; jmp nav_pre_no{name}; nav_pre_{name}:", "inc edi" if name == "back" else f"mov [ebp+{at(a, MOUSE_LET)}],0", f"nav_pre_no{name}:")
+    # A click after such a key, before the mouse has moved: the mouse is shown again, so Navigate finds the item under it in this frame.
+    # (After up / down a click is for the item selected, as in the game.)
+    ins(a, f"mov [ebp+{at(a, KEY_SEEN)}],edi; cmp [ebp+{at(a, MOUSE_LET)}],0; je nav_pre_nolet; cmp [esi+0x150],0; jg nav_pre_let; call ch_click; je nav_pre_nolet",
+        f"mov [esi+0x150],{MOUSE_TIME}; cmp byte [ebp+{at(a, MOUSE_SHOWN)}],0; jne nav_pre_let; mov byte [ebp+{at(a, MOUSE_SHOWN)}],1; push 1")
+    t_call_import(a, IMP_SHOWCURSOR)
+    ins(a, f"nav_pre_let:; mov [ebp+{at(a, MOUSE_LET)}],0", "nav_pre_nolet:")
     ins(a, f"call sel_same; je nav_pre_same; mov [ebp+{at(a, 'km_gheld')}],0", "nav_pre_same:")       # another page or menu by now
     t_mem(a, "89", 6, NAV_MENU, "mov         dword ptr %s,esi")
     a.raw("8B 86 48 01 00 00", "mov         eax,dword ptr [esi+00000148h]")
@@ -333,6 +352,7 @@ def emit_read_and_click(a):
     t_mov(a, "eax", CLK_N)
     t_mem(a, "89", 0, CLK_BASE, "mov         dword ptr %s,eax")
     t_store(a, CLK_PEND, 1)
+    t_store(a, KEY_SEEN, 1)
     a.label("nav_pre_lr")
     t_lea(a, "eax", STR_MENU_LEFT)
     a.call("tune_pressed")

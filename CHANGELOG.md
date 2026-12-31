@@ -490,6 +490,9 @@ versions stay.
   took the old music away while it was still loading the next piece of it.
 - **Menu:** with the mouse, the names of the settings are there as soon as a page opens. Before, they
   could stay empty until the pointer touched a row.
+- **Menu:** a key now always works, also while the mouse pointer rests on a button. Before, the button under the pointer
+  took the selection back for three seconds after the last mouse move. A key hides the pointer, the next mouse move
+  shows it again. ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
 - **Menu:** the name of the track *Winter* has no space behind it any more, for example in *Winter, 250 cc*.
   ([#45](https://github.com/Markimk13/mhk2-experiments/issues/45))
 - **Race recorder:** the sound fits the picture better. Before, it was 0.2 seconds early in a test

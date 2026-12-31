@@ -292,7 +292,7 @@ def keys(g, out):
     size = lambda: g.read(g.gp + Q.CHAR_SIZE_VALUES + 4 * Q.CHARS, 2)
     s = size()
     hold(g, END, 0.12)
-    check((size()[0], size()[1], kind(g)) == (200, s[1], 1), "Größe of Du, closed: Ende = 200, Stärke stays", (size()[0], size()[1], kind(g)))
+    check((size()[0], size()[1], kind(g)) == (Q.size_code(400), s[1], 1), "Größe of Du, closed: Ende = 400 %, Stärke stays", (size()[0], size()[1], kind(g)))
     goto(g, Q.CHARS_ITEM_SAVE)
     hold(g, END, 0.12)
     goto(g, 0)

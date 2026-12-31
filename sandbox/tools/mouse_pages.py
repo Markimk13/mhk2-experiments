@@ -1,9 +1,13 @@
 """The menu pages of the patch with a simulated mouse, the keys Q and E, and where the arrow keys lead (1.14, #41), in test
 builds without keys, focus or mouse of the user. Belongs in sandbox/tools/.
 
-usage: mouse_pages.py <out dir> mouse|keys|ways|own|buttons [page hex ...]
+usage: mouse_pages.py <out dir> mouse|rest|rest_more|keys|ways|own|buttons [page hex ...]
   mouse  (ghost_mouse.exe) every page opened with the mouse beside its items (nothing selected) and by clicks: the names and
          texts beside the items must be there at once, not only when the mouse comes over a row; clicks through the tabs
+  rest   (ghost_mouse.exe) the mouse rests on an item, shown for 3 s: left, right, Q and E win at once, and the item under it
+         does not take the selection back; the mouse takes over when it moves again, and stays shown after a click
+  rest_more  (ghost_mouse.exe) a click right after such a key hits the item under the mouse, as a click without it (main menu, tabs);
+         after up / down it is for the item selected, as in the game; the name page and the pause page with a resting mouse
   keys   Q and E on the four tabs and on the four of the challenges: the tab before, the next one, round; held: once; from
          a row the cursor goes to the tab, a button ("Zufall", "Standardwerte", "Weiter") stays selected
   ways   every item of every page (or of those given), every arrow key: while there is an item that way, the key must lead that
@@ -114,6 +118,142 @@ def mouse(g, out, pages):
         check("page %Xh: a click on Zurück: the tab" % page, g.menu_state(), tab)
         names("back on %Xh" % tab)
     g.write(C.MOUSE_INJ, struct.pack("<3f", 0.0, 0.0, 0.0))
+
+
+def resting(g):
+    """hover(item): the mouse moves onto the item and rests there; shown(): it still counts; state(): the page and the item selected."""
+    move, _, _, _, _ = C.mouse_tools(g)
+    shown = lambda: struct.unpack("<f", g.read(g.menu + 0x150, 4))[0] > 0
+    state = lambda: (g.menu_state(), C.sel(g))
+
+    def hover(item):
+        _, x, y = places(g)[item]
+        move((400 + x) * 0.86, (y + 23) * 0.88)
+        g.write(C.MOUSE_INJ, struct.pack("<f", 0.0))
+        time.sleep(0.08)
+        return C.sel(g) == item and shown()
+    return hover, shown, state
+
+
+def rest_key(g, key):
+    """One press: left, right (one-shot), up, down (Navigate's), Q, E (held for a moment)."""
+    if key in "QE":
+        g.write(P.REP_INJ, struct.pack("<I", 1 << (8 + "QE".index(key))))
+        time.sleep(0.06)
+        g.write(P.REP_INJ, struct.pack("<I", 0))
+    elif key in ("up", "down"):
+        g.write(C.NAV_INJ + 4 * ("up", "down").index(key), struct.pack("<f", 1.0))
+    else:
+        g.write(C.O.MENU_INJ + 4 * C.O.KEYS[key], struct.pack("<f", 1.0))
+    time.sleep(0.15)
+
+
+GAME_PAGES = {"Hauptmenü": 0, "Rennmodus": P.PAGE_MODE, "Fahrerwahl": P.PAGE_CHARACTER, "Strecke": 7, "Bestzeiten": P.PAGE_HS}
+
+
+def rest(g, out, pages):
+    _, off, _, click = TB.mouse_tools(g)
+    hover, shown, state = resting(g)
+    for name, page in {**OPEN(), **GAME_PAGES}.items():
+        if pages and page not in pages:
+            continue
+        open_page(g, page)
+        time.sleep(0.4)
+        wrong, seen = [], 0
+        for k, n in enumerate([k for k, (t, _, _) in enumerate(places(g)) if t == 1]):
+            for key in ("left", "right", "Q", "E")[:4 if k % 6 == 0 else 2]:
+                if g.menu_state() != page:
+                    open_page(g, page)
+                    time.sleep(0.3)
+                if n >= len(places(g)) or places(g)[n][0] != 1 or not hover(n):          # (covered by another text, or grey by now)
+                    continue
+                seen += 1
+                rest_key(g, key)
+                after = state()
+                time.sleep(0.15)
+                if shown() or state() != after:
+                    wrong.append((n, key, after, state(), shown()))
+        check("%s (%Xh): a key wins over the resting mouse (%d tried)" % (name, page, seen), (wrong, seen > 0), ([], True))
+    if pages:
+        return off()
+    # an arrow away from the page's tab and back, the mouse on another tab all the time; then the mouse moves
+    for page in (P.PAGE_LV, P.PAGE_CHL, P.PAGE_CH):
+        open_page(g, page)
+        time.sleep(0.4)
+        base, here = TB.tab0(g), C.sel(g)
+        for other, key in ((here - 1, "right"), (here + 1, "left")):
+            if not base <= other < base + P.CH_TABS or not hover(other):
+                continue
+            rest_key(g, key)
+            time.sleep(0.2)
+            check("%Xh: %s from tab %d leads back to the open one" % (page, key, other - base), state(), (page, here))
+            check("... the mouse moves again: its tab is selected", hover(other), True)
+    # a click is no key: the mouse stays shown
+    open_page(g, P.PAGE_CH)
+    time.sleep(0.4)
+    check("the mouse on the tab Level", hover(TB.tab0(g) + P.CH_TAB_LEVEL), True)
+    click()
+    check("a click there", (g.menu_state(), shown()), (P.PAGE_LV, True))
+    off()
+
+
+def rest_more(g, out, pages):
+    import pause_look as PL
+    import preset_names as PN
+    _, off, _, click = TB.mouse_tools(g)
+    hover, shown, state = resting(g)
+    for name, page, items in (("main menu", 0, None), ("Rennmodus", P.PAGE_MODE, None), ("Erweitert", P.PAGE_OPP, [P.TAB_ITEM0[P.PAGE_OPP] + k for k in range(P.TABS_N)])):
+        g.page(page)
+        time.sleep(0.4)
+        items = items or [k for k, (t, _, _) in enumerate(places(g)) if t == 1][:-1]           # (the last one leaves the game)
+        for n in items:
+            to = []
+            for key in (None, "left", "right"):
+                g.page(page)
+                time.sleep(0.3)
+                there = hover(n)
+                if key:
+                    rest_key(g, key)
+                click()
+                to.append((there, g.menu_state()))
+            check("%s, item %d: a click right after a key as one without it" % (name, n), to[1:], to[:1] * 2)
+    g.page(1)                                                   # up / down, then a click without a move: the item selected, as in the game
+    time.sleep(0.4)
+    buttons = [k for k, (t, _, _) in enumerate(places(g)) if t == 1]
+    ok = hover(buttons[-1])
+    rest_key(g, "up")
+    now = state()
+    check("settings: up from the mouse's button", (ok, now[0], now[1] < buttons[-1], shown()), (True, 1, True, False))
+    # the name page: up / down, left / right with the mouse on "Weiter"
+    K = PN.Lists("figl")
+    K.fill(g, 0, 1, b"Test")
+    g.page(K.page)
+    check("Umbenennen opens the name page", PN.rename_page(g, K, 0), True)
+    ok = hover(0)
+    for key in ("left", "right", "up", "down"):
+        rest_key(g, key)
+        ok &= g.menu_state() == P.PAGE_NAME and places(g)[C.sel(g)][0] in (1, 3)
+        time.sleep(0.1)
+    check("name page: the keys keep a selection there", ok, True)
+    g.shot(os.path.join(out, "rest_name.png"))
+    C.press(g, "back")
+    check("name page: Esc leads back", g.menu_state() != P.PAGE_NAME, True)
+    off()
+    # the pause page: the mouse selects, up / down win (the one-shot left / right do not reach its volumes, which are muted anyway)
+    g.start_time_trial(2, 0, 0)
+    time.sleep(2.0)
+    menu, page = PL.pause(g)
+    C.G.Game.menu = property(lambda self: menu)                 # (a race has a menu of its own)
+    can = [k for k, (t, _, _) in enumerate(places(g)) if t in (1, 3)]
+    rows = {n: hover(n) for n in can}
+    check("pause page: the mouse selects each item", rows, {n: True for n in can})
+    for n in can:
+        hover(n)
+        rest_key(g, "down")
+        time.sleep(0.2)
+        check("pause page: down from %d" % n, C.sel(g), can[(can.index(n) + 1) % len(can)])
+    g.shot(os.path.join(out, "rest_pause.png"))
+    off()
 
 
 def tap(g, bits, t=0.06):
@@ -325,7 +465,7 @@ def main():
     with open(os.path.join(T.GAME, D.P.STR_CHL_FILE), "wb") as f:        # saved challenges, so the page has its buttons
         for e in D.SAVED:
             f.write(D.entry(*e))
-    g = C.G.Game(C.MOUSE_EXE if part == "mouse" else C.NEW_EXE)
+    g = C.G.Game(C.MOUSE_EXE if part in ("mouse", "rest", "rest_more") else C.NEW_EXE)
     try:
         ready(g)
         globals()[part](g, out, pages)
