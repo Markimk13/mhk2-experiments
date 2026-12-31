@@ -163,3 +163,24 @@ def emit_road_flags(a):
     ins(a, "inc ecx; mov eax,ecx; and eax,3; cmp eax,3; jne. road_edge; inc ecx; jmp. road_edge")
     a.label("road_sector_done")
     ins(a, "popad; mov eax,[esp+4]; ret")
+
+
+def emit_removed_skip(a):
+    """A removed face pushes no kart any more (issue #32)."""
+    # hide_faces leaves a point (three times the same corner) of a covered side face. The query that lists the level's
+    # triangles for the contacts (0x4D73A4, every triangle of the leaves the box reaches) also listed those points, and
+    # a chassis box that rides on the road ran into them: up to 13 km/h lost at one point on flat road (Burg x 29.9
+    # z -232.2). In place of its first two instructions per triangle: cx = the triangle, edx = the number listed so
+    # far, edi = the triangles (8 bytes, three corners first), esi = the list. A removed one is not listed.
+    a.label("removed_skip")
+    a.raw("81 E1 FF FF 00 00", "and         ecx,0FFFFh")
+    a.raw("66 8B 04 CF", "mov         ax,word ptr [edi+ecx*8]")
+    a.raw("66 3B 44 CF 02", "cmp         ax,word ptr [edi+ecx*8+2]")
+    a.jcc_short("jne", "removed_skip_list")
+    a.raw("66 3B 44 CF 04", "cmp         ax,word ptr [edi+ecx*8+4]")
+    a.jcc_short("jne", "removed_skip_list")
+    a.jmp(0x004D7557)                                      # on to the next triangle
+    a.label("removed_skip_list")
+    a.raw("8D 04 D2", "lea         eax,[edx+edx*8]")
+    a.raw("8B 1E", "mov         ebx,dword ptr [esi]")
+    a.jmp(0x004D74AB)

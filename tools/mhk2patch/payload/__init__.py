@@ -278,6 +278,7 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     kart_size.emit_kart_camera(a)
     water.emit_water(a)
     water.emit_road_flags(a)
+    water.emit_removed_skip(a)
     finish_times.emit_finish_times(a)
     items.emit_items_texts(a)
     items.emit_items_race(a)

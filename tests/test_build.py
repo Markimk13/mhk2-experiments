@@ -109,6 +109,20 @@ class Build(unittest.TestCase):
         # the two instructions the first jump replaces come first
         self.assertEqual(bytes(pe.data[off:off + 12]), bytes.fromhex("66C746540300" "66C746560000"))
 
+    def test_removed_faces_are_not_listed(self):
+        # issue #32: hide_faces leaves a point of a covered face; the contacts' list of triangles leaves it out
+        site = 0x4D74A6
+        orig, new = next((o, n) for va, o, n, _ in self.patches if va == site)
+        self.assertEqual((orig, new[0], len(new)), (bytes.fromhex("8D04D2 8B1E"), 0xE9, 5))
+        rva, _, roff, _ = self.section()[SECTION_NAME]
+        at = site + 5 + struct.unpack("<i", new[1:5])[0]
+        code = bytes(p.PE(self.data).data[roff + at - IMAGE_BASE - rva:][:39])
+        jumps = [at + i + 5 + struct.unpack_from("<i", code, i + 1)[0] for i in (24, 34)]
+        self.assertEqual((code[24], code[34]), (0xE9, 0xE9))
+        self.assertEqual(jumps, [0x4D7557, 0x4D74AB])               # the next triangle; back into the list
+        self.assertEqual(code[29:34], orig)                         # with the two instructions the jump replaced
+        self.assertEqual((at + 17 + code[16], at + 24 + code[23]), (at + 29, at + 29))      # another corner: listed as before
+
     def test_challenge_times(self):
         """The times top right: with gold the best time's height is the game's lap line's; the skip ends at its label. The next
         medal's time takes the menu's text (TIME_TEXT) in place of the HUD's."""

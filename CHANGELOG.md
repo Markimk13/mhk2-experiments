@@ -487,6 +487,10 @@ versions stay.
   also in time trials, on the bridges of *Insel* and in front of the low bridge on *Sumpf*.
   Bumps and edges that are really in the road still shake the kart.
   ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
+- **Races:** karts with much downforce no longer lose speed all at once on flat road with nothing in sight, for example
+  up to 13 km/h in the curve before the climb on *Burg*. The removal of the hidden side faces (1.11) had left tiny
+  points in the road.
+  ([#32](https://github.com/Markimk13/mhk2-experiments/issues/32))
 - **Races:** karts are no longer put back on the road while they drive over the low bridge on
   *Sumpf*, through the shortcut there, past its start, over one piece of road on *Ägypten*, past the
   foot of the wooden ramp in *Bergwerk*, or round the pond on *Winter*. The

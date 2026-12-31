@@ -1108,6 +1108,9 @@ race's values into the patch's memory (`km_*` in `.mod200d`). Elsewhere every va
   chassis box caught on these faces, and the kart stopped with nothing in sight. Before each
   race, a pass removes the steep faces whose front the road covers. The hook is at 0x408DBF, in
   front of the game's edge flags. The pass writes the count of removed faces to 0x885404.
+  A removed face stays in the file's lists as a point (three times the same corner). Since 1.14,
+  `removed_skip` (0x4D74A6) leaves these points out when the game lists the triangles for the
+  contacts. Before, a chassis box that rode on the road could brake on such a point.
 - **Seams between road pieces** (1.14, issue #32). The game switches off the edges between
   triangles that continue each other. A contact at such an edge gets the direction of the
   triangle. The contact code (0x4EF7C0) did not see this when the kart's body was almost flat
