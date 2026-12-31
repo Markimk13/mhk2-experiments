@@ -62,6 +62,8 @@ it with `set_session_title` when the skill starts, if the title doesn't have it 
   is cleaned up in a commit of its own: changes that do not belong to a commit's purpose, code, texts and tools
   nobody needs any more, notes that no longer fit the code, the same thing built in two ways (the list in
   `.claude/rules/menu-rules.md` too: unified where it makes sense, user 2026-12-28).
+  Physics, when the driving or collision code changed since the last health check: `phys_check.py plan long` against v1.8 and the
+  original (several hours on three lanes, can be stopped and continued), user 2026-12-31.
 - **Who decides** (user, 2026-12-28): the rule in `CLAUDE.md` ("What does not change the game is Claude's decision"). So the
   user gets no question about code, tests, tools or notes, only a line on what changed.
 

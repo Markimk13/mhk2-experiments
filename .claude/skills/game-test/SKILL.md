@@ -80,7 +80,8 @@ By module of `tools/mhk2patch/payload/` (2026-12-30), when the change is inside 
 | `kart_size.py` | `kart_size_test.py`, `strength_test.py`, `size_start.py`, `size_steer.py` |
 | `laps.py`, `finish_times.py`, `water.py` | `finish_test.py`, `resets_look.py`, `water_test.py` |
 | `routes.py`, `geo_driver.asm` | `route_champ.py`, `hole_box_test.py`, `ai_race.py` with `route_report.py` |
-| `physics.py`, `limit.py`, `classes.py` | `jobs.py races straight`, `topspeed_check.py`, `classtest.py tunelimit` |
+| `physics.py`, `limit.py`, `classes.py` | `jobs.py races straight`, `topspeed_check.py`, `classtest.py tunelimit`, `phys_check.py` (short) |
+| `kart_size.py`, `water.py`, `hide_faces.asm`, `seam_normal.asm`: anything in the driving or collision code | `phys_check.py plan short`, `run`, `report`, `drives` against `phys_v18` and `phys_orig` (about 10 minutes on three lanes; before the commit) |
 | `tuning_input.py`, `tuning_pages.py`, `options.py` | `pick_test.py`, `classtest.py tuning tunepick tunekart`, `ghosttest.py options` |
 | `tabs.py`, `tab_look.py`, `advanced.py`, `changes.py` | `erw_page.py`, `tabs_look.py`, `items_pause_look.py` |
 | `grid.py`, `hotkeys.py`, `menu_input.py`, `question_page.py` | `grid_test.py`, `hotkeys_test.py`, `mouse_pages.py`, `grey_focus.py`, `nav_test.py`, `enter_test.py`, `click_test.py` |
