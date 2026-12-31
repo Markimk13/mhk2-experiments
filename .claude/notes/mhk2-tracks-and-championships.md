@@ -108,6 +108,12 @@ Why it was traced: in the user's tuning-class championship of 2026-11-26 (Insel,
 - 38:49 (222625, t 8.655): the fold at (-252.5..-253.9, -90.4..-94.5), 14.3 degrees; the game switches edges off up to 11.5. False contact asked 0.200, the real one beside it 0.051. Now off (`FOLD_EDGE`, `road_flags` in payload/water.py, Sumpf only).
 - 39:02 (222640, t 7.84): a flat triangle whose edge was off; the middle of the first two points lay 17 mm inside, another point on the edge. `seam_edge` now also asks the edge the contact leans over most.
 - 223725 t 8.3675: a contact at the whole face, face bit off, leaning 34 degrees. Now asked too, only from a lean of 0.1 (6 degrees) up: with 0.2, 115 of 400 placements round 39:02 still had a false contact (lean 0.19), with 0.1 it is 1 (old build 143).
+- **A box flat on a crest (a102f9d):** the two rules of 32e61b9 together (a whole face with its bit off, asked at the edge it leans over most)
+  also took a true contact. Insel's jump ramp: two-sided deck triangles 22362 / 22363 (face bit off), edge (32.0, -244.4)-(37.4, -249.5), a convex fold of 7.7
+  degrees to 22364 / 22365, so the game switches the edge off. The kart's flat bottom lies across that crest and leans 0.10 to 0.14 against the far
+  piece; it got the far piece's normal, the nose dropped faster (up.x 0.16 instead of 0.09 at the landing) and the kart landed on it. Either rule
+  alone does no harm. Now such a contact stays when it goes along a face of the box (2.56 degrees). All 410 contacts changed at the ramp were within 2 degrees
+  of the box's face, all 471 false ones round 39:02 and 223725 were 10 degrees or more off. A limit on the lean cannot do it: 0.2 left 151 of 400 false contacts at 39:02.
 - 39:16: only the post. (-52, -104): a real kink of 26 degrees (18 kicks of the user, median 33 km/h).
 - The user's recordings since 2026-12-21: 419 kicks in 1.0 million steady steps, nearly all at real road faces. Burg's climb has none: #32 does not explain it.
 - `contact_host.py` tracks 01..08: 1.84 million contacts, 17,322 changed, 0 unexpected; all edges on: 0 changed. On five of the user's drives (Burg three, Sumpf two) 1 to 3 of about 700 to 2900 contacts change.
