@@ -146,6 +146,26 @@ class Build(unittest.TestCase):
         self.assertEqual(stock[C.HUD_TIME_TEXT - base:C.HUD_TIME_TEXT - base + 6], stock[C.TIME_TEXT - base:C.TIME_TEXT - base + 6])
         self.assertTrue(C.CH_HUDLAP_BACK < C.CH_HUDMED_HOOK < C.CH_HUDTIME_CALL < C.CH_HUDLAP_END)
 
+    def test_challenge_grid(self):
+        """The grid of a challenge at the lap line: only "start left" and "start right" may turn a kart, a set-back stays the game's."""
+        with open(EXE, "rb") as f:
+            stock = f.read()
+        base = 0x400000
+        # the place across the road: 0.5 unless the message is one of the two (mov [esp+14h] / [esp+10h], float)
+        across = [struct.unpack_from("<f", stock, va + 4 - base)[0] for va in (0x430AD9, 0x430AF8, 0x430B15)]
+        self.assertEqual([round(v, 5) for v in across], [0.5, 0.4, 0.6])
+        site = C.GRID_POINT_SITE
+        orig, new = next((o, n) for va, o, n, _ in self.patches if va == site)
+        self.assertEqual((orig[0], site + 5 + struct.unpack("<i", orig[1:])[0]), (0xE8, C.PATH_POINT))
+        rva, _, roff, _ = self.section()[SECTION_NAME]
+        at = site + 5 + struct.unpack("<i", new[1:])[0]
+        code = bytes(p.PE(self.data).data[roff + at - IMAGE_BASE - rva:][:240])
+        code = code[:code.index(bytes.fromhex("C2 10 00")) + 3]         # it drops the call's four values, as the game's function
+        calls = [at + i + 5 + struct.unpack_from("<i", code, i + 1)[0] for i in range(len(code) - 5) if code[i] == 0xE8]
+        self.assertEqual(calls.count(C.PATH_POINT), 3)                  # the game's own point, then one before and one behind it
+        half, before, behind = (code.index(struct.pack("<f", v)) for v in (0.5, -C.GRID_NEAR, C.GRID_NEAR))
+        self.assertTrue(half < before < behind)
+
     def test_build_is_deterministic(self):
         again, _, _ = p.patch_exe(EXE, (FACTOR_200, FACTOR_250), (PULL_200, PULL_250), version="1.13")
         self.assertEqual(again, self.data)

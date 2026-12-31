@@ -1178,6 +1178,11 @@ FIN_STEP, FIN_NEAR, FIN_STEP_MAX = 0.0004, 0.5, 0.05    # so far before and behi
 FIN_DEEP_MIN = 0.7                                      # half its depth on a narrow road (else the squares are square)
 FIN_UP, FIN_DOWN = 3.0, 15.0                            # the ray down to the road: from so far above the path, so long (from 5 it hits roads above; from 3 the right road at 99 % of all places)
 FIN_SIDE, FIN_SIDE_MAX, FIN_ROOM = 0.6, 2.5, 0.8        # the rays beside the middle, how far from its height they count; room above and below the ground
+# The grid of a challenge (1.14, #35, user 2026-12-31: "Ja, beheben"; grid_point in payload/challenges.py): at the lap line of Moorhuhn X and Sumpf the
+# path turns back on itself for a few units, and the kart at the start (k = 399 of CH_STARTS) stood the wrong way round. The message "start left" / "start
+# right" (0x4305F0) reads place and direction with one call; a direction against the road from GRID_NEAR of the path before the place to as much behind it
+# gives way to that one. No other start of a player changes: the game's direction is off by 65 degrees at most there, in the hairpins of the fourth track (level04).
+GRID_POINT_SITE, GRID_NEAR = 0x00430D50, 0.005
 assert FIN_X % (2 * FIN_CELL) == 0 and FIN_Y % FIN_CELL == 0
 
 # The key F12 (1.14, user 2026-12-31): a picture of the game as a PNG file (payload/screenshot.py). App::Show (0x47CED0) is the one way

@@ -7,6 +7,7 @@ from ..asm import _imm, _le
 from ..consts import *
 from .challenge_levels import near
 from .common import *
+from .items_list import f32
 from .ops import at, ins
 
 
@@ -51,6 +52,20 @@ def emit_race(a):
     a.raw("5D", "pop         ebp")
     a.raw("89 44 24 18", "mov         dword ptr [esp+18h],eax")
     a.jmp(CH_GRID_BACK)
+
+    # In place of the call of PATH_POINT that places a kart on the grid (thiscall: out, place, across, tangent; "reset car" and "respawn car" come here too,
+    # with across 0.5): in a challenge the direction of the road where the path turns back on itself. The place stays.
+    # edi = the frame: the points before and behind, the way between them (x, z), a place / the product of both directions.
+    near(a, "grid_point:; push ebp; push edi; push esi; push ebx; mov ebx,ecx; lea esi,[esp+20]; push [esi+12]; push [esi+8]; push [esi+4]; push [esi]")
+    a.call(PATH_POINT)
+    near(a, f"call tune_base; cmp [ebp+{at(a, CH_ACTIVE)}],0; je grid_point_out; cmp [esi+8],{f32(0.5)}; je grid_point_out; sub esp,0x24; mov edi,esp")
+    for out, way in ((0, -GRID_NEAR), (12, GRID_NEAR)):
+        ins(a, f"mov [edi+0x20],{f32(way)}; fld [esi+4]; fadd [edi+0x20]; fstp [edi+0x20]; push 0; push [esi+8]; push [edi+0x20]; lea eax,[edi+{out}]; push eax; mov ecx,ebx")
+        a.call(PATH_POINT)
+    ins(a, "mov ecx,[esi+12]; fld [edi+12]; fsub [edi]; fst [edi+0x18]; fmul [ecx]; fld [edi+20]; fsub [edi+8]; fst [edi+0x1C]; fmul [ecx+8]")
+    a.raw("DE C1", "faddp       st(1),st")
+    ins(a, "fstp [edi+0x20]; cmp [edi+0x20],0; jg grid_point_done; mov eax,[edi+0x18]; mov [ecx],eax; mov eax,[edi+0x1C]; mov [ecx+8],eax",
+        "grid_point_done:; add esp,0x24", "grid_point_out:; mov eax,[esi]; pop ebx; pop esi; pop edi; pop ebp; ret 16")
 
     # Race update, per car in car state 2 (fn 0x4067B0): esi = car, ebx = its index; eax, ecx,
     # edx are free. Stock: finished at 3 laps. Challenge: car 0 sums its progress steps (each

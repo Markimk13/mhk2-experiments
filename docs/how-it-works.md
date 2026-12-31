@@ -724,6 +724,9 @@ Players find the steps in [Unlocking](unlocking.md). The code calls them the wal
   In a race with `CH_ACTIVE`, it then draws two rows of 8 squares at the path place `CH_START + CH_LEN`: the game's own projector for shadows (0x47A300) with a
   `ProjectedTexture` on the stack. Nothing is made or freed in a race, only the picture is loaded at its start (`finish_load`; the patch makes its pixels, no file is changed).
   Three rays down (0x4923C0) find the height of the road, because the path is up to 4 units away from it on *Burg*.
+- **The grid at the lap line** (1.14). The path of *Moorhuhn X* and *Sumpf* turns back on itself for a few units there, and the kart took its direction from that spot.
+  `grid_point` (`payload/challenges.py`) takes the place of the call for a kart's point on the path (0x430D50). In a challenge, a direction against the road
+  gives way to the one from 0.5 % of the path before the start to 0.5 % after it. This changes one start: number 399 of 400 on *Moorhuhn X*.
 - **Preset and driver** (1.14). A random challenge takes them from `CH_PICK` in the save (`ch_pick`): the preset 0 to 19, or 64 for a Mix, and the
   driver, or 255 for the player's own one. `CH_PRESET` (0x8851F4) holds the preset of the challenge drawn. The two rows are the
   arrow items 8 and 9 of page 22h (`ch_row_add`, `ch_row_input`). They go round, as the presets of an entry (`sv_step`) do; the chance of a Mix stops at its ends. A change draws the same seed again and looks for its
