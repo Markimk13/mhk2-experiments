@@ -428,6 +428,9 @@ versions stay.
   karts that arrive together spread over the row instead of all driving into the same box or
   the same gap. They do not brake for it, and they leave boxes far off their line alone. In test
   races they took a box at about half of the rows they passed, before at a quarter.
+- **Computer karts:** on *Sumpf* (swamp), improved computer karts keep clear of the post at the low bridge, the
+  stone in the bend and the boulder before the jump. Before, they often hit them and lost time.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41))
 - **Power-ups:** the *Wurfloch* thrown forward flies with the speed of the kart that throws it,
   plus 19 units/s (68 km/h), and lands about 12 m ahead of the kart, in every class. Before, it
   always flew at 60 units/s and got faster above 150 cc, so in the faster classes the kart drove
