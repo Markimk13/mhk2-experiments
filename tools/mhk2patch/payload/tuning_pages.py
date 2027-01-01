@@ -511,13 +511,13 @@ def emit_edit_page(a):
     ins(a, "sub eax,2")
     a.jmp_short("sub_y_rows")
     a.label("sub_y_items")
-    assert ITEMS_ITEM_ROWS.index(ROW_ITEM_SPECIAL) == 2 and ITEMS_ITEM_PERITEM == 1 and TRACK_ROWS.index(ROW_FALL) == 1
-    ins(a, f"cmp ebx,{PAGE_RESET}; je sub_y_second; cmp ebx,{PAGE_ITEMS}; jne sub_y_rows")
+    assert ITEMS_ITEM_ROWS.index(ROW_ITEM_SPECIAL) == 2 and ITEMS_ITEM_PERITEM == 1 and TRACK_ROWS.index(ROW_FALL) == 2
+    ins(a, f"cmp ebx,{PAGE_RESET}; je sub_y_track; cmp ebx,{PAGE_ITEMS}; jne sub_y_rows")
     t_tour(a, TOUR_PERITEM)                       # "Items": into the place of "Pro Item"
     ins(a, "jae sub_y_second; cmp eax,2; jne sub_y_rows")
     a.raw("48", "dec         eax")
     a.jmp_short("sub_y_rows")
-    ins(a, "sub_y_second:; test eax,eax; je sub_y_rows; jmp sub_y_gap")        # a gap above "Pro Item" and above the resets
+    ins(a, "sub_y_track:; cmp eax,2; jb sub_y_rows; jmp sub_y_gap; sub_y_second:; test eax,eax; je sub_y_rows; jmp sub_y_gap")        # a gap above "Pro Item" and above the resets
     a.label("sub_y_opp")
     ins(a, f"cmp eax,{OPP_ITEM_PERCHAR}; jb sub_y_rows; sub_y_gap:; imul eax,eax,{TUNE_Y_STEP}; add eax,{TUNE_Y0 + OPP_Y_GAP}; ret")   # "Gegner": a gap above "Pro Fahrer"
     a.label("sub_y_rows")

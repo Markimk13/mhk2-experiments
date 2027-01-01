@@ -408,7 +408,12 @@ ROUTES_MAGIC = 0x54554F52       # "ROUT"
 SIZE_ALL_VALUE = ROUTES_MARK + 4
 SIZE_ALL_MARK = SIZE_ALL_VALUE + 4
 SIZE_ALL_MAGIC = 0x415A4953     # "SIZA"
-assert SIZE_ALL_MARK + 4 <= DAILY_ENTRY + 0xB4
+# "Schwerkraft" of "Strecke" (#20), right behind it: TRACK_GRAV_STD or %; without this marker TRACK_GRAV_STD once. The race (track_grav) checks
+# the marker too.
+TRACK_GRAV_VALUE = SIZE_ALL_MARK + 4
+TRACK_GRAV_MARK = TRACK_GRAV_VALUE + 4
+TRACK_GRAV_MAGIC = 0x56415247   # "GRAV"
+assert TRACK_GRAV_MARK + 4 <= DAILY_ENTRY + 0xB4
 # The walkthrough (1.14, user 2026-12-19: "more like a walkthrough to introduce all new features"): the
 # step reached, the bits of what was presented or noticed (bit n = page n below), the pages still to show.
 # A save without the marker: model.tour_start. Pages 1..6 are the steps, then the tuning class, its whole
@@ -656,6 +661,8 @@ def row_offset(row):
         return ROUTES_VALUE
     if row == ROW_SIZE_ALL:
         return SIZE_ALL_VALUE
+    if row == ROW_TRACK_GRAV:
+        return TRACK_GRAV_VALUE
     if row in ITEMS_ALL_ROWS:
         return ITEMS_ALL_VALUES + 4 * (row - ROW_ITEMS_SIZE)
     if row in RESET_ROWS:

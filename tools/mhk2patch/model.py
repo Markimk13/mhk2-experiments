@@ -1567,7 +1567,7 @@ def chars_convert(perchar, preset):
 
 def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None, char_on=None,
                sizes=None, respawn=RESPAWN_STD, special=0, peritem=0, cells=None, resets=RESET_DEFAULTS,
-               block=None, laps=LAPS_STD, size=SIZE_STD, items=(100,) * len(ITEMS_ALL_ROWS)):
+               block=None, laps=LAPS_STD, size=SIZE_STD, items=(100,) * len(ITEMS_ALL_ROWS), gravity=TRACK_GRAV_STD):
     """Do the "Gegner" settings of a championship differ from the stock race (ch_custom, issue #41
     point 3)? Then its result goes into the class's list of own settings (champ_index, custom).
     `karts` the row "Karts" (KARTS_RANDOM: "Zufall"), `tempo` the row "Tempo", `perchar` the row
@@ -1581,9 +1581,9 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
     "Pro Item" on (`peritem`, #43 point 3) not "Spezial-Items" but the grid's cells (`cells`, in the
     order of ITEM_CELLS; None: the game's): any cell other than the game's value, and the variants (`block`,
     vars_custom), which stand in for their item's cell "Spezial". A row that the page hides counts for nothing. `resets`: the three
-    resets, `laps` the number of laps (reset_custom). `size`: the row "Größe", which "Pro Fahrer" hides, in percent.
+    resets, `laps` the number of laps, `gravity` "Schwerkraft" of "Strecke" (reset_custom). `size`: the row "Größe", which "Pro Fahrer" hides, in percent.
     `items`: "Größe", "Treffer" and "Dauer" of "Items", which "Pro Item" hides."""
-    if tuple(resets) != RESET_DEFAULTS or laps != LAPS_STD:
+    if tuple(resets) != RESET_DEFAULTS or laps != LAPS_STD or gravity != TRACK_GRAV_STD:
         return True
     if karts != KARTS_STOCK or respawn != RESPAWN_STD or (perchar == PERCHAR_OFF and (tempo != OPP_STANDARD or size != SIZE_STD)):
         return True
@@ -1601,6 +1601,15 @@ def opp_custom(karts=KARTS_STOCK, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_
     return (any(t != OPP_STANDARD for t in (char_tempo or ()))
             or any(not on for on in (char_on if char_on is not None else ()))
             or any(size != SIZE_STD for size in (sizes or ())))
+
+
+def world_gravity(mode, cls, track=TRACK_GRAV_STD, tune=100, opened=True, marked=True):
+    """The gravity of a race in % of the game's (world_gravity): "Schwerkraft" of "Strecke" (`track`) in a championship (modes 1 and 3) of any
+    class, once the walkthrough has opened the tab; else, and with "Standard", the value of the tuning class (`tune`), 100 in the others."""
+    lo, hi = TRACK_GRAV_ROW[:2]
+    if mode in (1, 3) and opened and marked and lo < track <= hi:
+        return track
+    return tune if cls == 5 else 100
 
 
 def ach_hundred(cls, humans, karts, points, tempo=OPP_STANDARD, perchar=PERCHAR_OFF, char_tempo=None,

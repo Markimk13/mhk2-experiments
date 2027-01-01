@@ -29,6 +29,7 @@ TEXTS = {
     "opp_tab": "Combien de karts courent contre toi, d'où pars-tu, et quelle est l'allure des adversaires ?",
     "items_tab": "Au bout de combien de temps une caisse revient-elle, et quelle est la force des objets ?",
     "reset_tab": "Combien de tours compte une course,<br>et combien de temps un kart attend-il avant de revenir en piste ?",
+    "grav_info": "Gravité dans toutes les courses du championnat.<br>Par défaut : comme dans le jeu, en classe tuning la valeur du modèle.", "grav_short": "gravité %d %%",
     "lap_times": ("Tour", "Total"), "laps": "Tours", "laps_short": "tours %d",
     "laps_info": "Combien de tours compte une course de championnat ?<br>3 : comme dans le jeu.",
     "reset_infos": ("Combien de temps attend un kart tombé à l'eau"

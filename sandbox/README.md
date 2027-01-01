@@ -180,6 +180,8 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `laps_ach.py <build> <out> [boxes] [hits] [trophy]` (won races and trophies of 1 to 5 laps: which achievements count)
 - `laps_save.py <build>` (5 laps in the save, still there after a restart)
 - `resets_look.py <build> <out>` (*Runden* and the three resets on the tab *Strecke*: saves without the laps, saves with *Runterfall-Zeit*, the rows, steps and explanations, the championship page's line, the eight rows of *Bearbeiten*, the walkthrough)
+- `track_gravity.py <build> <out> [case ..]` (*Schwerkraft* of the tab *Strecke*: the world's gravity at the race start in every mode against `model.world_gravity`, and that the computer karts drive; 13 cases side by side, about a minute)
+- `unit_parallel.sh` (the unit tests, one process per file, six at a time: 5 s instead of 20)
 - `cam_stuck.py <build> <out file> [sizes] [tracks] [--at P --karts N --tune A,..,H] [--pull D]` (how fast the camera goes back behind a kart after a wall or a crash pulled it in; how often the track itself pulls it in, `--shots N`: pictures of these places), `cam_replay.py <recording.csv> <level.bsp> <size> <from> <to>` (the same computed along a recording, no game)
 - `exeval.py ADDR[:f|d|i] ...` (numbers stored in the original exe)
 - `finish_test.py <build> <out> live|pace [size] [--track N] [--karts N] [--cls N] [--mode N] [--tune A,..,H] [--tempo N] [--stand K,..] [--force] [--secs S] [--laps N]` (the times of the karts still on the road at the race end: against `model.finish_times` in a race, and against the times the karts then really reach; `--force` with `--mode 3`: computer karts put through the line just before and after player 1, against `model.finish_order`)

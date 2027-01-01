@@ -320,7 +320,7 @@ Einstellungen*) in the highscore browser, after the six classes. Your own settin
 - with *Per driver* off: a *Pace* other than *default*, or a *Size* other than 100 %,
 - with *Per driver* on: a driver with its own *Pace*, a driver that is off, a
   *Size* other than 100, or a *Strength* other than *as Size*,
-- another number of laps or another time on the tab [*Track*](advanced.md#the-tab-track) than the game's,
+- another number of laps, another gravity or another time on the tab [*Track*](advanced.md#the-tab-track) than the game's,
 - item settings other than the game's (see [Items](items.md#where-the-settings-count)).
 
 *Starting position*, *Shortcuts* and *Improved drivers* count as the game's race. Those results go into the

@@ -114,12 +114,13 @@ def emit_erw_texts(a):
         a.raw("5E", "pop         esi")
         a.raw("C3", "ret")
 
-    # The number of laps and the changed resets, each with ", " behind it, to edi, the end of the string so far, which moves on (nothing while the
+    # The number of laps, the gravity and the changed resets, each with ", " behind it, to edi, the end of the string so far, which moves on (nothing while the
     # walkthrough has them closed). ebx = GameParameters, ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("resets_add")
     t_tour(a, TOUR_CHARS)
     ins(a, f"jb resets_add_out; mov ecx,[ebx+{LAPS_VALUE}]; cmp ecx,{LAPS_STD}; je resets_add_three; mov eax,{TXT_ERW_V_LAPS}; call erw_add",
-        "resets_add_three:; push esi; xor esi,esi", f"resets_add_one:; mov eax,[ebx+esi*4+{RESET_VALUES}]; movsx ecx,word [ebp+esi*8+{at(a, 'tune_rows', 8 * ROW_FALL - 2)}]",
+        f"resets_add_three:; mov eax,ebx; call track_grav; test ecx,ecx; je resets_add_waits; mov eax,{TXT_ERW_V_GRAV}; call erw_add",
+        "resets_add_waits:; push esi; xor esi,esi", f"resets_add_one:; mov eax,[ebx+esi*4+{RESET_VALUES}]; movsx ecx,word [ebp+esi*8+{at(a, 'tune_rows', 8 * ROW_FALL - 2)}]",
         "cmp eax,ecx; je resets_add_next; sub esp,32; mov edx,esp; call reset_text; mov ecx,esp",
         f"lea eax,[esi+{TXT_ERW_V_RESET0}]; call erw_add; add esp,32",
         f"resets_add_next:; inc esi; cmp esi,{len(RESET_ROWS)}; jb resets_add_one; pop esi; resets_add_out:; ret")
@@ -237,7 +238,7 @@ def emit_erw_all(a):
                                 (ROW_SIZE_ALL, SIZE_ROW[3]))),
                        ("items", ((ROW_ITEM_PERITEM, 0), (ROW_ITEM_RESPAWN, RESPAWN_STD), (ROW_ITEM_SPECIAL, 0),
                                   *((row, ITEMS_ALL_ROW[3]) for row in ITEMS_ALL_ROWS))),
-                       ("reset", tuple(zip(TRACK_ROWS, (LAPS_STD,) + RESET_DEFAULTS)))):
+                       ("reset", tuple(zip(TRACK_ROWS, TRACK_DEFAULTS)))):
         a.label("erw_std_" + name)
         for row, value in rows:
             off = row_offset(row)

@@ -6,6 +6,7 @@ import struct
 from ..asm import _imm, _le
 from ..consts import *
 from .common import *
+from .ops import ins
 
 
 def emit_engine_sound(a):
@@ -79,7 +80,8 @@ def emit_class_factor(a):
     a.jmp(CAR_REBUILD)
 
     # In place of the call of RwPhysics::Init at every race start (ecx = the physics manager):
-    # in the tuning class the new world's gravity is scaled by "Schwerkraft".
+    # the new world's gravity is scaled by "Schwerkraft" of the tab "Strecke" in a championship (track_grav, every class), else
+    # in the tuning class by its own "Schwerkraft". A challenge and a time trial know only the second one.
     a.label("world_gravity")
     a.call(PHYS_INIT)
     a.raw("60", "pushad")
@@ -88,9 +90,10 @@ def emit_class_factor(a):
     a.raw("85 DB", "test        ebx,ebx")
     a.jcc_short("je", "world_gravity_done")
     a.call("item_factor")
-    a.raw("83 7B 10 05", "cmp         dword ptr [ebx+10h],5")
-    a.jcc_short("jne", "world_gravity_done")
-    a.call("tune_defaults")                       # a save from before 1.7 gets its gravity first
+    ins(a, "mov eax,ebx; call tune_defaults")      # a save from before 1.7 gets its gravity first
+    ins(a, "xor ecx,ecx; cmp [ebx+28],1; je world_gravity_champ; cmp [ebx+28],3; jne world_gravity_class",
+        "world_gravity_champ:; mov eax,ebx; call track_grav",
+        f"world_gravity_class:; test ecx,ecx; jne world_gravity_set; cmp [ebx+16],5; jne world_gravity_done; mov ecx,[ebx+{TUNE_VALUES + 4 * (ROW_GRAVITY - 1)}]; world_gravity_set:; mov edi,ecx")
     t_mov(a, "eax", PHYS_MANAGER)
     for _ in range(2):                            # manager -> world handle -> world
         a.raw("85 C0", "test        eax,eax")
@@ -98,8 +101,7 @@ def emit_class_factor(a):
         a.raw("8B 40 04", "mov         eax,dword ptr [eax+4]")
     a.raw("85 C0", "test        eax,eax")
     a.jcc_short("je", "world_gravity_done")
-    off = TUNE_VALUES + 4 * (ROW_GRAVITY - 1)
-    a.raw("DB 83 " + _le(off), "fild        dword ptr [ebx+%08Xh]" % off)
+    ins(a, "push edi; fild [esp]; pop edi")
     disp = tdisp(a, "hundredth")
     a.raw("D8 8D " + _le(disp), "fmul        dword ptr [ebp+%08Xh]" % disp)
     disp = tdisp(a, "stock_gravity")

@@ -1243,12 +1243,19 @@ def emit_items_hit(a):
         f"reset_on_next:; fild [eax+ecx*4+{RESET_VALUES}]; fidiv [esp]; fstp [ebp+ecx*4+{at(a, 'km_reset')}]",
         f"inc ecx; cmp ecx,{len(RESET_ROWS)}; jb reset_on_next; pop ecx", "reset_on_out:; ret")
 
-    # Is a reset or the number of laps not the game's (model.opp_custom)? eax = GameParameters. Returns "not equal" if one is, "equal" too while the
+    # The gravity of "Strecke" (model.track_grav): eax = GameParameters -> ecx = its value in %, TRACK_GRAV_STD (0) for "Standard", a save without it,
+    # a value outside the row and while the walkthrough has the tab closed. Keeps the other registers.
+    t_grav = TRACK_GRAV_ROW
+    ins(a, f"track_grav:; push {TOUR_CHARS}; call tour_open; jb track_grav_std; cmp [eax+{TRACK_GRAV_MARK}],{TRACK_GRAV_MAGIC}; jne track_grav_std",
+        f"mov ecx,[eax+{TRACK_GRAV_VALUE}]; cmp ecx,{t_grav[1]}; jbe track_grav_out; track_grav_std:; xor ecx,ecx; track_grav_out:; ret")
+
+    # Is a reset, the gravity or the number of laps not the game's (model.opp_custom)? eax = GameParameters. Returns "not equal" if one is, "equal" too while the
     # walkthrough has them closed or the save has none. Keeps every register.
     a.label("reset_custom")
     t_tour(a, TOUR_CHARS)
     ins(a, f"jb reset_custom_no; cmp [eax+{RESET_MARK}],{RESET_MAGIC}; jne reset_custom_no",
-        *("%scmp [eax+%d],%d" % ("jne reset_custom_out; " * (k > 0), row_offset(row), std) for k, (row, std) in enumerate(zip(TRACK_ROWS, (LAPS_STD,) + RESET_DEFAULTS))),
+        *("cmp [eax+%d],%d; jne reset_custom_out" % (row_offset(row), std) for row, std in zip(TRACK_ROWS, TRACK_DEFAULTS) if row != ROW_TRACK_GRAV),
+        "push ecx; call track_grav; test ecx,ecx; pop ecx",
         "reset_custom_out:; ret; reset_custom_no:; cmp esp,esp; ret")
 
     # The time of a drop in this race (esi = the car, ecx = its index, ebp = tune_T): st0 = km_hitleft for the wait of its kind

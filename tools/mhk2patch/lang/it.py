@@ -29,6 +29,7 @@ TEXTS = {
     "opp_tab": "Quanti kart corrono contro di te, da dove parti e quanto sono veloci gli avversari?",
     "items_tab": "Dopo quanto tempo torna una cassa e quanto sono forti gli oggetti?",
     "reset_tab": "Quanti giri ha una gara<br>e quanto aspetta un kart prima di tornare in pista?",
+    "grav_info": "Gravità in tutte le gare del campionato.<br>Predefinito: come nel gioco, nella classe tuning il valore del modello.", "grav_short": "gravità %d %%",
     "lap_times": ("Giro", "Totale"), "laps": "Giri", "laps_short": "giri %d",
     "laps_info": "Quanti giri ha una gara di campionato?<br>3: come nel gioco.",
     "reset_infos": ("Quanto aspetta un kart caduto in acqua"

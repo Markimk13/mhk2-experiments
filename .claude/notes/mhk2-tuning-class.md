@@ -242,3 +242,16 @@ It was a ninth value of the edit page (0..400 % of the game's time) and part of 
 (2026-12-22) asked for a split into water, track border and reset key, outside of *Tuning*: "Tab Gegner". Now three rows of
 *Gegner*, see [[mhk2-more-opponents]], "The three resets". The edit page has eight rows again (y 114 + 28 n, a gap of 8).
 Old values: the current one moves (`fall_convert`), those of the own slots are dropped.
+
+## Gravity of a championship on the tab Strecke (1.14, 2027-01-01, #20)
+
+User: "can we first move the Gravity setting to the Tracks tab instead of tuning?", and after the answer that time trials and own presets
+would lose it: "No, keep it there too". So *Schwerkraft* stays a tuning value (presets, own slots, sets of the challenges), and the second row of
+*Strecke* (`ROW_TRACK_GRAV`, 0 = *Standard*, 25..300 %) replaces it in championships of every class. `world_gravity` decides at the race start
+(`track_grav`, `model.world_gravity`). Saved at gp+2C08h, marker `GRAV` at +2C0Ch; behind it gp+2C10h..2C63h is free. It counts as an own
+setting (`reset_custom`), and as shown by the lines under *Erweitert* and on the pause page.
+
+- The row pushed the sub rows of *Fahrer* to 80h: a hand-written `83 F8 imm8` compared with -80h. `build_check.sh` found it. More rows on a tab need
+  `ins` (it chooses the imm32 form) at each such place; `tuning_pages.py` asserts ROW_CHARSX0 <= 80h.
+- Tests: `track_gravity.py`, `resets_look.py`, `erw_page.py`, `hotkeys_test.py rows off whole`, `classtest.py oldsave`, `combos_save.py`, `items_pause_look.py`.
+  12 s races with 25, 50 and 300 % in 50 cc to 250 cc: the computer karts drive. 25 % in 250 cc without the tuning class's downforce rules was not raced.

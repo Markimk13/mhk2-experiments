@@ -25,7 +25,7 @@ def slots(times, n):
 class Laps(unittest.TestCase):
     def test_row(self):
         self.assertEqual(K.LAPS_ROW, (1, 5, 1, 3))
-        self.assertEqual(K.TRACK_ROWS, (K.ROW_LAPS, K.ROW_FALL, K.ROW_BORDER, K.ROW_KEY))
+        self.assertEqual(K.TRACK_ROWS, (K.ROW_LAPS, K.ROW_TRACK_GRAV, K.ROW_FALL, K.ROW_BORDER, K.ROW_KEY))
         self.assertIn((K.PAGE_RESET, K.ROW_LAPS, K.ROW_KEY + 1), K.SUB_PAGES)
         self.assertEqual(K.row_offset(K.ROW_LAPS), 0x2D8C)
         self.assertEqual(K.TXT_INFO[K.ROW_LAPS - 1], K.TXT_LAPS_INFO)
@@ -33,6 +33,33 @@ class Laps(unittest.TestCase):
         code, _, labels = build_payload(BASE, (1.5, 1.6), (1.5, 2.0), version="1.14")
         at = labels["tune_rows"] - BASE + 8 * (K.ROW_LAPS - 1)
         self.assertEqual(code[at:at + 8], struct.pack("<4h", *K.LAPS_ROW))
+
+    def test_gravity_row(self):
+        self.assertEqual(K.TRACK_GRAV_ROW, (0, 300, 25, 0))
+        self.assertEqual((K.row_offset(K.ROW_TRACK_GRAV), K.TRACK_GRAV_MARK), (0x2C08, 0x2C0C))      # in the save files of the players
+        self.assertEqual(K.TXT_INFO[K.ROW_TRACK_GRAV - 1], K.TXT_GRAV_INFO)
+        self.assertEqual(len(K.TRACK_DEFAULTS), len(K.TRACK_ROWS))
+        code, _, labels = build_payload(BASE, (1.5, 1.6), (1.5, 2.0), version="1.14")
+        at = labels["tune_rows"] - BASE + 8 * (K.ROW_TRACK_GRAV - 1)
+        self.assertEqual(code[at:at + 8], struct.pack("<4h", *K.TRACK_GRAV_ROW))
+        for lang, std, half, short in (("de", "Schwerkraft: Standard", "Schwerkraft: 50 %", "Schwerkraft 50 %"), ("en", "Gravity: default", "Gravity: 50 %", "gravity 50 %")):
+            t = dict(text_overrides(lang))
+            self.assertEqual((t[K.TXT_GRAV_ROW_STD], t[K.TXT_GRAV_ROW] % 50, t[K.TXT_ERW_V_GRAV] % 50), (std, half, short))
+
+    def test_gravity(self):
+        for mode in (0, 1, 2, 3, 4, 5):
+            champ = mode in (1, 3)
+            self.assertEqual(model.world_gravity(mode, 4, 50), 50 if champ else 100)
+            self.assertEqual(model.world_gravity(mode, 5, 50, 250), 50 if champ else 250)       # Jupiter
+            self.assertEqual(model.world_gravity(mode, 5, 0, 250), 250)
+            self.assertEqual(model.world_gravity(mode, 5, 100, 250), 100 if champ else 250)     # 100 % is not "Standard"
+            self.assertEqual(model.world_gravity(mode, 4, 0), 100)
+        for broken in (-25, 301, 0x7FFFFFFF):
+            self.assertEqual(model.world_gravity(1, 4, broken), 100)
+        self.assertEqual(model.world_gravity(1, 5, 50, 250, opened=False), 250)
+        self.assertEqual(model.world_gravity(1, 4, 50, marked=False), 100)
+        self.assertTrue(model.opp_custom(gravity=100))
+        self.assertFalse(model.opp_custom(gravity=0))
 
     def test_custom(self):
         for n in range(1, 6):

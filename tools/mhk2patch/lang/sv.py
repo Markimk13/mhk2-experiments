@@ -29,6 +29,7 @@ TEXTS = {
     "opp_tab": "Hur många kartar kör mot dig, var startar du, och hur snabba är motståndarna?",
     "items_tab": "Hur snabbt kommer en föremålslåda tillbaka, och hur starka är föremålen?",
     "reset_tab": "Hur många varv har ett lopp,<br>och hur länge väntar en kart innan den är tillbaka på banan?",
+    "grav_info": "Tyngdkraft i mästerskapets alla lopp.<br>Standard: som i spelet, i tuningklassen mallens värde.", "grav_short": "tyngdkraft %d %%",
     "lap_times": ("Varv", "Totalt"), "laps": "Varv", "laps_short": "varv %d",
     "laps_info": "Hur många varv har ett lopp i ett mästerskap?<br>3: som i spelet.",
     "reset_infos": ("Hur länge väntar en kart som har fallit i vattnet eller"

@@ -404,6 +404,9 @@ and data in a new section, `.mod200`.
   - *Display*: the HUD subtracts `km_lap0` and takes the text with the correct total. `laps_lines` writes the result page.
   - *Achievements*: a win counts with any number of laps. *Aufholjagd* needs `km_lap0` below 2, so at least two laps.
     *Erzfeind* and *Geschenkesammler* need all 3 − `km_lap0` laps of the race. *Erzfeind* also needs `km_lap0` at 0 or below, so at least three laps.
+- **Gravity of a championship** (1.14: *Schwerkraft* of the tab *Strecke*). `world_gravity` runs right after the game makes the
+  physics world at a race start. In modes 1 and 3 it takes the value of the tab (`track_grav`), in every class. With *Standard*, and in all
+  other modes, it takes *Schwerkraft* of the tuning class, which is also where a challenge puts its own value.
 - **The waits before a reset** (1.14: *Wasser / Abgrund*, *Streckenrand*, *Reset-Taste*). At the race start,
   `items_on` writes them into `km_reset`, three floats in seconds. They count in modes 1 and 3 only. In time
   trials and challenges they stay below 0, 0 and 0: the game's times.
@@ -421,7 +424,7 @@ and data in a new section, `.mod200`.
 - **Highscore lists of own settings** (1.14, issue #41). `ch_custom` decides from the live
   settings whether a championship is custom: karts other than 7, with *Pro Fahrer* off a *Tempo* other than
   *Standard* or a *Größe* other than 100 %, and with *Pro Fahrer* on a character's *Tempo* other than *Standard*, a character off or a size
-  other than 100 or a *Stärke* other than *wie Größe*. The tab *Strecke* counts too (`reset_custom`: laps and waits), and so do
+  other than 100 or a *Stärke* other than *wie Größe*. The tab *Strecke* counts too (`reset_custom`: laps, gravity and waits), and so do
   the [Items](#items). A custom championship adds 2 to its championship index before the game folds
   it into the class's block, so it uses free entries of the championship tables. The highscore
   browser shows these lists as classes 22 to 27.
@@ -1552,6 +1555,7 @@ patch keeps its records.
   | 0x2DB0 | `BACK` (1.14): *Startplatz* is the dword at 0x2E74: 0 *nach Wertung*, 1 *ganz hinten*. Without it, 0. |
   | 0x2BF8 | `ROUT` (1.14): *Abkürzungen* is the dword at 0x2BF4, behind the bits of *Gut gemixt*: 0 *Nur Du*, 1 *Auch Gegner*. Without it, 0. |
   | 0x2C00 | `SIZA` (1.14): *Größe* of the page *Gegner* is the dword at 0x2BFC: up to 200 the percent, 201 to 208 for 225 to 400 %. Without it, 100. |
+  | 0x2C08 | `GRAV` (1.14): *Schwerkraft* of the page *Strecke* is the dword at 0x2C04: 0 *Standard*, else the percent, 25 to 300. Without it, 0. |
   | 0x2DB4 | `TOU3` (1.14): the [walkthrough](#unlocking): the step at 0x2DB8, the pages done at 0x2DBC, the pages that wait at 0x2DC0. Without it, the game takes the start from the won championships. |
   | 0x2DC4 | Only builds 1.14-pre134 to pre163: *Runterfall-Zeit*, 0 to 400 %, with the marker `FALL` at 0x2D8C. The game turns it once into *Wasser / Abgrund*, 1.25 s for 100 % rounded to half a second (100 % is *Standard*). |
 - **Mix presets of *Gut gemixt*** (1.14). In the entry of 50 cc, track 60, behind the settings of the challenges and the language: at

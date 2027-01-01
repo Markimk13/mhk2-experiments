@@ -54,7 +54,7 @@ def emit_rows_refresh(a):
     # the pages "Items" (sub rows ROW_ITEMSX0 + n) and "Gegner" (ROW_OPPX0 + n), whose rows are one behind the other
     a.label("opp_item_map_edit")
     assert ROW_ITEMSX0 == ROW_ITEMX0 + ITEMX_SLOTS and ROW_OPPX0 == ROW_ITEMSX0 + len(ITEMS_ITEM_ROWS)
-    a.raw("83 F8 %02X" % (ROW_OPPX0 + OPP_ROWS), "cmp         eax,%s" % _imm(ROW_OPPX0 + OPP_ROWS))
+    ins(a, f"cmp eax,{ROW_OPPX0 + OPP_ROWS}")      # (80h since "Schwerkraft" of "Strecke": no imm8)
     a.jcc_short("jae", "opp_item_map_chars")
     ins(a, f"push ebp; call tune_base; movzx eax,byte [ebp+eax+{at(a, 'items_item_rows', -ROW_ITEMSX0)}]; pop ebp; jmp opp_item_map_done")
     a.label("opp_item_map_chars")                 # the page "Fahrer" (sub rows ROW_CHARSX0 + n)

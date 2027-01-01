@@ -14,7 +14,7 @@ BASE = 0x008D6000
 class Storage(unittest.TestCase):
     def test_rows(self):
         self.assertEqual(K.RESET_ROWS, (K.ROW_FALL, K.ROW_BORDER, K.ROW_KEY))
-        self.assertEqual((K.ROW_LAPS, K.ROW_FALL), (K.ROW_VALUE_LAST + 1, K.ROW_VALUE_LAST + 2))
+        self.assertEqual((K.ROW_LAPS, K.ROW_FALL), (K.ROW_VALUE_LAST + 1, K.ROW_VALUE_LAST + 3))
         self.assertEqual(K.ROW_ROWS, K.ROW_KEY + K.CHARS + 6)      # "Abkürzungen", "Größe", the three of "Items", "Stärke" and its "Du" behind them
         self.assertEqual(K.RESET_DEFAULTS, (-5, 0, 0))             # the game: its own time, at once, at once
         for k, row in enumerate(K.RESET_ROWS):

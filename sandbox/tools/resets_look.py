@@ -45,7 +45,7 @@ def main():
     want = lambda k, v: t[P.TXT_RESET_ROW0 + k] % model.reset_text(t, v)
     shot = lambda n: g.shot(os.path.join(out, n + ".png"))
     select = lambda n: (g.write(g.menu + 0x148, struct.pack("<i", n)), time.sleep(0.4))
-    first = 1                                # (row 0: the laps)
+    first = 2                                # (row 0: the laps, 1: the gravity)
     laps = lambda: C.gp_i32(g, P.LAPS_VALUE)
     try:
         for old in (None, 0, 25, 100, 200, 400):                     # what an older save has
@@ -69,9 +69,9 @@ def main():
         g.page(P.PAGE_RESET)
         time.sleep(0.5)
         check("rows: %s" % [row(first + k) for k in range(3)], [row(first + k) for k in range(3)] == [want(k, v) for k, v in enumerate(P.RESET_DEFAULTS)])
-        ys = [y for _, y, _ in C.items(g)[:4]]
+        ys = [y for _, y, _ in C.items(g)[:5]]
         gaps = [b - a for a, b in zip(ys, ys[1:])]
-        check("y of the rows: %s" % ys, gaps == [P.TUNE_Y_STEP + P.OPP_Y_GAP] + [P.TUNE_Y_STEP] * 2)
+        check("y of the rows: %s" % ys, gaps == [P.TUNE_Y_STEP, P.TUNE_Y_STEP + P.OPP_Y_GAP] + [P.TUNE_Y_STEP] * 2)
         shot("reset_stock")
         select(0)
         check("the row: %s" % row(0), row(0) == t[P.TXT_LAPS_ROW] % 3)
@@ -82,6 +82,16 @@ def main():
             assert row(0) == t[P.TXT_LAPS_ROW] % laps()
         check("left and right, no further than 1 and 5: %s" % seen, seen == [2, 1, 1, 2, 3, 4, 5, 5])
         shot("laps")
+        select(1)
+        grav = lambda: C.gp_i32(g, P.TRACK_GRAV_VALUE)
+        check("the row: %s" % row(1), row(1) == t[P.TXT_GRAV_ROW_STD] and grav() == 0)
+        seen = []
+        for key in ["left"] + ["right"] * 13 + ["left"] * 2:
+            C.press(g, key, 1)
+            seen.append(grav())
+            assert row(1) == (t[P.TXT_GRAV_ROW] % grav() if grav() else t[P.TXT_GRAV_ROW_STD]), row(1)
+        check("left and right in steps of 25, Standard below 25: %s" % seen, seen == [0] + list(range(25, 301, 25)) + [300, 275, 250])
+        shot("gravity")
         for k, (lo, hi, step, std) in enumerate(P.RESET_TABLE):
             select(first + k)
             info = [x for _, _, x in C.items(g, raw=True)][P.TUNE_LIMIT_ITEM["reset"] + 1]
@@ -103,7 +113,7 @@ def main():
         time.sleep(0.6)
         shot("champ")
         texts = " ".join(x for _, _, x in C.items(g, raw=True))
-        check("the championship page names the three", all(t[P.TXT_ERW_V_RESET0 + k] % "9.5 s" in texts for k in range(3)) and t[P.TXT_ERW_V_LAPS] % 5 in texts)
+        check("the championship page names the three", all(t[P.TXT_ERW_V_RESET0 + k] % "9.5 s" in texts for k in range(3)) and t[P.TXT_ERW_V_LAPS] % 5 in texts and t[P.TXT_ERW_V_GRAV] % 250 in texts)
         lines = lambda: C.items(g, raw=True)[P.CHAMP_ITEM_ERW + 1][2].split("<br>")
         check("... on a line of their own, the last one: %r" % lines()[-1:], len(lines()) == 2 and t[P.TXT_ERW_V_RESET0] % "9.5 s" in lines()[-1])
         C.set_i32(g, 0x10, 5)

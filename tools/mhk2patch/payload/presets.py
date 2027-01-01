@@ -136,6 +136,9 @@ def emit_own_presets(a):
     # ... nor its last one ("Größe", #41): 100 %
     ins(a, f"cmp [eax+{SIZE_ALL_MARK}],{SIZE_ALL_MAGIC}; je size_all_row_done; mov [eax+{SIZE_ALL_VALUE}],{SIZE_ROW[3]}",
         f"mov [eax+{SIZE_ALL_MARK}],{SIZE_ALL_MAGIC}; size_all_row_done:")
+    # ... nor "Schwerkraft" of "Strecke" (#20): "Standard"
+    ins(a, f"cmp [eax+{TRACK_GRAV_MARK}],{TRACK_GRAV_MAGIC}; je track_grav_row_done; mov [eax+{TRACK_GRAV_VALUE}],{TRACK_GRAV_STD}",
+        f"mov [eax+{TRACK_GRAV_MARK}],{TRACK_GRAV_MAGIC}; track_grav_row_done:")
     # ... nor "Größe", "Treffer" and "Dauer" of "Items" (#43)
     ins(a, f"cmp [eax+{ITEMS_ALL_MARK}],{ITEMS_ALL_MAGIC}; je items_all_rows_done",
         *(f"mov [eax+{row_offset(row)}],{ITEMS_ALL_ROW[3]}" for row in ITEMS_ALL_ROWS),
@@ -607,6 +610,8 @@ def emit_value_texts(a):
     a.raw("8B 0A", "mov         ecx,dword ptr [edx]")
     ins(a, f"test ecx,ecx; je tune_text_off; cmp edi,{ROW_PERCHAR}; je tune_text_figl; cmp edi,{ROW_ITEM_PERITEM}; je tune_text_itml", "tune_text_off:")
     ins(a, f"cmp edi,{ROW_LAPS}; jne tune_text_not_laps; push ecx; push {TXT_LAPS_ROW}; push esi; call tune_printf; add esp,12; jmp. tune_text_done; tune_text_not_laps:")
+    ins(a, f"cmp edi,{ROW_TRACK_GRAV}; jne tune_text_not_grav; mov eax,{TXT_GRAV_ROW}; test ecx,ecx; jne tune_text_grav; mov eax,{TXT_GRAV_ROW_STD}; tune_text_grav:",
+        "push ecx; push eax; push esi; call tune_printf; add esp,12; jmp. tune_text_done; tune_text_not_grav:")
     ins(a, f"cmp edi,{ROW_ROUTES}; jne tune_text_not_routes; lea eax,[ecx+{TXT_ROUTES_ROW}]; push eax; push esi; call tune_printf; add esp,8; jmp. tune_text_done; tune_text_not_routes:")
     ins(a, f"cmp edi,{ROW_SIZE_ALL}; jne tune_text_not_size; mov eax,ecx; call size_pct; push eax; push {TXT_SIZE_ALL_ROW}; push esi; call tune_printf; add esp,12; jmp. tune_text_done; tune_text_not_size:")
     for row, col in zip(ITEMS_ALL_ROWS, ITEMS_ALL_COLS):                              # "Größe: 200 %" of "Items"
@@ -919,6 +924,7 @@ def emit_value_texts(a):
         f"lea edx,[ebx+edi*4+{ITEMS_ALL_VALUES - 4 * ROW_ITEMS_SIZE}]; cmp edi,{ROW_ITEMS_SIZE}; jae. tune_row_ptr_done",
         f"lea edx,[ebx+{ROUTES_VALUE}]; cmp edi,{ROW_ROUTES}; je. tune_row_ptr_done",
         f"lea edx,[ebx+{SIZE_ALL_VALUE}]; cmp edi,{ROW_SIZE_ALL}; je. tune_row_ptr_done",
+        f"lea edx,[ebx+{TRACK_GRAV_VALUE}]; cmp edi,{ROW_TRACK_GRAV}; je. tune_row_ptr_done",
         f"lea edx,[ebx+edi*4+{RESET_VALUES - 4 * ROW_FALL}]; cmp edi,{ROW_FALL}; jae. tune_row_ptr_done",      # the resets
         f"lea edx,[ebx+{LAPS_VALUE}]; cmp edi,{ROW_LAPS}; je. tune_row_ptr_done")
     a.raw("8D 94 BB " + _le(TUNE_VALUES - 4), "lea         edx,[ebx+edi*4+%08Xh]" % (TUNE_VALUES - 4))

@@ -230,11 +230,18 @@ ITEMX_STRIDE = 8                # itemx_tab: the rows of each item, 0-terminated
 ROW_LAPS = ROW_VALUE_LAST + 1
 LAPS_STD, LAPS_MAX = 3, 5
 LAPS_ROW = (1, LAPS_MAX, 1, LAPS_STD)
-ROW_FALL, ROW_BORDER, ROW_KEY = RESET_ROWS = tuple(range(ROW_LAPS + 1, ROW_LAPS + 4))
-TRACK_ROWS = (ROW_LAPS,) + RESET_ROWS
+# "Schwerkraft" of that tab (1.14, #20; user 2027-01-01: "move the Gravity setting to the Tracks tab", and "No, keep it there too"
+# for the tuning class): the gravity of every race of a championship, in every class, in % of the game's. TRACK_GRAV_STD ("Standard"):
+# the class's own, in the tuning class the value of its preset. Saved at TRACK_GRAV_VALUE (world_gravity, track_grav).
+ROW_TRACK_GRAV = ROW_LAPS + 1
+TRACK_GRAV_STD = 0
+TRACK_GRAV_ROW = (TRACK_GRAV_STD, TUNE_ROWS[ROW_GRAVITY - 1][1], TUNE_ROWS[ROW_GRAVITY - 1][2], TRACK_GRAV_STD)
+ROW_FALL, ROW_BORDER, ROW_KEY = RESET_ROWS = tuple(range(ROW_TRACK_GRAV + 1, ROW_TRACK_GRAV + 4))
+TRACK_ROWS = (ROW_LAPS, ROW_TRACK_GRAV) + RESET_ROWS
 RESET_STD, RESET_STEP, RESET_MAX = -5, 5, 100
 RESET_TABLE = ((RESET_STD, RESET_MAX, RESET_STEP, RESET_STD),) + ((0, RESET_MAX, RESET_STEP, 0),) * 2
 RESET_DEFAULTS = tuple(row[3] for row in RESET_TABLE)
+TRACK_DEFAULTS = (LAPS_STD, TRACK_GRAV_STD) + RESET_DEFAULTS      # of TRACK_ROWS
 # "Abkürzungen" of "Gegner" (#47): do the computer karts take shortcuts (geo_driver.asm, "Routes"; payload/routes.py)? Its
 # value is saved apart from the others (ROUTES_VALUE), as there is no room behind "Startplatz".
 ROW_ROUTES = ROW_KEY + 1
@@ -915,7 +922,7 @@ TUNE_X_NAMES, TUNE_X_VALUES = -425.0, 115.0   # their names (<halign right>: rig
 # 290 units), touched the names at the columns of "Kart"
 OPP_X_NAMES, OPP_X_VALUES = -455.0, 162.0
 TUNE_Y_BACK = 526
-TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 410, "chars": 428, "items": 280, "erw": 231, "reset": 313, "itemd": 432, "itemx": 405}     # the explanation of the selected row
+TUNE_Y_INFO = {"kart": 420, "world": 290, "opp": 410, "chars": 428, "items": 280, "erw": 231, "reset": 346, "itemd": 432, "itemx": 405}     # the explanation of the selected row
 OPP_ITEM_CHARS = len(OPP_ITEM_ROWS)     # "Gegner": the button "Fahrer" behind the rows (with "Pro Fahrer" on,
                                         # in the row below it; else an empty label), then "Zurück"
 # The page "Fahrer": the characters' names (right-aligned up to 800 + x), then the columns of

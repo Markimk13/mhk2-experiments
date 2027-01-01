@@ -189,6 +189,8 @@ TXT_LAPS_ROW, TXT_LAPS_INFO, TXT_ERW_V_LAPS, TXT_HUD_LAPS = 1256, 1257, 1258, 12
 TXT_LAPS_LINE = TXT_HUD_LAPS + LAPS_MAX + 1
 TXT_LAPS_ALL = 364                  # the game's "Gesamt: %s"
 TXT_LAPS_LINE_SMALL, TXT_LAPS_ALL_SMALL = TXT_LAPS_LINE + 1, TXT_LAPS_LINE + 2      # both smaller: four and five laps
+# "Schwerkraft" of "Strecke" (ROW_TRACK_GRAV): the row ("Standard", a value), its explanation, its part of the line under "Erweitert"
+TXT_GRAV_ROW_STD, TXT_GRAV_ROW, TXT_GRAV_INFO, TXT_ERW_V_GRAV = range(1200, 1204)
 LAPS_Y0, LAPS_Y_STEP = 190, 40      # the lap lines of the result overlay (the game's); four laps 32, five 28 apart (laps_lines)
 LAP_STORE_SITE = 0x00430702         # car update, a lap done: "fstp [esi+edi*4+22Ch]"
 # A box area looks whether a kart is inside (0x45A3F0, edi = the box): "fcomp [esp+28h]; fnstsw ax" of half the height against the kart's
@@ -217,7 +219,7 @@ TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, 
     + (TXT_CHAR_ON_INFO,) * CHARS + (TXT_CHAR_SIZE_INFO,) * CHARS + (TXT_SIZE_DU_INFO,) \
     + (TXT_ITEM_RESPAWN_INFO, TXT_ITEM_SPECIAL_INFO, TXT_PERITEM_INFO) + tuple(TXT_ITEMD_CELL_INFO.get(cell, TXT_ITEMD_INFO0 + cell[0])
                                                                                        for cell in ITEM_CELLS) \
-    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + (TXT_LAPS_INFO,) + tuple(TXT_RESET_INFO0 + k for k in range(len(RESET_ROWS))) + (TXT_ROUTES_INFO, TXT_SIZE_ALL_INFO) \
+    + tuple(TXT_ITEMD_INFO0 + c for c in ITEM_STR_COLS) + (TXT_LAPS_INFO, TXT_GRAV_INFO) + tuple(TXT_RESET_INFO0 + k for k in range(len(RESET_ROWS))) + (TXT_ROUTES_INFO, TXT_SIZE_ALL_INFO) \
     + tuple(TXT_ITEMS_ALL_INFO0 + k for k in range(len(ITEMS_ALL_ROWS))) \
     + (TXT_CHAR_STR_INFO,) * CHARS + (TXT_STR_DU_INFO,)
 assert len(TXT_INFO) == ROW_ROWS     # explanation of rows 1.. (the cells, the rows of "Alle Items", the resets)
@@ -706,6 +708,7 @@ ERW_DRAWS = (
     (OPP_VALUE, TUNE_ROWS[ROW_OPP - 1], (OPP_STANDARD, 80, 90, 100, 110, 120)),
     (NEW_VALUE, NEW_ROW, tuple(range(NEW_ROW[0], NEW_ROW[1] + 1))),
     (LAPS_VALUE, LAPS_ROW, tuple(range(1, LAPS_MAX + 1))),
+    (TRACK_GRAV_VALUE, TRACK_GRAV_ROW, (TRACK_GRAV_STD, 50, 75, 125, 150, 200)),
     (RESET_VALUES, RESET_TABLE[0], (RESET_STD, 0, 10, 20, 30)),
     (RESET_VALUES + 4, RESET_TABLE[1], (0, 10, 20, 30)),
     (RESET_VALUES + 8, RESET_TABLE[2], (0, 10, 20, 30)),
@@ -719,7 +722,7 @@ ERW_DRAW_ROWS = {TAB_OPP: {KARTS_VALUE: ROW_KARTS, STARTPOS_VALUE: ROW_STARTPOS,
                            ROUTES_VALUE: ROW_ROUTES, SIZE_ALL_VALUE: ROW_SIZE_ALL},
                  TAB_ITEMS: {ITEM_RESPAWN_VALUE: ROW_ITEM_RESPAWN, ITEM_SPECIAL_VALUE: ROW_ITEM_SPECIAL,
                              **{ITEMS_ALL_VALUES + 4 * k: row for k, row in enumerate(ITEMS_ALL_ROWS)}},
-                 TAB_RESET: {LAPS_VALUE: ROW_LAPS, **{RESET_VALUES + 4 * k: row for k, row in enumerate(RESET_ROWS)}}}       # per tab its values and their rows
+                 TAB_RESET: {LAPS_VALUE: ROW_LAPS, TRACK_GRAV_VALUE: ROW_TRACK_GRAV, **{RESET_VALUES + 4 * k: row for k, row in enumerate(RESET_ROWS)}}}       # per tab its values and their rows
 assert all(-0x8000 <= v < 0x8000 for _, _, values in ERW_DRAWS for v in values)
 
 
