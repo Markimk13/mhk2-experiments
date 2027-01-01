@@ -140,7 +140,8 @@ and data in a new section, `.mod200`.
   `fdiv [esi+0BCh]` at 0x43AB69, where the controller's throttle paths meet (the stock code
   gives full throttle below 10 units/s). It acts for every computer kart in every class (not
   while byte car + 308h, a human driver, is set). The pitch *p* is the y of the forward axis
-  (frame + 14h) minus velocity y / speed with a wheel down; in the air it is the y alone. With
+  (frame + 14h) minus velocity y / speed with a wheel down; in the air it is the y alone. Below 3 units/s it is 0 with
+  a front wheel down, so that a kart that stopped on a slope gets gas again. With
   the front wheels off (vehicle + 4Ch, + D0h) and *p* above 0.1, the throttle is 0. Else it is at
   most clamp((0.4 − *p*) / 0.2, 0, 1). A kart whose up axis y (frame + 24h) stays below 0 for
   1 second gets the game's reset to the road ([car + 5Ch] + 8 = 1, byte car + 24Ch = 1), as the
@@ -206,6 +207,7 @@ and data in a new section, `.mod200`.
     lap. Its byte `RH_WHO` is 1: improved karts take it in every race, also with *Nur Du*. In the
     tuning class, *Haftung* · *Schwerkraft* must be at least 75 %. Its speeds go with the fourth
     root of the gearing. The shortcut at the same place has 2 there: it is for the other karts only.
+    Below 155 % gearing, the speeds on every route are those of 155 %: a short gearing holds the bends as well.
   - Both drivers, the game's and the learned one, steer along the planner's ten nodes. The hook at
     0x439F08 puts the nodes of a kart on a shortcut onto the points of the table. The speed limit
     of the kart (car+33Ch) becomes the speed of the table.
@@ -229,8 +231,8 @@ and data in a new section, `.mod200`.
     landing edge and down again at the end of the landing area. Another number is the speed at which the kart
     lifts off on the bumps before the edge. The table `geo_jumps.inc` holds only the shape of each jump, so one
     row fits all classes and tuning values.
-  - A kart gives up when it falls, is set back, is more than 14 units beside the way or takes too
-    long. Then it takes no shortcut for a tenth of a lap. A kart that stands uses the game's own reset.
+  - A kart gives up when it falls, is set back, is more than 14 units beside the way or does not get
+    on for 5 seconds. A slow kart has all the time it needs. Then it takes no shortcut for a tenth of a lap. A kart that stands uses the game's own reset.
   - With *Auch Gegner*, the rule of 5 seconds without progress holds in every class.
   - The state is 20 bytes behind the controller of the kart. The game creates controllers at two
     places, at the start (0x40976D) and for a human kart at the finish (0x406CD7). Both now ask for 0E0h bytes.

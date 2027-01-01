@@ -88,9 +88,9 @@ def decode(blob):
     return out
 
 
-def read_inc(path=OUT):
+def read_inc(path=None):
     blob = bytearray()
-    for line in open(path):
+    for line in open(path or OUT):
         if line.strip().startswith("db"):
             blob += bytes(int(x) for x in line.strip()[2:].split(","))
     return bytes(blob)

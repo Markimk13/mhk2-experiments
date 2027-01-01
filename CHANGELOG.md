@@ -505,6 +505,8 @@ versions stay.
 - **Races:** a lap now also counts when your kart flies high over the start line. Before, such a jump cost
   you a lap, for example right at the start with *Maximale Energie*: the first lap did not count.
   ([#34](https://github.com/Markimk13/mhk2-experiments/issues/34))
+- **Computer karts:** a computer kart that stops on a steep slope gets gas again. Since 1.13 it could
+  stand there with no gas until it was put back on the road.
 - **Races:** karts with much downforce no longer lose speed all at once on flat road with nothing in sight, for example
   up to 13 km/h in the curve before the climb on *Burg*. The removal of the hidden side faces (1.11) had left tiny
   points in the road.

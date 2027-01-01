@@ -78,14 +78,15 @@
 ; decides at a route's first point, once per pass, by the route's chance (rt_chance) and between its least and
 ; its highest speed, moves the kart's place
 ; on the route on, and gives up: set back or fallen, more than RT_OFF units beside the route, or
-; longer on it than the route allows or than 3.5 s + 1 s per 20 units (stuck; then the game's own way back to the road). After giving up
+; 5 s without getting on, as in the watch (stuck; then the game's own way back to the road). A slow kart has all the time it needs: a limit
+; of 3.5 s + 1 s per 20 units set every kart back that crept through the grass of Moorhuhn X with a gearing of 50 % (2027-01-01). After giving up
 ; a kart takes no route for a tenth of a lap, so it drives the normal way from where it was set back.
 ; The route's speed is the allowed speed: for the learned driver in place of the table's, for the
 ; game's driver as a speed limit (car+33Ch). While on a route a kart has no 5 s watch, no dodging
 ; and no item boxes. The state is in the controller, 20 bytes behind the watch's (route_ctor zeroes it).
 ; Format (geo_routes.inc, sandbox/tools/route_build.py): per route a header of 24 bytes: track,
 ; number of points, chance in 1/256, least speed at the entry (units/s); floats: progress of the
-; first point (car+224h), most seconds on it, distance at which the normal driver takes over; bytes: highest
+; first point (car+224h), most seconds on it (not used any more), distance at which the normal driver takes over; bytes: highest
 ; speed at the entry (0: any), caution in 1/256 (what the first place takes off the chance in the last lap), chance and caution
 ; once the movable things are out of the way (0: the same), largest kart as a code of km_size (0: any), smallest (0: any),
 ; for which karts (0: a shortcut, 1: a piece of the learned way, 2: a shortcut for the not improved karts; rt_who), 1 when its speeds go with the fourth root of the gearing;
@@ -157,7 +158,7 @@ P_OD    equ 78h                ; ... looked for up to OD units ahead
 ; the controller's fields for the routes
 C_RT    equ 0CCh               ; the route the kart is on (address of its header) or 0
 C_S     equ 0D0h               ; units along it
-C_TM    equ 0D4h               ; seconds on it
+C_TM    equ 0D4h               ; seconds on it without getting on
 C_LP    equ 0D8h               ; car+224h of the last frame
 C_BL    equ 0DCh               ; no route before this place (car+220h)
 RH      equ 24                 ; a route's header
@@ -422,6 +423,8 @@ geo_tset:
                                               ; 360 gives 1.23 times the speed there, not 2.3 times
     test    ecx, ecx
     jz      geo_tscale
+    cmp     dword ptr [eax+GEARV], 155        ; below 155 on every route as with 155: a short gearing holds the bends as well,
+    jl      geo_tgear                         ; and at 50 / 155 of the speed it cut them and got stuck (Moorhuhn X, Bergwerk)
     cmp     byte ptr [ecx+RH_ROOT], 0
     je      geo_tscale
     fild    dword ptr [eax+GEARV]
@@ -1294,17 +1297,10 @@ route_step:
     fld     dword ptr [esi+C_TM]
     fadd    dword ptr [esp+R_FT]
     fst     dword ptr [esi+C_TM]
-    fcom    dword ptr [ebp+8]
+    fcomp   dword ptr [ebx+(rt_grace-rt_pcn)]
     fnstsw  ax
     test    ah, 41h
-    jz      rt_late0
-    fld     dword ptr [esi+C_S]               ; not getting on: RT_GRACE seconds and 1 more per 20 units
-    fmul    dword ptr [ebx+(rt_pace-rt_pcn)]
-    fadd    dword ptr [ebx+(rt_grace-rt_pcn)]
-    fcompp                                    ; the time allowed so far against the time on it
-    fnstsw  ax
-    test    ah, 1
-    jnz     rt_late
+    jz      rt_late                           ; not getting on for RT_GRACE seconds
     mov     eax, [esi+C_S]
     mov     [esp+R_S0], eax
     mov     dword ptr [esp+R_N], 4            ; the place on the route: at most 4 pieces a frame
@@ -1367,6 +1363,15 @@ rt_in:
 rt_back:
     fstp    st(0)
 rt_there:
+    fld     dword ptr [esp+R_FT]              ; gets on, at RT_CREEP units/s or more: the time starts anew, however slow the kart is
+    fmul    dword ptr [ebx+(rt_creep-rt_pcn)]
+    fadd    dword ptr [esp+R_S0]
+    fcomp   dword ptr [esi+C_S]
+    fnstsw  ax
+    test    ah, 1
+    jz      rt_still
+    mov     dword ptr [esi+C_TM], 0
+rt_still:
     fild    dword ptr [esp+R_IX]              ; came to a new point in this frame?
     fmul    dword ptr [ebx+(rt_five-rt_pcn)]
     fcomp   dword ptr [esp+R_S0]
@@ -1416,8 +1421,6 @@ rt_checked:
     test    ah, 41h
     jz      rt_quit                           ; too far beside it
     jmp     rt_end
-rt_late0:
-    fstp    st(0)
 rt_late:
     mov     eax, [edi+29Ch]                   ; the game holds the kart: wait
     cmp     eax, 10
@@ -1946,8 +1949,8 @@ rt_on   db  2, 0, 0, 0                        ; 0 off, 1 on, 2 as the menu says 
 rt_kart db  8 dup (255)                       ; chance per kart number 0..6, 7 and above; 255: the route's
 rt_off2 dd  196.0                             ; RT_OFF ^ 2: 14 units beside the route
 rt_block dd 0.1                               ; RT_BLOCK
-rt_grace dd 3.5                               ; RT_GRACE
-rt_pace dd  0.05
+rt_grace dd 5.0                               ; RT_GRACE: seconds without getting on
+rt_creep dd 2.0                               ; RT_CREEP: units/s along the route
 rt_ahead dd 0.25                              ; RT_AHEAD
 rt_decay dd 0.6
 rt_jump dd  0.05

@@ -501,7 +501,7 @@ def emit_throttle_sense(a):
     # or on the rear wheels (THR_WHEELIE); else 1, times a speed part T0 + (1 - T0) * v / VF (capped at 1),
     # times a pitch part clamp((PZ - p) / PW, 0, 1), p = the forward axis' y minus the road's
     # slope (velocity y / v, above 3 units/s, with a wheel down; in the air p is against the
-    # horizon, as a falling kart's velocity points down). And a kart on its back for THR_TU seconds goes back to
+    # horizon, as a falling kart's velocity points down; slower than that p = 0 with a front wheel down). And a kart on its back for THR_TU seconds goes back to
     # the road. Keeps every register.
     a.label("ai_thr")
     a.raw("60", "pushad")
@@ -578,6 +578,10 @@ def emit_throttle_sense(a):
     a.jmp_short("ai_thr_pitch")
     a.label("ai_thr_flat")
     a.raw("DD D8", "fstp        st(0)")
+    a.raw("85 C0", "test        eax,eax")                                     # a front wheel down: the nose is not up,
+    a.jcc_short("je", "ai_thr_pitch")                                         # the road is steep (a kart that stopped on
+    a.raw("DD D8", "fstp        st(0)")                                       # a slope got no gas again)
+    a.raw("D9 EE", "fldz")
     a.label("ai_thr_pitch")
     a.raw("D9 5C 24 04", "fstp        dword ptr [esp+4]")
     # No gas while the front wheels are off with the nose up: standing on the rear wheels (THR_WHEELIE)

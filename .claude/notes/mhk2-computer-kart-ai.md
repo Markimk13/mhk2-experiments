@@ -160,7 +160,7 @@ laps 0.98..1.15 -> 1.58..1.85; three laps in 480 s: 0 of 49 -> 49 of 49 karts. L
 - Chance: c * (1 - w * caution * P / P1), P = championship points of the place, P1 of the first place, w = 1 in the kart's last lap (CAR_LAPS = 2: it runs up to 3 in a race of any number of laps, so one lap = full weight), 1/2 in the lap before, else 0 (`route_place`, `route_chance`). The old values were converted so that the last lap has the old table; Moorhuhn X was raised (0.38 -> 0.50, first place in the last lap still 12 %). Checked in 36 races, passes that nothing kept from it, real (meant): front 15 % of the field 58 (56) % with three laps left, 45 (45) % with two, 36 (36) % in the last lap; back half 54, 57, 52 %.
 - `route_fits`: the size, asked at the entry.
 - Free way: at most two movable things within 1.5 units of the line. Only Fabrik uses it.
-- Giving up: set back, fallen, 14 units beside the way, too long, or stuck (3.5 s + 1 s per 20 units). Then no way for 0.1 lap.
+- Giving up: set back, fallen, 14 units beside the way, or 5 s without getting on (RT_CREEP 2 units/s; up to 1.14-pre494 a time limit, see "Slow karts on a shortcut"). Then no way for 0.1 lap.
 
 **Chances now** (early in the race; the caution is the part of it that the first place loses in the last lap). Entry speeds as before: Winter 20-, Insel 0.02 25-58, Insel 0.90 25-70, Aegypten 0.15 15-, 0.23 up to 60, Fabrik 50-80 (free way up to 80), Bergwerk 0.08 40-100, Burg 15-75, Sumpf 0.55 25-75, 0.21 20-, the others any; computed jumps at Bergwerk 0.08 and 0.117 and Sumpf 0.55.
 
@@ -239,6 +239,22 @@ Rule: at least half through and at most 2 s lost on average; Bergwerk 0.12 (half
 
 Leaders get through as often as the others. No kart hung. Sizes, everybody tries, no contact: 25 % 68/84, 50 % 72/86, 100 % 72/89, 125 % 78/88, 150 % 50/76, 175 % 44/70, 200 % 27/60, 250, 300, 350, 400 % 0 of 48 or 49 each. With contact: 130 % 28/52, 150 % 41/69, 170 % 22/49. So the limit is 150 % (160 %: 0 tries in the game).
 Karts of 400 % jam on the normal road at 0.26 of the lap with *Nur Du* too (11 karts stood 13 to 24 s in a race of 110 s): not from the shortcuts.
+
+**Slow karts on a shortcut (2027-01-01, #47).** User, on races of the tuning class with *Übersetzung* 50 % (= *Schnecke*) and 25 karts: nearly all karts on the shortcut of Moorhuhn X were set back after a quarter of it, on Bergwerk too. The causes:
+- **Time limits** (the way's `tmax`, and 3.5 s + 1 s per 20 units) fitted 250 cc. Now only standing still counts: 5 s (`rt_grace`) without getting on at 2 units/s (`rt_creep`); `C_TM` is the time since then. All ways, every class (50 cc on Moorhuhn X: 1 / 12 -> 9 / 13).
+- **Allowed speed** times gearing / 155 in the tuning class: at 50 % everything fell to the floor of 12 units/s. At 12 the karts cut a bend that they take at 16 in 250 cc, hit the wall on its inside, and the others queue behind them (Bergwerk 0.185, wall at (-246.8, -118), 68 units in). Below 155 the speed on a way is now the one of 155: a short gearing holds the bends as well. Above 155 as before (`RH_ROOT`).
+- **Moorhuhn X**, wall at (-253, -37.5), 55 units in (free from z -38.1): six points up to 0.9 units further out (`route_shift.py`).
+- **Gas on a slope:** `ai_thr` (1.13) took the road's slope for a raised nose below 3 units/s. A kart that stopped on a slope of 0.4 (the ramp of Aegypten 0.23) got no gas again. Now the pitch counts as 0 there while a front wheel is down. Every class and every computer kart.
+
+Every kart tries the way (`--routes-file` with chance 1), 25 karts, *Schnecke*, through / tries:
+
+| Way | line of 1.14-pre494, speed x 0.75 | speed x 1 | speed x 1, points moved |
+| --- | --- | --- | --- |
+| Bergwerk 0.185 | 21 / 48 | 44 / 48 | (at x 0.75: 15, 18 and 11 of 48 with three moved lines: no help, taken back) |
+| Moorhuhn X | - | 31 / 48 | 42 / 48 (250 cc: 43 / 53 -> 41 / 48) |
+| Aegypten 0.23 | - | 29 / 48 | - (the rest stands in the queue behind one kart at the edge of the ramp, x -167) |
+
+Normal chances, *Schnecke*, before -> final build: Moorhuhn X 0 / 10 -> 12 / 13, Bergwerk 0 / 2 -> 9 / 9, Aegypten 0.23 0 / 13 -> 19 / 19. The preset *150 cc* and the classes 50 to 250 cc: no worse. *Haftung* 50 % at gearing 100 stays bad: Moorhuhn X 0 / 11 -> 0 / 10, Bergwerk 2 / 5 -> 0 / 4 (nothing in the driver lowers a way's speed for little grip). Few tries mislead: 0 / 2 against 8 / 13 looked like the moved line on Bergwerk, and was not. Not a fault: at Bergwerk 0.117 slow karts leave the way at 30 units, where the check of the jump sends them back to the road.
 
 **Checked on the merged build** (1.14-pre428, again short on pre435 with main 68fd0e2): *Größe* of *Gegner* at 300 %: nobody tries Moorhuhn X, Burg, Bergwerk 0.12 and 0.19; Bergwerk 0.08 and both of Sumpf are still taken. *Nur Du*: 0 tries in 274 passes. Frame time with 50 karts on Winter: median 6.8 / 6.1 ms off, 6.4 / 5.8 ms on. On the merged build (pre435): Bergwerk 50 karts, long one 25 % turned in, 18 % through; Sumpf 45 / 57 % turned in; 300 %: 0.12 and 0.19 nobody, 0.08 32 %; *Nur Du* 0 tries in 198 passes; championship Winter, Insel, Aegypten, Bergwerk with *Größe* 200, *Treffer* 150, *Dauer* 50 to the end, 0 problems; the 64 item values of a championship race as in the model with shortcuts on. Whole championships (Fabrik, Bergwerk, Burg, Sumpf) with one and two players to the trophy page; one message each, "grid [1, 6, ...], expected [6, 1, ...]" in race 4: km_order is right, the test reads the places 0.2 s after the start (known from the first part).
 

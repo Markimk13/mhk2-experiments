@@ -119,6 +119,7 @@ def main():
     ap.add_argument("--char-smart", default=None)  # "Verbessert" of the 7 characters as 0/1 digits, with "Pro Fahrer" (#41)
     ap.add_argument("--routes", default=None)       # the routes of the computer karts (trial): one chance or 8, 0..255 (255 = the route's own); "menu" / "menu0": by the row "Abkürzungen" of "Gegner", Ja / Nein
     ap.add_argument("--routes-file", default=None)  # with --routes: another geo_routes.inc for this run (not longer than the built one)
+    ap.add_argument("--built-routes", default=None)  # the geo_routes.inc that the exe was built with, when it is not today's
     ap.add_argument("--karts", type=int, default=None)  # the row "Computer-Karts": karts in the race, 7..50 (issue #16)
     ap.add_argument("--size", default=None)        # the kart size in percent: one value (the row "Größe" of "Gegner"; with --chars-on 1111111 of each driver) or 8
     ap.add_argument("--laps", type=int, default=None)
@@ -126,6 +127,9 @@ def main():
     ap.add_argument("--chars-preset", type=int, default=None)  # the chosen entry of the list of "Fahrer" (1 = Gleich schnell)
     a = ap.parse_args()
     exe = os.path.abspath(a.exe)
+    if a.built_routes:
+        import route_build
+        route_build.OUT = a.built_routes
     log = os.path.join(os.path.dirname(exe), "log.txt")
     if os.path.exists(log):
         os.remove(log)
