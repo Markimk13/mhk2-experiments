@@ -220,7 +220,8 @@ def many(g):
     want = ([1, 2], (True, True))
     check("15 races with a second try each: both phantoms", all(r[0] == (want, want) for r in rows), repr([k for k, r in enumerate(rows) if r[0] != (want, want)]))
     print("    memory: %s MB, handles %d -> %d" % (" ".join("%.0f" % r[1] for r in rows), rows[0][2], rows[-1][2]))
-    check("the memory grows by less than %.1f MB a race" % P2.GROWTH, (rows[-1][1] - rows[4][1]) / 10 < P2.GROWTH)
+    grown = (rows[-1][1] - rows[4][1]) / 10               # MB for a race and its second try: two starts, and the limit is for one
+    check("the memory grows by less than %.1f MB a race with its second try" % (2 * P2.GROWTH), grown < 2 * P2.GROWTH, "%.2f MB" % grown)
 
 
 def preset(g):

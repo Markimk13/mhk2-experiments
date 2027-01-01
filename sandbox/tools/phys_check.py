@@ -20,6 +20,8 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 STATES = os.path.join(os.path.dirname(TOOLS), "fixtures", "phys")
 KNOWN = {6: [0, 120, 240, 361, 482, 603, 723], 1: [0, 120, 240, 360, 480]}   # start states of STATES by track: places where builds 1.11 to 1.14-pre464 lost speed in jerks (Formel1, the points
 #                                    of the removed side faces), and quiet ones beside them; first step of each
+LANDING = (2, list(range(0, 20, 2)), 8)         # track, start steps and rounds of Insel's landing (39, -246), harder in builds 32e61b9 to 1.14-pre489 (#32).
+#                                    One drive there loses 0 to 96 km/h in every build, so only the mean of all of them counts.
 LAP = (56, 61, 75, 93, 42, 66, 71, 61)          # seconds of a lap in 150 cc (the game's phantoms)
 TUNES = {"250cc": (155, 200, 100, 100, 100, 100, 100, 100), "300cc": (215, 275, 125, 100, 100, 100, 100, 100),
          "Formel1": (360, 300, 200, 100, 400, 200, 350, 100), "Rakete": (345, 325, 250, 100, 400, 200, 250, 100),
@@ -101,6 +103,10 @@ def plan_short(new, old, orig):
         for name, build in (("old", old), ("new", new)):
             out.append(dict(job(build, name, "Formel1", 0, t), kind="places", states=os.path.join(STATES, "t%d_Formel1" % (t + 1)), at=at,
                             hold=0.5, reps=2, nudge=0.01, limit=90, id="p%s_on_known_t%d" % (name, t + 1)))
+    t, at, reps = LANDING
+    for name, build in (("old", old), ("new", new)):
+        out.append(dict(job(build, name, "Formel1", 0, t), kind="places", states=os.path.join(STATES, "t%d_Formel1" % (t + 1)), at=at,
+                        hold=0.5, reps=reps, nudge=0.01, limit=200, pooled=True, id="p%s_on_landing_t%d" % (name, t + 1)))
     for setup, t in (("300cc", 1), ("Formel1", 2)):        # the sharpest part: same start, same keys
         src = job(new, "new", setup, 0, t)
         for name, build in (("old", old), ("new", new)):
@@ -182,6 +188,15 @@ def ends(drive):
     return 3.6 * math.hypot(e[4], e[6]), math.degrees(math.atan2(e[6], e[4])), max(r[5] for r in rows), (e[1], e[3])
 
 
+def harder(new, old, least=10.0, z=2.5):
+    """The losses of many drives from one place (km/h): (difference of the means, its z, whether the new build is worse)."""
+    mean = lambda v: sum(v) / len(v)
+    var = lambda v: sum((x - mean(v)) ** 2 for x in v) / (len(v) - 1)
+    d = mean(new) - mean(old)
+    s = d / max(math.sqrt(var(new) / len(new) + var(old) / len(old)), 1e-6)
+    return d, s, d > least and s > z
+
+
 def drives(a):
     """The placed drives of the new build against the reference's, with the reference's own spread (1 cm beside) next to it."""
     import phys_eval as E
@@ -192,6 +207,17 @@ def drives(a):
     for i, j in sorted(done.items(), key=lambda q: (q[1]["setup"], q[1]["track"])):
         ref = next((k for k in done if done[k]["states"] == j["states"] and done[k]["name"] != "new"), None)
         if j["name"] != "new" or not ref:
+            continue
+        if j.get("pooled"):
+            lost = [[E.sudden(q["rows"]) for q in json.load(gzip.open(os.path.join(a.out, k + ".places.gz"), "rt"))["drives"]] for k in (i, ref)]
+            if min(map(len, lost)) < 40:
+                print("%-34s too few drives: %d and %d" % (os.path.basename(j["states"]), *map(len, lost)))
+                continue
+            d, z, worse = harder(*lost)
+            print("%-34s lost in jerks, mean of %d / %d drives: new %.1f, reference %.1f km/h (%+.1f, z %+.1f)" % (
+                os.path.basename(j["states"]), len(lost[0]), len(lost[1]), sum(lost[0]) / len(lost[0]), sum(lost[1]) / len(lost[1]), d, z))
+            if worse:
+                print("      SUDDEN LOSS: %.0f km/h more in jerks than the reference, in the mean of all drives" % d)
             continue
         got = []
         for k in (i, ref):
