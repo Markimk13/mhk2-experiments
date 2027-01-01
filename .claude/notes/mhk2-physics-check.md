@@ -18,7 +18,14 @@ same steering, each also 1 cm beside as the yardstick). Results of the first run
 - **Reading the results:** whole races are noisy (one race per side shows only large changes). A place flagged by `drives` is a lead:
   repeat it alone with `"at": [steps], "reps": 3`. Ten places in a row on Burg were such an artefact.
 - **A new check must be tried on a build that has the fault.** The first short plan missed it. The fixed starts in
-  `sandbox/fixtures/phys/` cover Burg and Winter with *Formel 1* only.
+  `sandbox/fixtures/phys/` cover Burg, Winter and Insel's landing (a038cbd) with *Formel 1* only. The landing is judged by the mean of 80 drives
+  per build: flagged from 10 km/h more than the reference and z 2.5 on. Against v1.8: 32e61b9 +18.7 (z 5.0) and 513d4c1 +20.1 (z 5.4) flagged,
+  a102f9d -0.6 (z -0.1) not.
+- **Second look at a102f9d by another session:** landing, 80 drives per build, km/h in jerks: parent 39.6, before 63.0, a102f9d 38.6, without the
+  seam fix 41.1, v1.8 41.0 (standard error 2.9, before 1.3). Short plan against v1.8: no place flagged in both starts.
+- **Open lead, not the seam or grip fix:** Insel's hill at (-347, 178), *Formel 1*, 200 FPS, computer karts of the check (full pace). Crash, fall
+  or reset there: 28 of 84 karts in v1.8 (33 %), 17 of 36 (a102f9d), 21 of 36 (513d4c1), 19 of 36 (629c917), 24 of 48 without the grip fix, 24 of 48
+  without the seam fix and edge flags. Laps driven are the same (0.963 against 0.961 in 62 s). Cause not looked for.
 
 ### The landing on Insel, measured (a102f9d; km/h lost in jerks, mean)
 

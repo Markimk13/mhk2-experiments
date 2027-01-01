@@ -84,6 +84,11 @@ None known since 2026-12-28 (`jobs.py classtest`: 19 scenarios, 0 failed).
 - **`ghosttest.py stock`** needs the phantom that `main` leaves; another scenario in between restores the fixtures. The script now runs it right
   behind `main`. **`ghosttest.py version`** did not switch *V1.1-Daten* on. `jobs.py` runs neither of the two, so nobody saw it.
 - **`driver_trial.py imported`** made a new highscore on Winter; `select` refuses the name page since 7584846. Slower times now.
+- **`driver_trial.py many`, the memory** (a038cbd): red in 2 of 5 runs at 0.5 MB a race. Each race there has a second try, so two starts, and the
+  game itself takes about 0.3 MB a start with or without phantoms. The limit is 1.0 for both now; handles stay at about 890.
+- **Builds for the challenge tests** must come from the working tree's patcher (an export without git has another version text: "its addresses are not
+  known"), and `challenge_gaps.py` and `hs_version_test.py` want the patcher's output as `build.log` beside the exe.
+- **`setup_sandbox.py --help`** has no help: it runs the whole setup.
 - **`phantom_two.py timing`, phantom 2 after a restart**: one frame late (0.0167 s) is right, measured as 0.0193 to 0.0208 s, limit was 0.02. Now 0.025
   (two frames: 0.033).
 - **`combos_save.py --old`** left *Größe / Treffer / Dauer* of all items in the old save but took the variants' marker out; the patch then clears the whole
