@@ -1,7 +1,7 @@
-"""The keys R (a value at random) and Entf (its default) on the pages of the settings (1.14, #41, payload/hotkeys.py), in a test
+"""The keys R (a value at random), Entf (its default) and C (the value for the whole column) on the pages of the settings (1.14, #41, payload/hotkeys.py), in a test
 build without keys, focus or mouse of the user. Belongs in sandbox/tools/.
 
-usage: hotkeys_test.py <out dir> [rows] [presets] [figuren] [items] [vars[item]] [whole] [lists] [off] [hint] [same[kind]] [hintv] [look]
+usage: hotkeys_test.py <out dir> [rows] [presets] [figuren] [items] [vars[item]] [whole] [lists] [off] [hint] [same[kind]] [hintv] [column] [look]
                                                                                       (default: all but look)
   rows    every value row of the four tabs and of the tuning values: R gives another value of hot_values, Entf the
           default, nothing else changes; both keys at once; a key held
@@ -16,6 +16,8 @@ usage: hotkeys_test.py <out dir> [rows] [presets] [figuren] [items] [vars[item]]
   same    the same on the edit pages (sametune, samefigl, sameitml: one of them), for a base that is built-in, own, gone; Entf on
           every value, Entf on a button and "Zurücksetzen" bring the same values
   hintv   the hint on the variants and the strengths
+  column  C in every column of "Fahrer", the grid of "Items" and the variants: that value in all its cells, nothing else; its
+          hint; no C on "Aus", "Auto", a look, a name, a single variant, buttons, the tabs, the lists, the tuning values
   look    pictures of every page with the hint (MHK2_GAME=game_en for the English ones)"""
 import os
 import re
@@ -37,7 +39,7 @@ from mhk2patch import model as M   # noqa: E402
 from mhk2patch import texts as TX   # noqa: E402
 
 check = S.check
-R, DEL = 1 << 10, 1 << 11
+R, DEL, COL = (1 << bit for bit in Q.HOT_KEYS)
 ROWS = [r for r in range(1, Q.ROW_ROWS + 1) if not Q.ROW_ITEM_ALL0 <= r <= Q.ROW_VALUE_LAST and (r <= Q.ROW_ITEM_LAST or r >= Q.ROW_ITEM_ALL0)]
 TABS = tuple(Q.TAB_ITEM0)
 STD = {Q.ROW_OPP: Q.OPP_STANDARD, Q.ROW_NEW: 0, Q.ROW_KARTS: Q.KARTS_STOCK, Q.ROW_STARTPOS: 0, Q.ROW_ITEM_RESPAWN: Q.RESPAWN_STD, Q.ROW_ITEM_SPECIAL: 0,
@@ -679,10 +681,17 @@ WORDS = {"std": HINTS["hot_std"][1], "preset": HINTS["hot_preset"][1], "saved": 
 WORD_R = HINTS["hot_std"][0]
 
 
+WORD_COL = S.clean(TX.TEXTS[gametexts.language(C.GAME)]["hot_col"])
+
+
+def hint_col(g):
+    return re.sub(r"<[^>]*>", "", S.raw(g)[-1][1]).strip().endswith(", " + WORD_COL)
+
+
 def hint(g):
     """What the hint (the last item) says: (R, what Entf brings back or "")."""
     x = S.raw(g)[-1][1]
-    x = re.sub(r"<[^>]*>", "", x).strip()
+    x = re.sub(r"<[^>]*>", "", x).strip().removesuffix(", " + WORD_COL)          # (C: hint_col)
     back = [k for k, w in WORDS.items() if w in x]
     want = ", ".join(([WORD_R] if WORD_R in x else []) + [WORDS[k] for k in back])
     if x != want or len(back) > 1:
@@ -961,8 +970,121 @@ def test_hintv(out):
         C.restore()
 
 
+def column(g, item, mine, others, get):
+    """R, then C on a cell -> what is wrong: every one of `others` (the column) has its value, nothing else changed."""
+    cursor(g, item)
+    tap(g, R, wait=0.12)
+    time.sleep(0.05)
+    a, says, want = state(g), hint_col(g), get(mine)
+    tap(g, COL, wait=0.12)
+    got, d = [get(o) for o in others], set(diff(a, state(g)))
+    return [] if says and got == [want] * len(others) and C.sel(g) == item and not d - set(others) - {"block"} else [(item, says, want, got, d, C.sel(g))]
+
+
+def no_column(g, item, key=COL):
+    """C does nothing there, and the hint does not name it."""
+    cursor(g, item)
+    time.sleep(0.05)
+    a, says, n = everything(g), hint_col(g), g.menu_state()
+    tap(g, key, wait=0.12)
+    return [] if not says and not diff(a, everything(g)) and g.menu_state() == n else [(item, says, diff(a, everything(g)))]
+
+
+def test_column(out):
+    g = start()
+    try:
+        get = lambda row: value(g, row)
+        at = Q.CHARS_ITEM_ROWS.index
+        put_list(g, "figl", 5)
+        page(g, Q.PAGE_CHARS)
+        for first, last in Q.HOT_COLS[:5]:
+            rows, wrong = list(range(first, last + 1)), []
+            for row in rows:
+                if first == Q.ROW_CHAR_ON:                  # (off before R, so it is on behind it; another one stays on)
+                    for q in rows:
+                        C.set_i32(g, Q.row_offset(q), q != row and q % 2)
+                wrong += column(g, at(row), row, rows, get)
+            check("Fahrer, rows %d to %d: C from each of %d cells" % (first, last, len(rows)), wrong[:3], [])
+        check("... the preset: Geändert", v(g, Q.CHARS_PRESET_VALUE), 0)
+        cursor(g, at(Q.ROW_CHAR_SIZE))
+        time.sleep(0.2)
+        shot(g, out, "column_figuren")
+        on = at(Q.ROW_CHAR_ON)
+        cursor(g, on)
+        tap(g, R)                                       # An -> Aus, the cursor stays
+        check("Aus in the column An: no C", (value(g, Q.ROW_CHAR_ON), no_column(g, on)), (0, []))
+        tap(g, R)
+        time.sleep(0.05)
+        check("... An again: the hint names it without a move", (value(g, Q.ROW_CHAR_ON), hint_col(g)), (1, True))
+        check("... a button: no C", no_column(g, Q.CHARS_ITEM_SAVE), [])
+        item = at(Q.ROW_CHAR_SIZE)
+        cursor(g, item)
+        tap(g, R)
+        before = state(g)
+        tap(g, R | COL)
+        check("R and C at once: nothing", diff(before, state(g)), {})
+        put_list(g, "figl", Q.CHARS_EQUAL)
+        page(g, Q.PAGE_CHARS)
+        check("Gleich schnell: no C on Auto", no_column(g, at(Q.ROW_CHAR_TEMPO)), [])
+        check("... but on Größe", column(g, item, Q.ROW_CHAR_SIZE, list(range(Q.ROW_CHAR_SIZE, Q.ROW_SIZE_DU + 1)), get), [])
+        # the grid of "Items": the shares; "Spezial" before the variants are open
+        put_list(g, "itml", 3)
+        page(g, Q.PAGE_ITEMD)
+        rows = list(range(Q.ROW_ITEM_CELL0, Q.ROW_ITEM_CELL0 + Q.ITEMS_N))
+        check("Items: C from each of 8 shares", sum((column(g, i, row, rows, get) for i, row in enumerate(rows)), []), [])
+        cursor(g, 0)
+        time.sleep(0.2)
+        shot(g, out, "column_items")
+        check("... its buttons: no C", no_column(g, Q.ITEMD_ITEM_STR0) + no_column(g, Q.ITEMD_ITEM_SAVE + 3), [])
+        # the variants: every column but the look and the name
+        for item in (4, 0):
+            put_list(g, "itml", Q.ITEMS_STD)
+            g.write(Q.ITEMX_SEL, struct.pack("<i", item))
+            page(g, Q.PAGE_VARS)
+            for _ in range(len(variants(g, item)) - 1):
+                C.press(g, "select", Q.VARS_COLS + Q.VARS_COL_DEL)
+            check("item %d, a single variant: no C" % item, (len(variants(g, item)), no_column(g, Q.VARS_COL_SHARE)), (1, []))
+            C.press(g, "select", Q.VARS_ITEM_NEW)
+            C.press(g, "select", Q.VARS_ITEM_NEW)
+            wrong, cols = [], (Q.VARS_COL_SHARE, Q.VARS_COL_NUM, *range(Q.VARS_COL_STR, Q.VARS_COL_STR + len(Q.var_cells(item))))
+            for var in range(3):
+                for c in cols:
+                    cursor(g, Q.VARS_COLS * var + c)
+                    tap(g, R, wait=0.12)
+                    time.sleep(0.05)
+                    a, says = variants(g, item), hint_col(g)
+                    tap(g, COL, wait=0.12)
+                    b = variants(g, item)
+                    num = lambda look, n: look & ~0xFF00 | n << 8
+                    share, look, st = a[var]
+                    want = [(share, k, s) if c == Q.VARS_COL_SHARE else (q, num(k, look >> 8 & 255), s) if c == Q.VARS_COL_NUM else
+                            (q, k, tuple(st[z] if z == c - Q.VARS_COL_STR else y for z, y in enumerate(s))) for q, k, s in a]
+                    if not says or b != want or stored(g, item) != b:
+                        wrong.append((var, c, says, a, b, want))
+            check("item %d: C in %d columns of three variants" % (item, len(cols)), wrong[:2], [])
+            check("... the look, the name, Löschen, Neue Variante: no C", sum((no_column(g, Q.VARS_COLS + c) for c in (Q.VARS_COL_LOOK, Q.VARS_COL_NAME, Q.VARS_COL_DEL)), []) + no_column(g, Q.VARS_ITEM_NEW), [])
+            cursor(g, Q.VARS_COL_SHARE)
+            time.sleep(0.2)
+            shot(g, out, "column_vars_%d" % item)
+        # pages without a table: C is no key, above all not R or Entf
+        g.write(Q.ITEMX_SEL, struct.pack("<i", Q.ITEMX_ALL))
+        for name, n in (("tuning values", Q.PAGE_KART), ("Alle Items", Q.PAGE_ITEMX), ("Tuning", Q.PAGE_ERW), ("Gegner", Q.PAGE_OPP), ("Items", Q.PAGE_ITEMS), ("Strecke", Q.PAGE_RESET),
+                        ("list Tuning", Q.PAGE_TUNING), ("list Fahrer", Q.PAGE_FIGL), ("list Items", Q.PAGE_ITML), ("Zufall", Q.PAGE_CH)):
+            page(g, n)
+            todo = [i for i, x in enumerate(S.raw(g)[:-1]) if x[0]][:8]
+            check("%s: C does nothing on %d items" % (name, len(todo)), (g.menu_state(), sum((no_column(g, i) for i in todo), [])), (n, []))
+        g.write(g.gp + Q.TOUR_MARK, struct.pack("<4I", Q.TOUR_MAGIC, Q.TOUR_STEPS, 0, 0))
+        put_list(g, "itml", 3)
+        page(g, Q.PAGE_ITEMD)
+        rows = [row + Q.ITEMS_N for row in rows]
+        check("Items before the variants: C from each of 8 cells of Spezial", sum((column(g, Q.ITEMS_N + i, row, rows, get) for i, row in enumerate(rows)), []), [])
+    finally:
+        g.kill()
+        C.restore()
+
+
 def main():
-    out, parts = sys.argv[1], sys.argv[2:] or ["rows", "presets", "figuren", "items", "vars", "whole", "lists", "off", "hint", "same", "hintv"]
+    out, parts = sys.argv[1], sys.argv[2:] or ["rows", "presets", "figuren", "items", "vars", "whole", "lists", "off", "hint", "same", "hintv", "column"]
     os.makedirs(out, exist_ok=True)
     for p in parts:
         if p[:4] == "vars" and p[4:]:

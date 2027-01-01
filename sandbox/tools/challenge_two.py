@@ -1729,7 +1729,7 @@ def trap_row(g):
         got.append(at()[0])
     check("left and right: on and off", got == [1, 0, 1, 0, 1] and C.sel(g) == TRAPS and at() == (1, word[1]), repr(got))
     shot(g, "traps_on")
-    for bit, want in ((min(P.HOT_KEYS), 0), (min(P.HOT_KEYS), 1), (max(P.HOT_KEYS), 0), (max(P.HOT_KEYS), 0)):
+    for bit, want in ((min(P.HOT_KEYS), 0), (min(P.HOT_KEYS), 1), (list(P.HOT_KEYS)[1], 0), (list(P.HOT_KEYS)[1], 0)):
         TB.tap(g, 1 << bit)
         time.sleep(0.2)
         check("key %d: %s" % (bit, word[want]), at() == (want, word[want]), repr(at()))

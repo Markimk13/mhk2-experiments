@@ -1,4 +1,4 @@
-"""The keys R and Entf (payload/hotkeys.py): what R draws from in each row (hot_values), the keys, the hint's texts."""
+"""The keys R, Entf and C (payload/hotkeys.py): what R draws from in each row (hot_values), the columns of C, the keys, the hint's texts."""
 import re
 import unittest
 
@@ -53,7 +53,17 @@ class Hotkeys(unittest.TestCase):
         used = [vk for vk, _ in K.REP_KEYS] + list(K.TAB_KEYS.values()) + [vk for vk, _ in K.KEY_STEPS.values()]
         self.assertFalse(set(K.HOT_KEYS.values()) & set(used))
         self.assertFalse(set(K.HOT_KEYS) & (set(range(len(K.REP_KEYS))) | set(K.TAB_KEYS) | set(K.KEY_STEPS)))
-        self.assertEqual(list(K.HOT_KEYS), [10, 11])             # side by side: R, Entf
+        self.assertEqual((list(K.HOT_KEYS), K.HOT_RANDOM, K.HOT_STD, K.HOT_COL), ([10, 11, 13], 1, 2, 8))             # R, Entf, C
+        self.assertNotIn(K.SHOT_BIT, K.HOT_KEYS)
+
+    def test_columns(self):
+        # C copies a value as it is: every row of a column takes the same ones, and the columns are those of the two tables
+        rows = [list(range(first, last + 1)) for first, last in K.HOT_COLS]
+        for col in rows:
+            self.assertEqual(len({K.hot_values(r) for r in col}), 1, col)
+            cells = {K.item_cell_table(K.ITEM_CELLS[r - K.ROW_ITEM_CELL0]) for r in col if K.ROW_ITEM_CELL0 <= r <= K.ROW_ITEM_LAST}
+            self.assertLessEqual(len(cells), 1, col)
+        self.assertEqual(sorted(sum(rows, [])), sorted((*K.CHARS_ITEM_ROWS, *range(K.ROW_ITEM_CELL0, K.ROW_ITEMD_END))))
 
     def test_hint(self):
         # each case has its text: only the keys that act, and what Entf brings back; nothing when neither does
@@ -64,6 +74,8 @@ class Hotkeys(unittest.TestCase):
             self.assertEqual(got[0::2], ["", *words])
             self.assertEqual(got[1::2], [r, *(r + ", " + w for w in words)])
             self.assertEqual(texts[K.TXT_HOT0], "")
+            col = "C: für alle" if lang == "de" else "C: for all"
+            self.assertEqual([re.sub("<[^>]*>", "", texts[K.TXT_HOT_COL0 + k]) for k in range(3)], [", ".join((r, w, col)) for w in words])
         self.assertEqual((K.HOT_R, sorted(K.HOT_BACK.values())), (1, [0, 2, 4, 6]))
         # between the title and the first headings or the tabs (letters of scale 0.5: about 4 to 19 below the y)
         self.assertGreaterEqual(min(K.TAB_Y, K.EDIT_Y0, K.LIST_Y_HEAD, K.VARS_Y_HEAD, K.CHARS_Y_HEAD) + 4 - (K.HOT_Y + 19), 20)

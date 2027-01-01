@@ -21,7 +21,7 @@ TEXTS = {
     "pick_changed": "Ändrad", "edit": "Redigera",
     "erw_values": ("Tempo %d %%", "förbättrade %d", "kartar %s", "längst bak", "Special %d %%", "Ny låda %s"),
     "all_presets": "Alla mallar", "erw": "Avancerat", "erw_random": "Slump", "erw_std": "Standard",
-    "erw_hint": "Enter: Redigera", "shot": ("F12: Skärmbild", "Skärmbilden är sparad", "Skärmbilden sparades inte"), "hot_r": "R: Slump", "hot_std": "Del: Standard", "hot_preset": "Del: som i mallen", "hot_saved": "Del: som sparat",
+    "erw_hint": "Enter: Redigera", "shot": ("F12: Skärmbild", "Skärmbilden är sparad", "Skärmbilden sparades inte"), "hot_col": "C: för alla", "hot_r": "R: Slump", "hot_std": "Del: Standard", "hot_preset": "Del: som i mallen", "hot_saved": "Del: som sparat",
     "chg_more": "+ %d till", "chg_all": "Alla", "chg_du": "Din kart", "chg_changed": "%s (ändrad)",
     "chg_only": ("Bara %s", "Utan %s", "fällor", "Alla förare", "Alla föremål"),
     "reset_vals": ("standard", "genast"), "reset_rows": ("Vatten / stup", "Bankant", "Reset-tangent"),

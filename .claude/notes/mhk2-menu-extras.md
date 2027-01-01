@@ -1211,6 +1211,13 @@ Measured on screenshots (688 x 528 of 800 x 600, so 1 px = about 1.16 x 1.14 uni
   (nothing, the game's value, the preset's, the saved one) + `HOT_R`; text `TXT_HOT0` + that. The base: `hot_from`. A new row with
   `hot_values` needs nothing more. A new cell of the variants: `vars_what` (a name cell with only Entf returns `HOT_GAME`).
   Tabs and lists: the game's. Edit pages: the base, as *Zurücksetzen*. Exception: a variant that the base does not have (*Standard*: 10 %, usual look, strengths of *Normal*).
+- **C: the value for the whole column** (user 2027-01-01: "wenn man z.b. alle oder die meisten kart grössen auf denselben wert setzen will, braucht
+  es zurzeit viele klicks"; "taste C finde ich gut", simpler than selecting the cells first). Proposed by the user as an alternative and not taken:
+  C copies and V pastes. REP_INJ bit 13 (12 is F12), `km_hotkey` = `HOT_COL` 8; the keys count only alone (`rep_update`).
+  `hot_take` returns 0 for it, so a page that only knows R and Entf ignores it; `hot_go` and `vars_hot` look at `km_hotkey` before.
+  Columns: `HOT_COLS` (*Größe* and *Stärke* with *Du*); in each of them all rows have the same range, so no value needs to be fitted (unit test). The strengths
+  of different items are never in one table: for those there is *Alle Items*. Not on *Aus* in *An*, *Auto*, a look, a name, a single variant.
+  Hint: `TXT_HOT_COL0` (1204..1206), `hint_col` in the test. Test: `hotkeys_test.py <out> column`.
 - **Pictures on a page of the menu** (2026-12-23, `payload/pics.py`; first use: the icons on the variants' page): `pic_tex` (eax = path such
   as `<PP>\Misc\Hud\<TP>\pu_1.png` -> eax = raster or 0) when the page is built, `pic_draw(raster, rect, part, colour, alpha)` (esi = menu,
   units of 800 x 600) from `menu_pics`, which stands in place of the call at 0x41553F and runs after the menu's items. The game's own

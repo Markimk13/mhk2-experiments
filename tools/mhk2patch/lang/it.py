@@ -21,7 +21,7 @@ TEXTS = {
     "pick_changed": "Modificato", "edit": "Modifica",
     "erw_values": ("Ritmo %d %%", "migliorati %d", "kart %s", "in fondo", "Speciali %d %%", "Nuova cassa %s"),
     "all_presets": "Tutti i modelli", "erw": "Avanzate", "erw_random": "A caso", "erw_std": "Predefiniti",
-    "erw_hint": "Invio: Modifica", "shot": ("F12: Screenshot", "Screenshot salvato", "Screenshot non salvato"), "hot_r": "R: A caso", "hot_std": "Canc: Predefinito", "hot_preset": "Canc: come nel modello", "hot_saved": "Canc: come salvato",
+    "erw_hint": "Invio: Modifica", "shot": ("F12: Screenshot", "Screenshot salvato", "Screenshot non salvato"), "hot_col": "C: per tutti", "hot_r": "R: A caso", "hot_std": "Canc: Predefinito", "hot_preset": "Canc: come nel modello", "hot_saved": "Canc: come salvato",
     "chg_more": "+ altri %d", "chg_all": "Tutti", "chg_du": "Il tuo kart", "chg_changed": "%s (modificato)",
     "chg_only": ("Solo %s", "Senza %s", "trappole", "Tutti i piloti", "Tutti gli oggetti"),
     "reset_vals": ("predefinito", "subito"), "reset_rows": ("Acqua / burrone", "Bordo pista", "Tasto reset"),

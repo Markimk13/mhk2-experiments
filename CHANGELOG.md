@@ -210,6 +210,9 @@ versions stay.
   A small line under the title says what the keys do for the selected item, and whether *Entf* brings back
   the game's value (*Standard*), that of the preset (*wie Vorlage*) or the one you saved (*wie gespeichert*).
   ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Advanced](docs/advanced.md#the-keys-r-and-delete)
+- **Menu:** in the tables of *Fahrer*, *Items* and the variants, the key *C* gives the value of the selected cell to its whole column.
+  So you can set all karts to the same size with one key.
+  ([#41](https://github.com/Markimk13/mhk2-experiments/issues/41)) → [Advanced](docs/advanced.md#the-key-c-one-value-for-a-whole-column)
 - **Presets:** the button *Zufall* picks a preset at random in the three lists of presets: the
   tuning page, *Fahrer* and *Items*. The list
   jumps right to the preset drawn, which is then your choice as if you had picked it, so you see

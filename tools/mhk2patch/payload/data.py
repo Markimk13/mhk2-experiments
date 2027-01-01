@@ -314,6 +314,8 @@ def emit_menu_data(a, version, hsv_all):
     a.data(b"".join(struct.pack("<%dh" % len(v), *v) for v in HOT_LISTS), "R: the values a row draws from (hot_values)")
     a.label("hot_rows")
     a.data(b"".join(struct.pack("<2H", *row) for row in HOT_ROWS), "R: per row its first value there and how many")
+    a.label("hot_cols")
+    a.data(bytes(x for col in HOT_COLS for x in col), "C: the first and the last row of each column of the tables (HOT_COLS)")
     a.label("tune_rows")
     rows = (TUNE_ROWS + (NEW_ROW, KARTS_ROW, STARTPOS_ROW, PERCHAR_ROW) + (TUNE_ROWS[ROW_OPP - 1],) * CHARS
             + (SMART_ROW,) * CHARS + (ON_ROW,) * CHARS + (SIZE_ROW,) * (CHARS + 1) + (RESPAWN_ROW, SPECIAL_ROW)

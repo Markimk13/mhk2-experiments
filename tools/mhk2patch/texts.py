@@ -25,7 +25,7 @@ TEXTS = {
         "pick_heads": ("Eigene", "Schnell", "Anders fahren", "Klassen"),
         "pick_changed": "Geändert", "edit": "Bearbeiten",
         "erw_values": ("Tempo %d %%", "verbessert %d", "Karts %s", "ganz hinten", "Spezial %d %%", "Neue Box %s"),
-        "all_presets": "Alle Vorlagen", "erw": "Erweitert", "erw_random": "Zufall", "erw_std": "Standardwerte", "erw_hint": "Enter: Bearbeiten", "shot": ("F12: Screenshot", "Screenshot gespeichert", "Screenshot nicht gespeichert"), "hot_r": "R: Zufall", "hot_std": "Entf: Standard", "hot_preset": "Entf: wie Vorlage", "hot_saved": "Entf: wie gespeichert",
+        "all_presets": "Alle Vorlagen", "erw": "Erweitert", "erw_random": "Zufall", "erw_std": "Standardwerte", "erw_hint": "Enter: Bearbeiten", "shot": ("F12: Screenshot", "Screenshot gespeichert", "Screenshot nicht gespeichert"), "hot_col": "C: für alle", "hot_r": "R: Zufall", "hot_std": "Entf: Standard", "hot_preset": "Entf: wie Vorlage", "hot_saved": "Entf: wie gespeichert",
         "chg_more": "+ %d weitere", "chg_all": "Alle", "chg_du": "Dein Kart", "chg_changed": "%s (geändert)",
         "chg_only": ("Nur %s", "Ohne %s", "Fallen", "Alle Fahrer", "Alle Items"),
         "reset_vals": ("Standard", "sofort"), "reset_rows": ("Wasser / Abgrund", "Streckenrand", "Reset-Taste"),
@@ -465,7 +465,7 @@ TEXTS = {
         "pick_heads": ("Own", "Fast", "Different", "Classes"),
         "pick_changed": "Changed", "edit": "Edit",
         "erw_values": ("Pace %d %%", "improved %d", "karts %s", "at the back", "Special %d %%", "Box respawn %s"),
-        "all_presets": "All presets", "erw": "Advanced", "erw_random": "Random", "erw_std": "Defaults", "erw_hint": "Enter: Edit", "shot": ("F12: Screenshot", "Screenshot saved", "Screenshot not saved"), "hot_r": "R: Random", "hot_std": "Del: Default", "hot_preset": "Del: as in preset", "hot_saved": "Del: as saved",
+        "all_presets": "All presets", "erw": "Advanced", "erw_random": "Random", "erw_std": "Defaults", "erw_hint": "Enter: Edit", "shot": ("F12: Screenshot", "Screenshot saved", "Screenshot not saved"), "hot_col": "C: for all", "hot_r": "R: Random", "hot_std": "Del: Default", "hot_preset": "Del: as in preset", "hot_saved": "Del: as saved",
         "chg_more": "+ %d more", "chg_all": "All", "chg_du": "Your kart", "chg_changed": "%s (changed)",
         "chg_only": ("Only %s", "Without %s", "traps", "All drivers", "All items"),
         "reset_vals": ("default", "at once"), "reset_rows": ("Water / abyss", "Track border", "Reset key"),
@@ -1039,6 +1039,8 @@ def text_overrides(lang="de", version=None):
         *((TXT_HOT0 + back + r, "<halign left><scale 0.5><color %s>%s</color></scale></halign>" % (
             CH_TAB_GREY, ", ".join([t["hot_r"]] * r + ([t["hot_" + name]] if name else []))) if back + r else "")
           for name, back in HOT_BACK.items() for r in (0, HOT_R)),
+        *((TXT_HOT_COL0 + n, "<halign left><scale 0.5><color %s>%s</color></scale></halign>" % (CH_TAB_GREY, ", ".join((t["hot_r"], t["hot_" + name], t["hot_col"]))))
+          for n, name in enumerate(name for name in HOT_BACK if name)),
         # the key F12: the hint on the start page, the note after a picture (payload/screenshot.py)
         (TXT_SHOT_HINT, "<font 30px_white><halign left><scale 0.5><color %s>%s</color></scale></halign></font>" % (CH_TAB_GREY, t["shot"][0])),
         *((n, "<font 30px_white><halign left><scale 0.5>%s</scale></halign></font>" % text) for n, text in zip((TXT_SHOT_SAVED, TXT_SHOT_FAILED), t["shot"][1:])),

@@ -21,7 +21,7 @@ TEXTS = {
     "pick_changed": "Modifié", "edit": "Modifier",
     "erw_values": ("Allure %d %%", "améliorés %d", "karts %s", "tout au fond", "Spécial %d %%", "Délai caisses %s"),
     "all_presets": "Tous les modèles", "erw": "Avancé", "erw_random": "Aléatoire", "erw_std": "Par défaut",
-    "erw_hint": "Entrée : Modifier", "shot": ("F12 : Capture d'écran", "Capture enregistrée", "Capture non enregistrée"), "hot_r": "R : Aléatoire", "hot_std": "Suppr : Par défaut", "hot_preset": "Suppr : comme le modèle", "hot_saved": "Suppr : comme enregistré",
+    "erw_hint": "Entrée : Modifier", "shot": ("F12 : Capture d'écran", "Capture enregistrée", "Capture non enregistrée"), "hot_col": "C : pour tous", "hot_r": "R : Aléatoire", "hot_std": "Suppr : Par défaut", "hot_preset": "Suppr : comme le modèle", "hot_saved": "Suppr : comme enregistré",
     "chg_more": "+ %d autres", "chg_all": "Tous", "chg_du": "Ton kart", "chg_changed": "%s (modifié)",
     "chg_only": ("Seulement %s", "Sans %s", "pièges", "Tous les pilotes", "Tous les objets"),
     "reset_vals": ("par défaut", "aussitôt"), "reset_rows": ("Eau / ravin", "Bord du circuit", "Touche reset"),

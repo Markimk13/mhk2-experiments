@@ -21,7 +21,7 @@ TEXTS = {
     "pick_changed": "Cambiada", "edit": "Editar",
     "erw_values": ("Ritmo %d %%", "mejorados %d", "karts %s", "último", "Especial %d %%", "Nueva caja %s"),
     "all_presets": "Todas las plantillas", "erw": "Avanzado", "erw_random": "Al azar", "erw_std": "Normal",
-    "erw_hint": "Intro: Editar", "shot": ("F12: Captura", "Captura guardada", "Captura no guardada"), "hot_r": "R: Al azar", "hot_std": "Supr: Normal", "hot_preset": "Supr: como la plantilla", "hot_saved": "Supr: como lo guardado",
+    "erw_hint": "Intro: Editar", "shot": ("F12: Captura", "Captura guardada", "Captura no guardada"), "hot_col": "C: para todos", "hot_r": "R: Al azar", "hot_std": "Supr: Normal", "hot_preset": "Supr: como la plantilla", "hot_saved": "Supr: como lo guardado",
     "chg_more": "+ %d más", "chg_all": "Todos", "chg_du": "Tu kart", "chg_changed": "%s (cambiada)",
     "chg_only": ("Solo %s", "Sin %s", "trampas", "Todos los pilotos", "Todos los objetos"),
     "reset_vals": ("normal", "al instante"), "reset_rows": ("Agua / abismo", "Borde de pista", "Tecla de rescate"),

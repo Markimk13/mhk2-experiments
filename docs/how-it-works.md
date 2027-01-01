@@ -179,6 +179,9 @@ and data in a new section, `.mod200`.
   buttons. `km_hotsel` keeps the selected item for the way back from the question. `hot_show` writes the hint under the
   title when the selection moves. `hot_what` finds out which keys do something on the item and what *Entf* brings back: the
   game's value, that of a built-in preset or that of an own one (`HOT_BACK`, `hot_from`). For the variants, `vars_what` does it.
+- **The key C** (1.14, `payload/hotkeys.py`). It is the third key of `HOT_KEYS`. `hot_take` hides it from every page that does not ask
+  for it first. `hot_go_col` writes the value of the selected row into all rows of its column. `HOT_COLS` lists the columns, and `hot_col` says whether the
+  key works on the row. The variants have `vars_hot_col` and `vars_col`. `tune_refresh` renews the hint too, because *An* and *Aus* differ.
 - ***Zufall* and *Standardwerte* of a tab** (1.14, `payload/advanced.py`). They change the tab in `km_tab`, the open one.
   *Zufall* leaves the switches *Pro Fahrer* and *Pro Item* and every hidden row alone (`opp_hidden`). *Zufall* uses the draws of the three lists' own *Zufall*. The
   other rows of *Gegner*, *Items* and *Strecke* each take a value of a table (`ERW_DRAWS`, the game's `rand() % n`).

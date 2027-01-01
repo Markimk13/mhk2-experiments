@@ -150,9 +150,10 @@ def emit_held_keys(a):
     for k, vk in (*TAB_KEYS.items(), *HOT_KEYS.items()):
         ins(a, f"push {vk}; mov ecx,esi; call {KB_HELD}; test al,al; je rep_update_up{k}; or ebx,{1 << k}", f"rep_update_up{k}:")
     a.label("rep_update_held")
-    for name, bit in (("tab", min(TAB_KEYS)), ("hot", min(HOT_KEYS))):                                  # Q and E, R and Entf: just pressed
-        ins(a, f"mov eax,ebx; shr eax,{bit}; and eax,3; mov ecx,[ebp+{at(a, 'km_%sheld' % name)}]; mov [ebp+{at(a, 'km_%sheld' % name)}],eax; not ecx; and eax,ecx",
-            f"cmp eax,3; jne rep_update_{name}; xor eax,eax; rep_update_{name}:; mov [ebp+{at(a, 'km_%skey' % name)}],eax")
+    for name, keys in (("tab", TAB_KEYS), ("hot", HOT_KEYS)):                   # Q and E; R, Entf and C: just pressed, one alone
+        bit = min(keys)
+        ins(a, f"mov eax,ebx; shr eax,{bit}; and eax,{sum(1 << k - bit for k in keys)}; mov ecx,[ebp+{at(a, 'km_%sheld' % name)}]; mov [ebp+{at(a, 'km_%sheld' % name)}],eax; not ecx; and eax,ecx",
+            f"lea ecx,[eax-1]; test ecx,eax; je rep_update_{name}; xor eax,eax; rep_update_{name}:; mov [ebp+{at(a, 'km_%skey' % name)}],eax")
     ins(a, "push esi; mov esi,[esp+28]; push [esp+40]; call key_hold; pop esi")       # (the menu and the frame time)
     for k in range(len(REP_KEYS)):
         a.raw("F6 C3 %02X" % (1 << k), "test        bl,%s" % _imm(1 << k))

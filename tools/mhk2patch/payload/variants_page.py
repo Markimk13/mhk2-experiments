@@ -219,10 +219,10 @@ def emit_vars_rename(a):
 
 
 def emit_vars_hot(a):
-    """R and Entf on the page (vars_hot, from vars_update; hotkeys.py): in a cell its value (a name: only Entf), on "Neue Variante" and
-    "Zurück" Entf the whole item. They work on the variant and its column (vars_cell), not on the cell's place."""
+    """R, Entf and C on the page (vars_hot, from vars_update; hotkeys.py): in a cell its value (a name: only Entf; the look: not C), on
+    "Neue Variante" and "Zurück" Entf the whole item. They work on the variant and its column (vars_cell), not on the cell's place."""
     var, key = f"lea edi,[ebp+{at(a, 'km_vpage')}]", at(a, "km_hotnow")
-    ins(a, f"vars_hot:; call hot_take; mov eax,[esi+0x148]; test eax,eax; jl. tune_out; cmp eax,{VARS_CELLS}; jae. vars_hot_all",
+    ins(a, f"vars_hot:; cmp [ebp+{at(a, 'km_hotkey')}],{HOT_COL}; je. vars_hot_col; call hot_take; mov eax,[esi+0x148]; test eax,eax; jl. tune_out; cmp eax,{VARS_CELLS}; jae. vars_hot_all",
         f"call vars_cell; {var}; cmp eax,[edi]; jae. tune_out; cmp ecx,{VARS_COL_NAME}; je. vars_hot_name; call vars_row; je. tune_out",
         f"push eax; push ecx; cmp [ebp+{key}],{HOT_RANDOM}; jne vars_hot_std",
         "push edi; push edx; call vars_get; mov ecx,eax; pop edi; call hot_draw; pop edi; jmp vars_hot_set",
@@ -234,11 +234,18 @@ def emit_vars_hot(a):
         f"vars_hot_all:; cmp [ebp+{key}],{HOT_STD}; jne. tune_out; mov eax,ds:[{ITEMX_SEL}]; jmp. hot_item",
         f"vars_hot_name:; cmp [ebp+{key}],{HOT_STD}; jne. tune_out; call vname_std; call vars_show; jmp. tune_out")
 
-    # What both keys do on the selected item (from hot_what, which see): in the cells of a variant that the preset does not have,
+    # C: the value of the cell for every variant. Not the look: it tells them apart.
+    ins(a, f"vars_hot_col:; call hot_take; call vars_col; je. tune_out; {var}; call vars_get; push eax",
+        "vars_hot_col_next:; dec edx; mov eax,[esp]; push edx; call vars_set; pop edx; test edx,edx; jne vars_hot_col_next; pop eax; call vars_show; jmp. tune_out")
+    # Does C do something on the selected item? "equal": no, else eax = the variant, ecx = its column, edx = how many variants there are.
+    ins(a, f"vars_col:; mov eax,[esi+0x148]; cmp eax,{VARS_CELLS}; jae vars_col_none; call vars_cell; cmp eax,[ebp+{at(a, 'km_vpage')}]; jae vars_col_none",
+        f"cmp ecx,{VARS_COL_LOOK}; je vars_col_none; call vars_row; je vars_col_none; mov edx,[ebp+{at(a, 'km_vpage')}]; cmp edx,1; ret", "vars_col_none:; cmp eax,eax; ret")
+
+    # What the keys do on the selected item (from hot_what, which see): in the cells of a variant that the preset does not have,
     # Entf brings the usual values of a new one; on a name R does nothing. Clobbers ecx, edx, edi.
     ins(a, f"vars_what:; mov eax,[esi+0x148]; cmp eax,{VARS_CELLS}; jae. hot_from; call vars_cell; {var}; cmp eax,[edi]; jae vars_what_none; push ecx; cmp ecx,{VARS_COL_NAME}; je vars_what_base; call vars_row; pop edx; je vars_what_none; push edx",
         f"vars_what_base:; mov ecx,eax; sub esp,{VAR_W}; mov edi,esp; mov eax,ds:[{ITEMX_SEL}]; call vars_base; cmp ecx,[edi]; lea esp,[esp+{VAR_W}]",
-        f"mov eax,{HOT_GAME}; jae vars_what_r; call hot_from", f"vars_what_r:; pop ecx; cmp ecx,{VARS_COL_NAME}; je vars_what_out; or eax,{HOT_R}; vars_what_out:; ret", "vars_what_none:; xor eax,eax; ret")
+        f"mov eax,{HOT_GAME}; jae vars_what_r; call hot_from", f"vars_what_r:; pop ecx; cmp ecx,{VARS_COL_NAME}; je vars_what_out; or eax,{HOT_R}; push eax; call vars_col; pop eax; jne. hot_what_col; vars_what_out:; ret", "vars_what_none:; xor eax,eax; ret")
 
     # The value in column ecx of variant eax of the item at edi -> eax: the share, the look's number in VAR_LOOKS, "Anzahl", a
     # strength. Keeps the other registers.

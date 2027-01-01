@@ -89,6 +89,23 @@ only the keys that do something there.
 - Hold the key, and it still counts once. Press it again for another value.
 - The keys do nothing while you type a name or while the game asks a question.
 
+### The key C: one value for a whole column
+
+*C* works in the tables: [*Drivers*](opponents.md#per-driver) (*Fahrer*), the [items](items.md) and their
+[variants](items.md#variants). It gives the value of the selected cell to all cells of its column.
+
+An example: you want all karts to have the size 150 %, but *Hank* 200 %.
+
+1. Set the *Size* (*Größe*) of any driver to 150.
+2. Press *C*. All sizes are now 150, also that of *You* (*Du*).
+3. Set the size of *Hank* to 200.
+
+- The line below the title shows *C: for all* (*C: für alle*) where the key works.
+- It does not work on *No* in the column *On* (*An*), because at least one driver stays on.
+- It does not work on *Auto*, the pace of the preset *Equal pace* (*Gleich schnell*).
+- It does not work on the icon, the name or a single variant.
+- *Reset* (*Zurücksetzen*) on the page of a preset brings all values of the preset back.
+
 ### Choose a preset
 
 The first three tabs each have one row for a preset: *Preset* (*Vorlage*) on *Tuning*, *Per driver* (*Pro Fahrer*) on

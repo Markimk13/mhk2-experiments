@@ -366,7 +366,7 @@ rules of `gameslot.py` for several test games at once, and how to stop them. The
 - `datpack.py` (writes a .dat archive; as `data\mhk2-02.dat` in a sandbox game it replaces entries of the game's archives)
 - `startpos_test.py` (time trial from a moved start: position, path progress, wraps and laps per frame; see [mhk2-challenges](../.claude/notes/mhk2-challenges.md))
 - `challenge_test.py` (a challenge in a test build: writes the patch's challenge block, drives, records progress and "done", pictures of the HUD and the minimap; `--weiter` presses "Weiter" on the result overlay and prints the next page)
-- `hotkeys_test.py <out dir> [rows] [presets] [figuren] [items] [vars[item]] [whole] [lists] [off] [hint] [same[kind]] [hintv] [look]` (the keys R and Entf in every row and
+- `hotkeys_test.py <out dir> [rows] [presets] [figuren] [items] [vars[item]] [whole] [lists] [off] [hint] [same[kind]] [hintv] [column] [look]` (the keys R, Entf and C in every row and
   cell: only that value changes, in its range, Entf restores it; whole tabs with the question; where they do nothing; `look`: every
   page with the hint, also picture 30 of the docs; about a minute per part)
   New parts (1.14, the hint): `hint` compares on every item of the tabs and lists, in every step of the walkthrough, what the hint says with what

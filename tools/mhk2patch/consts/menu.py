@@ -213,6 +213,7 @@ TXT_HOT0 = 1243
 HOT_R = 1
 HOT_BACK = {"": 0, "std": 2, "preset": 4, "saved": 6}     # nothing; the game's value; the built-in preset's; the own preset's as saved
 HOT_GAME, HOT_PRESET, HOT_SAVED = HOT_BACK["std"], HOT_BACK["preset"], HOT_BACK["saved"]
+TXT_HOT_COL0 = 1204                 # ... where C works too: R with "std", "preset", "saved" and C
 HOT_X, HOT_Y = 35.0, 68             # ... its left edge (that of the title) and its y
 TXT_INFO = (293, 294, 295, 296, 297, 298, 299, 289, TXT_OPP_INFO, TXT_NEW_INFO, TXT_KARTS_INFO,
             TXT_STARTPOS_INFO, TXT_PERCHAR_INFO) + (TXT_CHAR_TEMPO_INFO,) * CHARS + (TXT_CHAR_SMART_INFO,) * CHARS \
@@ -529,8 +530,8 @@ KART_MEM = (("km_planners", 4 * KARTS_MAX),     # GameMK2's planners
             ("km_keyt", 16),              # ... how long each is held (4 floats, s)
             ("km_tabheld", 4),            # Q (bit 0) and E (bit 1) held in the last frame (rep_update),
             ("km_tabkey", 4),             # ... pressed in this one: the tab before, the next one
-            ("km_hotheld", 4),            # R (bit 0) and Entf (bit 1) held in the last frame,
-            ("km_hotkey", 4),             # ... pressed in this one: HOT_RANDOM, HOT_STD (0: none)
+            ("km_hotheld", 4),            # R, Entf and C (HOT_RANDOM, HOT_STD, HOT_COL) held in the last frame,
+            ("km_hotkey", 4),             # ... pressed in this one: one of these bits (0: none)
             ("km_hotnow", 4),             # ... the one that a page is working on (hot_go, vars_hot)
             ("km_hotsel", 4),             # the item + 1 on which R or Entf took a whole tab: the cursor goes back there (0: to the button)
             ("km_hotat", 4),              # the item that the hint of both keys speaks of (hot_show; INFO_NEW: the page is new)
@@ -767,6 +768,11 @@ HOT_VALUES = tuple(hot_values(row) for row in range(1, ROW_ROWS + 1)) \
     + (tuple(range(len(VAR_LOOKS))), tuple(range(SHARE_ROW[2], SHARE_ROW[1] + 1, SHARE_ROW[2])),
        tuple(range(1, NUM_MAX + 1)))
 HOT_LISTS = tuple(dict.fromkeys(HOT_VALUES))          # each list once
+# The columns in which C takes the selected value for every row (hot_col): (first, last row), "Größe" and "Stärke" with "Du". All
+# rows of a column have the same range of values.
+HOT_COLS = ((ROW_CHAR_TEMPO, ROW_CHAR_TEMPO + CHARS - 1), (ROW_CHAR_SMART, ROW_CHAR_SMART + CHARS - 1), (ROW_CHAR_ON, ROW_CHAR_ON + CHARS - 1),
+            (ROW_CHAR_SIZE, ROW_SIZE_DU), (ROW_CHAR_STR, ROW_STR_DU),
+            (ROW_ITEM_CELL0, ROW_ITEM_CELL0 + ITEMS_N - 1), (ROW_ITEM_CELL0 + ITEMS_N, ROW_ITEMD_END - 1))
 HOT_ROWS = tuple((sum(len(v) for v in HOT_LISTS[:HOT_LISTS.index(values)]), len(values)) for values in HOT_VALUES)   # (first, number)
 assert [row for row in range(1, ROW_ROWS + 1) if not HOT_VALUES[row - 1]] == [ROW_PERCHAR, ROW_ITEM_PERITEM]
 

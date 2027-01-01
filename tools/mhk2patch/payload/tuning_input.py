@@ -102,6 +102,7 @@ def emit_rows_refresh(a):
     # Every arrow item of the current page shows its text again (they are the first items).
     # esi = menu, ebp = tune_T. Clobbers eax, ecx, edx.
     a.label("tune_refresh")
+    ins(a, f"mov [ebp+{at(a, 'km_hotat')}],{INFO_NEW}")        # (the hint too: whether C does something goes by the value)
     a.raw("57", "push        edi")
     a.raw("33 FF", "xor         edi,edi")
     a.label("tune_refresh_next")
@@ -923,7 +924,7 @@ def emit_pages_input(a):
     a.call("grid_nav")                            # Menu::Navigate, in a table from cell to cell
     t_mov(a, "ebx", GP_POINTER)
     a.call("tune_info")                           # the explanation of the selected row
-    ins(a, f"call hot_show; cmp [ebp+{at(a, 'km_hotkey')}],0; jne. hot_go")       # R, Entf (hotkeys.py)
+    ins(a, f"call hot_show; cmp [ebp+{at(a, 'km_hotkey')}],0; jne. hot_go")       # R, Entf, C (hotkeys.py)
     on_key(a, STR_MENU_BACK, "jne", "tune_no_back")
     a.call("grid_back")                           # an open cell: closes it
     a.jcc_near("je", "tune_out")
