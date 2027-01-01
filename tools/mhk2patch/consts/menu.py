@@ -191,6 +191,10 @@ TXT_LAPS_ALL = 364                  # the game's "Gesamt: %s"
 TXT_LAPS_LINE_SMALL, TXT_LAPS_ALL_SMALL = TXT_LAPS_LINE + 1, TXT_LAPS_LINE + 2      # both smaller: four and five laps
 LAPS_Y0, LAPS_Y_STEP = 190, 40      # the lap lines of the result overlay (the game's); four laps 32, five 28 apart (laps_lines)
 LAP_STORE_SITE = 0x00430702         # car update, a lap done: "fstp [esi+edi*4+22Ch]"
+# A box area looks whether a kart is inside (0x45A3F0, edi = the box): "fcomp [esp+28h]; fnstsw ax" of half the height against the kart's
+# height over the box's middle. The start box (its message begins with "star", no other box's does) has no top (start_box in payload/laps.py)
+START_BOX_SITE, START_BOX_ORIG = 0x0045A58D, "D8 5C 24 28 DF E0"
+BOX_MESSAGE, START_MESSAGE = 0x64, 0x72617473
 LAPS_TWO_HOOK, LAPS_TWO_BACK = 0x00422BE5, 0x00422BEF        # result overlay of two players, a column behind its heading
 LAPS_TWO_ORIG = "8B 4C 24 18 53 52 C6 41 50 01"
 LAPS_TWO_WINNER = 0x004231EC        # ... behind its total: the winner's line

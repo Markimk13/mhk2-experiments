@@ -29,6 +29,13 @@ def emit_laps(a):
         f"lap_store_first:; fstp [esi+{CAR_LAP_TIMES - 0x2C}]; ret",
         f"lap_store_slot:; fstp [esi+edi*4+{CAR_LAP_TIMES - 0x2C}]; ret")
 
+    # The top of a box area (START_BOX_SITE; edi = the box, st0 = half its height, popped; [esp+2Ch] = the kart's height over its middle).
+    # The game goes on with "test ah,41h", 0 = below the top. The start box is open at the top: a kart that flies over the line, as with
+    # "Maximale Energie" right at the start, passes it too. Before, its first lap did not count. Clobbers eax.
+    ins(a, "start_box:; fcomp [esp+44]")
+    a.raw("DF E0", "fnstsw      ax")
+    ins(a, f"cmp [edi+{BOX_MESSAGE}],{START_MESSAGE}; jne start_box_out; xor eax,eax; start_box_out:; ret")
+
     # The time of lap ebx (from 0; the number of laps: the whole race) of the human kart ecx -> st0. ebp = tune_T. Clobbers eax, ecx, edx.
     ins(a, f"lap_time:; mov eax,{LAPS_STD}; sub eax,{lap0}; cmp ebx,eax; je lap_time_all; mov eax,ebx; add eax,{lap0}; test eax,eax; jg lap_time_slot",
         f"lea eax,[ecx+ecx*4]; add eax,ebx; fld [ebp+eax*4+{at(a, 'km_lapx')}]; ret",

@@ -1160,7 +1160,9 @@ Players find the steps in [Unlocking](unlocking.md). The code calls them the wal
   and its wrap counter car+230h has the expected value. A kart that flew over the start box
   never had this value again. So the lap count stopped for the rest of the race. At 0x43068E,
   `jne` became `jl`. Now a lap counts when the counter has reached the value or passed it. The
-  lap code then sets the expected value again.
+  lap code then sets the expected value again. That flight still cost one lap, and at the start of a race
+  too: the first pass of the box starts the count. Since 1.14 the start box has no top (0x45A58D,
+  `start_box` in `payload/laps.py`), so a kart passes it at any height.
 - **Highscore music** (1.13, a bug of the original game). A new time trial highscore starts
   `MHK2Highscore.ogg` on the result pages (fn 0x420780, called at 0x421A3A). *Rennen
   wiederholen* restarts the race in the same level, which loads no music, so the highscore

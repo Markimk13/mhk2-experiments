@@ -15,11 +15,9 @@ Short answers about the patch. The pages of the features have more.
   pause page, but not on a loading screen. The picture is a PNG file in the folder `screenshots` of the
   game folder. Its name is the date and time. A note at the bottom left tells you that the file is saved.
   The note is never in a picture. A picture in Full HD has 6 MB.
-- **Laps after a jump over the start line.** The game counts a lap only when your kart drives
-  through the start line. If your kart flies over it, that lap does not count. The next pass
-  through the line counts one lap, with the time of both laps. So the jump costs you one lap.
-  Only the tuning class with a high *Gearing* (*Übersetzung*) and a power-up is fast enough for
-  this jump.
+- **Laps after a jump over the start line.** A lap also counts when your kart flies over the start line, at any
+  height. Only a kart that passes far beside the line gets no lap. The next pass through the line then
+  counts one lap, with the time of both laps.
 - **Language.** *Settings → Language* (*Einstellungen → Sprache*) sets the language of all texts: German,
   English, Spanish, French, Italian, Swedish or Japanese. It works at once, with the German and with the English game. The voices of the drivers
   stay as they are in your game. You can add a language: [Languages](translating.md).

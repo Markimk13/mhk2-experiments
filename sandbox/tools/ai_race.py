@@ -33,6 +33,8 @@ can is seen on its own; the tool presses their fire flag (controller +22h), beca
 --skip-box K@T adds 1 to the wrap counter car+230h of kart K at race time T (repeatable), as
 if the kart had passed path progress 0 without entering the start box (issue #34). Every lap
 the game counts (car+264h) is printed as "lap: kart K lap N at T".
+--sink-box D lowers the start box by D units at the race start, so that every kart passes the line that much higher
+over its middle, as a kart that flies over it (start_box in payload/laps.py; 16: 12 to 13 above, the box ends at 5).
 --df-speed V sets the tuning class' downforce cap DOWNFORCE_SPEED (120) for this run (issue #32).
 --thr off | k=v,... sets the computer karts' throttle sense (thr_params.py; builds from 1.13).
 --char N sets the player's character (0 moorhuhn .. 6 hank); the computer karts get the others.
@@ -111,6 +113,7 @@ def main():
     ap.add_argument("--can-gap", type=float, default=0.0)
     ap.add_argument("--char", type=int, default=None)
     ap.add_argument("--skip-box", action="append", default=[])
+    ap.add_argument("--sink-box", type=float, default=None)   # lower the start box by so many units: every kart passes above it
     ap.add_argument("--chars-on", default=None)   # "Pro Fahrer" on, "An" of the 7 characters as 0/1 digits (1.14, #41)
     ap.add_argument("--char-tempo", default=None)  # "Tempo" of the 7 characters (one value or 7, "std" = Standard), with "Pro Fahrer" (#41)
     ap.add_argument("--char-smart", default=None)  # "Verbessert" of the 7 characters as 0/1 digits, with "Pro Fahrer" (#41)
@@ -358,6 +361,15 @@ def main():
     can_next = [0.0] * len(cars)
     skips = [(int(k), float(t)) for k, t in (x.split("@") for x in a.skip_box)]
     laps = [H.u32(h, c + 0x264) for c in cars]
+    if a.sink_box is not None:
+        world = H.u32(h, main_prog + 4)
+        b0, e0 = H.u32(h, world + 0x48), H.u32(h, world + 0x4C)
+        boxes = [el for el in struct.unpack("<%dI" % ((e0 - b0) // 4), H.read(h, b0, e0 - b0))
+                 if el and H.u32(h, el) == 0x59B59C and H.read(h, el + 0x64, 6) == b"start\0"]      # RotatedBoxArea, its message
+        assert len(boxes) == 1, "start boxes: %d" % len(boxes)
+        y = f32(h, boxes[0] + 0x14)
+        r.write(boxes[0] + 0x14, struct.pack("<f", y - a.sink_box))
+        print("sink-box: %.2f -> %.2f at %.2f" % (y, f32(h, boxes[0] + 0x14), f32(h, cm + 0x20)), flush=True)
     wall0 = time.time()
     while time.time() - wall0 < a.seconds + 30:
         rt_raw = H.read(h, cm + 0x20, 4)

@@ -452,6 +452,7 @@ def more_karts_sites(L, P, rel):
 
     call(LAP_PROG_SITE, "D9 9E 20 02 00 00", "lap_prog", "car update: karts behind the start line a lap less, the laps of the race")
     call(LAP_STORE_SITE, "D9 9C BE 2C 02 00 00", "lap_store", "car update: the time of a lap, also of a race of four or five")
+    call(START_BOX_SITE, START_BOX_ORIG, "start_box", "box areas: the start box has no top, a kart over the line passes it too")
     call(ANIM_BUSY_SITE, "FF 50 60 84 C0", "anim_busy", "driver animation: a start animation ends far from the camera")
     call(LAND_AIR_SITE, "D9 86 B0 02 00 00", "land_air", "driver animation: a kart set back is free again when it lands")
     call(BACK_END_SITE, BACK_END_ORIG, "back_end", "reset car: the set-back ends the hit's time and an X-Feld's brake")
