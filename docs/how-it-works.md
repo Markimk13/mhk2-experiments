@@ -1197,7 +1197,10 @@ The exe changes the files of a track while the game reads them. Nothing is writt
   each triangle change their order.
 - **The other way** (`track_turn` at 0x445A51). The game pairs the points of the two road edges (0x444A10). The patch turns the finished
   pairs round. If it turned the edges before, the game would take the wrong part of the road in a hairpin. The start, the respawn
-  places and the parts without respawn change too. Ramps lead up to the steps of the road (`other_way_ramps`).
+  places and the parts without respawn change too. Ramps lead up to the steps of the road (`other_way_ramps`), and the computer karts
+  drive round two posts on *Winter* (`other_way_posts`).
+- **Karts that get stuck** (`track_varied`). On a track with a variant, a computer kart that does not get on for 5 seconds is set back to
+  the road in every class. On the original tracks this holds from 200 cc on.
 - **Which variant** (`track_value`). The page *Strecken-Varianten* keeps one number for each track: 0 to 7 for the built-in variants, else a hash
   of the file name. The commands of a track file are in [Track variants](tracks.md#details).
 - **The editor** (`tools/track_editor.html`) is one page without a server. It contains the same function for the points, and

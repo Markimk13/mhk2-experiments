@@ -106,7 +106,7 @@
 EXTERN X_403790:NEAR, X_42CE50:NEAR, X_4017F0:NEAR, X_4437F0:NEAR, X_4438D0:NEAR
 EXTERN X_43AAF5:NEAR, X_43A9F5:NEAR, X_4395A0:NEAR, X_43A711:NEAR, X_439972:NEAR
 EXTERN X_439E50:NEAR, X_4922D0:NEAR, X_43ABE0:NEAR
-EXTERN L_opp_smart:NEAR, L_opp_changed:NEAR, L_box_aim:NEAR
+EXTERN L_opp_smart:NEAR, L_opp_changed:NEAR, L_track_varied:NEAR, L_box_aim:NEAR
 EXTERN L_routes_on:NEAR, L_route_place:NEAR, L_route_things:NEAR, L_route_gravity:NEAR, L_route_fits:NEAR
 PUBLIC geo_line
 PUBLIC geo_watch
@@ -1093,6 +1093,9 @@ geo_wpc:
     test    eax, eax
     jnz     geo_won
     call    rt_active                         ; or with shortcuts: after a failed one a kart may stand between two walls
+    test    eax, eax
+    jnz     geo_won
+    call    L_track_varied                    ; or on a track variant: the walls and posts there were never meant for karts from this side
     test    eax, eax
     jz      geo_wend
 geo_won:

@@ -33,8 +33,15 @@ reads them. Basics of the tracks: [[mhk2-tracks-and-championships]].
   a wall from the other side. A ramp lifts ground below the line that falls from an edge. A negative length lifts one side only
   (*Sumpf*'s gap at (-231, -90): a ramp on both sides lifts the landing too, and the karts never got over). collision_drop and
   collision_border keep their height (F_DROP).
-- Result, 150 to 190 s, 250 cc, six computer karts: on all eight tracks every kart gets round and its laps count. Longest stops in all:
-  *Winter* (150, 166) 74 s of 1000 kart seconds in one race; *Bergwerk* (300, 0) 24 s. The originals: below 10 s.
+- **Posts** (`other_way_posts`): *Winter*'s tunnel has posts on the road's edge at (149.4, 166.0) and (141.1, 158.3). Karts from the other
+  side ran into them in every race (45 to 310 kart seconds). The level gets two avoid points there ("Obstacle", as *Ägypten*'s columns).
+  They help, but a kart that comes down the bank can still get stuck behind a post.
+- **The watch** (`geo_watch`, [[mhk2-computer-kart-ai]]) sets a hanging computer kart back after 5 s, but only from 200 cc on. In the slower
+  classes a kart stood at the post until the end of the race. A track with a variant now has the watch in every class (`track_varied`).
+- `track_var_live.py` drives 150 cc without `--cls` (2; 4 = 250 cc): my races up to 2027-01-01 07:40 were all 150 cc.
+- Result with all this, 130 s, six computer karts, 250 cc on all eight reversed tracks and 150 cc on 2, 6 and 8 (*Winter* also mirrored):
+  every kart gets round, its laps count. The most standing time at one spot, all karts of a race together: 22 s (*Winter* (-100, 75)).
+  Most set back: *Sumpf* (75, 300), 11 times. The original tracks in the races before: below 10 s.
 
 ## Track files
 - **Values of `set`.** The game reads as many numbers as it expects for a value, and behind the command's numbers came the next line:

@@ -19,6 +19,9 @@ def emit_track_variants(a):
         f"mov eax,[eax+ecx*4+{TRACK_VAR_VALUES}]; ret; track_value_none:; xor eax,eax; ret")
     ins(a, f"track_level:; mov eax,ds:[0x{LEVEL_NUMBER:08X}]; ret")
 
+    # Has the track of this race a variant? eax = its value, 0: no. Keeps the others. Reads no file, for every frame (geo_watch).
+    ins(a, f"track_varied:; push ecx; push edx; push ds:[0x{LEVEL_NUMBER:08X}]; call track_value; pop edx; pop edx; pop ecx; ret")
+
     # Variant of the track of this race: eax = track_flags (bit 0 reversed, 1 mirrored, 2 any; the file's gravity << 8). Keeps the others.
     ins(a, f"track_var_now:; push ecx; push edx; push ds:[0x{LEVEL_NUMBER:08X}]; call track_flags; pop edx; pop edx; pop ecx; ret")
 

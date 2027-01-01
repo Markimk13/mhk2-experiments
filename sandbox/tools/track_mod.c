@@ -799,10 +799,36 @@ static void block(Text *t, const char *kind, int no) {
     adds(t, kind), adds(t, "\"\n["), adds(t, kind), adds(t, "] \"Variant_"), addi(t, (u32)no, 1), adds(t, "\"\n{\n");
 }
 
-/* objects of the track file behind those of the track */
+/* a point that the computer karts drive round; f is a place of the changed track */
+static void avoid(Text *t, int no, const float *f, float radius) {
+    float one = 1;
+    block(t, "Obstacle", no);
+    adds(t, "    \"position\""), addfs(t, f, 3);
+    adds(t, "\n    \"radius\""), addfs(t, &radius, 1), adds(t, "\n    \"height\""), addfs(t, &one, 1);
+    adds(t, "\n    \"repulsion factor\""), addfs(t, &one, 1), adds(t, "\n}\n");
+}
+
+/* Posts that only stand in the way of karts from the other side, a little behind them as seen from the road. Track, then x y z radius in 1/10. */
+static void other_way_posts(const Shape *s, Text *t) {
+    static const short posts[][5] = {
+        {2, 1503, 56, 1648, 60},
+        {2, 1420, 56, 1571, 60},
+    };
+    int i, k;
+    for (i = 0; i < (int)(sizeof posts / sizeof *posts); i++) {
+        float f[3];
+        if (posts[i][0] != s->level) continue;
+        for (k = 0; k < 3; k++) f[k] = (float)posts[i][k + 1] / 10;
+        point(s, f);
+        avoid(t, 900 + i, f, (float)posts[i][4] / 10);
+    }
+}
+
+/* objects of the variant behind those of the track: those of the other way round, then those of the track file */
 static void added(const Shape *s, Text *t) {
     const char *p = s->text, *l, *q;
     int no = 1000;
+    if (s->reverse) other_way_posts(s, t);
     if (!p) return;
     for (; p < s->end; p = l + 1) {
         Word c;
@@ -821,13 +847,9 @@ static void added(const Shape *s, Text *t) {
         if (s->mirror) r[2] = -r[2];
         no++;
         if (obstacle) {
-            block(t, "Obstacle", no);
-            adds(t, "    \"position\""), addfs(t, f, 3);
             q = p;
             word(&q, l), word(&q, l), word(&q, l), word(&q, l);
-            f[0] = within(next_number(&q, l), 1, 50), f[1] = 1;
-            adds(t, "\n    \"radius\""), addfs(t, f, 1), adds(t, "\n    \"height\""), addfs(t, f + 1, 1);
-            adds(t, "\n    \"repulsion factor\""), addfs(t, f + 1, 1), adds(t, "\n}\n");
+            avoid(t, no, f, within(next_number(&q, l), 1, 50));
             continue;
         }
         block(t, box_ ? "PowerUpElement" : "RigidBodyElement", no);
