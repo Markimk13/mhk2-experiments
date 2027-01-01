@@ -105,6 +105,11 @@ def emit_table(a, label, table):
             a.data(bytes.fromhex(hx), text[1:].strip())
         elif target is None:
             a.raw(hx, text)
+        elif target[0] == "abs":                     # (c2py.py) an address in the table: its bytes and its text
+            at = base + target[1]
+            b = bytearray.fromhex(hx)
+            b[target[2]:target[2] + 4] = at.to_bytes(4, "little")
+            a.raw(b.hex(" ").upper(), text % at)
         elif target[0] == "local":
             a.raw(hx, text % (base + target[1]))
         elif text == "call":

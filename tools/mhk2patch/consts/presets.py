@@ -413,7 +413,13 @@ SIZE_ALL_MAGIC = 0x415A4953     # "SIZA"
 TRACK_GRAV_VALUE = SIZE_ALL_MARK + 4
 TRACK_GRAV_MARK = TRACK_GRAV_VALUE + 4
 TRACK_GRAV_MAGIC = 0x56415247   # "GRAV"
-assert TRACK_GRAV_MARK + 4 <= DAILY_ENTRY + 0xB4
+# The variants of the eight tracks in a championship (2.0, tab "Strecke"), right behind it: per level (level01 first) 0 = original, 1..7 = built in
+# (TRACK_VARIANTS), else the hash of a track file's name (track_mod.c, hash); without this marker all original. The race checks the marker too.
+TRACK_VARIANTS = ((0, 0, 100), (1, 0, 100), (0, 1, 100), (1, 1, 100), (0, 0, 50), (0, 0, 150), (0, 0, 200), (0, 0, 300))      # reversed, mirrored, height in %
+TRACK_VAR_VALUES = TRACK_GRAV_MARK + 4
+TRACK_VAR_MARK = TRACK_VAR_VALUES + 4 * 8
+TRACK_VAR_MAGIC = 0x52415654    # "TVAR"
+assert TRACK_VAR_MARK + 4 <= DAILY_ENTRY + 0xB4
 # The walkthrough (1.14, user 2026-12-19: "more like a walkthrough to introduce all new features"): the
 # step reached, the bits of what was presented or noticed (bit n = page n below), the pages still to show.
 # A save without the marker: model.tour_start. Pages 1..6 are the steps, then the tuning class, its whole

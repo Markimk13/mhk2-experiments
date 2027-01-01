@@ -162,6 +162,14 @@ CAR_VEHICLE = 0x44
 WATER_SITE = 0x00442D45
 PLANE_SITE = 0x00442B65
 EDGE_FLAGS = 0x00469FA0
+# Track variants (2.0, payload/track_variants.py): the calls of FileManager::Open that read a track's files: the configuration texts, a file's
+# length, the four of RenderWare's file functions; the end of TrackPath::Load; the function that turns an edge of the road round
+FILE_OPEN = 0x00451850
+FILE_OPEN_CALLS = (0x00450B54, 0x00453575, 0x00451B8F, 0x00451BAF, 0x00451BCF, 0x00451BEF)
+PATH_TURN_SITE, PATH_PAIR = 0x00445A51, 0x00444A10       # call of the function that finds the points of both edges that lie opposite each other
+# A file in memory, seek from the end: "sub eax,[esp+4]". RenderWare's "skip this chunk" comes here as a seek from the end (its modes 1 to 3 go through as 0 to 2).
+# In a file of the archive that is behind the end, and the game goes without the rest (Fabrik's sky); in memory it was before the end, so it read nonsense.
+MEMORY_SEEK_SITE, MEMORY_SEEK_ORIG = 0x004506E2, "2B 44 24 04"
 LEVEL_NUMBER = 0x005E84A4      # the number of the level that loads or runs (level01 = 1)
 LEVEL_SUMPF = 8
 # The edge between two road triangles at the west end of Sumpf's low bridge: (x, z) of its corners. The road folds there by

@@ -953,7 +953,7 @@ class Tabs(unittest.TestCase):
         # "Weiter" of each tab of "Erweitert" is right in front of its explanation (tab_nav)
         self.assertEqual(tuple(c.TAB_NEXT), tuple(c.TAB_ITEM0))
         self.assertEqual(c.TAB_NEXT, {c.PAGE_ERW: c.ERW_ITEM_BACK, c.PAGE_OPP: c.OPP_ITEM_CHARS + 1,
-                                      c.PAGE_ITEMS: c.ITEMS_ITEM_LIST + 1, c.PAGE_RESET: len(c.TRACK_ROWS)})
+                                      c.PAGE_ITEMS: c.ITEMS_ITEM_LIST + 1, c.PAGE_RESET: c.RESET_ITEM_VARS + 1})
 
     def test_groups(self):
         """Left and right in a list: the next group of 8, the same row of it, in a shorter one its last row; two groups turn over, more stop at both ends."""

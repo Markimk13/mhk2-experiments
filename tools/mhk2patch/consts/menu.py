@@ -191,6 +191,9 @@ TXT_LAPS_ALL = 364                  # the game's "Gesamt: %s"
 TXT_LAPS_LINE_SMALL, TXT_LAPS_ALL_SMALL = TXT_LAPS_LINE + 1, TXT_LAPS_LINE + 2      # both smaller: four and five laps
 # "Schwerkraft" of "Strecke" (ROW_TRACK_GRAV): the row ("Standard", a value), its explanation, its part of the line under "Erweitert"
 TXT_GRAV_ROW_STD, TXT_GRAV_ROW, TXT_GRAV_INFO, TXT_ERW_V_GRAV = range(1200, 1204)
+# The page "Strecken-Varianten" (payload/track_page.py): its title and the button on "Strecke", the explanation, a track's name (+1: selected), the built-in variants
+# (TRACK_VARIANTS), a track file by its name, one that is gone, their number in the line under "Erweitert"
+TXT_TV_TITLE, TXT_TV_BUTTON, TXT_TV_INFO, TXT_TV_NAME, TXT_TV_VALUE0, TXT_TV_FILE, TXT_TV_GONE, TXT_ERW_V_TRACKS = 1580, 1581, 1582, 1583, 1585, 1593, 1594, 1595
 LAPS_Y0, LAPS_Y_STEP = 190, 40      # the lap lines of the result overlay (the game's); four laps 32, five 28 apart (laps_lines)
 LAP_STORE_SITE = 0x00430702         # car update, a lap done: "fstp [esi+edi*4+22Ch]"
 # A box area looks whether a kart is inside (0x45A3F0, edi = the box): "fcomp [esp+28h]; fnstsw ax" of half the height against the kart's

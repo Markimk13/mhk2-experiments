@@ -15,7 +15,7 @@ def emit_routes(a):
     t_active(a)
     ins(a, "jne routes_on_done")
     t_tour(a, TOUR_KARTS)
-    ins(a, "jb routes_on_done; mov eax,1; jmp routes_on_done; routes_on_not:; xor eax,eax; routes_on_done:; pop ebp; ret")
+    ins(a, "jb routes_on_done; call track_var_now; cmp eax,4; jae routes_on_not; mov eax,1; jmp routes_on_done; routes_on_not:; xor eax,eax; routes_on_done:; pop ebp; ret")
 
     # route_place: eax = a car -> edx = twice the championship points of the first place, eax = those of the car's place now,
     # twice in its last lap, once in the lap before, else 0 (model.route_chance). CAR_LAPS runs up to LAPS_STD in a race of any

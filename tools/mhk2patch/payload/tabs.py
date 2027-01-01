@@ -144,7 +144,9 @@ def emit_tabs_input(a):
     ins(a, f"tab_button:; and [ebp+{at(a, 'km_hotsel')}],0; mov ecx,{SEL}; test ecx,ecx; jl. tune_out; sub ecx,edx; cmp ecx,{TAB_STD + 1}; jb tab_button_ours")
     for k, (page, _, item, _) in enumerate(TABS[:-1]):
         ins(a, f"cmp eax,{k}; jne tab_button_no{k}; cmp {SEL},{item}; je tab_button_list", f"tab_button_no{k}:")
-    ins(a, "jmp. tune_sub_back", "tab_button_list:; call tab_list; jmp. tune_out",
+    ins(a, f"cmp eax,{TAB_RESET}; jne. tune_sub_back; cmp {SEL},{RESET_ITEM_VARS}; jne. tune_sub_back")
+    open_page(a, PAGE_TV)
+    ins(a, "jmp. tune_out", "tab_button_list:; call tab_list; jmp. tune_out",
         f"tab_button_ours:; cmp ecx,{TAB_RANDOM}; jae tab_button_all; cmp ecx,eax; je tab_button_in; mov eax,ecx; call tab_go; call pick_sound; jmp. tune_out",
         f"tab_button_in:; mov eax,{SEL}; mov ecx,1; call grid_target; mov {SEL},eax; call pick_sound; jmp. tune_out",
         # Enter on a row that has no action of its own for it (from tune_select_up): the row below, from the last one "Weiter" (past "Zufall")

@@ -33,6 +33,8 @@ TEXTS = {
         "opp_tab": "Wie viele Karts fahren gegen dich, wo startest du, und wie schnell sind die Gegner?",
         "items_tab": "Wie schnell kommt eine Item-Box wieder, und wie stark sind die Items?",
         "reset_tab": "Runden und Schwerkraft der Rennen,<br>und wie lange ein Kart wartet, bis es wieder auf der Strecke steht.",
+        "tv": "Strecken-Varianten", "tv_values": ("Original", "Umgekehrt", "Gespiegelt", "Umgekehrt + gespiegelt"), "tv_height": "Höhe %d %%",
+        "tv_gone": "Datei fehlt", "tv_info": "Die Strecken in einer Meisterschaft.<br>Eigene Strecken aus dem Editor (.txt) gehören in den<br>Ordner data/tracks und stehen dann auch hier.", "tv_short": "Varianten: %d",
         "grav_info": "Schwerkraft in allen Rennen der Meisterschaft.<br>Standard: wie im Spiel, in der Tuning-Klasse der Wert der Vorlage.", "grav_short": "Schwerkraft %d %%",
         "lap_times": ("Runde", "Gesamt"), "laps": "Runden", "laps_short": "Runden %d", "laps_info": "Wie viele Runden hat ein Rennen einer Meisterschaft?"
                                        "<br>3: wie im Spiel.",
@@ -473,6 +475,8 @@ TEXTS = {
         "opp_tab": "How many karts race against you, where do you start, and how fast are the opponents?",
         "items_tab": "How quickly does an item box come back, and how strong are the items?",
         "reset_tab": "Laps and gravity of the races,<br>and how long a kart waits until it is back on the road.",
+        "tv": "Track variants", "tv_values": ("Original", "Reversed", "Mirrored", "Reversed + mirrored"), "tv_height": "Height %d %%",
+        "tv_gone": "File is missing", "tv_info": "The tracks in a championship.<br>Your own tracks from the editor (.txt) go into the<br>folder data/tracks and are then here too.", "tv_short": "variants: %d",
         "grav_info": "Gravity in all races of the championship.<br>Default: as in the game, in the tuning class the value of the preset.", "grav_short": "gravity %d %%",
         "lap_times": ("Lap", "Total"), "laps": "Laps", "laps_short": "laps %d", "laps_info": "How many laps does a race of a championship have?"
                                      "<br>3: as in the game.",
@@ -927,6 +931,9 @@ def list_infos(t, name0, info0, presets, names, infos):
     return out
 
 
+TV_LOOK = "<scale 0.8><marker> %s <marker></scale>"            # a value of the page "Strecken-Varianten"
+
+
 def secs_text(value):
     """Hundredths of a second as the pages of "Items" show them ("8 s", "1.3 s"; model.item_secs)."""
     secs, tenths = divmod((value + 5) // 10, 10)
@@ -989,6 +996,10 @@ def text_overrides(lang="de", version=None):
         (TXT_LAPS_ROW, t["laps"] + ": %d"), (TXT_LAPS_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["laps_info"])), (TXT_ERW_V_LAPS, t["laps_short"]),
         (TXT_GRAV_ROW_STD, "%s: %s" % (r[7], t["reset_vals"][0])), (TXT_GRAV_ROW, r[7] + ": %d %%"),
         (TXT_GRAV_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["grav_info"])), (TXT_ERW_V_GRAV, t["grav_short"]),
+        (TXT_TV_TITLE, title % t["tv"]), (TXT_TV_BUTTON, t["tv"]), (TXT_TV_INFO, "<scale 0.6>%s</scale>" % (DESC_GREY % t["tv_info"])),
+        (TXT_TV_NAME, "<halign right><scale 0.8>%s</scale>"), (TXT_TV_NAME + 1, "<halign right><scale 0.8>%s</scale>" % (TXT_GROUP % "%s")),
+        *((TXT_TV_VALUE0 + k, TV_LOOK % name) for k, name in enumerate(t["tv_values"] + tuple(t["tv_height"].replace("%d", str(v[2])) for v in TRACK_VARIANTS[4:]))),
+        (TXT_TV_FILE, TV_LOOK % "%s"), (TXT_TV_GONE, TV_LOOK % t["tv_gone"]), (TXT_ERW_V_TRACKS, t["tv_short"]),
         # the game's own texts 100 and 361 for other numbers of laps
         (TXT_LAPS_LINE, t["lap_times"][0] + " %d: %s"), (TXT_LAPS_LINE_SMALL, "<scale 0.8>%s %%d: %%s</scale>" % t["lap_times"][0]),
         (TXT_LAPS_ALL_SMALL, "<scale 0.8>%s: %%s</scale>" % t["lap_times"][1])] + [

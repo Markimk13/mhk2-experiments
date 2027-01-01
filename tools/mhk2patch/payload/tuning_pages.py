@@ -72,7 +72,7 @@ def emit_page_builder(a):
     a.jcc_near("je", "ch_build")
     a.raw("83 F8 %02X" % PAGE_CHL, "cmp         eax,%s" % _imm(PAGE_CHL))
     a.jcc_near("je", "chl_build")
-    ins(a, f"cmp eax,{PAGE_LV}; je. lv_build; cmp eax,{PAGE_WK}; je. wk_build; cmp eax,{PAGE_TP}; je. tp_build; cmp eax,{PAGE_TR}; je. tr_build")
+    ins(a, f"cmp eax,{PAGE_LV}; je. lv_build; cmp eax,{PAGE_WK}; je. wk_build; cmp eax,{PAGE_TP}; je. tp_build; cmp eax,{PAGE_TR}; je. tr_build; cmp eax,{PAGE_TV}; je. tv_build")
     a.raw("83 F8 %02X" % PAGE_CONF, "cmp         eax,%s" % _imm(PAGE_CONF))
     a.jcc_near("je", "conf_build")
     for page, label in ((PAGE_HS, "hs_build"), (PAGE_STATS, "stp_build"), (PAGE_ACH, "ach_build"), (0x1B, "trophy_build")):
@@ -362,8 +362,8 @@ def emit_edit_page(a):
     a.call("edit_btns")
     a.raw("BF " + _le(TUNE_Y_LIMIT["kart"]), "mov         edi,%s" % _imm(TUNE_Y_LIMIT["kart"]))   # (the text routine clobbers eax)
     a.jmp("sub_build_limit")
-    a.label("sub_build_back")                     # "Strecke": "Zurück"; "Gegner": "Fahrer", "Zurück"
-    ins(a, f"cmp ebx,{PAGE_RESET}; jne sub_build_opp; mov eax,{TXT_NEXT}; mov edx,{TUNE_Y_BACK}; call tune_button; mov edi,{TUNE_Y_LIMIT['opp']}; jmp. sub_build_limit", "sub_build_opp:")
+    a.label("sub_build_back")                     # "Strecke": "Strecken-Varianten", "Weiter"; "Gegner": "Fahrer", "Zurück"
+    ins(a, f"cmp ebx,{PAGE_RESET}; jne sub_build_opp; mov eax,{TXT_TV_BUTTON}; mov edx,{RESET_Y_VARS}; call tune_button; mov eax,{TXT_NEXT}; mov edx,{TUNE_Y_BACK}; call tune_button; mov edi,{TUNE_Y_LIMIT['opp']}; jmp. sub_build_limit", "sub_build_opp:")
     # "Fahrer" only while "Pro Fahrer" is on, right below it (in the place of the hidden "Tempo");
     # else an empty label, so the items keep their numbers (user, 2026-12-12)
     a.raw("B8 " + _le(OPP_ITEM_PERCHAR + 1), "mov         eax,%s" % _imm(OPP_ITEM_PERCHAR + 1))

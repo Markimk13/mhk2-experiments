@@ -149,6 +149,8 @@ for the players alone.
   least 2 laps, *Arch enemy* one of at least 3 laps. *Gift collector* and *Arch enemy* need every lap of the race. *A hundred against 49* needs the default of 3 laps ([Stats](stats.md#the-achievements)).
 - ***Gravity*:** it holds for every kart and every loose object. *default* is the gravity of the game. In the tuning class, *default*
   is the value of your preset, and every other value replaces it ([Tuning class](tuning-class.md)). The preset itself does not change.
+- **Track variants** (*Strecken-Varianten*): the button under the rows opens a page where you choose a variant for each
+  track, see [Track variants](tracks.md).
 - ***Water / abyss*:** *default* is the time of the game, 1.1 to 1.4 s, depending on the driver.
 - ***Track border*:** in the game, a kart that touches the border is back at once. With a time, it
   falls out of sight first, as in water.
@@ -179,6 +181,7 @@ It also draws the settings that no preset holds. Each value is as likely as the 
 | *Opponents* | *Improved drivers* (*Verbesserte Fahrer*) | 0 to 6 |
 | *Track* | *Laps* (*Runden*) | 1, 2, 3, 4, 5 |
 | *Track* | *Gravity* (*Schwerkraft*) | *default* (*Standard*), 50, 75, 125, 150 or 200 % |
+| *Track* | *Track variants* (*Strecken-Varianten*) | For each track one of the eight built-in variants, another one than now |
 | *Track* | *Water / abyss* (*Wasser / Abgrund*) | *default* (*Standard*), *at once* (*sofort*), 1 s, 2 s, 3 s |
 | *Track* | *Track border* (*Streckenrand*), *Reset key* (*Reset-Taste*) | *at once* (*sofort*), 1 s, 2 s, 3 s |
 | *Items* | *Box respawn* (*Neue Box*) | 1 s to 5 s in steps of 0.5 s |

@@ -29,6 +29,8 @@ TEXTS = {
     "opp_tab": "Quanti kart corrono contro di te, da dove parti e quanto sono veloci gli avversari?",
     "items_tab": "Dopo quanto tempo torna una cassa e quanto sono forti gli oggetti?",
     "reset_tab": "Quanti giri ha una gara<br>e quanto aspetta un kart prima di tornare in pista?",
+    "tv": "Varianti delle piste", "tv_values": ("Originale", "Al contrario", "Allo specchio", "Contrario + specchio"), "tv_height": "Altezza %d %%",
+    "tv_gone": "File mancante", "tv_info": "Le piste in un campionato.<br>Le tue piste dell'editor (.txt) vanno nella cartella<br>data/tracks e poi compaiono anche qui.", "tv_short": "varianti: %d",
     "grav_info": "Gravità in tutte le gare del campionato.<br>Predefinito: come nel gioco, nella classe tuning il valore del modello.", "grav_short": "gravità %d %%",
     "lap_times": ("Giro", "Totale"), "laps": "Giri", "laps_short": "giri %d",
     "laps_info": "Quanti giri ha una gara di campionato?<br>3: come nel gioco.",

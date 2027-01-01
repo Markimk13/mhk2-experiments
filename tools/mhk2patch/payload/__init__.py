@@ -83,13 +83,14 @@ from . import (
     ach_lists, advanced, changes, challenge_drivers, challenge_level_page, challenge_levels, challenge_list, challenge_list_keys, challenge_list_page, challenge_map, challenge_pages, challenge_result, challenge_rows, challenge_saved, challenge_rules_page, challenge_two, challenge_two_page, challenge_unlock, challenge_week, challenges, chars_list, classes, common, data,
     debug_hud, driver_list, driver_trial, finish_line, finish_times, font_letters, gegner_ach, highscores, hud, items, items_list, kart_size, language, laps, limit, list_slots, logo, menu,
     grid, hotkeys, menu_input, opponents, options, own_names, phantoms, physics, pics, powerups, presets, question_page, race_state, result_own, routes, screenshot, second_phantom, stats, tab_look,
-    stats_finish, stats_pages, tabs, themes, tour, traps, tuning_input, tuning_pages, update_check, variants, variants_page, water)
+    stats_finish, stats_pages, tabs, themes, tour, track_page, track_variants, traps, tuning_input, tuning_pages, update_check, variants, variants_page, water)
 from ..asm import Asm, emit_table
 from ..consts import HSV_ALL, KART_MEM, section_size
 from .karts import emit_long_grid, emit_more_karts
 from ..geo_driver import GEO_DRIVER
 from ..hide_faces import HIDE_FACES
 from ..seam_normal import SEAM_NORMAL
+from ..track_mod import TRACK_MOD
 
 
 def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_ALL, crash_log=False):
@@ -120,6 +121,10 @@ def build_payload(base, factors, pulls, known=None, version=None, hsv_all=HSV_AL
     emit_table(a, "geo_ai", GEO_DRIVER)             # the computer karts' geometric driver
     emit_table(a, "hide_faces", HIDE_FACES)         # removes the covered side faces of level.bsp
     emit_table(a, "seam_mask", SEAM_NORMAL)         # no push from the seam between two road pieces (#32)
+    emit_table(a, "track_mod", TRACK_MOD)           # the track variants: changes a track's files as they are read
+    track_variants.emit_track_variants(a)
+    track_page.emit_track_page(a)
+    track_page.emit_track_input(a)
     physics.emit_engine_sound(a)
     physics.emit_class_factor(a)
     powerups.emit_faster_items(a)

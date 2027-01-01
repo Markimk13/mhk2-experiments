@@ -1154,12 +1154,18 @@ TUNE_LIMIT_ITEM = {"tuning": 7, "erw": ERW_ITEM_LIMIT, "kart": EDIT_ITEM_BACK + 
                    "chars": CHARS_ITEM_SAVE + len(EDIT_BUTTONS),
                    "items": ITEMS_ITEM_LIST + 2,                  # the rows, the button "Items", "Zurück"
                    "itemd": ITEMD_ITEM_SAVE + len(EDIT_BUTTONS),    # the cells, the buttons "Stärken", the five
-                   "reset": len(TRACK_ROWS) + 1,    # the rows, "Zurück"
+                   "reset": len(TRACK_ROWS) + 2,    # the rows, "Strecken-Varianten", "Weiter"
                    "itemx": ITEMX_SLOTS + 1}      # the label's item on each page
 TUNE_Y_LIMIT = {"tuning": 352, "kart": 366, "world": 220, "opp": 351, "chars": 428, "items": 351, "itemd": 432,
                 "itemx": 405}
 ITEMS_ITEM_TITLE = TUNE_LIMIT_ITEM["items"] + 2 + len(ITEMS_ITEM_ROWS)   # behind the explanation and the names
 OPP_ITEM_TITLE = TUNE_LIMIT_ITEM["opp"] + 2 + len(OPP_ITEM_ROWS)
+# ... and its button "Strecken-Varianten" (2.0), which opens PAGE_TV: eight values, "Zufall", "Standardwerte", "Zurück", the explanation, eight names
+RESET_ITEM_VARS, RESET_Y_VARS = len(TRACK_ROWS), 436
+PAGE_TV = 0x34
+TV_ITEM_RANDOM, TV_ITEM_STD, TV_ITEM_BACK, TV_ITEM_INFO, TV_ITEM_NAMES = range(8, 13)
+TV_Y0, TV_Y_STEP, TV_Y_INFO = 108, 33, 384
+TV_X_NAMES, TV_X_VALUES = -468.0, 142.0
 RESET_ITEM_TITLE = TUNE_LIMIT_ITEM["reset"] + 2 + len(TRACK_ROWS)
 TAB_ITEM0 = {PAGE_ERW: ERW_ITEM_TITLE + 1, PAGE_OPP: OPP_ITEM_TITLE + 1, PAGE_ITEMS: ITEMS_ITEM_TITLE + 1,
              PAGE_RESET: RESET_ITEM_TITLE + 1}

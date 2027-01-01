@@ -92,7 +92,7 @@ def emit_class_factor(a):
     a.call("item_factor")
     ins(a, "mov eax,ebx; call tune_defaults")      # a save from before 1.7 gets its gravity first
     ins(a, "xor ecx,ecx; cmp [ebx+28],1; je world_gravity_champ; cmp [ebx+28],3; jne world_gravity_class",
-        "world_gravity_champ:; mov eax,ebx; call track_grav",
+        "world_gravity_champ:; mov eax,ebx; call track_grav; test ecx,ecx; jne world_gravity_class; call track_var_now; mov ecx,eax; shr ecx,8",       # (the track file's own)
         f"world_gravity_class:; test ecx,ecx; jne world_gravity_set; cmp [ebx+16],5; jne world_gravity_done; mov ecx,[ebx+{TUNE_VALUES + 4 * (ROW_GRAVITY - 1)}]; world_gravity_set:; mov edi,ecx")
     t_mov(a, "eax", PHYS_MANAGER)
     for _ in range(2):                            # manager -> world handle -> world

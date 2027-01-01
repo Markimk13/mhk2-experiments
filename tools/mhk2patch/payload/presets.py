@@ -139,6 +139,9 @@ def emit_own_presets(a):
     # ... nor "Schwerkraft" of "Strecke" (#20): "Standard"
     ins(a, f"cmp [eax+{TRACK_GRAV_MARK}],{TRACK_GRAV_MAGIC}; je track_grav_row_done; mov [eax+{TRACK_GRAV_VALUE}],{TRACK_GRAV_STD}",
         f"mov [eax+{TRACK_GRAV_MARK}],{TRACK_GRAV_MAGIC}; track_grav_row_done:")
+    # ... nor the variants of the tracks (2.0): all original
+    ins(a, f"cmp [eax+{TRACK_VAR_MARK}],{TRACK_VAR_MAGIC}; je track_var_rows_done", *(f"mov [eax+{TRACK_VAR_VALUES + 4 * k}],0" for k in range(8)),
+        f"mov [eax+{TRACK_VAR_MARK}],{TRACK_VAR_MAGIC}; track_var_rows_done:")
     # ... nor "Größe", "Treffer" and "Dauer" of "Items" (#43)
     ins(a, f"cmp [eax+{ITEMS_ALL_MARK}],{ITEMS_ALL_MAGIC}; je items_all_rows_done",
         *(f"mov [eax+{row_offset(row)}],{ITEMS_ALL_ROW[3]}" for row in ITEMS_ALL_ROWS),

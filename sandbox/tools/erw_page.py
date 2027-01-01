@@ -96,7 +96,9 @@ def changed_resets(g, step=P.TOUR_STEPS):
     """The texts of the laps and the resets that are not the game's (once the walkthrough has them open)."""
     laps = v(g, P.LAPS_VALUE)
     grav = v(g, P.TRACK_GRAV_VALUE)
-    return [T[P.TXT_ERW_V_LAPS] % laps] * (laps != P.LAPS_STD and step >= P.TOUR_CHARS) + [T[P.TXT_ERW_V_GRAV] % grav] * (grav != 0 and step >= P.TOUR_CHARS) + [T[P.TXT_ERW_V_RESET0 + k] % model.reset_text(T, v(g, P.RESET_VALUES + 4 * k))
+    tracks = sum(v(g, P.TRACK_VAR_VALUES + 4 * k) != 0 for k in range(8))
+    return [T[P.TXT_ERW_V_LAPS] % laps] * (laps != P.LAPS_STD and step >= P.TOUR_CHARS) + [T[P.TXT_ERW_V_GRAV] % grav] * (grav != 0 and step >= P.TOUR_CHARS) + (
+        [T[P.TXT_ERW_V_TRACKS] % tracks] * (tracks != 0 and step >= P.TOUR_CHARS)) + [T[P.TXT_ERW_V_RESET0 + k] % model.reset_text(T, v(g, P.RESET_VALUES + 4 * k))
             for k, std in enumerate(P.RESET_DEFAULTS) if v(g, P.RESET_VALUES + 4 * k) != std and step >= P.TOUR_CHARS]
 
 
@@ -212,7 +214,7 @@ def test_plain(out):
         press(g, "select", tab(g, P.TAB_RESET))
         check("Enter on the tab Strecke: its page and text", (where(g), texts(g)[P.TUNE_LIMIT_ITEM["reset"] + 1]),
               ((P.TAB_RESET, tab(g, P.TAB_RESET)), S.clean(T[P.TXT_RESET_TAB])))
-        check("down through it", [C.nav(g, "down") for _ in range(8)], [0, 1, 2, 3, 4, tab(g, P.TAB_RANDOM), 5, tab(g, P.TAB_RESET)])
+        check("down through it", [C.nav(g, "down") for _ in range(9)], [0, 1, 2, 3, 4, 5, tab(g, P.TAB_RANDOM), 6, tab(g, P.TAB_RESET)])
         shot("reset")
         press(g, "select", tab(g, P.TAB_STD))
         check("Standardwerte there: the cursor stays", where(g), (P.TAB_RESET, tab(g, P.TAB_STD)))

@@ -3,6 +3,21 @@
 Saves (`settings.dat`) keep their format through all versions; records and phantoms of earlier
 versions stay.
 
+## 2.0
+
+### New
+
+- **Tracks:** a new page *Strecken-Varianten* behind the tab *Strecke* (*Meisterschaft wählen → Erweitert*). In a
+  championship, each of the eight tracks can be driven the other way, mirrored, or both, or have hills from half
+  to three times as high. Reversed tracks have ramps where the road has a step. ([#29](https://github.com/Markimk13/mhk2-experiments/issues/29), [#31](https://github.com/Markimk13/mhk2-experiments/issues/31))
+  → [Track variants](docs/tracks.md)
+- **Tracks:** the game reads your own track files from the folder `data\tracks`. A file changes one of the
+  eight tracks: direction, mirror, height, gravity, hills, ramps, item boxes, objects, light and fog.
+  ([#28](https://github.com/Markimk13/mhk2-experiments/issues/28), [#31](https://github.com/Markimk13/mhk2-experiments/issues/31)) → [Track variants](docs/tracks.md#the-track-editor)
+- **Track editor:** the page `tools\track_editor.html` shows the landscape of every track in your browser and
+  makes these files. It reads the game data on your PC and sends nothing anywhere. ([#28](https://github.com/Markimk13/mhk2-experiments/issues/28))
+  → [Track editor](docs/tracks.md#the-track-editor)
+
 ## 1.14
 
 ### New

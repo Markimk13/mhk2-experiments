@@ -1255,7 +1255,7 @@ def emit_items_hit(a):
     t_tour(a, TOUR_CHARS)
     ins(a, f"jb reset_custom_no; cmp [eax+{RESET_MARK}],{RESET_MAGIC}; jne reset_custom_no",
         *("cmp [eax+%d],%d; jne reset_custom_out" % (row_offset(row), std) for row, std in zip(TRACK_ROWS, TRACK_DEFAULTS) if row != ROW_TRACK_GRAV),
-        "push ecx; call track_grav; test ecx,ecx; pop ecx",
+        "push ecx; call track_grav; test ecx,ecx; jne reset_custom_pop; call tv_count; test ecx,ecx; reset_custom_pop:; pop ecx",
         "reset_custom_out:; ret; reset_custom_no:; cmp esp,esp; ret")
 
     # The time of a drop in this race (esi = the car, ecx = its index, ebp = tune_T): st0 = km_hitleft for the wait of its kind

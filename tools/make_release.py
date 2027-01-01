@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import patch_200cc as P
 
+EDITOR = "track_editor.html"
 RECORDER = ("race_recorder.pyw", "race_recorder.py", "procaudio.py")
 
 
@@ -131,6 +132,7 @@ def main():
         z.writestr("data/mhk2-01.dat", v11_data)
         for f in patcher_files():                              # for building the exe and the other commands
             z.write(os.path.join(HERE, f), "tools/" + f)
+        z.write(os.path.join(HERE, EDITOR), "tools/" + EDITOR)
         for f in RECORDER:                                     # the race recorder and its window
             z.write(os.path.join(HERE, f), "recordings/" + f)
         for lang, name in (("de", "LIESMICH.txt"), ("en", "README.txt")):

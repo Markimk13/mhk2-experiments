@@ -29,6 +29,8 @@ TEXTS = {
     "opp_tab": "¿Cuántos karts corren contra ti, desde dónde sales y qué ritmo tienen los rivales?",
     "items_tab": "¿Cuánto tarda en volver una caja y qué fuerza tienen los objetos?",
     "reset_tab": "¿Cuántas vueltas tiene una carrera<br>y cuánto espera un kart hasta volver a la pista?",
+    "tv": "Variantes de pistas", "tv_values": ("Original", "Al revés", "En espejo", "Al revés + espejo"), "tv_height": "Altura %d %%",
+    "tv_gone": "Falta el archivo", "tv_info": "Las pistas en un campeonato.<br>Tus pistas del editor (.txt) van en la carpeta<br>data/tracks y luego aparecen también aquí.", "tv_short": "variantes: %d",
     "grav_info": "Gravedad en todas las carreras del campeonato.<br>Normal: como en el juego, en la clase tuning el valor de la plantilla.", "grav_short": "gravedad %d %%",
     "lap_times": ("Vuelta", "Total"), "laps": "Vueltas", "laps_short": "vueltas %d",
     "laps_info": "¿Cuántas vueltas tiene una carrera de campeonato?<br>3: como en el juego.",

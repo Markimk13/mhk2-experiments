@@ -413,6 +413,10 @@ def kart_size_sites(L, P, rel):
     for va in CONTACT_SITES:
         P.append((va, bytes.fromhex(CONTACT_BYTES), rel(0xE8, va, L["contact_deep"]) + b"\x90",
                   "contacts of a kart: no water far below a big kart (contact_deep)"))
+    for va in FILE_OPEN_CALLS:
+        P.append((va, rel(0xE8, va, FILE_OPEN), rel(0xE8, va, L["track_file"]), "files of a track: as its variant wants them (track_file)"))
+    P.append((MEMORY_SEEK_SITE, bytes.fromhex(MEMORY_SEEK_ORIG), b"\x90" * 4, "file in memory: a seek from the end stays at the end"))
+    P.append((PATH_TURN_SITE, rel(0xE8, PATH_TURN_SITE, PATH_PAIR), rel(0xE8, PATH_TURN_SITE, L["track_turn"]), "track path: the other way or in the mirror (track_turn)"))
     P.append((WATER_SITE, rel(0xE8, WATER_SITE, EDGE_FLAGS), rel(0xE8, WATER_SITE, L["water_low"]),
               "track load: the invisible water of Sumpf and Ägypten lower (water_low)"))
     P.append((FINISH_SITE, rel(0xE8, FINISH_SITE, FINISH_TIMES), rel(0xE8, FINISH_SITE, L["finish_times"]),

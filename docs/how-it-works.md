@@ -1183,6 +1183,26 @@ Players find the steps in [Unlocking](unlocking.md). The code calls them the wal
   try on, the player kept the control. `finish_ai` (0x406CA6) looks at the controller of the kart instead ([car + 1F4h], vtable 0x598D50 for a player)
   and takes the planner that is there. It also clears the kart's flag for the rear view (car + 31Dh).
 
+## Track variants
+
+The exe changes the files of a track while the game reads them. Nothing is written to disk, and no data of the game is in the patch.
+
+- **Files** (`payload/track_variants.py`). Six calls of the game's open function (0x451850) go through `track_file`. A file of a
+  level whose track has a variant is read whole, changed, and given back as the game's own file in memory (class 0x59AA60). RenderWare
+  skips the rest of a chunk in such a file as a seek from the end. That landed before the start of the file, so the patch makes this
+  seek stay at the end (0x4506E2).
+- **Changes** (`sandbox/tools/track_mod.c`, compiled into the table `track_mod.py`). One function moves every point: ramps, hills,
+  height, mirror. It changes the landscape (`level.bsp`) with its bounding boxes and normals, the collision models, the other models,
+  the animations, the edges of the road, and the places in `objects.txt`, `display.txt` and `misc.txt`. In the mirror, the corners of
+  each triangle change their order.
+- **The other way** (`track_turn` at 0x445A51). The game pairs the points of the two road edges (0x444A10). The patch turns the finished
+  pairs round. If it turned the edges before, the game would take the wrong part of the road in a hairpin. The start, the respawn
+  places and the parts without respawn change too. Ramps lead up to the steps of the road (`other_way_ramps`).
+- **Which variant** (`track_value`). The page *Strecken-Varianten* keeps one number for each track: 0 to 7 for the built-in variants, else a hash
+  of the file name. The commands of a track file are in [Track variants](tracks.md#details).
+- **The editor** (`tools/track_editor.html`) is one page without a server. It contains the same function for the points, and
+  `tests/test_track_editor.py` compares the tables of both.
+
 ## Update check
 
 - **When.** The first build of the main menu (page 0) calls `upd_start`. Without the marker
@@ -1556,6 +1576,7 @@ patch keeps its records.
   | 0x2BF8 | `ROUT` (1.14): *Abkürzungen* is the dword at 0x2BF4, behind the bits of *Gut gemixt*: 0 *Nur Du*, 1 *Auch Gegner*. Without it, 0. |
   | 0x2C00 | `SIZA` (1.14): *Größe* of the page *Gegner* is the dword at 0x2BFC: up to 200 the percent, 201 to 208 for 225 to 400 %. Without it, 100. |
   | 0x2C08 | `GRAV` (1.14): *Schwerkraft* of the page *Strecke* is the dword at 0x2C04: 0 *Standard*, else the percent, 25 to 300. Without it, 0. |
+  | 0x2C2C | `TVAR` (2.0): the eight dwords at 0x2C0C are the variants of the tracks: 0 *Original*, 1 to 7 the built-in ones, else the hash of the name of a track file. Without it, all 0. |
   | 0x2DB4 | `TOU3` (1.14): the [walkthrough](#unlocking): the step at 0x2DB8, the pages done at 0x2DBC, the pages that wait at 0x2DC0. Without it, the game takes the start from the won championships. |
   | 0x2DC4 | Only builds 1.14-pre134 to pre163: *Runterfall-Zeit*, 0 to 400 %, with the marker `FALL` at 0x2D8C. The game turns it once into *Wasser / Abgrund*, 1.25 s for 100 % rounded to half a second (100 % is *Standard*). |
 - **Mix presets of *Gut gemixt*** (1.14). In the entry of 50 cc, track 60, behind the settings of the challenges and the language: at

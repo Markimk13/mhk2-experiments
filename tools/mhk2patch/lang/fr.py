@@ -29,6 +29,8 @@ TEXTS = {
     "opp_tab": "Combien de karts courent contre toi, d'où pars-tu, et quelle est l'allure des adversaires ?",
     "items_tab": "Au bout de combien de temps une caisse revient-elle, et quelle est la force des objets ?",
     "reset_tab": "Combien de tours compte une course,<br>et combien de temps un kart attend-il avant de revenir en piste ?",
+    "tv": "Variantes de circuits", "tv_values": ("Original", "À l'envers", "En miroir", "À l'envers + miroir"), "tv_height": "Hauteur %d %%",
+    "tv_gone": "Fichier absent", "tv_info": "Les circuits d'un championnat.<br>Tes circuits de l'éditeur (.txt) vont dans le<br>dossier data/tracks et apparaissent aussi ici.", "tv_short": "variantes : %d",
     "grav_info": "Gravité dans toutes les courses du championnat.<br>Par défaut : comme dans le jeu, en classe tuning la valeur du modèle.", "grav_short": "gravité %d %%",
     "lap_times": ("Tour", "Total"), "laps": "Tours", "laps_short": "tours %d",
     "laps_info": "Combien de tours compte une course de championnat ?<br>3 : comme dans le jeu.",

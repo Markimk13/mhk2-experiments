@@ -1,0 +1,7 @@
+mhk2 track 1
+track 1
+name Testhügel
+reverse
+height 130
+gravity 70
+hill 40 120 60 6

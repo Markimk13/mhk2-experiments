@@ -119,7 +119,8 @@ def emit_erw_texts(a):
     a.label("resets_add")
     t_tour(a, TOUR_CHARS)
     ins(a, f"jb resets_add_out; mov ecx,[ebx+{LAPS_VALUE}]; cmp ecx,{LAPS_STD}; je resets_add_three; mov eax,{TXT_ERW_V_LAPS}; call erw_add",
-        f"resets_add_three:; mov eax,ebx; call track_grav; test ecx,ecx; je resets_add_waits; mov eax,{TXT_ERW_V_GRAV}; call erw_add",
+        f"resets_add_three:; mov eax,ebx; call track_grav; test ecx,ecx; je resets_add_tracks; mov eax,{TXT_ERW_V_GRAV}; call erw_add",
+        f"resets_add_tracks:; mov eax,ebx; call tv_count; test ecx,ecx; je resets_add_waits; mov eax,{TXT_ERW_V_TRACKS}; call erw_add",
         "resets_add_waits:; push esi; xor esi,esi", f"resets_add_one:; mov eax,[ebx+esi*4+{RESET_VALUES}]; movsx ecx,word [ebp+esi*8+{at(a, 'tune_rows', 8 * ROW_FALL - 2)}]",
         "cmp eax,ecx; je resets_add_next; sub esp,32; mov edx,esp; call reset_text; mov ecx,esp",
         f"lea eax,[esi+{TXT_ERW_V_RESET0}]; call erw_add; add esp,32",
@@ -224,7 +225,7 @@ def emit_erw_all(a):
         ins(a, "ret")
     a.label("erw_random_reset")
     draw_rows(a, TAB_RESET)
-    ins(a, "ret")
+    ins(a, "jmp. tv_random")
 
     # "Standardwerte": every row of the tab as the game has it, "Pro Fahrer" / "Pro Item" off (their values stay); on "Tuning"
     # the values of 250 cc. A row that the walkthrough hides keeps its value (the switch goes off first, so that it hides none).
@@ -245,7 +246,7 @@ def emit_erw_all(a):
             ins(a, f"mov eax,{row}; call opp_hidden; je erw_std_skip{row}")
             a.raw("C7 83 %s %s" % (_le(off), _le(value)), "mov         dword ptr [ebx+%08Xh],%s" % (off, _imm(value)))
             a.label(f"erw_std_skip{row}")
-        ins(a, "ret")
+        ins(a, "jmp. tv_std" if name == "reset" else "ret")
 
 
 def emit_erw_question(a):

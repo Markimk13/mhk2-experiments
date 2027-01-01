@@ -10,6 +10,7 @@
 | [Tuning class](tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
 | [Unlocking](unlocking.md) | What opens when: classes, settings, challenges and hidden achievements, and the switch *Everything unlocked* |
 | [Advanced](advanced.md) | The page *Advanced*: all settings of a championship on four tabs, the wait before a kart is back on the road, *Random*, *Defaults* |
+| [Track variants](tracks.md) | Tracks driven the other way, mirrored or with higher hills, your own track files, the track editor in the browser |
 | [Opponents](opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved drivers*, *Starting position*, *Shortcuts*, pace, kart size and strength per driver with 15 presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
 | [Items](items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 20 presets and 8 of your own, up to five variants of each item, how long placed items stay |
 | [Challenges](challenges.md) | The page *Challenge*: the 48 levels, the levels of the month, random and daily challenges, the week, the race over a stretch, the phantom of the day, saved challenges and seeds, two players on one PC |

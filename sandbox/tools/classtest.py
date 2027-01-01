@@ -1809,7 +1809,10 @@ def scenario_tunepick():
     import pick_test
     import challenge_flow
     n0 = len(challenge_flow.results)
-    pick_test.main(SHOTS)
+    try:
+        pick_test.main(SHOTS)
+    except SystemExit:                  # it ends with its exit code; the checks are counted here
+        pass
     for name, ok in challenge_flow.results[n0:]:
         T.OK[0 if ok else 1] += 1
 

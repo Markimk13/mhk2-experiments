@@ -55,6 +55,7 @@ You need an installed **Moorhuhn Kart 2 XXL**. The patch does not contain the ga
 | `data\MK2\text-de.csv`, `text-en.csv`, `text-es.csv`, `text-fr.csv`, `text-it.csv`, `text-sv.csv`, `text-ja.csv` | All texts of the game and of the patch, one file for each language. Without `text-en.csv`, menu items can show `**TEXT*NOT*FOUND***`. |
 | `data\mhk2-01.dat` | The track data of the official V1.1 update. The game uses it only with the switch *V1.1 data* on. |
 | `tools\patch_200cc.py`, `tools\mhk2patch\` | The patcher, for the [commands](#commands-build-the-exe-unlock-the-classes) below. It needs Python 3. The script needs the folder `mhk2patch` next to it. |
+| `tools\track_editor.html` | The [track editor](docs/tracks.md#the-track-editor). Open it in your browser. |
 | `recordings\race_recorder.pyw` | The [race recorder](docs/recording.md), with `race_recorder.py` and `procaudio.py`. It needs Python 3. Your recordings go into the same folder. |
 
 The patched game needs only four files:
@@ -161,6 +162,10 @@ The new settings open step by step: each championship that you win opens the nex
 in the game explains them.
 → [Advanced](docs/advanced.md), [Unlocking](docs/unlocking.md)
 
+**Track variants.** In a championship, you can drive each of the eight tracks the other way, mirrored or
+with higher hills. The track editor shows the landscapes in your browser. There you add hills, ramps and
+item boxes and save your own track file for the game. → [Track variants](docs/tracks.md)
+
 ![page Advanced](screenshots/31-advanced.png)
 
 **Opponents.** *Select Championship → Advanced → Opponents* sets the computer karts of every class.
@@ -235,6 +240,7 @@ that you typed. → [Good to know](docs/good-to-know.md)
 | [Tuning class](docs/tuning-class.md) | The tuning pages, every value, the presets, your own presets, the lines *Pushing the limits* and *Top speed* |
 | [Unlocking](docs/unlocking.md) | What opens when: classes, settings, challenges and hidden achievements, and the switch *Everything unlocked* |
 | [Advanced](docs/advanced.md) | The page *Advanced*: all settings of a championship on four tabs, the wait before a kart is back on the road, *Random*, *Defaults* |
+| [Track variants](docs/tracks.md) | Tracks driven the other way, mirrored or with higher hills, your own track files, the track editor in the browser |
 | [Opponents](docs/opponents.md) | The computer karts in every class: *Pace*, up to 49 computer karts, *Improved drivers*, *Starting position*, *Shortcuts*, pace, kart size and strength per driver with 15 presets and 8 of your own, the highscore lists of your own settings, karts that are stuck |
 | [Items](docs/items.md) | The page *Items*: how soon item boxes come back, special items three times as strong, settings for each item with 20 presets and 8 of your own, up to five variants of each item, how long placed items stay |
 | [Challenges](docs/challenges.md) | The page *Challenge*: the 48 levels, the levels of the month, random and daily challenges, the week, the race over a stretch, the phantom of the day, saved challenges and seeds, two players on one PC |
